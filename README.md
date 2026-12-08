@@ -9,6 +9,10 @@ A 3D interactive site that teaches beginners the rules of pickleball, in Traditi
 1. **Court tour** — click any zone or line to see what it is called and what it is for.
 2. **Serve** — drag the landing point to see whether a serve counts, and why.
 3. **Two-bounce rule** — step through a rally, done right and done wrong.
+4. **Kitchen rules** — four plays at the non-volley zone: two legal, two faults.
+5. **Scoring** — choose who wins each rally and watch the score call, the server and the positions change.
+6. **Common situations** — third shot drop, dink rally, out balls, line calls and the double bounce.
+7. **Glossary** — every term in both languages, linked to the court and to the chapter that shows it.
 
 The court can be set in a park, under Tokyo Tower, beside the Sydney Opera House, next to Taipei 101 or below Mount Fuji.
 

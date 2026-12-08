@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { Demo } from "@/lib/rally";
+import { useApp } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
 
 /**
@@ -50,5 +52,77 @@ export function ToneCard({ tone, title, sub, children }: { tone: "ok" | "fault";
       {sub && <p className="text-xs text-slate-300">{sub}</p>}
       <p className="mt-1.5 text-sm leading-relaxed text-slate-100">{children}</p>
     </div>
+  );
+}
+
+/** The steps of the current rally. The active one is open; clicking a step replays it. */
+export function StepList() {
+  const lang = useApp((s) => s.lang);
+  const steps = useApp((s) => s.rally?.steps);
+  const current = useApp((s) => s.step);
+  const playStep = useApp((s) => s.playStep);
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {steps?.map((s, i) => {
+        const active = i === current;
+        const fault = s.tone === "fault";
+        return (
+          <li key={s.title.en}>
+            <button
+              type="button"
+              onClick={() => playStep(i)}
+              aria-current={active ? "step" : undefined}
+              className={`flex w-full gap-3 rounded-xl px-3 py-2 text-left transition ${
+                active ? (fault ? "bg-red-400/20 ring-1 ring-red-400/50" : "bg-lime-300/15 ring-1 ring-lime-300/50") : "bg-white/5 hover:bg-white/10"
+              }`}
+            >
+              <span
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                  active ? (fault ? "bg-red-300 text-slate-950" : "bg-lime-300 text-slate-950") : "bg-white/15 text-white"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-white">
+                  {s.title[lang]}
+                  {altOf(lang, s.title) && <span className="ml-2 text-xs font-normal text-slate-400">{altOf(lang, s.title)}</span>}
+                </span>
+                {active && <span className="mt-1 block text-sm leading-relaxed text-slate-200">{s.desc[lang]}</span>}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Chooses one example from a list. A mark shows whether it ends legally or in a fault. */
+export function DemoPicker({ demos, value, onChange }: { demos: Demo[]; value: string; onChange: (id: string) => void }) {
+  const lang = useApp((s) => s.lang);
+  return (
+    <ul className="flex gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+      {demos.map((d) => {
+        const active = d.id === value;
+        return (
+          <li key={d.id} className="shrink-0">
+            <button
+              type="button"
+              onClick={() => onChange(d.id)}
+              aria-pressed={active}
+              className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition ${
+                active ? "bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <span aria-hidden className={d.tone === "ok" ? (active ? "text-lime-600" : "text-lime-300") : active ? "text-red-600" : "text-red-300"}>
+                {d.tone === "ok" ? "✓" : "✕"}
+              </span>
+              {d.label[lang]}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

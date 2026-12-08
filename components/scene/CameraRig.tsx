@@ -11,12 +11,20 @@ import { OVERVIEW, ZONE_BY_ID, type CameraView } from "@/lib/zones";
 
 const OVERVIEW_PORTRAIT: CameraView = { position: [2.5, 11, 17], target: [0, 0, 0] };
 
-/** Fixed starting views for the chapters that play a rally. */
-const RALLY_VIEW: Record<Exclude<ChapterId, "tour">, CameraView> = {
+/** On a phone the players behind both baselines have to fit above the panel, so this view stands further back. */
+const STAGE_PORTRAIT: CameraView = { position: [2.5, 14, 21], target: [0, 0, 1.6] };
+
+/** Fixed starting views for the chapters that play something on the court. */
+const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary">, CameraView> = {
   // From behind the server, looking down the court at the landing area.
   serve: { position: [3.4, 4.8, 13.6], target: [0, 0.4, -1.5] },
   // High and off to one side: both players stay clear of the panel and the bounces read as arcs.
   bounce: { position: [7.5, 6.5, 13.5], target: [0, 0.3, 0.5] },
+  // Low and close to the near kitchen line, where the feet are.
+  kitchen: { position: [7.2, 3.6, 8.6], target: [0, 0.6, -0.4] },
+  // High and almost straight behind the near team, so left and right read the way the players see them.
+  score: { position: [1.5, 12.5, 17], target: [0, 0, 0.8] },
+  cases: { position: [7.5, 6.5, 13.5], target: [0, 0.3, 0.5] },
 };
 
 /**
@@ -51,8 +59,15 @@ export function CameraRig() {
     // A location with a landmark opens on a low shot that frames it behind the court.
     const scenic = SCENES[scene];
     const overview = portrait ? (scenic.viewPortrait ?? OVERVIEW_PORTRAIT) : (scenic.view ?? OVERVIEW);
+    // The tour and the glossary show the court itself: an overview, or a close-up of the selected part.
     const view =
-      chapter !== "tour" ? (portrait ? OVERVIEW_PORTRAIT : RALLY_VIEW[chapter]) : selected ? ZONE_BY_ID[selected].view : overview;
+      chapter !== "tour" && chapter !== "glossary"
+        ? portrait
+          ? STAGE_PORTRAIT
+          : STAGE_VIEW[chapter]
+        : selected
+          ? ZONE_BY_ID[selected].view
+          : overview;
     const f = flight.current;
     // Portrait screens see less width, so zone close-ups pull back to stay in frame.
     const pullBack = selected && portrait ? 1 + (1 - aspect) * 1.2 : 1;

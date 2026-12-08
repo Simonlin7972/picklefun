@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { DIMS, labelRegistry, playerAnchor, type P } from "@/lib/labels";
+import { DIMS, labelRegistry, playerAnchor, scoreAnchor, type P } from "@/lib/labels";
 import type { Marker } from "@/lib/rally";
+import { PLAYERS, playerName, roleOf, type Role } from "@/lib/scoring";
 import { useApp } from "@/lib/store";
+import type { Bilingual } from "@/lib/zones";
 import { ZONE_BY_ID } from "@/lib/zones";
 
 /** A DOM element pinned to a point in the 3D scene. */
@@ -86,22 +88,59 @@ function RallyLabels() {
   if (!rally) return null;
   return (
     <>
-      {(["near", "far"] as const).map(
-        (side) =>
-          rally.players[side] && (
-            <WorldLabel key={side} position={playerAnchor[side]}>
-              <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15">
-                {ROLE[side][lang]}
-                {lang === "zh" && <span className="ml-1.5 text-slate-400">{ROLE[side].en}</span>}
-              </div>
-            </WorldLabel>
-          ),
-      )}
+      {(["near", "far"] as const).map((side) => {
+        if (!rally.players[side]) return null;
+        const role = rally.roles?.[side] ?? ROLE[side];
+        return (
+          <WorldLabel key={side} position={playerAnchor[side]}>
+            <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15">
+              {role[lang]}
+              {lang === "zh" && <span className="ml-1.5 text-slate-400">{role.en}</span>}
+            </div>
+          </WorldLabel>
+        );
+      })}
       {rally.markers.map((m, i) => (
         <MarkerLabel key={i} marker={m} />
       ))}
     </>
   );
+}
+
+const SCORE_ROLE: Record<Role, Bilingual | null> = {
+  server: { zh: "發球員", en: "Server" },
+  receiver: { zh: "接球員", en: "Receiver" },
+  serverPartner: null,
+  receiverPartner: null,
+};
+
+const SCORE_STYLE: Record<Role, string> = {
+  server: "bg-lime-300 text-slate-950",
+  receiver: "bg-white text-slate-950",
+  serverPartner: "bg-slate-950/80 text-white ring-1 ring-white/15",
+  receiverPartner: "bg-slate-950/80 text-white ring-1 ring-white/15",
+};
+
+/** Name tags over the four players in the scoring chapter, with who serves to whom. */
+function ScoreLabels() {
+  const show = useApp((s) => s.chapter === "score");
+  const game = useApp((s) => s.game);
+  const lang = useApp((s) => s.lang);
+  if (!show) return null;
+  return PLAYERS.map(({ team, slot }) => {
+    const name = playerName(team, slot);
+    const role = roleOf(game, team, slot);
+    const text = game.winner ? null : SCORE_ROLE[role];
+    return (
+      <WorldLabel key={name} position={scoreAnchor[name]}>
+        <div className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold shadow-lg ${SCORE_STYLE[game.winner ? "serverPartner" : role]}`}>
+          {name}
+          {text && <span className="ml-1.5 font-medium">{text[lang]}</span>}
+          {text && role === "server" && <span className="ml-1 tabular-nums">{game.serverNumber}</span>}
+        </div>
+      </WorldLabel>
+    );
+  });
 }
 
 /** Sits between the canvas and the HUD, so labels never cover the panels. */
@@ -110,6 +149,7 @@ export function Labels() {
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
       <DimensionLabels />
       <RallyLabels />
+      <ScoreLabels />
       <ZoneLabel />
     </div>
   );

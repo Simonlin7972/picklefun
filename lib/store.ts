@@ -1,11 +1,14 @@
 import { create } from "zustand";
-import type { Rally } from "./rally";
+import { CASES } from "./cases";
+import { KITCHEN_DEMOS } from "./kitchen";
+import type { Demo, Rally } from "./rally";
+import { newGame, rallyWon, type Game, type Team } from "./scoring";
 import { buildServe, clampTarget, DEFAULT_TARGET, type ServeSide, type Target, type Verdict } from "./serve";
 import type { SceneId } from "./scenes";
 import { buildTwoBounce, type Variant } from "./twoBounce";
 import type { Lang, ZoneId } from "./zones";
 
-export type ChapterId = "tour" | "serve" | "bounce";
+export type ChapterId = "tour" | "serve" | "bounce" | "kitchen" | "score" | "cases" | "glossary";
 
 /**
  * Playback time in seconds. It changes every frame, so it lives outside the store:
@@ -35,6 +38,15 @@ type AppState = {
   // Chapter 3: two-bounce rule
   variant: Variant;
 
+  // Chapter 4: kitchen rules, and chapter 6: common situations
+  kitchenId: string;
+  caseId: string;
+
+  // Chapter 5: scoring
+  game: Game;
+  /** Earlier states of the game, newest last, for undo. */
+  gameHistory: Game[];
+
   // Playback of the current rally
   rally: Rally | null;
   playing: boolean;
@@ -53,6 +65,11 @@ type AppState = {
   /** Moves the landing point. `play` false shows the aim line only, as while dragging. */
   aimServe: (target: Target, play: boolean) => void;
   setVariant: (variant: Variant) => void;
+  setKitchen: (id: string) => void;
+  setCase: (id: string) => void;
+  scoreRally: (winner: Team) => void;
+  undoRally: () => void;
+  resetGame: () => void;
   play: () => void;
   pause: () => void;
   restart: () => void;
@@ -67,6 +84,8 @@ function load(rally: Rally | null, playing: boolean) {
   return { rally, playing: rally ? playing : false, step: 0, stopAt: null };
 }
 
+const buildDemo = (demos: Demo[], id: string): Rally => (demos.find((d) => d.id === id) ?? demos[0]).build();
+
 export const useApp = create<AppState>((set, get) => ({
   lang: "zh",
   showDims: false,
@@ -78,6 +97,10 @@ export const useApp = create<AppState>((set, get) => ({
   serveTarget: DEFAULT_TARGET.right,
   verdict: null,
   variant: "legal",
+  kitchenId: KITCHEN_DEMOS[0].id,
+  caseId: CASES[0].id,
+  game: newGame(),
+  gameHistory: [],
   rally: null,
   playing: false,
   slow: false,
@@ -97,6 +120,10 @@ export const useApp = create<AppState>((set, get) => ({
       set({ ...base, verdict, ...load(rally, true) });
     } else if (chapter === "bounce") {
       set({ ...base, ...load(buildTwoBounce(s.variant), true) });
+    } else if (chapter === "kitchen") {
+      set({ ...base, ...load(buildDemo(KITCHEN_DEMOS, s.kitchenId), true) });
+    } else if (chapter === "cases") {
+      set({ ...base, ...load(buildDemo(CASES, s.caseId), true) });
     } else {
       set({ ...base, ...load(null, false) });
     }
@@ -118,6 +145,14 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   setVariant: (variant) => set({ variant, ...load(buildTwoBounce(variant), true) }),
+  setKitchen: (kitchenId) => set({ kitchenId, ...load(buildDemo(KITCHEN_DEMOS, kitchenId), true) }),
+  setCase: (caseId) => set({ caseId, ...load(buildDemo(CASES, caseId), true) }),
+
+  scoreRally: (winner) =>
+    set((s) => (s.game.winner ? s : { game: rallyWon(s.game, winner), gameHistory: [...s.gameHistory, s.game] })),
+  undoRally: () =>
+    set((s) => (s.gameHistory.length ? { game: s.gameHistory[s.gameHistory.length - 1], gameHistory: s.gameHistory.slice(0, -1) } : s)),
+  resetGame: () => set({ game: newGame(), gameHistory: [] }),
 
   play: () => {
     const { rally } = get();

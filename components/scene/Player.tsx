@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type Ref } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { playerAnchor } from "@/lib/labels";
@@ -8,7 +8,10 @@ import { BODY, playerPose, type Side } from "@/lib/rally";
 import { clock, useApp } from "@/lib/store";
 
 const LIMB = "#e9e5dc";
-const SHIRT: Record<Side, string> = { near: "#f0673a", far: "#1f9aa6" };
+export const SHIRT: Record<Side, string> = { near: "#f0673a", far: "#1f9aa6" };
+
+/** How high above the court a player's name tag floats. */
+export const TAG_HEIGHT = 1.95;
 
 function Limb({ color = LIMB, ...props }: { color?: string } & React.ComponentProps<"mesh">) {
   return (
@@ -20,28 +23,12 @@ function Limb({ color = LIMB, ...props }: { color?: string } & React.ComponentPr
 }
 
 /**
- * A simplified mannequin, 1.75 m tall, built facing +z with the paddle in its right hand.
- * Its position and arm swing come from the current rally, read every frame.
+ * A simplified figure, 1.75 m tall, with the paddle in its right hand.
+ * The owner moves it through `body` and swings the paddle arm through `arm`.
  */
-export function Player({ side }: { side: Side }) {
-  const body = useRef<THREE.Group>(null);
-  const arm = useRef<THREE.Group>(null);
-
-  useFrame(() => {
-    const keys = useApp.getState().rally?.players[side];
-    if (!keys || !body.current || !arm.current) return;
-    const pose = playerPose(keys, clock.t);
-    body.current.position.set(pose.pos[0], 0, pose.pos[2]);
-    // Rotating about x swings the hanging arm toward -z, so forward needs a negative angle.
-    arm.current.rotation.x = -pose.arm;
-    const anchor = playerAnchor[side];
-    anchor[0] = pose.pos[0];
-    anchor[1] = 1.95;
-    anchor[2] = pose.pos[2];
-  });
-
+export function Mannequin({ side, body, arm }: { side: Side; body: Ref<THREE.Group>; arm?: Ref<THREE.Group> }) {
   return (
-    // The near player turns around to face the far side.
+    // Built facing +z; the near player turns around to face the far side.
     <group ref={body} rotation-y={side === "near" ? Math.PI : 0}>
       <Limb position={[0.1, 0.44, 0]}>
         <capsuleGeometry args={[0.07, 0.74, 6, 14]} />
@@ -60,7 +47,7 @@ export function Player({ side }: { side: Side }) {
         <capsuleGeometry args={[0.045, 0.5, 6, 12]} />
       </Limb>
       {/* Paddle arm, pivoting at the shoulder */}
-      <group ref={arm} position={[-BODY.armX, BODY.shoulderY, 0]}>
+      <group ref={arm} position={[-BODY.armX, BODY.shoulderY, 0]} rotation-x={-0.25}>
         <Limb position={[0, -0.29, 0]}>
           <capsuleGeometry args={[0.045, 0.5, 6, 12]} />
         </Limb>
@@ -75,4 +62,25 @@ export function Player({ side }: { side: Side }) {
       </group>
     </group>
   );
+}
+
+/** A player in a rally. Position and arm swing come from the current rally, read every frame. */
+export function Player({ side }: { side: Side }) {
+  const body = useRef<THREE.Group>(null);
+  const arm = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const keys = useApp.getState().rally?.players[side];
+    if (!keys || !body.current || !arm.current) return;
+    const pose = playerPose(keys, clock.t);
+    body.current.position.set(pose.pos[0], 0, pose.pos[2]);
+    // Rotating about x swings the hanging arm toward -z, so forward needs a negative angle.
+    arm.current.rotation.x = -pose.arm;
+    const anchor = playerAnchor[side];
+    anchor[0] = pose.pos[0];
+    anchor[1] = TAG_HEIGHT;
+    anchor[2] = pose.pos[2];
+  });
+
+  return <Mannequin side={side} body={body} arm={arm} />;
 }

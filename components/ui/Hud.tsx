@@ -1,13 +1,28 @@
 "use client";
 
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { CHAPTERS } from "@/lib/chapters";
 import { SCENE_LIST, type SceneId } from "@/lib/scenes";
-import { useApp } from "@/lib/store";
+import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { BouncePanel } from "./BouncePanel";
+import { CasesPanel } from "./CasesPanel";
+import { GlossaryPanel } from "./GlossaryPanel";
+import { KitchenPanel } from "./KitchenPanel";
+import { ScorePanel } from "./ScorePanel";
 import { ServePanel } from "./ServePanel";
 import { altOf } from "./shared";
 import { TourPanel } from "./TourPanel";
+
+const PANEL: Record<ChapterId, ComponentType> = {
+  tour: TourPanel,
+  serve: ServePanel,
+  bounce: BouncePanel,
+  kitchen: KitchenPanel,
+  score: ScorePanel,
+  cases: CasesPanel,
+  glossary: GlossaryPanel,
+};
 
 const COPY = {
   brandSub: { zh: "匹克球規則 3D", en: "Pickleball rules in 3D" },
@@ -15,6 +30,8 @@ const COPY = {
   dims: { zh: "尺寸", en: "Sizes" },
   scene: { zh: "場景", en: "Location" },
   drag: { zh: "拖曳旋轉，滾輪縮放", en: "Drag to rotate, scroll to zoom" },
+  collapse: { zh: "收起說明", en: "Hide the panel" },
+  expand: { zh: "展開說明", en: "Show the panel" },
 } satisfies Record<string, Bilingual>;
 
 function TopBar() {
@@ -81,17 +98,25 @@ function ChapterTabs() {
   const lang = useApp((s) => s.lang);
   const chapter = useApp((s) => s.chapter);
   const setChapter = useApp((s) => s.setChapter);
+  const current = useRef<HTMLButtonElement>(null);
+
+  // On a phone the tabs are one scrolling row, so keep the current one in view.
+  useEffect(() => {
+    current.current?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [chapter]);
+
   return (
-    <nav className="flex gap-1 rounded-xl bg-white/5 p-1">
+    <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-white/5 p-1 md:grid md:grid-cols-4 md:overflow-visible">
       {CHAPTERS.map((c, i) => {
         const active = c.id === chapter;
         return (
           <button
             key={c.id}
+            ref={active ? current : undefined}
             type="button"
             onClick={() => setChapter(c.id)}
             aria-current={active ? "page" : undefined}
-            className={`flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm font-medium transition ${
+            className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition md:px-1 ${
               active ? "bg-lime-300 text-slate-950" : "text-slate-300 hover:bg-white/10 hover:text-white"
             }`}
           >
@@ -109,24 +134,41 @@ export function Hud() {
   const chapter = useApp((s) => s.chapter);
   const index = CHAPTERS.findIndex((c) => c.id === chapter);
   const meta = CHAPTERS[index];
+  const Panel = PANEL[chapter];
+  // On a phone the panel covers the lower half, so it can be folded away to see the court.
+  const [collapsed, setCollapsed] = useState(false);
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col">
       <TopBar />
       <div className="mt-auto p-3 md:mt-0 md:min-h-0 md:flex-1 md:p-4 md:pt-0">
         <section className="pointer-events-auto flex max-h-[46dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-slate-950/75 p-4 ring-1 ring-white/10 backdrop-blur-md md:max-h-full md:w-[340px]">
           <ChapterTabs />
-          <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-lime-300">
-              {COPY.chapter[lang].replace("{n}", String(index + 1))}
-            </p>
-            <h1 className="text-2xl font-bold leading-tight text-white">
-              {meta.title[lang]}
-              {altOf(lang, meta.title) && <span className="ml-2 text-sm font-normal text-slate-400">{altOf(lang, meta.title)}</span>}
-            </h1>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-lime-300">
+                {COPY.chapter[lang].replace("{n}", String(index + 1))}
+              </p>
+              <h1 className="text-xl font-bold leading-tight text-white md:text-2xl">
+                {meta.title[lang]}
+                {altOf(lang, meta.title) && <span className="ml-2 text-sm font-normal text-slate-400">{altOf(lang, meta.title)}</span>}
+              </h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-expanded={!collapsed}
+              aria-label={(collapsed ? COPY.expand : COPY.collapse)[lang]}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white md:hidden"
+            >
+              <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform ${collapsed ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
           </div>
-          {chapter === "tour" && <TourPanel />}
-          {chapter === "serve" && <ServePanel />}
-          {chapter === "bounce" && <BouncePanel />}
+          {/* Folding only applies on a phone; wide screens always show the panel. */}
+          <div className={`flex-col gap-3 md:flex ${collapsed ? "hidden" : "flex"}`}>
+            <Panel />
+          </div>
         </section>
       </div>
       <p className="pointer-events-none absolute bottom-4 right-4 hidden rounded-full bg-slate-950/60 px-3 py-1.5 text-xs text-slate-200 backdrop-blur md:block">

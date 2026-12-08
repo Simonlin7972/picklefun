@@ -36,6 +36,23 @@ export type Rally = {
   pathColor: string;
   /** True draws the whole ball path up front (an aim line); false reveals it step by step. */
   fullPath: boolean;
+  /** Tags shown over the players. Defaults to server (near) and receiver (far). */
+  roles?: Partial<Record<Side, Bilingual>>;
+};
+
+/** One example a chapter can play, chosen from a list. */
+export type Demo = {
+  id: string;
+  label: Bilingual;
+  /** Whether the example ends well or in a fault. */
+  tone: "ok" | "fault";
+  build: () => Rally;
+};
+
+/** The roles for examples that are about one player rather than about serving. */
+export const YOU_AND_OPPONENT: Rally["roles"] = {
+  near: { zh: "你", en: "You" },
+  far: { zh: "對手", en: "Opponent" },
 };
 
 // Mannequin proportions, shared by the pose maths here and the Player mesh.

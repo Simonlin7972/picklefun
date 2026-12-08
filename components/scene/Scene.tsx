@@ -16,6 +16,7 @@ import { Dimensions } from "./Dimensions";
 import { LabelProjector } from "./LabelProjector";
 import { Net } from "./Net";
 import { RallyStage } from "./RallyStage";
+import { ScoreStage } from "./ScoreStage";
 import { ServeAim } from "./ServeAim";
 import { Zones } from "./Zones";
 
@@ -25,10 +26,21 @@ const FAR = 60000;
 /** The sun light sits this far from the court, close enough for its shadow camera to cover it. */
 const SUN_DISTANCE = 35;
 
+/** A tint over both kitchens, for the chapter that is about them. */
+function KitchenTint() {
+  return [-1, 1].map((side) => (
+    <mesh key={side} rotation-x={-Math.PI / 2} position={[0, 0.011, (side * COURT.nvz) / 2]}>
+      <planeGeometry args={[COURT.width, COURT.nvz]} />
+      <meshBasicMaterial color="#ffd84a" transparent opacity={0.28} depthWrite={false} toneMapped={false} />
+    </mesh>
+  ));
+}
+
 /** What is on the court depends on the chapter. */
 function Stage() {
   const chapter = useApp((s) => s.chapter);
-  if (chapter === "tour") {
+  // The tour and the glossary show the empty court, with its parts clickable.
+  if (chapter === "tour" || chapter === "glossary") {
     return (
       <>
         <Ball position={[1.3, COURT.ballR, 4.1]} />
@@ -36,10 +48,12 @@ function Stage() {
       </>
     );
   }
+  if (chapter === "score") return <ScoreStage />;
   return (
     <>
       <RallyStage />
       {chapter === "serve" && <ServeAim />}
+      {chapter === "kitchen" && <KitchenTint />}
     </>
   );
 }
