@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# promo film project and its tooling (large media, kept out of the repo)
+/promo/
