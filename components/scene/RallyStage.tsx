@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
@@ -29,19 +29,40 @@ function MarkerRing({ marker }: { marker: Marker }) {
   );
 }
 
-/** One stretch of the ball's path, drawn once playback reaches its step. */
-function BeatPath({ points, step, color }: { points: V3[]; step: number; color: string }) {
-  const visible = useApp((s) => s.rally?.fullPath || s.step >= step);
+/**
+ * Which shot is in play at time t: -1 before anyone hits, then 0 for the first hit, 1 for the
+ * next, and so on. A bounce does not start a new shot, so a shot's path runs on past it.
+ */
+function shotAt(hits: number[], t: number): number {
+  let index = -1;
+  for (const h of hits) if (h <= t + 1e-3) index++;
+  return index;
+}
+
+/** One stretch of the ball's path, drawn once playback reaches its step and only while its shot is in play. */
+function BeatPath({ points, step, color, current }: { points: V3[]; step: number; color: string; current: boolean }) {
+  const visible = useApp((s) => s.rally?.fullPath || (current && s.step >= step));
   return (
     <Line visible={visible} points={points} color={color} lineWidth={2.5} transparent opacity={0.8} dashed dashSize={0.22} gapSize={0.14} />
   );
 }
 
-/** Plays the current rally: advances the clock, moves the ball, and draws its path. */
+/** Plays the current rally: advances the clock, moves the ball, and draws the path of the shot in play. */
 export function RallyStage() {
   const rally = useApp((s) => s.rally);
   const ball = useRef<THREE.Group>(null);
-  const paths = useMemo(() => (rally ? beatPaths(rally) : null), [rally]);
+  const hits = useMemo(
+    () =>
+      Object.values(rally?.players ?? {})
+        .flatMap((keys) => keys.filter((k) => k.contact).map((k) => k.t))
+        .sort((a, b) => a - b),
+    [rally],
+  );
+  const paths = useMemo(
+    () => (rally ? beatPaths(rally).map((p, i) => ({ ...p, shot: shotAt(hits, rally.beats[i].t0) })) : null),
+    [rally, hits],
+  );
+  const [shot, setShot] = useState(-1);
   const sounds = useRallySounds();
 
   useFrame((_, dt) => {
@@ -61,6 +82,8 @@ export function RallyStage() {
     sounds(s.rally, clock.t, running);
     const step = stepAt(s.rally, clock.t);
     if (step !== s.step) s.setStep(step);
+    const now = shotAt(hits, clock.t);
+    if (now !== shot) setShot(now);
     const p = ballAt(s.rally, clock.t);
     ball.current?.position.set(p[0], p[1], p[2]);
   });
@@ -70,7 +93,7 @@ export function RallyStage() {
     <group>
       <Ball ref={ball} position={rally.hold} />
       {paths.map((p, i) => (
-        <BeatPath key={i} points={p.points} step={p.step} color={rally.pathColor} />
+        <BeatPath key={i} points={p.points} step={p.step} color={rally.pathColor} current={p.shot === shot} />
       ))}
       {rally.markers.map((m, i) => (
         <MarkerRing key={i} marker={m} />
