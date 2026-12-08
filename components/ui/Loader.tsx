@@ -13,6 +13,9 @@ const COPY = {
   sub: { zh: "一起匹克坊，打球沒煩惱！", en: "Pickleball, made easy" },
 } satisfies Record<string, Bilingual>;
 
+/** The least time the loading screen stays up, so a quick start reads as loading and not as a flash. */
+const MIN_MS = 2600;
+
 /**
  * Covers the page with the brand and a progress bar until the 3D court is on screen,
  * so nobody stares at a blank canvas. It is in the server-rendered page, so it shows
@@ -25,36 +28,46 @@ export function Loader() {
   const restored = useRestored();
   const lang = useApp((s) => s.lang);
   const [progress, setProgress] = useState(0.06);
+  const [held, setHeld] = useState(true);
   const [gone, setGone] = useState(false);
+  const done = ready && !held;
+
+  useEffect(() => {
+    const id = setTimeout(() => setHeld(false), MIN_MS);
+    return () => clearTimeout(id);
+  }, []);
 
   // Downloading the scene and compiling it cannot be measured, so the bar eases towards
   // a ceiling for each stage and jumps ahead as a stage finishes.
   useEffect(() => {
-    if (ready) return;
+    if (done) return;
     const ceiling = canvas ? 0.94 : 0.62;
     const id = setInterval(() => setProgress((p) => p + (ceiling - p) * 0.06), 100);
     return () => clearInterval(id);
-  }, [canvas, ready]);
+  }, [canvas, done]);
 
   // Once the court is up, fade out, then leave the page.
   useEffect(() => {
-    if (!ready) return;
+    if (!done) return;
     const id = setTimeout(() => setGone(true), 600);
     return () => clearTimeout(id);
-  }, [ready]);
+  }, [done]);
 
   if (gone) return null;
-  const shown = ready ? 1 : progress;
+  const shown = done ? 1 : progress;
+  // The words follow the bar, so a court that is up at once still reads as two stages.
+  const stage = canvas && progress > 0.5 ? COPY.build : COPY.code;
   return (
     <div
       className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[radial-gradient(ellipse_at_center,#1e293b_0%,#020617_75%)] transition-opacity duration-500 ${
-        ready ? "pointer-events-none opacity-0" : ""
+        done ? "pointer-events-none opacity-0" : ""
       }`}
     >
       <div className="flex flex-col items-center gap-3">
-        <div className="relative h-20 w-20">
-          <Logo className="loader-ball absolute inset-x-0 top-0 h-16 w-16 mx-auto" />
-          <span className="loader-shadow absolute bottom-0 left-1/2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-black/50 blur-[2px]" aria-hidden />
+        {/* The ball's lowest point is 2.5px above the bottom of its box, so the shadow is centred there, behind it. */}
+        <div className="relative h-[68px] w-16">
+          <span className="loader-shadow absolute left-1/2 top-[58px] h-2 w-11 -translate-x-1/2 rounded-full bg-black/50 blur-[2px]" aria-hidden />
+          <Logo className="loader-ball absolute left-0 top-0 h-16 w-16" />
         </div>
         <p className="font-brand text-4xl font-extrabold leading-none text-white">
           Pickle<span className="text-lime-300">Fun</span>
@@ -64,7 +77,7 @@ export function Loader() {
       <div className="flex w-56 flex-col items-center gap-2">
         <div
           role="progressbar"
-          aria-label={restored ? (canvas ? COPY.build : COPY.code)[lang] : undefined}
+          aria-label={restored ? stage[lang] : undefined}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(shown * 100)}
@@ -73,7 +86,7 @@ export function Loader() {
           <div className="h-full rounded-full bg-lime-300 transition-[width] duration-200 ease-out" style={{ width: `${shown * 100}%` }} />
         </div>
         <p className={`h-4 text-xs text-slate-500 transition-opacity ${restored ? "opacity-100" : "opacity-0"}`} aria-hidden>
-          {(canvas ? COPY.build : COPY.code)[lang]}
+          {stage[lang]}
         </p>
       </div>
     </div>

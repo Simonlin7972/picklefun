@@ -27,9 +27,10 @@ body {
   10% { transform: translateY(-2px) scaleY(1); }
   50% { transform: translateY(-22px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
 }
+/* Only scales: the shadow is centred by Tailwind's `translate`, which a translate in here would add to. */
 @keyframes loader-shadow {
-  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
-  50% { transform: translateX(-50%) scaleX(0.55); opacity: 0.4; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
+  0%, 100% { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  50% { transform: scaleX(0.55); opacity: 0.4; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
 }
 .loader-ball { transform-origin: 50% 100%; animation: loader-bounce 0.9s infinite; }
 .loader-shadow { animation: loader-shadow 0.9s infinite; }
