@@ -149,6 +149,15 @@
 
 **驗收**：五個場景截圖對比，接縫處有 AO、邊緣平滑、色調統一；桌機 60 FPS。
 
+**進度（2026-12-08）**：已完成，與原計畫的差異：
+
+- 檔案在 `components/scene/effects/`（`Effects.tsx`、`Grade.ts` 等）。
+- 色調映射維持 ACES：場景是照 ACES 打光的，AgX／Neutral 會整體變灰平，要重調全部燈光，留到階段 2。
+- 用自寫的 `GradeEffect`（對比、飽和、分離色調）取代 LUT 檔，不必另外載入素材。
+- 品質欄位改為 `post`、`ao`、`aa: "msaa" | "smaa"`；低階不開後處理，照舊直接輸出。
+- 天空、霧色、教學標示原本不經色調映射，進後處理後會變暗變灰，改用反向 ACES（`lib/tonemap.ts`）維持原色。
+- 前後對比截圖在 `docs/realism/phase1/`。尚未量 FPS。
+
 ### 階段 2：光照與陰影（約 1–2 天）
 
 - 每個場景選一張 Poly Haven HDRI（1k 給 medium、2k 給 high），放 `public/assets/<scene>/env.hdr`，`Environment` 改吃檔案。

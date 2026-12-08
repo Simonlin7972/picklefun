@@ -14,6 +14,7 @@ import { arc, at, type V3 } from "@/lib/trajectory";
 import { Ball } from "./Ball";
 import { Athlete, type AthleteFrame } from "./Athlete";
 import { LOOKS, TAG_HEIGHT } from "./Player";
+import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 const ACCENT = "#b7f24a";
 const FAULT = "#ff6a5c";
@@ -131,7 +132,7 @@ function EndingRing() {
   return (
     <mesh rotation-x={-Math.PI / 2} position={[pos[0], 0.016, pos[2]]}>
       <ringGeometry args={[0.13, 0.19, 40]} />
-      <meshBasicMaterial color={kind === "winner" ? ACCENT : FAULT} transparent opacity={0.95} toneMapped={false} />
+      <DisplayMaterial color={kind === "winner" ? ACCENT : FAULT} transparent opacity={0.95} />
     </mesh>
   );
 }
@@ -155,7 +156,7 @@ function ServeCue() {
       <Ball position={cue.from} />
       <mesh rotation-x={-Math.PI / 2} position={[cue.court.x, 0.011, cue.court.z]}>
         <planeGeometry args={[cue.court.w, cue.court.d]} />
-        <meshBasicMaterial color={ACCENT} transparent opacity={0.3} depthWrite={false} toneMapped={false} />
+        <DisplayMaterial color={ACCENT} transparent opacity={0.3} depthWrite={false} />
       </mesh>
       <Line points={cue.path} color={ACCENT} lineWidth={2.5} transparent opacity={0.85} dashed dashSize={0.22} gapSize={0.14} />
     </>

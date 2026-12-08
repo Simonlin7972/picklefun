@@ -28,6 +28,32 @@ export type SkyConfig =
 
 export type FenceKind = "chainlink" | "mesh" | "wood" | "none";
 
+/**
+ * How the finished frame is developed, like a photographer's look for the location.
+ * Applied after the scene is drawn: ambient occlusion, glow, tone mapping and a colour grade.
+ */
+export type PostConfig = {
+  /** Overall brightness before tone mapping (three.js's ACES curve). 1 leaves it as lit. */
+  exposure: number;
+  /** Darkening where surfaces meet, in metres of reach and strength. */
+  ao: { radius: number; intensity: number };
+  /** Glow around bright lights, for scenes after dark. */
+  bloom: { intensity: number; threshold: number; radius: number } | null;
+  grade: {
+    /** Contrast around mid grey: 0 leaves it, positive deepens it. */
+    contrast: number;
+    /** 1 leaves colour as is; above 1 is richer. */
+    saturation: number;
+    /** Tints for the dark and bright parts of the frame, as in split toning. */
+    shadows: string;
+    highlights: string;
+    /** How strongly the tints show, from 0 to 1. */
+    tint: number;
+  };
+  /** Darkening toward the frame's corners, from 0 to 1. */
+  vignette: number;
+};
+
 /** How the court itself is painted and fenced, so it belongs to its location. */
 export type CourtTheme = {
   surround: string;
@@ -60,8 +86,7 @@ export type SceneConfig = {
   env: number;
   /** Half the width of the area that casts shadows, in metres. */
   shadow: number;
-  /** Glow around bright lights, for scenes after dark. */
-  bloom: { strength: number; radius: number; threshold: number } | null;
+  post: PostConfig;
   /** Colour of the land around the court, or null when the scene supplies its own ground. */
   ground: string | null;
   court: CourtTheme;
@@ -103,7 +128,13 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     fill: null,
     env: 0.34,
     shadow: 24,
-    bloom: null,
+    post: {
+      exposure: 1,
+      ao: { radius: 2.4, intensity: 4.9 },
+      bloom: null,
+      grade: { contrast: 0.05, saturation: 1.04, shadows: "#2b3f63", highlights: "#ffe6c2", tint: 0.22 },
+      vignette: 0.22,
+    },
     ground: null,
     court: PARK_COURT,
     view: { position: [3.2, 2.3, 14.6], target: [0.85, 3.6, 3.45], fov: 54 },
@@ -128,7 +159,13 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     fill: { sky: "#3d4a7d", ground: "#20222c", intensity: 0.85 },
     env: 0.55,
     shadow: 13,
-    bloom: { strength: 0.32, radius: 0.5, threshold: 0.9 },
+    post: {
+      exposure: 1.05,
+      ao: { radius: 1.8, intensity: 4.2 },
+      bloom: { intensity: 0.8, threshold: 0.85, radius: 0.62 },
+      grade: { contrast: 0.06, saturation: 1.06, shadows: "#14245a", highlights: "#ffd7a0", tint: 0.32 },
+      vignette: 0.32,
+    },
     ground: null,
     court: {
       surround: "#2c3b3c",
@@ -162,7 +199,13 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     fill: { sky: "#b9d0ec", ground: "#c9a880", intensity: 0.55 },
     env: 0.5,
     shadow: 24,
-    bloom: null,
+    post: {
+      exposure: 1,
+      ao: { radius: 2.4, intensity: 4.6 },
+      bloom: null,
+      grade: { contrast: 0.04, saturation: 1.04, shadows: "#36487a", highlights: "#ffd08e", tint: 0.28 },
+      vignette: 0.24,
+    },
     ground: null,
     court: {
       surround: "#d6b98c",
@@ -197,7 +240,13 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     fill: { sky: "#8a7fc8", ground: "#4a3848", intensity: 1.25 },
     env: 0.9,
     shadow: 14,
-    bloom: { strength: 0.42, radius: 0.5, threshold: 0.86 },
+    post: {
+      exposure: 1,
+      ao: { radius: 1.95, intensity: 4.2 },
+      bloom: { intensity: 0.75, threshold: 0.82, radius: 0.62 },
+      grade: { contrast: 0.05, saturation: 1.04, shadows: "#2a2456", highlights: "#ffb98a", tint: 0.3 },
+      vignette: 0.28,
+    },
     ground: null,
     court: {
       surround: "#1f6d57",
@@ -231,7 +280,13 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     fill: { sky: "#cfe0f5", ground: "#7f8c6c", intensity: 0.55 },
     env: 0.5,
     shadow: 20,
-    bloom: null,
+    post: {
+      exposure: 1,
+      ao: { radius: 2.4, intensity: 4.6 },
+      bloom: null,
+      grade: { contrast: 0.03, saturation: 1.03, shadows: "#3b5a86", highlights: "#fff0da", tint: 0.2 },
+      vignette: 0.2,
+    },
     ground: null,
     court: {
       surround: "#5d7a4e",

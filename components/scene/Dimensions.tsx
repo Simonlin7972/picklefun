@@ -3,6 +3,7 @@
 import { Line } from "@react-three/drei";
 import { DIMS } from "@/lib/labels";
 import { useApp } from "@/lib/store";
+import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 /** Dashed measuring lines. Their text labels are DOM elements, see ui/Labels. */
 export function Dimensions() {
@@ -15,7 +16,7 @@ export function Dimensions() {
           {[d.from, d.to].map((p, i) => (
             <mesh key={i} position={p}>
               <sphereGeometry args={[0.035, 12, 12]} />
-              <meshBasicMaterial color="#ffffff" toneMapped={false} />
+              <DisplayMaterial color="#ffffff" />
             </mesh>
           ))}
         </group>

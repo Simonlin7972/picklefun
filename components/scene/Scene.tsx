@@ -8,14 +8,16 @@ import { useBoot } from "@/lib/boot";
 import { COURT } from "@/lib/court";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES } from "@/lib/scenes";
+import { displayColor } from "@/lib/tonemap";
 import { useApp } from "@/lib/store";
 import { OVERVIEW } from "@/lib/zones";
 import { Backdrop } from "./backdrops/Backdrop";
 import { Ball } from "./Ball";
-import { Bloom } from "./Bloom";
 import { CameraRig } from "./CameraRig";
 import { Court } from "./Court";
 import { Dimensions } from "./Dimensions";
+import { Effects } from "./effects/Effects";
+import { usePostExposure } from "./effects/usePostExposure";
 import { GradientSky } from "./GradientSky";
 import { LabelProjector } from "./LabelProjector";
 import { Net } from "./Net";
@@ -23,6 +25,7 @@ import { RallyStage } from "./RallyStage";
 import { ScoreStage } from "./ScoreStage";
 import { ServeAim } from "./ServeAim";
 import { Zones } from "./Zones";
+import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 /** Landmarks can be kilometres away, so the camera and the sky dome reach far. */
 const FAR = 60000;
@@ -32,7 +35,7 @@ function KitchenTint() {
   return [-1, 1].map((side) => (
     <mesh key={side} rotation-x={-Math.PI / 2} position={[0, 0.011, (side * COURT.nvz) / 2]}>
       <planeGeometry args={[COURT.width, COURT.nvz]} />
-      <meshBasicMaterial color="#ffd84a" transparent opacity={0.28} depthWrite={false} toneMapped={false} />
+      <DisplayMaterial color="#ffd84a" transparent opacity={0.28} depthWrite={false} />
     </mesh>
   ));
 }
@@ -97,17 +100,22 @@ function KeyLight({ direction, intensity, color, extent, mapSize }: { direction:
 function World() {
   const scene = SCENES[useApp((s) => s.scene)];
   const quality = QUALITY[useQuality((s) => s.tier)];
+  const exposure = usePostExposure();
+  // Fog fades distant things into the sky, so it gets the same treatment as the painted sky.
+  const fogColor = useMemo(() => displayColor(scene.fog.color, exposure), [scene.fog.color, exposure]);
   const sky = scene.sky;
+  // The visible dome keeps its painted colours through the finishing passes; the copy baked
+  // into the lighting stays as authored, so the light it gives is unchanged.
   const dome =
     sky.kind === "physical" ? (
       (distance?: number) => <Sky distance={distance} sunPosition={scene.sun} {...sky} />
     ) : (
-      () => <GradientSky sky={sky} />
+      (_distance?: number, visible?: boolean) => <GradientSky sky={sky} exposure={visible ? exposure : null} />
     );
   return (
     <>
-      <fog attach="fog" args={[scene.fog.color, scene.fog.near, scene.fog.far]} />
-      {dome(FAR)}
+      <fog attach="fog" args={[fogColor, scene.fog.near, scene.fog.far]} />
+      {dome(FAR, true)}
       {/* The same sky lights the scene. It is baked once, so it is rebuilt when the location changes. */}
       <Environment key={`env-${scene.id}-${quality.env}`} resolution={quality.env} frames={1} environmentIntensity={scene.env}>
         {dome()}
@@ -123,7 +131,7 @@ function World() {
       />
       <Court ground={scene.ground} theme={scene.court} />
       <Backdrop scene={scene.id} />
-      {scene.bloom && quality.bloom && <Bloom {...scene.bloom} />}
+      {quality.post && <Effects post={scene.post} quality={quality} />}
     </>
   );
 }
@@ -156,8 +164,8 @@ function AutoQuality() {
 
 export default function Scene() {
   const dpr = QUALITY[useQuality((s) => s.tier)].dpr;
-  // Antialiasing is fixed when the canvas is made, so it follows the starting level.
-  const [gl] = useState(() => ({ antialias: QUALITY[useQuality.getState().initial].antialias, powerPreference: "high-performance" as const }));
+  // Edges are smoothed in the finishing passes, so the canvas itself needs no multisampling.
+  const [gl] = useState(() => ({ antialias: false, powerPreference: "high-performance" as const }));
   return (
     <Canvas
       shadows

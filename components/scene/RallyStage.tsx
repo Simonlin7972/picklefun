@@ -9,6 +9,7 @@ import type { V3 } from "@/lib/trajectory";
 import { clock, SLOW, useApp } from "@/lib/store";
 import { Ball } from "./Ball";
 import { Player } from "./Player";
+import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 const MARKER_COLOR: Record<Marker["kind"], string> = {
   bounce: "#ffffff",
@@ -22,7 +23,7 @@ function MarkerRing({ marker }: { marker: Marker }) {
   return (
     <mesh visible={visible} rotation-x={-Math.PI / 2} position={[marker.pos[0], 0.016, marker.pos[2]]}>
       <ringGeometry args={[0.13, 0.19, 40]} />
-      <meshBasicMaterial color={MARKER_COLOR[marker.kind]} transparent opacity={0.95} toneMapped={false} />
+      <DisplayMaterial color={MARKER_COLOR[marker.kind]} transparent opacity={0.95} />
     </mesh>
   );
 }

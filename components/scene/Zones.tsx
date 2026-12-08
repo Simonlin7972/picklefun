@@ -5,16 +5,16 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { useApp } from "@/lib/store";
 import { ZONES, type Zone } from "@/lib/zones";
+import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 const ACCENT = "#e4f94f";
 
 const highlight = (
-  <meshBasicMaterial
+  <DisplayMaterial
     color={ACCENT}
     transparent
     opacity={0}
     depthWrite={false}
-    toneMapped={false}
     side={THREE.DoubleSide}
   />
 );

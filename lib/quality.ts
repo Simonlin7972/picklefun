@@ -13,18 +13,25 @@ export type Quality = {
   dpr: [number, number];
   /** Size of the sun's shadow map. */
   shadow: number;
-  /** The glow around lamps and lit landmarks, an extra full-screen pass. */
+  /** The glow around lamps and lit landmarks. */
   bloom: boolean;
   /** Resolution the sky is baked at for lighting. */
   env: number;
-  /** Smoothed edges. Only takes effect when the canvas is created. */
-  antialias: boolean;
+  /**
+   * The finishing passes (ambient occlusion, tone mapping, colour grade, film grain).
+   * Without them the frame is drawn straight to the screen, as on the weakest devices.
+   */
+  post: boolean;
+  /** Contact shading in corners and under objects: off, at half resolution, or full. */
+  ao: "off" | "half" | "full";
+  /** Edge smoothing inside the finishing passes: multisampled, or the cheaper SMAA filter. */
+  aa: "msaa" | "smaa";
 };
 
 export const QUALITY: Record<Tier, Quality> = {
-  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, antialias: true },
-  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, antialias: true },
-  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, antialias: false },
+  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa" },
+  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa" },
+  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa" },
 };
 
 const isTier = (v: unknown): v is Tier => ORDER.includes(v as Tier);

@@ -5,6 +5,7 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { COURT } from "@/lib/court";
 import { useApp } from "@/lib/store";
+import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 const { halfW, halfL, nvz } = COURT;
 const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -74,7 +75,7 @@ export function ServeAim() {
       {/* The legal service court, tinted so the goal is visible */}
       <mesh rotation-x={-Math.PI / 2} position={[legalX, 0.008, -(halfL + nvz) / 2]}>
         <planeGeometry args={[halfW, halfL - nvz]} />
-        <meshBasicMaterial color={OK} transparent opacity={0.16} depthWrite={false} toneMapped={false} />
+        <DisplayMaterial color={OK} transparent opacity={0.16} depthWrite={false} />
       </mesh>
 
       {/* Tap or click anywhere on the ground to serve there */}
@@ -94,11 +95,11 @@ export function ServeAim() {
       <group position={[target[0], 0.02, target[1]]}>
         <mesh ref={ring} rotation-x={-Math.PI / 2}>
           <ringGeometry args={[0.2, 0.28, 48]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
+          <DisplayMaterial color={color} />
         </mesh>
         <mesh rotation-x={-Math.PI / 2}>
           <circleGeometry args={[0.07, 24]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
+          <DisplayMaterial color={color} />
         </mesh>
         {/* Generous invisible grab area, easier to hit with a finger */}
         <mesh rotation-x={-Math.PI / 2} position-y={0.005} {...handle}>

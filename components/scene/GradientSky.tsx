@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import type { SkyConfig } from "@/lib/scenes";
+import { INVERSE_ACES_GLSL } from "@/lib/tonemap";
 
 type Gradient = Extract<SkyConfig, { kind: "gradient" }>;
 
@@ -17,6 +18,7 @@ const VERTEX = /* glsl */ `
 `;
 
 const FRAGMENT = /* glsl */ `
+  ${INVERSE_ACES_GLSL}
   uniform vec3 uTop;
   uniform vec3 uMid;
   uniform vec3 uHorizon;
@@ -26,6 +28,8 @@ const FRAGMENT = /* glsl */ `
   uniform float uGlowTightness;
   uniform float uGlowStrength;
   uniform float uStars;
+  /** Exposure of the finishing passes' tone mapping, or 0 when the frame is drawn straight to the screen. */
+  uniform float uExposure;
   varying vec3 vDir;
 
   float hash(vec3 p) {
@@ -55,14 +59,20 @@ const FRAGMENT = /* glsl */ `
       c += vec3(star * uStars);
     }
 
+    // The painted colours are final, so undo the tone mapping the finishing passes will apply.
+    if (uExposure > 0.0) c = inverseAces(c, uExposure);
+
     gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
 
-/** A painted sky dome. It is cheap, works at any time of day, and can be baked into the reflections. */
-export function GradientSky({ sky }: { sky: Gradient }) {
+/**
+ * A painted sky dome. It is cheap, works at any time of day, and can be baked into the reflections.
+ * `exposure` is the finishing passes' exposure when they draw the frame, so the sky keeps its painted colours.
+ */
+export function GradientSky({ sky, exposure = null }: { sky: Gradient; exposure?: number | null }) {
   const uniforms = useMemo(() => {
     const glow = sky.glow;
     return {
@@ -75,8 +85,9 @@ export function GradientSky({ sky }: { sky: Gradient }) {
       uGlowTightness: { value: glow?.tightness ?? 1 },
       uGlowStrength: { value: glow?.strength ?? 0 },
       uStars: { value: sky.stars ?? 0 },
+      uExposure: { value: exposure ?? 0 },
     };
-  }, [sky]);
+  }, [sky, exposure]);
 
   return (
     <mesh frustumCulled={false} renderOrder={-1000}>
