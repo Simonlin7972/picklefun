@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PickleFun
 
-## Getting Started
+A 3D interactive site that teaches beginners the rules of pickleball, in Traditional Chinese and English.
 
-First, run the development server:
+匹克球規則 3D 互動教學：用可以轉動的球場、示範動畫和簡單操作，讓新手快速看懂規則與術語。
+
+## Chapters
+
+1. **Court tour** — click any zone or line to see what it is called and what it is for.
+2. **Serve** — drag the landing point to see whether a serve counts, and why.
+3. **Two-bounce rule** — step through a rally, done right and done wrong.
+
+The court can be set in a park, under Tokyo Tower, beside the Sydney Opera House, next to Taipei 101 or below Mount Fuji.
+
+## Stack
+
+Next.js (App Router), React Three Fiber, drei, zustand and Tailwind CSS. Every texture and landmark is generated in code, so there are no downloaded assets.
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Layout
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `lib/` — court dimensions, rules, ball trajectories and the app store. No rendering code.
+- `components/scene/` — the 3D scene: court, net, players, ball paths and the location backdrops.
+- `components/ui/` — the panels and labels drawn over the scene.

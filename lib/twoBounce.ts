@@ -1,0 +1,149 @@
+import { COURT } from "./court";
+import { beatEnd, hitKey, sequence, type Rally, type Step } from "./rally";
+import { arc, at, bounce, endOf, type V3 } from "./trajectory";
+import type { Bilingual } from "./zones";
+
+/** "legal" shows the rule followed; "fault" shows the serving team volleying too early. */
+export type Variant = "legal" | "fault";
+
+const r = COURT.ballR;
+const WIND_UP = 0.5;
+
+type Text = { title: Bilingual; desc: Bilingual };
+
+const TEXT = {
+  serve: {
+    title: { zh: "發球", en: "Serve" },
+    desc: { zh: "發球員下手把球發到對角的發球區。", en: "The server hits underhand into the diagonal service court." },
+  },
+  bounce1: {
+    title: { zh: "第一次彈跳", en: "First bounce" },
+    desc: {
+      zh: "接球方一定要等球落地彈起來，才能打。",
+      en: "The receiving side must let the serve bounce before hitting it.",
+    },
+  },
+  returnShot: {
+    title: { zh: "接發球", en: "Return of serve" },
+    desc: { zh: "接球員把球打回去。", en: "The receiver hits the ball back." },
+  },
+  bounce2: {
+    title: { zh: "第二次彈跳", en: "Second bounce" },
+    desc: {
+      zh: "發球方也一定要等這一球落地，不能直接截擊。",
+      en: "The serving side must also let this ball bounce. No volley yet.",
+    },
+  },
+  third: {
+    title: { zh: "第三拍", en: "Third shot" },
+    desc: {
+      zh: "兩邊各彈過一次，雙彈跳規則到這裡就滿足了。",
+      en: "The ball has bounced once on each side, so the two-bounce rule is now satisfied.",
+    },
+  },
+  volley: {
+    title: { zh: "可以截擊了", en: "Volleys are now allowed" },
+    desc: {
+      zh: "從這一拍起，雙方都可以在球落地前直接打（截擊 Volley），只要不站在廚房裡。",
+      en: "From here on, either side may hit the ball out of the air (a volley), as long as they are not in the kitchen.",
+    },
+  },
+  fault: {
+    title: { zh: "犯規：太早截擊", en: "Fault: volleyed too early" },
+    desc: {
+      zh: "接發球還沒落地，發球方就直接打，這一分輸掉。發球後先別急著往前衝。",
+      en: "The serving side hit the return before it bounced and loses the rally. After serving, do not rush forward.",
+    },
+  },
+} satisfies Record<string, Text>;
+
+export const TWO_BOUNCE_INTRO: Bilingual = {
+  zh: "發球後，球在兩邊各要落地彈一次，之後才可以截擊。",
+  en: "After the serve, the ball must bounce once on each side before anyone may volley.",
+};
+
+export function buildTwoBounce(variant: Variant): Rally {
+  // Shots 1 and 2 are the same in both variants.
+  const c1: V3 = [1.6, 0.74, COURT.halfL + 0.3];
+  const land1: V3 = [-1.4, r, -4.2];
+  const serve = arc(c1, land1, 2.4);
+  const up1 = bounce(serve, 0.55, 0.5, 0.4);
+  const c2 = endOf(up1);
+  const land2: V3 = [0.9, r, 4.6];
+  const ret = arc(c2, land2, 2.6);
+
+  const tServe = WIND_UP;
+  const tLand1 = tServe + serve.duration;
+  const tReturn = tLand1 + up1.duration;
+  const tLand2 = tReturn + ret.duration;
+
+  const step = (t0: number, t1: number, text: Text, tone?: Step["tone"]): Step => ({ t0, t1, ...text, tone });
+  const firstBounce = { step: 1, pos: [land1[0], 0, land1[2]] as V3, kind: "bounce" as const, label: TEXT.bounce1.title };
+
+  if (variant === "fault") {
+    // The server charges forward and volleys the return just before it lands.
+    const early = ret.duration - 0.12;
+    const c3 = at(ret, early);
+    const tFault = tReturn + early;
+    const illegal = arc(c3, [-1.0, r, -4.5], 1.6);
+    const out = bounce(illegal, 0.5, 0.5);
+    const beats = sequence(tServe, [serve, up1, { ...ret, duration: early }, illegal, out]);
+    const duration = beatEnd(beats[beats.length - 1]) + 0.3;
+    return {
+      beats,
+      duration,
+      hold: c1,
+      steps: [
+        step(0, tLand1, TEXT.serve),
+        step(tLand1, tReturn, TEXT.bounce1),
+        step(tReturn, tFault, TEXT.returnShot),
+        step(tFault, duration, TEXT.fault, "fault"),
+      ],
+      markers: [firstBounce, { step: 3, pos: c3, kind: "fault", label: TEXT.fault.title }],
+      players: {
+        near: [hitKey("near", tServe, c1), hitKey("near", tFault, c3)],
+        far: [hitKey("far", tReturn, c2)],
+      },
+      pathColor: "#ffffff",
+      fullPath: false,
+    };
+  }
+
+  const up2 = bounce(ret, 0.55, 0.5, 0.5);
+  const c3 = endOf(up2);
+  // The receiver has moved up to the kitchen line and volleys the third shot.
+  const c4: V3 = [-0.5, 1.05, -2.7];
+  const third = arc(c3, c4, 1.7);
+  const volley = arc(c4, [1.7, r, 3.4], 1.45);
+  const out = bounce(volley, 0.5, 0.5);
+
+  const tThird = tLand2 + up2.duration;
+  const tVolley = tThird + third.duration;
+  const beats = sequence(tServe, [serve, up1, ret, up2, third, volley, out]);
+  const duration = beatEnd(beats[beats.length - 1]) + 0.3;
+
+  return {
+    beats,
+    duration,
+    hold: c1,
+    steps: [
+      step(0, tLand1, TEXT.serve),
+      step(tLand1, tReturn, TEXT.bounce1),
+      step(tReturn, tLand2, TEXT.returnShot),
+      step(tLand2, tThird, TEXT.bounce2),
+      step(tThird, tVolley, TEXT.third),
+      step(tVolley, duration, TEXT.volley, "ok"),
+    ],
+    markers: [
+      firstBounce,
+      { step: 3, pos: [land2[0], 0, land2[2]], kind: "bounce", label: TEXT.bounce2.title },
+      { step: 5, pos: c4, kind: "ok", label: { zh: "截擊，合法", en: "Legal volley" } },
+    ],
+    players: {
+      near: [hitKey("near", tServe, c1), hitKey("near", tThird, c3)],
+      far: [hitKey("far", tReturn, c2), hitKey("far", tVolley, c4)],
+    },
+    pathColor: "#ffffff",
+    fullPath: false,
+  };
+}
