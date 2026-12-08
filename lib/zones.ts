@@ -20,6 +20,8 @@ export type ZoneShape =
 export type CameraView = {
   position: [number, number, number];
   target: [number, number, number];
+  /** Vertical field of view in degrees, for shots that need a wider lens than the default. */
+  fov?: number;
 };
 
 export type Zone = {

@@ -2,104 +2,250 @@ import type { Bilingual, CameraView } from "./zones";
 
 export type SceneId = "park" | "tokyo" | "sydney" | "taipei" | "fuji";
 
+type Vec3 = [number, number, number];
+
+export type SkyConfig =
+  | {
+      /** The physical sky shader, for plain daylight. */
+      kind: "physical";
+      turbidity: number;
+      rayleigh: number;
+      mieCoefficient: number;
+      mieDirectionalG: number;
+    }
+  | {
+      /** A painted sky: three colours from the horizon up, plus a glow around one direction. */
+      kind: "gradient";
+      top: string;
+      mid: string;
+      horizon: string;
+      /** How far up the sky the middle colour sits, from 0 (horizon) to 1 (straight up). */
+      midAt: number;
+      glow?: { dir: Vec3; color: string; tightness: number; strength: number };
+      /** Brightness of the stars, or 0 for none. */
+      stars?: number;
+    };
+
+export type FenceKind = "chainlink" | "mesh" | "wood" | "none";
+
+/** How the court itself is painted and fenced, so it belongs to its location. */
+export type CourtTheme = {
+  surround: string;
+  court: string;
+  kitchen: string;
+  line: string;
+  /** Lower is glossier. */
+  roughness: number;
+  /** A rain-wet surface that mirrors the lights around it. */
+  wet: boolean;
+  fence: FenceKind;
+  fenceColor: string;
+  /** Height of a wire fence in metres. Three metres when not given. */
+  fenceHeight?: number;
+  /** A dark windscreen on the lower part of the fence. */
+  screen: boolean;
+};
+
 export type SceneConfig = {
   id: SceneId;
   name: Bilingual;
-  /** Direction to the sun. Only the direction matters, not the length. */
-  sun: [number, number, number];
-  /** Where the sky is drawn as if the sun were, when that differs from the light. Lower gives a dusk sky. */
-  skySun?: [number, number, number];
-  sky: { turbidity: number; rayleigh: number; mieCoefficient: number; mieDirectionalG: number };
+  /** Direction to the key light: the sun, or the floodlights at night. Only the direction matters. */
+  sun: Vec3;
+  sky: SkyConfig;
   fog: { color: string; near: number; far: number };
   light: { intensity: number; color: string };
-  /** Strength of the sky's fill light. */
+  /** Soft fill from the sky above and the ground below. */
+  fill: { sky: string; ground: string; intensity: number } | null;
+  /** Strength of the sky's reflected light. */
   env: number;
+  /** Half the width of the area that casts shadows, in metres. */
+  shadow: number;
+  /** Glow around bright lights, for scenes after dark. */
+  bloom: { strength: number; radius: number; threshold: number } | null;
   /** Colour of the land around the court, or null when the scene supplies its own ground. */
   ground: string | null;
-  /** The establishing shot that frames the court with the landmark behind it. */
+  court: CourtTheme;
+  /** The establishing shot that frames the court with the landmark over it. */
   view: CameraView | null;
   viewPortrait: CameraView | null;
 };
 
-/**
- * Every landmark sits along this horizontal direction from the court, so one
- * establishing shot frames all of them. It points away from the scenic camera.
- */
-export const LANDMARK_DIR: [number, number] = [-0.385, -0.923];
-
-/** A point `distance` metres from the court toward the landmarks, shifted `right` metres sideways. */
-export function toward(distance: number, right = 0): [number, number, number] {
-  const [dx, dz] = LANDMARK_DIR;
-  // The camera's right-hand direction when it looks along LANDMARK_DIR.
-  return [dx * distance - dz * right, 0, dz * distance + dx * right];
-}
-
-const SCENIC: CameraView = { position: [7.5, 4.2, 18], target: [0, 3, 0] };
-const SCENIC_PORTRAIT: CameraView = { position: [9.6, 5.5, 23], target: [0, 4.5, 0] };
+// The riverside courts in the Erchong floodway: royal blue with a paler kitchen, on green, inside a low galvanised fence.
+const PARK_COURT: CourtTheme = {
+  surround: "#2f7d55",
+  court: "#2358c2",
+  kitchen: "#56a9ea",
+  line: "#f6f7f4",
+  roughness: 0.88,
+  wet: false,
+  fence: "chainlink",
+  fenceColor: "#aeb4ba",
+  fenceHeight: 1.25,
+  screen: false,
+};
 
 export const SCENES: Record<SceneId, SceneConfig> = {
   park: {
     id: "park",
-    name: { zh: "公園球場", en: "Park court" },
-    sun: [14, 22, 9],
-    sky: { turbidity: 5, rayleigh: 0.9, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
-    fog: { color: "#cddfee", near: 50, far: 380 },
+    name: { zh: "新北大都會公園", en: "New Taipei Metropolitan Park" },
+    // A clear afternoon: the sun is high behind the camera's right shoulder.
+    sun: [16, 24, 12],
+    sky: {
+      kind: "gradient",
+      top: "#2a68c0",
+      mid: "#6fa9e6",
+      horizon: "#cfe3f4",
+      midAt: 0.26,
+      glow: { dir: [0.51, 0.77, 0.38], color: "#fff3d2", tightness: 90, strength: 0.5 },
+    },
+    fog: { color: "#d3e4f3", near: 500, far: 17000 },
     light: { intensity: 3.6, color: "#fff3df" },
-    env: 0.32,
-    ground: "#6b8a52",
-    view: null,
-    viewPortrait: null,
+    fill: null,
+    env: 0.34,
+    shadow: 24,
+    bloom: null,
+    ground: null,
+    court: PARK_COURT,
+    view: { position: [3.2, 2.3, 14.6], target: [0.85, 3.6, 3.45], fov: 54 },
+    viewPortrait: { position: [2.4, 2.4, 16], target: [0.2, 4.6, 4], fov: 70 },
   },
   tokyo: {
     id: "tokyo",
     name: { zh: "東京鐵塔", en: "Tokyo Tower" },
-    // Dusk: the sun sets to the left of the tower, so the sky behind it glows.
-    sun: [-84, 40, -53],
-    // The sky is painted with the sun almost set, while the light stays high enough to read the court.
-    skySun: [-84, 5, -53],
-    sky: { turbidity: 10, rayleigh: 3, mieCoefficient: 0.005, mieDirectionalG: 0.8 },
-    fog: { color: "#e2bca4", near: 150, far: 9000 },
-    light: { intensity: 4.4, color: "#ffc592" },
-    env: 0.9,
-    ground: "#5f7052",
-    view: SCENIC,
-    viewPortrait: SCENIC_PORTRAIT,
+    // Night: the key light is the court's own floodlights.
+    sun: [7, 15, 9],
+    sky: {
+      kind: "gradient",
+      top: "#04081a",
+      mid: "#0b1638",
+      horizon: "#28315a",
+      midAt: 0.32,
+      glow: { dir: [-0.35, 0.1, -0.93], color: "#6a3018", tightness: 6, strength: 0.22 },
+      stars: 0.55,
+    },
+    fog: { color: "#0d1430", near: 150, far: 3200 },
+    light: { intensity: 2.3, color: "#e6edff" },
+    fill: { sky: "#3d4a7d", ground: "#20222c", intensity: 0.85 },
+    env: 0.55,
+    shadow: 13,
+    bloom: { strength: 0.32, radius: 0.5, threshold: 0.9 },
+    ground: null,
+    court: {
+      surround: "#2c3b3c",
+      court: "#2a4db3",
+      kitchen: "#191d5c",
+      line: "#eef1f6",
+      roughness: 0.42,
+      wet: true,
+      fence: "chainlink",
+      fenceColor: "#1f6b4a",
+      screen: false,
+    },
+    view: { position: [4.2, 2.0, 13.2], target: [0.6, 4.4, 2.8], fov: 54 },
+    viewPortrait: { position: [3.6, 2.2, 15], target: [0.4, 6.4, 4], fov: 72 },
   },
   sydney: {
     id: "sydney",
     name: { zh: "雪梨歌劇院", en: "Sydney Opera House" },
-    sun: [50, 80, 40],
-    sky: { turbidity: 2.5, rayleigh: 0.7, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
-    fog: { color: "#cfe3f2", near: 300, far: 12000 },
-    light: { intensity: 3.9, color: "#fff8ec" },
-    env: 0.38,
+    // Golden hour: the sun is low over the harbour, to the left of the bridge.
+    sun: [-55, 34, -80],
+    sky: {
+      kind: "gradient",
+      top: "#7fa8d8",
+      mid: "#f3d9b0",
+      horizon: "#f6b862",
+      midAt: 0.14,
+      glow: { dir: [-0.56, 0.2, -0.8], color: "#ffd690", tightness: 14, strength: 0.45 },
+    },
+    fog: { color: "#f0cfa2", near: 350, far: 9000 },
+    light: { intensity: 3.7, color: "#ffc98f" },
+    fill: { sky: "#b9d0ec", ground: "#c9a880", intensity: 0.55 },
+    env: 0.5,
+    shadow: 24,
+    bloom: null,
     ground: null,
-    view: SCENIC,
-    viewPortrait: SCENIC_PORTRAIT,
+    court: {
+      surround: "#d6b98c",
+      court: "#2f7fc0",
+      kitchen: "#1c5f97",
+      line: "#fbfaf5",
+      roughness: 0.82,
+      wet: false,
+      fence: "none",
+      fenceColor: "#000000",
+      screen: false,
+    },
+    view: { position: [-2.6, 2.3, 14.4], target: [-1.3, 4.1, 3.4], fov: 56 },
+    viewPortrait: { position: [-3.6, 2.3, 15], target: [0.2, 6.6, 4], fov: 72 },
   },
   taipei: {
     id: "taipei",
     name: { zh: "台北 101", en: "Taipei 101" },
-    sun: [92, 70, 38],
-    sky: { turbidity: 9, rayleigh: 1.2, mieCoefficient: 0.005, mieDirectionalG: 0.8 },
-    fog: { color: "#d5dde0", near: 200, far: 9000 },
-    light: { intensity: 3.3, color: "#fff0dc" },
-    env: 0.35,
-    ground: "#6b8a52",
-    view: SCENIC,
-    viewPortrait: SCENIC_PORTRAIT,
+    // Dusk: the sun has just set, so the light is the afterglow from the horizon.
+    sun: [-30, 34, -28],
+    sky: {
+      kind: "gradient",
+      top: "#34357a",
+      mid: "#9c5c98",
+      horizon: "#f58c4c",
+      midAt: 0.3,
+      glow: { dir: [0.25, 0.03, -0.97], color: "#ff9450", tightness: 3, strength: 0.45 },
+      stars: 0.15,
+    },
+    fog: { color: "#a8708a", near: 250, far: 7000 },
+    light: { intensity: 1.7, color: "#ffc2a0" },
+    fill: { sky: "#8a7fc8", ground: "#4a3848", intensity: 1.25 },
+    env: 0.9,
+    shadow: 14,
+    bloom: { strength: 0.42, radius: 0.5, threshold: 0.86 },
+    ground: null,
+    court: {
+      surround: "#1f6d57",
+      court: "#565b69",
+      kitchen: "#2f9578",
+      line: "#f4f5f2",
+      roughness: 0.7,
+      wet: false,
+      fence: "mesh",
+      fenceColor: "#15171a",
+      screen: false,
+    },
+    view: { position: [3.4, 2.0, 13.8], target: [0.4, 5.3, 3], fov: 58 },
+    viewPortrait: { position: [2.2, 2.2, 15], target: [0, 8.6, 4], fov: 76 },
   },
   fuji: {
     id: "fuji",
     name: { zh: "富士山", en: "Mount Fuji" },
-    sun: [60, 55, 50],
-    sky: { turbidity: 1.8, rayleigh: 0.9, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
-    fog: { color: "#d3e2f0", near: 400, far: 30000 },
-    light: { intensity: 3.6, color: "#fff6e6" },
-    env: 0.34,
-    ground: "#5f8250",
-    view: SCENIC,
-    viewPortrait: SCENIC_PORTRAIT,
+    // Early morning: the sun is low in the east, to the right of the mountain.
+    sun: [68, 34, 26],
+    sky: {
+      kind: "gradient",
+      top: "#86b0e4",
+      mid: "#cfe0f2",
+      horizon: "#f8dcc0",
+      midAt: 0.28,
+      glow: { dir: [0.92, 0.12, -0.36], color: "#ffe2bf", tightness: 4, strength: 0.4 },
+    },
+    fog: { color: "#dce7f3", near: 500, far: 24000 },
+    light: { intensity: 3.4, color: "#ffeed8" },
+    fill: { sky: "#cfe0f5", ground: "#7f8c6c", intensity: 0.55 },
+    env: 0.5,
+    shadow: 20,
+    bloom: null,
+    ground: null,
+    court: {
+      surround: "#5d7a4e",
+      court: "#b85a40",
+      kitchen: "#c98f4e",
+      line: "#f7f4ec",
+      roughness: 0.92,
+      wet: false,
+      fence: "wood",
+      fenceColor: "#8a6a4a",
+      screen: false,
+    },
+    view: { position: [3.2, 2.6, 16.5], target: [0.4, 4.4, 4.8], fov: 42 },
+    viewPortrait: { position: [2.2, 2.6, 19], target: [0, 5.6, 6], fov: 60 },
   },
 };
 

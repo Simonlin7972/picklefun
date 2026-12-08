@@ -28,15 +28,44 @@ const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary">, CameraView> = 
 };
 
 /**
- * Fits the picture to the screen and moves it out from under the HUD panel:
- * right on wide screens (panel on the left), up on narrow ones (panel at the bottom).
- * Portrait screens get a wider lens, because the court has to fit a narrow frame.
+ * How far the picture moves out from under the HUD panel: right on wide screens
+ * (panel on the left), up on narrow ones (panel at the bottom). A folded panel
+ * leaves only a small bar, so the picture settles back towards the middle.
  */
-function applyLens(camera: THREE.PerspectiveCamera, w: number, h: number) {
-  camera.fov = w < h ? 55 : 38;
-  if (w >= 768) camera.setViewOffset(w, h, -170, 0, w, h);
-  else camera.setViewOffset(w, h, 0, h * 0.2, w, h);
+function lensShift(w: number, h: number, panelOpen: boolean): [number, number] {
+  if (w >= 768) return [panelOpen ? -170 : 0, 0];
+  return [0, h * (panelOpen ? 0.2 : 0.06)];
+}
+
+function applyLens(camera: THREE.PerspectiveCamera, w: number, h: number, [x, y]: [number, number]) {
+  camera.setViewOffset(w, h, x, y, w, h);
   camera.updateProjectionMatrix();
+}
+
+/**
+ * The lens for everything but a location's establishing shot, which brings its own.
+ * Portrait screens get a wider one, because the court has to fit a narrow frame.
+ */
+const baseFov = (portrait: boolean) => (portrait ? 55 : 38);
+
+/** Eases the lens toward `fov`. */
+function easeFov(camera: THREE.Camera, fov: number, t: number) {
+  if (!(camera instanceof THREE.PerspectiveCamera) || Math.abs(camera.fov - fov) < 0.02) return;
+  camera.fov += (fov - camera.fov) * t;
+  camera.updateProjectionMatrix();
+}
+
+/** The camera never drops below this height, however the view is tilted. */
+const MIN_HEIGHT = 0.6;
+
+/**
+ * How far the camera may tilt down around its target. Around a target on the court it
+ * stops just above the ground; around a raised target it may sink below it and look up.
+ */
+function tiltLimit(camera: THREE.Camera, target: THREE.Vector3) {
+  const reach = Math.max(camera.position.distanceTo(target), 0.001);
+  const lowest = Math.acos(THREE.MathUtils.clamp((MIN_HEIGHT - target.y) / reach, -1, 1));
+  return Math.max(Math.PI / 2 - 0.05, lowest);
 }
 
 /** Orbit camera that glides to a preset view whenever the selected zone changes. */
@@ -52,6 +81,7 @@ export function CameraRig() {
     active: false,
     position: new THREE.Vector3(),
     target: new THREE.Vector3(),
+    fov: baseFov(aspect < 1),
   });
 
   useEffect(() => {
@@ -73,20 +103,40 @@ export function CameraRig() {
     const pullBack = selected && portrait ? 1 + (1 - aspect) * 1.2 : 1;
     f.target.set(...view.target);
     f.position.set(...view.position).sub(f.target).multiplyScalar(pullBack).add(f.target);
+    f.fov = view.fov ?? baseFov(portrait);
     f.active = true;
   }, [selected, chapter, scene, aspect]);
 
+  // The lens shift, eased so the picture glides when the panel folds or unfolds.
+  const lens = useRef<[number, number] | null>(null);
+
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
-    applyLens(camera, size.width, size.height);
+    // A new screen size snaps straight to its shift; only folding the panel glides.
+    lens.current = lensShift(size.width, size.height, useApp.getState().panelOpen);
+    applyLens(camera, size.width, size.height, lens.current);
     return () => camera.clearViewOffset();
   }, [camera, size]);
 
   useFrame((_, dt) => {
+    const at = lens.current;
+    if (at && camera instanceof THREE.PerspectiveCamera) {
+      const [tx, ty] = lensShift(size.width, size.height, useApp.getState().panelOpen);
+      if (Math.abs(tx - at[0]) > 0.5 || Math.abs(ty - at[1]) > 0.5) {
+        const k = 1 - Math.exp(-dt * 6);
+        at[0] += (tx - at[0]) * k;
+        at[1] += (ty - at[1]) * k;
+        applyLens(camera, size.width, size.height, at);
+      }
+    }
     const f = flight.current;
     const ctl = controls.current;
-    if (!f.active || !ctl) return;
+    if (!ctl) return;
+    ctl.maxPolarAngle = tiltLimit(camera, ctl.target);
     const t = 1 - Math.exp(-dt * 3.5);
+    // The lens keeps easing even after the user grabs the camera, so it never stops half-way.
+    easeFov(camera, f.fov, t);
+    if (!f.active) return;
     camera.position.lerp(f.position, t);
     ctl.target.lerp(f.target, t);
     ctl.update();
@@ -101,7 +151,6 @@ export function CameraRig() {
       enableDamping
       minDistance={2.5}
       maxDistance={34}
-      maxPolarAngle={Math.PI / 2 - 0.05}
       // Hand control back the moment the user grabs the camera.
       onStart={() => {
         flight.current.active = false;

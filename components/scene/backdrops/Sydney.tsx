@@ -1,0 +1,597 @@
+"use client";
+
+import { useMemo } from "react";
+import * as THREE from "three";
+import { Bench, GlobeLamp, Lattice, type Beam, type FacadeStyle } from "../props/furniture";
+import { Plants, scatter } from "../props/plants";
+import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/people";
+import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellTileTexture } from "../textures";
+import { City } from "./City";
+
+// The court stands on the forecourt at the south-west corner of the Opera House.
+// North, toward the harbour, is -z. The sea wall runs along x = QUAY.
+const QUAY = -14;
+const WATER_Y = -2.4;
+
+/** The podium the shells stand on: a block of pink granite 10 m high. */
+const PODIUM = { west: 11, east: 131, south: -14, north: -200, top: 10, stairsTo: -36 };
+
+const SHELL_LEAN = 0.4;
+
+/**
+ * One roof shell. Like the real ones, each half is a triangle cut from a sphere: its ribs
+ * fan out from a foot on the podium to a ridge, and the two halves meet at the ridge in a crease.
+ * Returns the tiled roof and the glass wall that closes its open end.
+ * The shell opens toward +z, with its tip at z = 0 and height H.
+ */
+function shellGeometry(H: number) {
+  const rho = H / Math.cos(SHELL_LEAN);
+  const cz = rho * Math.sin(SHELL_LEAN);
+  const W = 0.44 * H;
+  const zB = -0.3 * H;
+  // The sphere's centre sits off to the far side of the ridge, which is what makes the crease.
+  const cx = (rho * rho - (zB - cz) ** 2 - W * W) / (2 * W);
+  const NU = 22;
+  const NS = 14;
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const index: number[] = [];
+  const mouth: THREE.Vector3[][] = [[], []];
+
+  [1, -1].forEach((side, half) => {
+    const centre = new THREE.Vector3(-cx * side, 0, cz);
+    const foot = new THREE.Vector3(W * side, 0, zB).sub(centre);
+    const base = positions.length / 3;
+    const p = new THREE.Vector3();
+    const ridge = new THREE.Vector3();
+    for (let iu = 0; iu <= NU; iu++) {
+      // From the back of the shell, on the podium, up the ridge to the tip.
+      const psi = Math.PI / 2 + (SHELL_LEAN - Math.PI / 2) * (iu / NU);
+      ridge.set(0, rho * Math.cos(psi), cz - rho * Math.sin(psi)).sub(centre);
+      const angle = foot.angleTo(ridge);
+      for (let is = 0; is <= NS; is++) {
+        const s = is / NS;
+        // Along the rib from the foot to the ridge, staying on the sphere.
+        p.copy(foot)
+          .multiplyScalar(Math.sin((1 - s) * angle) / Math.sin(angle))
+          .addScaledVector(ridge, Math.sin(s * angle) / Math.sin(angle));
+        const n = p.clone().normalize();
+        p.add(centre);
+        positions.push(p.x, Math.max(p.y, 0), p.z);
+        normals.push(n.x, n.y, n.z);
+        uvs.push(iu / NU, s);
+        if (iu === NU) mouth[half].push(p.clone());
+      }
+    }
+    for (let iu = 0; iu < NU; iu++) {
+      for (let is = 0; is < NS; is++) {
+        const a = base + iu * (NS + 1) + is;
+        const b = a + NS + 1;
+        // Wind the two halves opposite ways so both face outward.
+        if (side === 1) index.push(a, b, a + 1, b, b + 1, a + 1);
+        else index.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+  });
+
+  const roof = new THREE.BufferGeometry();
+  roof.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  roof.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  roof.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  roof.setIndex(index);
+
+  // The glass wall spans the open end, set back a little under the roof's edge.
+  const gp: number[] = [];
+  const guv: number[] = [];
+  const gi: number[] = [];
+  const inset = 0.035 * H;
+  for (let is = 0; is <= NS; is++) {
+    const r = mouth[0][is];
+    const l = mouth[1][is];
+    gp.push(l.x * 0.97, l.y, l.z - inset, r.x * 0.97, r.y, r.z - inset);
+    guv.push(0, is / NS, 1, is / NS);
+    if (is < NS) {
+      const a = is * 2;
+      gi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const glass = new THREE.BufferGeometry();
+  glass.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+  glass.setAttribute("uv", new THREE.Float32BufferAttribute(guv, 2));
+  glass.setIndex(gi);
+  glass.computeVertexNormals();
+  return { roof, glass };
+}
+
+/** Bronze-tinted glazing divided by mullions, as a texture for a shell's glass wall. */
+function glazingTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, "#33291f");
+  g.addColorStop(0.6, "#1f1813");
+  g.addColorStop(1, "#4a3826");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = "#0f0b08";
+  for (let x = 0; x < 256; x += 32) ctx.fillRect(x, 0, 3, 256);
+  for (let y = 0; y < 256; y += 51) ctx.fillRect(0, y, 256, 2);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** One shell of height H, placed with its tip at `z` along the hall, opening toward +z or -z. */
+function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; x?: number }) {
+  const { roof, glass } = useMemo(() => shellGeometry(H), [H]);
+  const tiles = useMemo(() => shellTileTexture(Math.max(2, Math.round(H / 5)), Math.max(2, Math.round(H / 7))), [H]);
+  const glazing = useMemo(() => {
+    const tex = glazingTexture();
+    tex.repeat.set(Math.max(1, Math.round(H / 14)), Math.max(1, Math.round(H / 12)));
+    return tex;
+  }, [H]);
+  return (
+    <group position={[x, 0, z]} rotation-y={facing === 1 ? 0 : Math.PI}>
+      <mesh geometry={roof} castShadow receiveShadow>
+        <meshStandardMaterial map={tiles} color="#fbf6ea" roughness={0.34} metalness={0.02} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={glass}>
+        <meshStandardMaterial map={glazing} roughness={0.22} metalness={0.25} emissive="#ffb060" emissiveIntensity={0.05} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+/** One hall: three shells stepping down toward the harbour and one facing back toward the city. */
+function Hall({ x, z, scale }: { x: number; z: number; scale: number }) {
+  return (
+    // The hall's own +z points at the harbour, which is -z in the scene.
+    <group position={[x, PODIUM.top, z]} rotation-y={Math.PI} scale={scale}>
+      <Shell H={53} z={22} facing={1} />
+      <Shell H={42} z={50} facing={1} />
+      <Shell H={30} z={72} facing={1} />
+      <Shell H={38} z={-40} facing={-1} />
+      {/* The raised base the shells spring from. */}
+      <mesh position={[0, 1.6, 14]} castShadow receiveShadow>
+        <boxGeometry args={[44, 3.2, 112]} />
+        <meshStandardMaterial color="#d9c2aa" roughness={0.85} />
+      </mesh>
+    </group>
+  );
+}
+
+/** The Sydney Opera House at full scale: the granite podium, its grand stairs and the three groups of shells. */
+function OperaHouse() {
+  const { west, east, south, north, top, stairsTo } = PODIUM;
+  const granite = useMemo(() => pavingTexture("#e3cdb5", "#c4ab93", 16, 2, 12), []);
+  const wall = <meshStandardMaterial map={granite} roughness={0.8} />;
+  const glazing = <meshStandardMaterial color="#2b2622" roughness={0.2} metalness={0.5} />;
+  const steps = 28;
+  const run = (south - stairsTo) / steps;
+  return (
+    <group>
+      <mesh position={[(west + east) / 2, (top + WATER_Y) / 2, (north + stairsTo) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[east - west, top - WATER_Y, stairsTo - north]} />
+        {wall}
+      </mesh>
+      {/* A band of dark glazing under a concrete canopy, along the wall that faces the water. */}
+      <mesh position={[west - 0.05, 3.1, (north + stairsTo) / 2]}>
+        <boxGeometry args={[0.2, 2.6, stairsTo - north - 8]} />
+        {glazing}
+      </mesh>
+      <mesh position={[west - 1.1, 4.7, (north + stairsTo) / 2]} castShadow>
+        <boxGeometry args={[2.4, 0.35, stairsTo - north - 4]} />
+        <meshStandardMaterial color="#dcc5ad" roughness={0.85} />
+      </mesh>
+      {/* The monumental stairs up from the forecourt, as wide as the building. */}
+      {Array.from({ length: steps }, (_, i) => {
+        const h = (top * (i + 1)) / steps;
+        return (
+          <mesh key={i} position={[(west + east) / 2, h / 2, south - run * (i + 0.5)]} castShadow receiveShadow>
+            <boxGeometry args={[east - west, h, run]} />
+            <meshStandardMaterial color="#e0cab2" roughness={0.85} />
+          </mesh>
+        );
+      })}
+
+      <Hall x={47} z={-104} scale={1} />
+      <Hall x={99} z={-108} scale={0.86} />
+      {/* The two small restaurant shells at the corner nearest the court. */}
+      <group position={[31, top, -48]}>
+        <Shell H={19} z={16} facing={1} />
+        <Shell H={14} z={-12} facing={-1} />
+      </group>
+    </group>
+  );
+}
+
+const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+const BRIDGE = { span: 503, deck: 52, crown: 134, halfWidth: 15, panels: 28 };
+
+/** The steelwork of the Harbour Bridge's arch: two trussed ribs, the bracing between them and the hangers. */
+function bridgeBeams(): Beam[] {
+  const beams: Beam[] = [];
+  const half = BRIDGE.span / 2;
+  const lowerAt = (x: number) => 8 + (BRIDGE.crown - 18 - 8) * (1 - (x / half) ** 2);
+  const upperAt = (x: number) => lowerAt(x) + 18 + 39 * (x / half) ** 2;
+  const xs = Array.from({ length: BRIDGE.panels + 1 }, (_, i) => -half + (i * BRIDGE.span) / BRIDGE.panels);
+  for (const z of [-BRIDGE.halfWidth, BRIDGE.halfWidth]) {
+    for (let i = 0; i < xs.length; i++) {
+      const x = xs[i];
+      const lo = v(x, lowerAt(x), z);
+      const up = v(x, upperAt(x), z);
+      beams.push({ a: lo, b: up, thick: 1.6 });
+      if (i < xs.length - 1) {
+        const nx = xs[i + 1];
+        const nlo = v(nx, lowerAt(nx), z);
+        const nup = v(nx, upperAt(nx), z);
+        beams.push({ a: lo, b: nlo, thick: 3.4 });
+        beams.push({ a: up, b: nup, thick: 3.0 });
+        // Diagonals lean toward the crown on each side.
+        beams.push(x < 0 ? { a: lo, b: nup, thick: 1.4 } : { a: up, b: nlo, thick: 1.4 });
+      }
+      // Hangers carry the deck where the arch is above it; posts hold it up where the arch is below.
+      const gap = lowerAt(x) - BRIDGE.deck;
+      if (Math.abs(gap) > 3) beams.push({ a: lo, b: v(x, BRIDGE.deck, z), thick: gap > 0 ? 0.9 : 1.6 });
+    }
+  }
+  for (const x of xs) {
+    beams.push({ a: v(x, upperAt(x), -BRIDGE.halfWidth), b: v(x, upperAt(x), BRIDGE.halfWidth), thick: 1.2 });
+    beams.push({ a: v(x, lowerAt(x), -BRIDGE.halfWidth), b: v(x, lowerAt(x), BRIDGE.halfWidth), thick: 1.2 });
+  }
+  return beams;
+}
+
+/** The Sydney Harbour Bridge at full scale: the steel arch, the deck through it and the four granite pylons. */
+function HarbourBridge({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
+  const beams = useMemo(() => bridgeBeams(), []);
+  const stone = <meshStandardMaterial color="#b9ab95" roughness={0.9} />;
+  return (
+    <group position={position} rotation-y={rotationY}>
+      <Lattice beams={beams} color="#4b525b" roughness={0.65} metalness={0.45} />
+      <mesh position-y={BRIDGE.deck}>
+        <boxGeometry args={[1180, 5, 46]} />
+        <meshStandardMaterial color="#4b525b" roughness={0.7} metalness={0.4} />
+      </mesh>
+      {[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sz) => (
+          <group key={`${sx}${sz}`} position={[sx * 276, 0, sz * 23]}>
+            <mesh position-y={32}>
+              <boxGeometry args={[26, 68, 18]} />
+              {stone}
+            </mesh>
+            <mesh position-y={76}>
+              <boxGeometry args={[18, 22, 13]} />
+              {stone}
+            </mesh>
+          </group>
+        )),
+      )}
+      {/* Piers under the approach spans on each shore. */}
+      {[-1, 1].flatMap((sx) =>
+        [330, 390, 450, 510, 570].map((x) => (
+          <mesh key={`${sx}${x}`} position={[sx * x, BRIDGE.deck / 2 - 2, 0]}>
+            <boxGeometry args={[7, BRIDGE.deck - 4, 40]} />
+            {stone}
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}
+
+/** A harbour ferry in the green and cream of the Sydney fleet. */
+function Ferry({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
+  return (
+    <group position={position} rotation-y={rotationY}>
+      <mesh position-y={1.2}>
+        <boxGeometry args={[34, 2.6, 9]} />
+        <meshStandardMaterial color="#1f5a3c" roughness={0.6} />
+      </mesh>
+      <mesh position-y={3.9}>
+        <boxGeometry args={[30, 2.8, 8.4]} />
+        <meshStandardMaterial color="#f0dfae" roughness={0.6} />
+      </mesh>
+      <mesh position-y={4.0}>
+        <boxGeometry args={[30.2, 1.1, 8.6]} />
+        <meshStandardMaterial color="#2a3238" roughness={0.2} metalness={0.5} />
+      </mesh>
+      <mesh position-y={6.6}>
+        <boxGeometry args={[24, 2.4, 7.4]} />
+        <meshStandardMaterial color="#f0dfae" roughness={0.6} />
+      </mesh>
+      <mesh position-y={8.5}>
+        <boxGeometry args={[6, 1.6, 5]} />
+        <meshStandardMaterial color="#e8d49a" roughness={0.6} />
+      </mesh>
+      {/* Wake */}
+      <mesh position={[-24, 0.08, 0]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[30, 7]} />
+        <meshStandardMaterial color="#f4f8fb" transparent opacity={0.45} roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+function Sailboat({ position, rotationY, scale = 1 }: { position: [number, number, number]; rotationY: number; scale?: number }) {
+  const sail = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(4.6, 0);
+    shape.lineTo(0, 12.5);
+    return new THREE.ShapeGeometry(shape);
+  }, []);
+  const jib = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(-3.4, 0);
+    shape.lineTo(0, 10);
+    return new THREE.ShapeGeometry(shape);
+  }, []);
+  const cloth = <meshStandardMaterial color="#fbf8f0" roughness={0.8} side={THREE.DoubleSide} />;
+  return (
+    <group position={position} rotation-y={rotationY} scale={scale}>
+      <mesh position-y={0.6}>
+        <boxGeometry args={[10, 1.4, 2.8]} />
+        <meshStandardMaterial color="#f4f1ea" roughness={0.5} />
+      </mesh>
+      <mesh position={[0.4, 7.6, 0]}>
+        <cylinderGeometry args={[0.08, 0.1, 13.5, 6]} />
+        <meshStandardMaterial color="#d9d4c8" roughness={0.5} metalness={0.4} />
+      </mesh>
+      <mesh geometry={sail} position={[0.6, 1.8, 0]}>
+        {cloth}
+      </mesh>
+      <mesh geometry={jib} position={[0.2, 1.8, 0]}>
+        {cloth}
+      </mesh>
+    </group>
+  );
+}
+
+/** A white shade sail stretched between four posts, two of them taller. */
+function ShadeSail({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  const cloth = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(4.6, 3.4, 8, 8);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) / 2.3;
+      const y = pos.getY(i) / 1.7;
+      // Pulled tight at the corners, so the edges curve in and the middle dips: a saddle.
+      const pinch = 1 - 0.14 * (1 - x * x) * Math.abs(y) - 0.0;
+      pos.setXYZ(i, pos.getX(i) * (1 - 0.1 * (1 - y * y) * Math.abs(x)), pos.getY(i) * pinch, 0.45 * x * y - 0.2 * (1 - x * x) * (1 - y * y));
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+  const corners: [number, number, number][] = [
+    [-2.3, 3.75, -1.7],
+    [2.3, 2.85, -1.7],
+    [-2.3, 2.85, 1.7],
+    [2.3, 3.75, 1.7],
+  ];
+  return (
+    <group position={position} rotation-y={rotationY}>
+      <mesh geometry={cloth} position-y={3.3} rotation-x={-Math.PI / 2} castShadow>
+        <meshStandardMaterial color="#f7f3e8" roughness={0.85} side={THREE.DoubleSide} />
+      </mesh>
+      {corners.map(([x, h, z], i) => (
+        <mesh key={i} position={[x * 1.04, h / 2, z * 1.06]} castShadow>
+          <cylinderGeometry args={[0.05, 0.06, h, 10]} />
+          <meshStandardMaterial color="#e9e6df" roughness={0.4} metalness={0.5} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** The sea wall's edge: a glass balustrade under a steel handrail, with a strip of timber boardwalk behind it. */
+function Balustrade({ from, to }: { from: number; to: number }) {
+  const len = from - to;
+  const mid = (from + to) / 2;
+  const boards = useMemo(() => plankTexture("#8c6a48", 1, len / 1.2, 15), [len]);
+  const posts = useMemo(() => Array.from({ length: Math.floor(len / 2) + 1 }, (_, i) => from - i * 2), [from, len]);
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position={[QUAY + 2.1, 0.012, mid]} receiveShadow>
+        <planeGeometry args={[4.2, len]} />
+        <meshStandardMaterial map={boards} roughness={0.85} />
+      </mesh>
+      <mesh position={[QUAY + 0.25, 0.55, mid]}>
+        <boxGeometry args={[0.02, 0.95, len]} />
+        <meshStandardMaterial color="#bfe0e6" transparent opacity={0.28} roughness={0.05} metalness={0.2} />
+      </mesh>
+      <mesh position={[QUAY + 0.25, 1.1, mid]} castShadow>
+        <boxGeometry args={[0.07, 0.05, len]} />
+        <meshStandardMaterial color="#c9ced3" roughness={0.25} metalness={0.9} />
+      </mesh>
+      {posts.map((z) => (
+        <mesh key={z} position={[QUAY + 0.25, 0.55, z]} castShadow>
+          <boxGeometry args={[0.05, 1.1, 0.05]} />
+          <meshStandardMaterial color="#c9ced3" roughness={0.25} metalness={0.9} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+const DAY_GLASS: FacadeStyle = {
+  wall: "#b3b9bf",
+  glass: "#6b8496",
+  lit: ["#f3d9a8"],
+  litRatio: 0.04,
+  glow: 0.15,
+  roughness: 0.4,
+  metalness: 0.35,
+};
+
+/** The west shore of the cove starts here; the city's towers stand on it. */
+const WEST_SHORE = -135;
+/** The north shore of the harbour starts here. */
+const NORTH_SHORE = -980;
+
+// The bridge runs from the tip of the west shore across to the north shore.
+const BRIDGE_AT: [number, number, number] = [5, WATER_Y, -805];
+const BRIDGE_TURN = 0.997;
+
+/** Land in the scene: the west shore of the cove, the north shore, and the point the Opera House stands on. */
+function onLand(x: number, z: number) {
+  if (x < WEST_SHORE - 12 && z > -628) return true;
+  if (z < NORTH_SHORE - 14) return true;
+  if (x > QUAY && z > 60) return true;
+  if (z > 345) return true;
+  return false;
+}
+
+/** Land that is clear of the bridge and its approaches. */
+function buildable(x: number, z: number) {
+  if (!onLand(x, z)) return false;
+  const dx = x - BRIDGE_AT[0];
+  const dz = z - BRIDGE_AT[2];
+  const along = dx * Math.cos(BRIDGE_TURN) - dz * Math.sin(BRIDGE_TURN);
+  const across = dx * Math.sin(BRIDGE_TURN) + dz * Math.cos(BRIDGE_TURN);
+  return Math.abs(across) > 60 || Math.abs(along) > 640;
+}
+
+/** A slab of land between two corners, with its top at `top` and its sides going down into the water. */
+function Land({ x, z, top, map }: { x: [number, number]; z: [number, number]; top: number; map: THREE.Texture }) {
+  const bottom = WATER_Y - 1;
+  return (
+    <mesh position={[(x[0] + x[1]) / 2, (top + bottom) / 2, (z[0] + z[1]) / 2]}>
+      <boxGeometry args={[Math.abs(x[1] - x[0]), top - bottom, Math.abs(z[1] - z[0])]} />
+      <meshStandardMaterial map={map} roughness={1} />
+    </mesh>
+  );
+}
+
+// ---- people on the point at golden hour ----
+
+const HARBOUR_LOOKS = {
+  a: { shirt: "#f3efe6", legs: "#c7b48f", skin: "#efc9a8", hair: "#8a6a45", hat: "#e9dcbc" },
+  b: { shirt: "#4f86b8", legs: "#e9e4d8", skin: "#efc9a8", hair: "#c9a86a", longHair: true, shorts: true },
+  c: { shirt: "#e07a5f", legs: "#3d4552", skin: "#d4a07a", hair: "#2a2420" },
+  d: { shirt: "#2f4858", legs: "#d8cfbf", skin: "#8d5a3b", hair: "#1c1a18", shorts: true },
+  e: { shirt: "#f2cf66", legs: "#5b6b7d", skin: "#efc9a8", hair: "#5a3e2a", longHair: true },
+  f: { shirt: "#9fc5a8", legs: "#2f3540", skin: "#e2b48c", hair: "#1c1a18", bag: "#2b2f36" },
+  g: { shirt: "#ffffff", legs: "#2d3a4a", skin: "#efc9a8", hair: "#b8b2a6" },
+  h: { shirt: "#c2508a", legs: "#efe9dc", skin: "#d4a07a", hair: "#2a2420", longHair: true, hat: "#f0e6cc" },
+  runner: { shirt: "#1f6f8b", legs: "#1d2026", skin: "#efc9a8", hair: "#8a6a45", shorts: true, hat: "#f3f3f3" },
+} satisfies Record<string, Look>;
+
+const BOARDWALK: [number, number, number][] = [
+  [QUAY + 1.25, 0, 4],
+  [QUAY + 1.3, 0, -50],
+  [QUAY + 1.25, 0, -110],
+];
+const FORECOURT: [number, number, number][] = [
+  [8.6, 0, -2],
+  [8.4, 0, -30],
+  [9, 0, -70],
+];
+
+/** Someone sitting on step `step` of the Opera House stairs, `x` metres along them. */
+function onStairs(step: number, x: number): [number, number, number] {
+  const run = (PODIUM.south - PODIUM.stairsTo) / 28;
+  return [x, (PODIUM.top * (step + 1)) / 28 - SEAT, PODIUM.south - run * (step + 0.5) - 0.1];
+}
+
+/** A few people out in the evening: walkers on the boardwalk, people on the benches and the stairs, photos of the view. */
+function HarbourPeople() {
+  const L = HARBOUR_LOOKS;
+  const snap: [number, number, number] = [QUAY + 0.7, 0, -32];
+  const shellSnap: [number, number, number] = [15.5, 0, -6];
+  return (
+    <group>
+      <Stroll points={BOARDWALK} speed={0.95} offset={10} pause={7} members={[{ side: -0.3, look: L.a }, { side: 0.35, look: L.b }]} />
+      <Stroll points={BOARDWALK} speed={2.5} offset={50} pause={2} activity="jog" members={[{ side: 0.9, look: L.runner }]} />
+      <Stroll points={FORECOURT} speed={1.05} offset={30} pause={6} members={[{ side: 0, look: L.f }]} />
+      <OnBench
+        position={[QUAY + 2.9, 0, -1]}
+        rotationY={-Math.PI / 2}
+        people={[
+          { look: L.c, x: -0.4 },
+          { look: L.e, x: 0.38, activity: "phone" },
+        ]}
+      />
+      <OnBench position={[QUAY + 2.9, 0, -19]} rotationY={-Math.PI / 2} people={[{ look: L.g, x: 0.1 }]} />
+      <Person position={snap} facing={toward(snap, BRIDGE_AT)} look={L.h} activity="photo" seed={4} />
+      <Person position={shellSnap} facing={toward(shellSnap, [47, -104])} look={L.d} activity="photo" seed={8} />
+      {/* People sitting out on the stairs, as they do at this hour. */}
+      <Person position={onStairs(5, 24)} look={L.c} activity="sit" seed={1} />
+      <Person position={onStairs(5, 24.7)} look={L.b} activity="sit" seed={2} />
+      <Person position={onStairs(9, 37)} look={L.f} activity="phone" seed={3} />
+      <Person position={onStairs(3, 52)} look={L.a} activity="sit" seed={4} />
+      <Person position={onStairs(12, 66)} look={L.e} activity="sit" seed={5} />
+      <Person position={onStairs(12, 66.6)} look={L.d} activity="sit" seed={6} />
+    </group>
+  );
+}
+
+/** Bennelong Point at golden hour: the forecourt, the sea wall, the Opera House beside it and the bridge across the cove. */
+export function SydneyScene() {
+  const paving = useMemo(() => pavingTexture("#bfae9f", "#93857a", 60, 90, 2), []);
+  const sea = useMemo(() => rippleTexture(2600, 2600), []);
+  const land = useMemo(() => mottledTexture("#6f7d5a", "#869268", "#55633f", 300, 14), []);
+
+  const figs = useMemo(
+    () => scatter(71, 26, { x: [30, 170], z: [20, 150] }, (x, z) => x + z * 0.4 > 44, [1.3, 2.0]),
+    [],
+  );
+
+  return (
+    <group>
+      {/* Harbour water */}
+      <mesh rotation-x={-Math.PI / 2} position-y={WATER_Y}>
+        <circleGeometry args={[20000, 64]} />
+        <meshStandardMaterial color="#2c6187" bumpMap={sea} bumpScale={2.2} roughness={0.22} metalness={0.35} />
+      </mesh>
+
+      {/* The point: forecourt and broadwalk, paved in granite, dropping to the water at the sea wall. */}
+      <mesh position={[(QUAY + 190) / 2, (WATER_Y - 0.02) / 2 - 0.2, -70]} receiveShadow>
+        <boxGeometry args={[190 - QUAY, -WATER_Y + 0.38, 300]} />
+        <meshStandardMaterial color="#b3a391" roughness={0.9} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[(QUAY + 190) / 2, -0.015, -70]} receiveShadow>
+        <planeGeometry args={[190 - QUAY, 300]} />
+        <meshStandardMaterial map={paving} roughness={0.72} />
+      </mesh>
+
+      <Balustrade from={78} to={-218} />
+      {[62, 44, 26, 8, -10, -28, -46, -70, -100, -130, -160, -190].map((z) => (
+        <GlobeLamp key={z} position={[QUAY + 1.5, 0, z]} />
+      ))}
+      <Bench position={[QUAY + 2.9, 0, 15.5]} rotationY={-Math.PI / 2} wood="#8a6a48" back={false} />
+      <Bench position={[QUAY + 2.9, 0, -1]} rotationY={-Math.PI / 2} wood="#8a6a48" back={false} />
+      <Bench position={[QUAY + 2.9, 0, -19]} rotationY={-Math.PI / 2} wood="#8a6a48" back={false} />
+      <ShadeSail position={[QUAY + 4.2, 0, 21.5]} rotationY={0.12} />
+      <ShadeSail position={[QUAY + 4.2, 0, 5]} rotationY={-0.1} />
+      <ShadeSail position={[QUAY + 4.2, 0, -13.5]} rotationY={0.08} />
+
+      <OperaHouse />
+      <HarbourPeople />
+
+      {/* Across the water: the bridge, the city on the west shore of the cove, and the north shore. */}
+      <HarbourBridge position={BRIDGE_AT} rotationY={BRIDGE_TURN} />
+      <Land x={[-5200, WEST_SHORE]} z={[-640, 4000]} top={1.6} map={land} />
+      <Land x={[-6000, 6000]} z={[-7000, NORTH_SHORE]} top={1.6} map={land} />
+      <Land x={[WEST_SHORE, QUAY]} z={[330, 4000]} top={1.2} map={land} />
+      <Land x={[QUAY, 3000]} z={[80, 4000]} top={-0.03} map={land} />
+      <City seed={12} count={150} inner={150} outer={760} minHeight={45} maxHeight={190} style={DAY_GLASS} y={1.6} keep={buildable} />
+      <City seed={29} count={460} inner={760} outer={3800} minHeight={10} maxHeight={110} style={DAY_GLASS} y={1.6} keep={buildable} />
+
+      {/* Fig trees of the gardens behind the forecourt. */}
+      <Plants kind="ginkgo" items={figs} shadows={false} />
+
+      <Ferry position={[-72, WATER_Y, -250]} rotationY={1.25} />
+      <Sailboat position={[-58, WATER_Y, -118]} rotationY={1.9} />
+      <Sailboat position={[-50, WATER_Y, -430]} rotationY={0.7} scale={1.2} />
+      <Sailboat position={[-110, WATER_Y, -690]} rotationY={2.6} scale={1.1} />
+    </group>
+  );
+}

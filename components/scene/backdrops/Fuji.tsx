@@ -1,141 +1,455 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
+import { MeshReflectorMaterial } from "@react-three/drei";
 import * as THREE from "three";
-import { rng } from "../textures";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { COURT } from "@/lib/court";
+import { Bench } from "../props/furniture";
+import { Plants, scatter, type Placement } from "../props/plants";
+import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
+import { mottledTexture, plankTexture, rng } from "../textures";
 
-const HEIGHT = 1350;
-const RADIUS = 3000;
-const CRATER = 150;
+const { surroundHalfW, surroundHalfL } = COURT;
 
-const SNOW = new THREE.Color("#f4f7fb");
-const ROCK = new THREE.Color("#4c5f7d");
-const FOREST = new THREE.Color("#3d5648");
+// The court is on a grass terrace on the south shore of a lake. The mountain is across the water, to the north (-z).
+const LAKE_Y = -1.2;
 
-/** Where the snow ends, as a fraction of the height. It wanders with direction, like real gullies. */
-function snowLine(angle: number) {
-  return 0.5 + 0.06 * Math.sin(angle * 7) + 0.04 * Math.sin(angle * 17 + 1) + 0.03 * Math.sin(angle * 31 + 2);
+/** Where the shore is at `x`: land is everything south of this line. */
+function shoreAt(x: number) {
+  return -23 - 5 * Math.sin(x / 31 + 0.6) - 9 * Math.sin(x / 97 + 2.1) - 16 * Math.sin(x / 410);
 }
 
-function buildCone() {
-  // A concave slope: gentle at the foot, steep near the summit.
-  const profile = [new THREE.Vector2(0, HEIGHT * 0.985)];
-  const steps = 60;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    profile.push(new THREE.Vector2(CRATER + (RADIUS - CRATER) * t, HEIGHT * Math.pow(1 - t, 2.4)));
-  }
-  const geo = new THREE.LatheGeometry(profile, 160);
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
+// The mountain is drawn larger and nearer than life, as a long lens would show it from the lake.
+const FUJI = { at: [-1000, LAKE_Y - 30, -10430] as [number, number, number], height: 2600, radius: 9000 };
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Mount Fuji: a cone whose slope steepens toward the summit, cut by gullies, with a crater at the top.
+ * Forest covers the foot, bare scree the middle, and snow the upper slopes, reaching lower in the gullies.
+ */
+function fujiGeometry() {
+  const { height: H, radius: R } = FUJI;
+  const rings = 84;
+  const spokes = 200;
+  const k = 2.0;
+  const rand = rng(3776);
+  const waves = (n: number, lo: number, hi: number) =>
+    Array.from({ length: n }, () => ({ f: lo + Math.floor(rand() * (hi - lo)), p: rand() * Math.PI * 2, a: 0.4 + rand() * 0.6 }));
+  const gullies = waves(7, 6, 46);
+  const streaks = waves(8, 30, 120);
+  const sum = (set: { f: number; p: number; a: number }[], angle: number) =>
+    set.reduce((s, w) => s + Math.sin(angle * w.f + w.p) * w.a, 0) / (set.length * 0.5);
+
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const index: number[] = [];
+  const forest = new THREE.Color("#3f5b4c");
+  const scree = new THREE.Color("#665f6c");
+  const snow = new THREE.Color("#f8fafd");
   const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const h = pos.getY(i) / HEIGHT;
-    const line = snowLine(Math.atan2(pos.getZ(i), pos.getX(i)));
-    const snow = THREE.MathUtils.smoothstep(h, line - 0.03, line + 0.03);
-    c.copy(FOREST).lerp(ROCK, THREE.MathUtils.smoothstep(h, 0.02, 0.3)).lerp(SNOW, snow);
-    colors.set([c.r, c.g, c.b], i * 3);
+  const crater = 0.028;
+
+  for (let ir = 0; ir <= rings; ir++) {
+    // Rings crowd toward the summit, where the shape matters most.
+    const t = Math.pow(ir / rings, 1.7);
+    for (let is = 0; is < spokes; is++) {
+      const angle = (is / spokes) * Math.PI * 2;
+      const tt = Math.max(t, crater);
+      let h = (H * (Math.exp(-k * tt) - Math.exp(-k))) / (1 - Math.exp(-k));
+      // Gullies fade out toward the summit and the foot.
+      h += H * 0.03 * sum(gullies, angle) * Math.sin(Math.PI * Math.min(1, t * 2.4)) * (1 - t);
+      if (t < crater) h -= 70 * (1 - t / crater);
+      else if (t < crater * 1.6) h += 26 * sum(streaks, angle * 0.2);
+      const r = t * R;
+      positions.push(Math.cos(angle) * r, h, Math.sin(angle) * r);
+
+      const level = h / H;
+      const line = 0.5 + 0.1 * sum(streaks, angle) + 0.05 * sum(gullies, angle);
+      c.copy(forest).lerp(scree, smooth(0.2, 0.36, level + 0.03 * sum(gullies, angle)));
+      c.lerp(snow, smooth(line - 0.05, line + 0.06, level));
+      colors.push(c.r, c.g, c.b);
+    }
   }
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  for (let ir = 0; ir < rings; ir++) {
+    for (let is = 0; is < spokes; is++) {
+      const a = ir * spokes + is;
+      const b = ir * spokes + ((is + 1) % spokes);
+      const d = a + spokes;
+      const e = b + spokes;
+      index.push(a, b, d, b, e, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(index);
   geo.computeVertexNormals();
   return geo;
 }
 
-/**
- * Mount Fuji, scaled down and moved closer so it fills the same part of the
- * view as it does from the lakes at its foot.
- */
-export function Fuji({ position }: { position: [number, number, number] }) {
-  const geo = useMemo(() => buildCone(), []);
+function MountFuji() {
+  const geo = useMemo(() => fujiGeometry(), []);
   return (
-    <mesh geometry={geo} position={position}>
-      <meshStandardMaterial vertexColors roughness={1} />
+    <mesh geometry={geo} position={FUJI.at}>
+      <meshStandardMaterial vertexColors roughness={0.95} />
     </mesh>
   );
 }
 
-/** Low wooded hills that hide the mountain's foot. */
-export function Foothills({ hills }: { hills: { position: [number, number, number]; r: number; h: number }[] }) {
+/** The wooded ridges that close in the lake on either side, and the lower hills behind the court. */
+function Foothills() {
+  const geo = useMemo(() => {
+    const rand = rng(55);
+    const parts: THREE.BufferGeometry[] = [];
+    const add = (yaw: number, dist: number, r: number, h: number) => {
+      const lump = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      lump.scale(r, h, r * (0.7 + rand() * 0.6));
+      lump.rotateY(rand() * Math.PI);
+      // `yaw` is measured from north, clockwise toward the east.
+      lump.translate(Math.sin(yaw) * dist, LAKE_Y - 4, -Math.cos(yaw) * dist);
+      parts.push(lump);
+    };
+    for (const side of [-1, 1]) {
+      // Ridges on each side of the mountain, leaving the view north across the lake open.
+      for (let i = 0; i < 13; i++) {
+        const yaw = side * (0.62 + rand() * 1.5) + (side < 0 ? -0.12 : 0);
+        add(yaw, 2300 + rand() * 2600, 700 + rand() * 900, 260 + rand() * 520);
+      }
+    }
+    for (let i = 0; i < 16; i++) add(Math.PI + (rand() - 0.5) * 2.4, 3200 + rand() * 3200, 900 + rand() * 1200, 300 + rand() * 500);
+    return mergeGeometries(parts);
+  }, []);
   return (
-    <group>
-      {hills.map((hill, i) => (
-        <mesh key={i} position={[hill.position[0], hill.h / 2 - 4, hill.position[2]]}>
-          <coneGeometry args={[hill.r, hill.h, 28]} />
-          <meshStandardMaterial color="#3e5a50" roughness={1} />
+    <mesh geometry={geo}>
+      <meshStandardMaterial color="#4c6a57" roughness={1} />
+    </mesh>
+  );
+}
+
+/** A band of morning mist lying on the water, as a ring around the court so it shows from every side. */
+function Mist({ radius, y, height, opacity }: { radius: number; y: number; height: number; opacity: number }) {
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d")!;
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    g.addColorStop(0.55, "rgba(255,255,255,0.9)");
+    g.addColorStop(0.8, "rgba(255,255,255,1)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 4, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+  return (
+    <mesh position-y={y + height / 2}>
+      <cylinderGeometry args={[radius, radius, height, 72, 1, true]} />
+      <meshBasicMaterial map={map} color="#f4f7fb" transparent opacity={opacity} depthWrite={false} side={THREE.BackSide} fog={false} />
+    </mesh>
+  );
+}
+
+/** The land as one flat sheet whose north edge follows the shore, `offset` metres out into the lake. */
+function landGeometry(offset: number) {
+  const shape = new THREE.Shape();
+  const reach = 9000;
+  // Drawn in the x–y plane with y = -z, then laid flat.
+  shape.moveTo(-reach, -reach);
+  shape.lineTo(reach, -reach);
+  for (let x = reach; x >= -reach; x -= Math.abs(x) < 400 ? 4 : 60) shape.lineTo(x, -(shoreAt(x) - offset));
+  shape.closePath();
+  const geo = new THREE.ShapeGeometry(shape);
+  // Texture coordinates in metres, so the ground texture can repeat.
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 14, uv.getY(i) / 14);
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
+const TIMBER = "#7c5b3c";
+
+/** A small timber hut with a gabled roof, for storing nets and paddles. Its door faces +z. */
+function Hut({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  const boards = useMemo(() => plankTexture(TIMBER, 1, 5, 41), []);
+  const shingles = useMemo(() => plankTexture("#4a4744", 6, 1, 43), []);
+  const w = 4.4;
+  const d = 3.4;
+  const wallH = 2.5;
+  const rise = 1.25;
+  const slope = Math.atan2(rise, w / 2);
+  const rafter = Math.hypot(w / 2, rise) + 0.5;
+  const gable = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2, 0);
+    shape.lineTo(w / 2, 0);
+    shape.lineTo(0, rise);
+    shape.closePath();
+    return new THREE.ShapeGeometry(shape);
+  }, [rise]);
+  const wood = <meshStandardMaterial map={boards} roughness={0.9} />;
+  return (
+    <group position={position} rotation-y={rotationY}>
+      <mesh position-y={0.1} receiveShadow castShadow>
+        <boxGeometry args={[w + 1.4, 0.2, d + 2.2]} />
+        <meshStandardMaterial color="#8d6f4f" map={boards} roughness={0.9} />
+      </mesh>
+      <mesh position-y={0.2 + wallH / 2} castShadow receiveShadow>
+        <boxGeometry args={[w, wallH, d]} />
+        {wood}
+      </mesh>
+      {[d / 2, -d / 2].map((z) => (
+        <mesh key={z} geometry={gable} position={[0, 0.2 + wallH, z]} rotation-y={z < 0 ? Math.PI : 0}>
+          {wood}
+        </mesh>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[(side * w) / 4, 0.2 + wallH + rise / 2 + 0.06, 0]} rotation-z={-side * slope} castShadow>
+          <boxGeometry args={[rafter, 0.09, d + 0.9]} />
+          <meshStandardMaterial map={shingles} roughness={0.85} />
+        </mesh>
+      ))}
+      {/* Door, window and a porch post on each side of the step. */}
+      <mesh position={[-0.7, 0.2 + 1.0, d / 2 + 0.01]}>
+        <planeGeometry args={[0.95, 2.0]} />
+        <meshStandardMaterial color="#4f3a28" roughness={0.8} />
+      </mesh>
+      <mesh position={[0.95, 0.2 + 1.45, d / 2 + 0.01]}>
+        <planeGeometry args={[1.1, 0.85]} />
+        <meshStandardMaterial color="#2c3a40" roughness={0.15} metalness={0.4} emissive="#ffd9a0" emissiveIntensity={0.25} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (w / 2 + 0.2), 0.2 + wallH / 2, d / 2 + 0.85]} castShadow>
+          <boxGeometry args={[0.12, wallH, 0.12]} />
+          <meshStandardMaterial color="#5f452e" roughness={0.9} />
         </mesh>
       ))}
     </group>
   );
 }
 
-export function Lake({ position, radius }: { position: [number, number, number]; radius: number }) {
+/** A plank jetty running out into the lake, with a rowing boat tied alongside. It runs toward -z. */
+function Jetty({ position, length }: { position: [number, number, number]; length: number }) {
+  const boards = useMemo(() => plankTexture("#8a6b4b", 1, length / 0.3, 47), [length]);
+  const posts = useMemo(() => Array.from({ length: Math.floor(length / 3) + 1 }, (_, i) => -i * 3), [length]);
+  const hull = useMemo(() => {
+    // A shallow boat hull: half an ellipsoid, open at the top.
+    const geo = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+    geo.scale(0.72, 0.5, 2.0);
+    return geo;
+  }, []);
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[position[0], 0.15, position[2]]} scale={[1.6, 1, 1]}>
-      <circleGeometry args={[radius, 48]} />
-      <meshStandardMaterial color="#3f6f95" roughness={0.15} metalness={0.25} />
+    <group position={position}>
+      <mesh position={[0, 0.3, -length / 2]} castShadow receiveShadow>
+        <boxGeometry args={[1.5, 0.08, length]} />
+        <meshStandardMaterial map={boards} roughness={0.9} />
+      </mesh>
+      {posts.flatMap((z) =>
+        [-0.7, 0.7].map((x) => (
+          <mesh key={`${x}${z}`} position={[x, -0.3, z]} castShadow>
+            <cylinderGeometry args={[0.07, 0.07, 1.9, 8]} />
+            <meshStandardMaterial color="#5c4631" roughness={0.95} />
+          </mesh>
+        )),
+      )}
+      <group position={[1.75, LAKE_Y - position[1] + 0.32, -length + 3.4]} rotation-y={0.12}>
+        <mesh geometry={hull}>
+          <meshStandardMaterial color="#b9442f" roughness={0.6} side={THREE.DoubleSide} />
+        </mesh>
+        {[-0.7, 0.6].map((z) => (
+          <mesh key={z} position={[0, -0.06, z]}>
+            <boxGeometry args={[1.3, 0.04, 0.24]} />
+            <meshStandardMaterial color="#c9a674" roughness={0.8} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** Lichened boulders, as one mesh. Each entry is x, z, size. */
+function Rocks({ items }: { items: [number, number, number][] }) {
+  const geo = useMemo(() => {
+    const rand = rng(88);
+    return mergeGeometries(
+      items.map(([x, z, s]) => {
+        const rock = new THREE.IcosahedronGeometry(1, 1);
+        const p = rock.attributes.position;
+        // Knock the sphere out of round. Vertices at the same spot must move together, or the faces split apart.
+        for (let i = 0; i < p.count; i++) {
+          const key = Math.sin(p.getX(i) * 12.9 + p.getY(i) * 78.2 + p.getZ(i) * 37.7) * 43758.5;
+          const f = 0.82 + (key - Math.floor(key)) * 0.36;
+          p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+        }
+        rock.scale(s * (0.9 + rand() * 0.5), s * (0.5 + rand() * 0.3), s * (0.8 + rand() * 0.5));
+        rock.rotateY(rand() * Math.PI);
+        rock.translate(x, s * 0.18, z);
+        rock.computeVertexNormals();
+        return rock;
+      }),
+    );
+  }, [items]);
+  return (
+    <mesh geometry={geo} castShadow receiveShadow>
+      <meshStandardMaterial color="#85868a" roughness={0.95} flatShading />
     </mesh>
   );
 }
 
-const TREES = 26;
-const PUFFS = 4;
+const ROCKS: [number, number, number][] = [
+  [-7.2, -15.5, 0.7],
+  [-5.9, -16.3, 0.4],
+  [7.4, -17.8, 0.85],
+  [8.7, -17.0, 0.45],
+  [-16.5, -22.5, 1.1],
+  [-3.2, -24.5, 0.9],
+  [3.8, -25.6, 0.6],
+  [13.5, -24.2, 1.2],
+  [-9.5, 11.5, 0.5],
+  [9.0, 12.4, 0.6],
+  [-22, -19, 0.8],
+  [20.5, -21.5, 0.7],
+];
 
-/** Cherry trees in bloom, scattered around the outside of the fence. */
-export function CherryTrees() {
-  const trunks = useRef<THREE.InstancedMesh>(null);
-  const blossom = useRef<THREE.InstancedMesh>(null);
+const onShore = (x: number, z: number) => z > shoreAt(x) + 4;
+const offCourt = (x: number, z: number) => Math.abs(x) > surroundHalfW + 2.2 || Math.abs(z) > surroundHalfL + 2.2;
 
-  useLayoutEffect(() => {
-    const t = trunks.current;
-    const b = blossom.current;
-    if (!t || !b) return;
-    const rand = rng(41);
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    let placed = 0;
-    for (let tries = 0; placed < TREES && tries < TREES * 8; tries++) {
-      const x = (rand() - 0.5) * 80;
-      const z = (rand() - 0.5) * 90;
-      const size = 0.8 + rand() * 0.5;
-      const offsets = Array.from({ length: PUFFS }, () => [rand() - 0.5, rand(), rand() - 0.5, 0.75 + rand() * 0.45]);
-      const pink = 0.72 + rand() * 0.14;
-      // Keep the court, its fence and the camera's standing room clear.
-      if (Math.abs(x) < 8.5 && Math.abs(z) < 13) continue;
-      if (x > 2 && x < 16 && z > 8 && z < 34) continue;
-      const trunkH = 2.6 * size;
-      dummy.position.set(x, trunkH / 2, z);
-      dummy.scale.set(size, trunkH, size);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      t.setMatrixAt(placed, dummy.matrix);
-      offsets.forEach(([ox, oy, oz, s], k) => {
-        dummy.position.set(x + ox * 2.6 * size, trunkH + 0.6 + oy * 1.8 * size, z + oz * 2.6 * size);
-        dummy.scale.setScalar(1.9 * size * s);
-        dummy.updateMatrix();
-        b.setMatrixAt(placed * PUFFS + k, dummy.matrix);
-        b.setColorAt(placed * PUFFS + k, color.setHSL(0.94, 0.75, pink + k * 0.02));
-      });
-      placed++;
-    }
-    t.count = placed;
-    b.count = placed * PUFFS;
-    t.instanceMatrix.needsUpdate = true;
-    b.instanceMatrix.needsUpdate = true;
-    if (b.instanceColor) b.instanceColor.needsUpdate = true;
-    t.computeBoundingSphere();
-    b.computeBoundingSphere();
-  }, []);
+// ---- people out on a spring morning ----
+
+const LAKE_LOOKS = {
+  hikerA: { shirt: "#c4473a", legs: "#3b4048", skin: "#e8c2a0", hat: "#3b4048", bag: "#2f4a5e", sleeves: true },
+  hikerB: { shirt: "#2f6f8f", legs: "#6b6150", skin: "#e8c2a0", longHair: true, hat: "#e9e1cc", bag: "#a6462f", sleeves: true },
+  old: { shirt: "#8a8f7a", legs: "#4a4e57", skin: "#e2b48c", hair: "#c4c2bd", sleeves: true },
+  oldB: { shirt: "#d9c7a8", legs: "#5b5048", skin: "#e8c2a0", hair: "#b8b6b0", sleeves: true },
+  mum: { shirt: "#f0d6dc", legs: "#56606e", skin: "#ecc9a6", longHair: true, sleeves: true },
+  kid: { shirt: "#f2c230", legs: "#3f6fa8", skin: "#ecc9a6", size: 0.58, hat: "#e8483c" },
+  angler: { shirt: "#6f7d5a", legs: "#3a3e45", skin: "#d9ac84", hat: "#c9b994", sleeves: true },
+} satisfies Record<string, Look>;
+
+/** A walk along the shore, beyond the trees to the right. */
+const SHORE_WALK: [number, number, number][] = [16, 30, 45, 62].map((x) => [x, 0, shoreAt(x) + 5]);
+
+/** A lakeside terrace on a clear spring morning: cherry trees in bloom, a timber hut, and Mount Fuji across the water. */
+export function FujiScene() {
+  const grass = useMemo(() => mottledTexture("#6c9756", "#88ad63", "#557f47", 1, 61), []);
+  const shingle = useMemo(() => mottledTexture("#a59c8c", "#c2bbac", "#877e70", 1, 63), []);
+  const gravel = useMemo(() => mottledTexture("#b7ae9e", "#d0c9bb", "#978e7f", 3, 65), []);
+  const lawn = useMemo(() => landGeometry(0), []);
+  const beach = useMemo(() => landGeometry(4.5), []);
+
+  const cherries: Placement[] = useMemo(
+    () => [
+      { x: -10.2, z: -14.5, s: 1.05, r: 0.4 },
+      { x: -13.5, z: -3.5, s: 1.2, r: 2.2 },
+      { x: -11.5, z: 8.5, s: 1.0, r: 4.1 },
+      { x: 9.2, z: -16.5, s: 0.95, r: 1.3 },
+      { x: 17.5, z: -12, s: 1.15, r: 3.0 },
+      { x: 15, z: 6.5, s: 1.1, r: 5.2 },
+      { x: -24, z: -13, s: 1.2, r: 0.9 },
+      { x: 4, z: 19, s: 1.1, r: 2.6 },
+      { x: -8, z: 21, s: 1.0, r: 1.7 },
+    ],
+    [],
+  );
+  const pines: Placement[] = useMemo(
+    () => [
+      { x: -19, z: -17.5, s: 1.0, r: 0.7 },
+      { x: 24.5, z: -17, s: 1.1, r: 3.6 },
+      { x: -20, z: 4, s: 0.95, r: 2.2 },
+      { x: 21, z: 14, s: 1.0, r: 5.0 },
+    ],
+    [],
+  );
+  const cedars = useMemo(
+    () => scatter(91, 150, { x: [-190, 190], z: [-40, 210] }, (x, z) => onShore(x, z) && Math.hypot(x, z * 0.8) > 27 && (Math.abs(x) > 34 || z > 22), [0.8, 1.35]),
+    [],
+  );
+  const tufts = useMemo(
+    () => scatter(93, 170, { x: [-30, 30], z: [-30, 26] }, (x, z) => onShore(x, z) && offCourt(x, z) && !(x > 5 && x < 13 && Math.abs(z) < 1.4), [0.7, 1.5]),
+    [],
+  );
+  const bushes = useMemo(
+    () => scatter(95, 26, { x: [-32, 32], z: [-26, 28] }, (x, z) => onShore(x, z) && Math.hypot(x, z * 0.7) > 13 && Math.abs(x - 11) > 3, [0.8, 1.5]),
+    [],
+  );
 
   return (
     <group>
-      <instancedMesh ref={trunks} args={[undefined, undefined, TREES]} castShadow>
-        <cylinderGeometry args={[0.14, 0.2, 1, 8]} />
-        <meshStandardMaterial color="#4a3a30" roughness={0.95} />
-      </instancedMesh>
-      <instancedMesh ref={blossom} args={[undefined, undefined, TREES * PUFFS]} castShadow>
-        <icosahedronGeometry args={[1, 2]} />
-        <meshStandardMaterial roughness={0.9} flatShading />
-      </instancedMesh>
+      {/* The lake, still enough to mirror the mountain. */}
+      <mesh rotation-x={-Math.PI / 2} position-y={LAKE_Y}>
+        <circleGeometry args={[30000, 72]} />
+        <MeshReflectorMaterial
+          color="#7397b8"
+          resolution={1024}
+          blur={[180, 50]}
+          mixBlur={0.5}
+          mixStrength={1.05}
+          mixContrast={1}
+          mirror={0.72}
+          depthScale={0}
+          roughness={0.12}
+          metalness={0.1}
+        />
+      </mesh>
+
+      {/* The shore: a strip of shingle at the waterline, and the grass terrace above it. */}
+      <mesh geometry={beach} position-y={LAKE_Y + 0.12} receiveShadow>
+        <meshStandardMaterial map={shingle} roughness={1} />
+      </mesh>
+      <mesh geometry={lawn} position-y={-0.03} receiveShadow>
+        <meshStandardMaterial map={grass} roughness={1} />
+      </mesh>
+
+      {/* A gravel path from the gate to the hut and away through the trees. */}
+      {(
+        [
+          [8.6, 0, 6.4, 1.7],
+          [11, -2.6, 1.7, 6.9],
+          [11, 16, 1.7, 30.3],
+        ] as const
+      ).map(([x, z, w, d], i) => (
+        <mesh key={i} rotation-x={-Math.PI / 2} position={[x, -0.015 + i * 0.001, z]} receiveShadow>
+          <planeGeometry args={[w, d]} />
+          <meshStandardMaterial map={gravel} roughness={1} />
+        </mesh>
+      ))}
+      <Hut position={[11, 0, -9.4]} />
+      <Bench position={[-8.6, 0, -13.2]} rotationY={Math.PI} wood="#8a6a4a" />
+      <Bench position={[7.6, 0, 4.2]} rotationY={-Math.PI / 2} wood="#8a6a4a" />
+      <Jetty position={[-15.5, 0, shoreAt(-15.5) + 2]} length={15} />
+      <Rocks items={ROCKS} />
+
+      {/* People: an old couple on the bench, someone at the end of the jetty, a mother and child at the water, hikers on the shore. */}
+      <OnBench
+        position={[-8.6, 0, -13.2]}
+        rotationY={Math.PI}
+        people={[
+          { look: LAKE_LOOKS.old, x: -0.42 },
+          { look: LAKE_LOOKS.oldB, x: 0.4 },
+        ]}
+      />
+      <Person position={[-15.2, 0.34 - SEAT, shoreAt(-15.5) + 2 - 14.75]} facing={Math.PI} look={LAKE_LOOKS.angler} activity="sit" seed={4} />
+      <Person position={[3.5, 0, shoreAt(3.5) + 3]} facing={Math.PI + 0.2} look={LAKE_LOOKS.mum} activity="chat" seed={6} />
+      <Person position={[4.3, 0, shoreAt(4.3) + 2.6]} facing={Math.PI - 0.3} look={LAKE_LOOKS.kid} activity="stand" seed={8} />
+      <Stroll points={SHORE_WALK} speed={0.9} offset={12} pause={10} members={[{ side: -0.35, look: LAKE_LOOKS.hikerA }, { side: 0.35, look: LAKE_LOOKS.hikerB }]} />
+
+      <Plants kind="cherry" items={cherries} />
+      <Plants kind="pine" items={pines} />
+      <Plants kind="cedar" items={cedars} shadows={false} />
+      <Plants kind="shrub" items={bushes} />
+      <Plants kind="grass" items={tufts} shadows={false} />
+
+      <MountFuji />
+      <Foothills />
+      <Mist radius={1500} y={LAKE_Y + 6} height={170} opacity={0.42} />
+      <Mist radius={2600} y={LAKE_Y + 40} height={300} opacity={0.32} />
     </group>
   );
 }

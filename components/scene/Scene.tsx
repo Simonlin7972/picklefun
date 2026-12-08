@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Sky } from "@react-three/drei";
 import * as THREE from "three";
@@ -10,9 +10,11 @@ import { useApp } from "@/lib/store";
 import { OVERVIEW } from "@/lib/zones";
 import { Backdrop } from "./backdrops/Backdrop";
 import { Ball } from "./Ball";
+import { Bloom } from "./Bloom";
 import { CameraRig } from "./CameraRig";
 import { Court } from "./Court";
 import { Dimensions } from "./Dimensions";
+import { GradientSky } from "./GradientSky";
 import { LabelProjector } from "./LabelProjector";
 import { Net } from "./Net";
 import { RallyStage } from "./RallyStage";
@@ -22,9 +24,6 @@ import { Zones } from "./Zones";
 
 /** Landmarks can be kilometres away, so the camera and the sky dome reach far. */
 const FAR = 60000;
-
-/** The sun light sits this far from the court, close enough for its shadow camera to cover it. */
-const SUN_DISTANCE = 35;
 
 /** A tint over both kitchens, for the chapter that is about them. */
 function KitchenTint() {
@@ -58,39 +57,63 @@ function Stage() {
   );
 }
 
-/** Sky, sun and haze for the chosen location, plus the location itself. */
+/** The key light: the sun, or the floodlights. Its shadow covers `extent` metres either side of the court. */
+function KeyLight({ direction, intensity, color, extent }: { direction: [number, number, number]; intensity: number; color: string; extent: number }) {
+  const light = useRef<THREE.DirectionalLight>(null);
+  // Far enough away that the whole shadow area fits in front of it.
+  const distance = extent * 2.7;
+  const position = useMemo(
+    () => new THREE.Vector3(...direction).normalize().multiplyScalar(distance).toArray(),
+    [direction, distance],
+  );
+
+  useLayoutEffect(() => {
+    const cam = light.current?.shadow.camera;
+    if (!cam) return;
+    cam.left = cam.bottom = -extent;
+    cam.right = cam.top = extent;
+    cam.near = 1;
+    cam.far = distance * 2;
+    cam.updateProjectionMatrix();
+  }, [extent, distance]);
+
+  return (
+    <directionalLight
+      ref={light}
+      position={position}
+      intensity={intensity}
+      color={color}
+      castShadow
+      shadow-mapSize={[4096, 4096]}
+      shadow-bias={-0.0002}
+      shadow-normalBias={0.02}
+    />
+  );
+}
+
+/** Sky, light and haze for the chosen location, plus the location itself. */
 function World() {
   const scene = SCENES[useApp((s) => s.scene)];
-  const sunLight = useMemo(
-    () => new THREE.Vector3(...scene.sun).normalize().multiplyScalar(SUN_DISTANCE).toArray(),
-    [scene],
-  );
-  const skySun = scene.skySun ?? scene.sun;
+  const sky = scene.sky;
+  const dome =
+    sky.kind === "physical" ? (
+      (distance?: number) => <Sky distance={distance} sunPosition={scene.sun} {...sky} />
+    ) : (
+      () => <GradientSky sky={sky} />
+    );
   return (
     <>
       <fog attach="fog" args={[scene.fog.color, scene.fog.near, scene.fog.far]} />
-      <Sky distance={FAR} sunPosition={skySun} {...scene.sky} />
+      {dome(FAR)}
       {/* The same sky lights the scene. It is baked once, so it is rebuilt when the location changes. */}
-      <Environment key={scene.id} resolution={256} frames={1} environmentIntensity={scene.env}>
-        <Sky sunPosition={skySun} {...scene.sky} />
+      <Environment key={`env-${scene.id}`} resolution={256} frames={1} environmentIntensity={scene.env}>
+        {dome()}
       </Environment>
-      <directionalLight
-        position={sunLight}
-        intensity={scene.light.intensity}
-        color={scene.light.color}
-        castShadow
-        shadow-mapSize={[4096, 4096]}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-13}
-        shadow-camera-right={13}
-        shadow-camera-top={13}
-        shadow-camera-bottom={-13}
-        shadow-camera-near={1}
-        shadow-camera-far={70}
-      />
-      <Court ground={scene.ground} />
+      {scene.fill && <hemisphereLight args={[scene.fill.sky, scene.fill.ground, scene.fill.intensity]} />}
+      <KeyLight key={`light-${scene.id}`} direction={scene.sun} intensity={scene.light.intensity} color={scene.light.color} extent={scene.shadow} />
+      <Court ground={scene.ground} theme={scene.court} />
       <Backdrop scene={scene.id} />
+      {scene.bloom && <Bloom {...scene.bloom} />}
     </>
   );
 }
