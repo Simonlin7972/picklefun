@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentType } from "react";
 import { CHAPTERS } from "@/lib/chapters";
-import { SCENE_LIST, type SceneId } from "@/lib/scenes";
 import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { BouncePanel } from "./BouncePanel";
 import { CasesPanel } from "./CasesPanel";
 import { GlossaryPanel } from "./GlossaryPanel";
 import { KitchenPanel } from "./KitchenPanel";
+import { Logo } from "./Logo";
+import { MoreMenu } from "./MoreMenu";
+import { ScenePicker } from "./ScenePicker";
 import { ScorePanel } from "./ScorePanel";
 import { ServePanel } from "./ServePanel";
 import { altOf } from "./shared";
@@ -25,72 +27,55 @@ const PANEL: Record<ChapterId, ComponentType> = {
 };
 
 const COPY = {
-  brandSub: { zh: "匹克球規則 3D", en: "Pickleball rules in 3D" },
-  chapter: { zh: "第 {n} 章", en: "Chapter {n}" },
-  dims: { zh: "尺寸", en: "Sizes" },
-  scene: { zh: "場景", en: "Location" },
+  brandSub: { zh: "匹克坊", en: "Pickleball starter simulator" },
   drag: { zh: "拖曳旋轉，滾輪縮放", en: "Drag to rotate, scroll to zoom" },
-  collapse: { zh: "收起說明", en: "Hide the panel" },
-  expand: { zh: "展開說明", en: "Show the panel" },
+  collapse: { zh: "收起", en: "Hide" },
+  expand: { zh: "展開", en: "Show" },
+  collapseLong: { zh: "收起說明", en: "Hide the panel" },
+  expandLong: { zh: "展開說明", en: "Show the panel" },
 } satisfies Record<string, Bilingual>;
 
 function TopBar() {
   const lang = useApp((s) => s.lang);
-  const setLang = useApp((s) => s.setLang);
-  const showDims = useApp((s) => s.showDims);
-  const toggleDims = useApp((s) => s.toggleDims);
-  const scene = useApp((s) => s.scene);
-  const setScene = useApp((s) => s.setScene);
   return (
-    <header className="flex items-start justify-between gap-3 p-3 md:p-4">
-      <div className="pointer-events-auto rounded-2xl bg-slate-950/70 px-4 py-2.5 ring-1 ring-white/10 backdrop-blur-md">
-        <p className="text-lg font-bold leading-tight tracking-tight text-white">
-          Pickle<span className="text-lime-300">Fun</span>
-        </p>
-        <p className="text-xs text-slate-300">{COPY.brandSub[lang]}</p>
-      </div>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
-        <select
-          value={scene}
-          onChange={(e) => setScene(e.target.value as SceneId)}
-          aria-label={COPY.scene[lang]}
-          className="h-10 cursor-pointer rounded-full bg-slate-950/70 px-3 text-sm font-medium text-white ring-1 ring-white/10 backdrop-blur-md hover:bg-slate-900/80"
-        >
-          {SCENE_LIST.map((s) => (
-            <option key={s.id} value={s.id} className="bg-slate-900 text-white">
-              {s.name[lang]}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={toggleDims}
-          aria-pressed={showDims}
-          className={`h-10 rounded-full px-4 text-sm font-medium ring-1 backdrop-blur-md transition ${
-            showDims
-              ? "bg-lime-300 text-slate-950 ring-lime-200"
-              : "bg-slate-950/70 text-white ring-white/10 hover:bg-slate-900/80"
-          }`}
-        >
-          {COPY.dims[lang]}
-        </button>
-        <div className="flex h-10 items-center rounded-full bg-slate-950/70 p-1 ring-1 ring-white/10 backdrop-blur-md">
-          {(["zh", "en"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => setLang(l)}
-              aria-pressed={lang === l}
-              className={`h-8 rounded-full px-3 text-sm font-medium transition ${
-                lang === l ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-              }`}
-            >
-              {l === "zh" ? "中文" : "EN"}
-            </button>
-          ))}
+    <header className="flex items-start justify-between gap-2 p-3 md:gap-3 md:p-4">
+      <div className="pointer-events-auto flex shrink-0 items-center gap-2.5 rounded-2xl bg-slate-950/70 px-3 py-2.5 md:px-4 ring-1 ring-white/10 backdrop-blur-md">
+        <Logo className="h-9 w-9 shrink-0" />
+        <div>
+          <p className="text-lg font-bold leading-tight tracking-tight text-white">
+            Pickle<span className="text-lime-300">Fun</span>
+          </p>
+          <p className="whitespace-nowrap text-xs text-slate-300">{COPY.brandSub[lang]}</p>
         </div>
       </div>
+      <div className="pointer-events-auto flex items-center justify-end gap-1.5 md:gap-2">
+        <ScenePicker />
+        <MoreMenu />
+      </div>
     </header>
+  );
+}
+
+/** Folds the lesson panel away to show the whole court, or brings it back. */
+function PanelToggle({ onToggle, className = "" }: { onToggle: () => void; className?: string }) {
+  const lang = useApp((s) => s.lang);
+  const open = useApp((s) => s.panelOpen);
+  // The panel sits on the left of a wide screen and at the bottom of a phone, so the arrow points where it goes.
+  const arrow = open ? "md:rotate-90" : "rotate-180 md:-rotate-90";
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={(open ? COPY.collapseLong : COPY.expandLong)[lang]}
+      title={(open ? COPY.collapseLong : COPY.expandLong)[lang]}
+      className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/20 hover:text-white ${className}`}
+    >
+      {(open ? COPY.collapse : COPY.expand)[lang]}
+      <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${arrow}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </button>
   );
 }
 
@@ -132,43 +117,80 @@ function ChapterTabs() {
 export function Hud() {
   const lang = useApp((s) => s.lang);
   const chapter = useApp((s) => s.chapter);
-  const index = CHAPTERS.findIndex((c) => c.id === chapter);
-  const meta = CHAPTERS[index];
+  const meta = CHAPTERS.find((c) => c.id === chapter)!;
   const Panel = PANEL[chapter];
-  // On a phone the panel covers the lower half, so it can be folded away to see the court.
-  const [collapsed, setCollapsed] = useState(false);
+  const open = useApp((s) => s.panelOpen);
+  const togglePanel = useApp((s) => s.togglePanel);
+  const panel = useRef<HTMLElement>(null);
+  // The panel's box just before it folds or unfolds, so the change can grow or shrink out of it.
+  const from = useRef<DOMRect | null>(null);
+  const toggle = () => {
+    from.current = panel.current?.getBoundingClientRect() ?? null;
+    togglePanel();
+  };
+
+  // The new layout is already in place here; resize the box from the old size to the new one.
+  // Its anchored corner (top left on a wide screen, bottom left on a phone) stays put, so it folds into that corner.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const a = from.current;
+    from.current = null;
+    if (!el || !a || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const b = el.getBoundingClientRect();
+    const overflow = el.style.overflow;
+    el.style.overflow = "hidden";
+    const box = el.animate(
+      [
+        { width: `${a.width}px`, height: `${a.height}px` },
+        { width: `${b.width}px`, height: `${b.height}px` },
+      ],
+      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+    box.onfinish = box.oncancel = () => {
+      el.style.overflow = overflow;
+    };
+    // The contents fade in once the box has room for them.
+    for (const child of Array.from(el.children)) {
+      child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: open ? 140 : 80, easing: "ease-out", fill: "backwards" });
+    }
+  }, [open]);
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col">
       <TopBar />
       <div className="mt-auto p-3 md:mt-0 md:min-h-0 md:flex-1 md:p-4 md:pt-0">
-        <section className="pointer-events-auto flex max-h-[46dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-slate-950/75 p-4 ring-1 ring-white/10 backdrop-blur-md md:max-h-full md:w-[340px]">
-          <ChapterTabs />
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-lime-300">
-                {COPY.chapter[lang].replace("{n}", String(index + 1))}
-              </p>
-              <h1 className="text-xl font-bold leading-tight text-white md:text-2xl">
-                {meta.title[lang]}
-                {altOf(lang, meta.title) && <span className="ml-2 text-sm font-normal text-slate-400">{altOf(lang, meta.title)}</span>}
-              </h1>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-expanded={!collapsed}
-              aria-label={(collapsed ? COPY.expand : COPY.collapse)[lang]}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white md:hidden"
-            >
-              <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform ${collapsed ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
+        <section
+          ref={panel}
+          className={`pointer-events-auto flex flex-col overflow-y-auto rounded-2xl bg-slate-950/75 ring-1 ring-white/10 backdrop-blur-md md:max-h-full ${
+            open ? "max-h-[46dvh] gap-3 p-4 md:w-[340px]" : "w-fit max-w-full gap-0 py-2 pl-4 pr-2"
+          }`}
+        >
+          {/* Folded, everything but the title stays mounted and hidden, so a chapter keeps its place. */}
+          <div className={open ? "contents" : "hidden"}>
+            <ChapterTabs />
           </div>
-          {/* Folding only applies on a phone; wide screens always show the panel. */}
-          <div className={`flex-col gap-3 md:flex ${collapsed ? "hidden" : "flex"}`}>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className={`min-w-0 font-bold leading-tight text-white ${open ? "text-xl md:text-2xl" : "text-base"}`}>
+              {meta.title[lang]}
+              {/* Folded, the other language goes on its own line under the title. */}
+              {altOf(lang, meta.title) && (
+                <span className={`text-sm font-normal text-slate-400 ${open ? "ml-2" : "block truncate text-xs leading-snug"}`}>{altOf(lang, meta.title)}</span>
+              )}
+            </h1>
+            {open ? (
+              // On a phone the fold button sits by the title; wide screens get it at the bottom of the panel.
+              <PanelToggle onToggle={toggle} className="md:hidden" />
+            ) : (
+              <PanelToggle onToggle={toggle} />
+            )}
+          </div>
+          <div className={open ? "flex flex-col gap-3" : "hidden"}>
             <Panel />
           </div>
+          {open && (
+            <div className="hidden justify-end md:flex">
+              <PanelToggle onToggle={toggle} />
+            </div>
+          )}
         </section>
       </div>
       <p className="pointer-events-none absolute bottom-4 right-4 hidden rounded-full bg-slate-950/60 px-3 py-1.5 text-xs text-slate-200 backdrop-blur md:block">

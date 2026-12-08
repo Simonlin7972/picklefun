@@ -9,7 +9,7 @@ import { Labels } from "./ui/Labels";
 
 const COPY = {
   loading: { zh: "載入球場中…", en: "Loading the court…" },
-  title: { zh: "PickleFun｜匹克球規則 3D 互動教學", en: "PickleFun | Pickleball rules in 3D" },
+  title: { zh: "PickleFun | 匹克坊", en: "PickleFun | Pickleball starter simulator" },
 } satisfies Record<string, Bilingual>;
 
 const HTML_LANG: Record<Lang, string> = { zh: "zh-Hant", en: "en" };

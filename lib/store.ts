@@ -30,6 +30,8 @@ export const SLOW = 0.35;
 type AppState = {
   lang: Lang;
   showDims: boolean;
+  /** Whether the lesson panel is unfolded; folding it away leaves the court in full view. */
+  panelOpen: boolean;
   chapter: ChapterId;
   /** The location the court is set in. */
   scene: SceneId;
@@ -74,6 +76,7 @@ type AppState = {
 
   setLang: (lang: Lang) => void;
   toggleDims: () => void;
+  togglePanel: () => void;
   setScene: (scene: SceneId) => void;
   setChapter: (chapter: ChapterId) => void;
   select: (id: ZoneId | null) => void;
@@ -141,6 +144,7 @@ const buildDemo = (demos: Demo[], id: string): Rally => (demos.find((d) => d.id 
 export const useApp = create<AppState>((set, get) => ({
   lang: "zh",
   showDims: false,
+  panelOpen: true,
   chapter: "tour",
   scene: "park",
   selected: null,
@@ -160,6 +164,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   setLang: (lang) => set({ lang }),
   toggleDims: () => set((s) => ({ showDims: !s.showDims })),
+  togglePanel: () => set((s) => ({ panelOpen: !s.panelOpen })),
   // Deselecting the zone lets the camera fly to the new location's establishing shot.
   setScene: (scene) => set({ scene, selected: null }),
 

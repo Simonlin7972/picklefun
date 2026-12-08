@@ -12,10 +12,27 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const NAME = "PickleFun | 匹克坊";
+const DESCRIPTION = "3D 互動球場學匹克球入門：場地、發球、規則、計分、模擬比賽，讓你快速上手！";
+
 export const metadata: Metadata = {
-  title: "PickleFun｜匹克球規則 3D 互動教學",
-  description:
-    "用 3D 互動球場學匹克球：場地、發球、雙彈跳、廚房規則、計分，附繁體中文與英文術語對照。Learn pickleball rules on an interactive 3D court.",
+  metadataBase: new URL("https://picklefun.vercel.app"),
+  title: NAME,
+  description: DESCRIPTION,
+  applicationName: NAME,
+  openGraph: {
+    title: NAME,
+    description: DESCRIPTION,
+    url: "/",
+    siteName: NAME,
+    locale: "zh_TW",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: NAME,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
