@@ -8,13 +8,40 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-goround), var(--font-geist-sans), "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+  /* The PickleFun wordmark. */
+  --font-brand: var(--font-baloo), var(--font-geist-sans), sans-serif;
 }
 
 body {
   background: #0f172a;
   color: #f8fafc;
-  font-family: var(--font-geist-sans), "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-family: var(--font-sans);
   overscroll-behavior: none;
+}
+
+/* The loading screen's ball bounces on its shadow. */
+@keyframes loader-bounce {
+  0%, 100% { transform: translateY(0) scaleY(0.92); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  10% { transform: translateY(-2px) scaleY(1); }
+  50% { transform: translateY(-22px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
+}
+@keyframes loader-shadow {
+  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  50% { transform: translateX(-50%) scaleX(0.55); opacity: 0.4; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
+}
+.loader-ball { transform-origin: 50% 100%; animation: loader-bounce 0.9s infinite; }
+.loader-shadow { animation: loader-shadow 0.9s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .loader-ball, .loader-shadow { animation: none; }
+}
+
+/* The first-visit hint rises into place. */
+@keyframes hint-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.hint-in { animation: hint-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .hint-in { animation: none; }
 }

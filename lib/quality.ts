@@ -1,0 +1,77 @@
+import { create } from "zustand";
+
+/**
+ * Rendering quality. A weak phone starts lower, and any device steps down a level
+ * when the frame rate stays poor, so the court keeps moving smoothly.
+ */
+export type Tier = "low" | "medium" | "high";
+
+const ORDER: Tier[] = ["low", "medium", "high"];
+
+export type Quality = {
+  /** Range for the canvas pixel ratio: fewer pixels is the biggest saving on a sharp phone screen. */
+  dpr: [number, number];
+  /** Size of the sun's shadow map. */
+  shadow: number;
+  /** The glow around lamps and lit landmarks, an extra full-screen pass. */
+  bloom: boolean;
+  /** Resolution the sky is baked at for lighting. */
+  env: number;
+  /** Smoothed edges. Only takes effect when the canvas is created. */
+  antialias: boolean;
+};
+
+export const QUALITY: Record<Tier, Quality> = {
+  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, antialias: true },
+  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, antialias: true },
+  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, antialias: false },
+};
+
+const isTier = (v: unknown): v is Tier => ORDER.includes(v as Tier);
+
+/** The graphics chip's name, where the browser tells it. */
+function gpuName(): string {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return "";
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return name;
+  } catch {
+    return "";
+  }
+}
+
+/** Software rendering, and entry-level phone graphics. */
+const WEAK_GPU = /swiftshader|llvmpipe|software|basic render|mali-[4t]|mali-g(31|51|52|57)\b|adreno( \(tm\))? [1-5]\d\d\b|powervr|videocore/i;
+
+/** A starting level from what the device says about itself. `?quality=low` (or medium, high) forces one, for testing. */
+function detect(): Tier {
+  const asked = new URLSearchParams(window.location.search).get("quality");
+  if (isTier(asked)) return asked;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const memory = nav.deviceMemory;
+  const cores = nav.hardwareConcurrency || 4;
+  if (WEAK_GPU.test(gpuName()) || (memory !== undefined && memory <= 2) || cores <= 2) return "low";
+  // Phones and tablets have sharp screens and little headroom, so they start a step down.
+  if (matchMedia("(pointer: coarse)").matches || (memory !== undefined && memory <= 4)) return "medium";
+  return "high";
+}
+
+type QualityState = {
+  tier: Tier;
+  /** The level the canvas was created at; antialiasing cannot change after that. */
+  initial: Tier;
+  /** Steps down one level, as far as the lowest. */
+  lower: () => void;
+};
+
+export const useQuality = create<QualityState>((set) => {
+  const tier = typeof window === "undefined" ? "high" : detect();
+  return {
+    tier,
+    initial: tier,
+    lower: () => set((s) => ({ tier: ORDER[Math.max(0, ORDER.indexOf(s.tier) - 1)] })),
+  };
+});

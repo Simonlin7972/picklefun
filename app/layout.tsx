@@ -1,9 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Baloo_2, Chiron_GoRound_TC, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+/**
+ * The site's typeface, Chinese and Latin alike: a rounded sans that goes with the wordmark.
+ * Only the Latin slice is preloaded; the Chinese comes in small pieces, each fetched only
+ * when the page uses a character from it.
+ */
+const goRound = Chiron_GoRound_TC({
+  variable: "--font-goround",
+  weight: "variable",
+  subsets: ["latin"],
+  // Next.js has no metrics for this face to size a stand-in by, so it uses the plain fallbacks.
+  adjustFontFallback: false,
+});
+
+/** The PickleFun wordmark's face. */
+const baloo = Baloo_2({
+  variable: "--font-baloo",
+  weight: "800",
   subsets: ["latin"],
 });
 
@@ -33,13 +53,23 @@ export const metadata: Metadata = {
     title: NAME,
     description: DESCRIPTION,
   },
+  // Added to an iPhone home screen, it opens full screen under the name PickleFun.
+  appleWebApp: {
+    capable: true,
+    title: "PickleFun",
+    statusBarStyle: "black",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#020617",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${goRound.variable} ${geistSans.variable} ${geistMono.variable} ${baloo.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

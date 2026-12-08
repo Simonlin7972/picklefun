@@ -7,6 +7,7 @@ import type { Bilingual } from "@/lib/zones";
 import { BouncePanel } from "./BouncePanel";
 import { CasesPanel } from "./CasesPanel";
 import { GlossaryPanel } from "./GlossaryPanel";
+import { Help } from "./Help";
 import { KitchenPanel } from "./KitchenPanel";
 import { Logo } from "./Logo";
 import { MoreMenu } from "./MoreMenu";
@@ -27,8 +28,7 @@ const PANEL: Record<ChapterId, ComponentType> = {
 };
 
 const COPY = {
-  brandSub: { zh: "匹克坊", en: "Pickleball starter simulator" },
-  drag: { zh: "拖曳旋轉，滾輪縮放", en: "Drag to rotate, scroll to zoom" },
+  brandSub: { zh: "", en: "Pickleball starter simulator" },
   collapse: { zh: "收起", en: "Hide" },
   expand: { zh: "展開", en: "Show" },
   collapseLong: { zh: "收起說明", en: "Hide the panel" },
@@ -40,12 +40,13 @@ function TopBar() {
   return (
     <header className="flex items-start justify-between gap-2 p-3 md:gap-3 md:p-4">
       <div className="pointer-events-auto flex shrink-0 items-center gap-2.5 rounded-2xl bg-slate-950/70 px-3 py-2.5 md:px-4 ring-1 ring-white/10 backdrop-blur-md">
-        <Logo className="h-9 w-9 shrink-0" />
+        <Logo className="h-7 w-7 shrink-0" />
         <div>
-          <p className="text-lg font-bold leading-tight tracking-tight text-white">
+          <p className="font-brand text-xl font-extrabold leading-none text-white">
             Pickle<span className="text-lime-300">Fun</span>
           </p>
-          <p className="whitespace-nowrap text-xs text-slate-300">{COPY.brandSub[lang]}</p>
+          {/* In Chinese the name alone says it; English gets a line saying what the site is. */}
+          {COPY.brandSub[lang] && <p className="whitespace-nowrap text-xs text-slate-300">{COPY.brandSub[lang]}</p>}
         </div>
       </div>
       <div className="pointer-events-auto flex items-center justify-end gap-1.5 md:gap-2">
@@ -158,6 +159,8 @@ export function Hud() {
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col">
       <TopBar />
       <div className="mt-auto p-3 md:mt-0 md:min-h-0 md:flex-1 md:p-4 md:pt-0">
+        {/* On a phone it sits just above the panel; a wide screen has it in the bottom right corner. */}
+        <Help className="mb-2 ml-auto w-fit md:absolute md:bottom-4 md:right-4 md:mb-0" />
         <section
           ref={panel}
           className={`pointer-events-auto flex flex-col overflow-y-auto rounded-2xl bg-slate-950/75 ring-1 ring-white/10 backdrop-blur-md md:max-h-full ${
@@ -193,9 +196,6 @@ export function Hud() {
           )}
         </section>
       </div>
-      <p className="pointer-events-none absolute bottom-4 right-4 hidden rounded-full bg-slate-950/60 px-3 py-1.5 text-xs text-slate-200 backdrop-blur md:block">
-        {COPY.drag[lang]}
-      </p>
     </div>
   );
 }

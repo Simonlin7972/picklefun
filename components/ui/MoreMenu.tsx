@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
+import { install, useInstall } from "../usePwa";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
@@ -19,6 +20,15 @@ const COPY = {
     zh: "拖曳旋轉視角、滾輪縮放，右上角可以換場景。",
     en: "Drag to rotate the view, scroll to zoom, and switch locations at the top right.",
   },
+  aboutKeys: {
+    zh: "鍵盤：← → 換章，空白鍵播放／暫停。",
+    en: "Keyboard: ← → changes chapter, Space plays or pauses.",
+  },
+  aboutIos: {
+    zh: "想像 App 一樣用？在 Safari 按「分享」→「加入主畫面」，沒網路也能看。",
+    en: "Want it as an app? In Safari, tap Share → Add to Home Screen. It works offline too.",
+  },
+  install: { zh: "安裝成 App", en: "Install as an app" },
 } satisfies Record<string, Bilingual>;
 
 function Dots() {
@@ -31,11 +41,17 @@ function Dots() {
   );
 }
 
+const subscribeNothing = () => () => {};
+/** An iPhone or iPad in the browser, where adding to the home screen is a manual step. */
+const iosBrowser = () =>
+  /iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator as Navigator & { standalone?: boolean }).standalone;
+
 /** The "about" popup, a native modal dialog so focus and Escape are handled for free. */
 function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useApp((s) => s.lang);
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const ios = useSyncExternalStore(subscribeNothing, iosBrowser, () => false);
 
   useEffect(() => {
     const d = ref.current;
@@ -59,7 +75,9 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-2xl font-bold leading-tight tracking-tight">
-              Pickle<span className="text-lime-300">Fun</span>
+              <span className="font-brand text-[1.75rem] font-extrabold leading-none">
+                Pickle<span className="text-lime-300">Fun</span>
+              </span>
               {lang === "zh" && <span className="ml-2 text-lg font-semibold text-slate-300">匹克坊</span>}
             </p>
             <h2 id={titleId} className="mt-1 text-sm text-slate-400">
@@ -78,7 +96,11 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
           </button>
         </div>
         <p className="text-sm leading-relaxed text-slate-200">{COPY.aboutBody[lang]}</p>
-        <p className="text-sm leading-relaxed text-slate-400">{COPY.aboutTip[lang]}</p>
+        <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-slate-400">
+          <p>{COPY.aboutTip[lang]}</p>
+          <p className="hidden pointer-fine:block">{COPY.aboutKeys[lang]}</p>
+          {ios && <p>{COPY.aboutIos[lang]}</p>}
+        </div>
         <p className="border-t border-white/10 pt-4 text-sm text-slate-400">
           Made by <span className="font-semibold text-lime-300">Simon Lin</span>
         </p>
@@ -93,6 +115,7 @@ export function MoreMenu() {
   const setLang = useApp((s) => s.setLang);
   const showDims = useApp((s) => s.showDims);
   const toggleDims = useApp((s) => s.toggleDims);
+  const installable = useInstall((s) => s.prompt !== null);
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -201,6 +224,23 @@ export function MoreMenu() {
           </div>
 
           <div className="mx-2 my-1 h-px bg-white/10" role="separator" />
+
+          {installable && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                void install();
+              }}
+              className={row}
+            >
+              {COPY.install[lang]}
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+            </button>
+          )}
 
           <button
             type="button"

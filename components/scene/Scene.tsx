@@ -1,10 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { Canvas } from "@react-three/fiber";
-import { Environment, Sky } from "@react-three/drei";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Environment, PerformanceMonitor, Sky } from "@react-three/drei";
 import * as THREE from "three";
+import { useBoot } from "@/lib/boot";
 import { COURT } from "@/lib/court";
+import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES } from "@/lib/scenes";
 import { useApp } from "@/lib/store";
 import { OVERVIEW } from "@/lib/zones";
@@ -58,7 +60,7 @@ function Stage() {
 }
 
 /** The key light: the sun, or the floodlights. Its shadow covers `extent` metres either side of the court. */
-function KeyLight({ direction, intensity, color, extent }: { direction: [number, number, number]; intensity: number; color: string; extent: number }) {
+function KeyLight({ direction, intensity, color, extent, mapSize }: { direction: [number, number, number]; intensity: number; color: string; extent: number; mapSize: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   // Far enough away that the whole shadow area fits in front of it.
   const distance = extent * 2.7;
@@ -84,7 +86,7 @@ function KeyLight({ direction, intensity, color, extent }: { direction: [number,
       intensity={intensity}
       color={color}
       castShadow
-      shadow-mapSize={[4096, 4096]}
+      shadow-mapSize={[mapSize, mapSize]}
       shadow-bias={-0.0002}
       shadow-normalBias={0.02}
     />
@@ -94,6 +96,7 @@ function KeyLight({ direction, intensity, color, extent }: { direction: [number,
 /** Sky, light and haze for the chosen location, plus the location itself. */
 function World() {
   const scene = SCENES[useApp((s) => s.scene)];
+  const quality = QUALITY[useQuality((s) => s.tier)];
   const sky = scene.sky;
   const dome =
     sky.kind === "physical" ? (
@@ -106,27 +109,71 @@ function World() {
       <fog attach="fog" args={[scene.fog.color, scene.fog.near, scene.fog.far]} />
       {dome(FAR)}
       {/* The same sky lights the scene. It is baked once, so it is rebuilt when the location changes. */}
-      <Environment key={`env-${scene.id}`} resolution={256} frames={1} environmentIntensity={scene.env}>
+      <Environment key={`env-${scene.id}-${quality.env}`} resolution={quality.env} frames={1} environmentIntensity={scene.env}>
         {dome()}
       </Environment>
       {scene.fill && <hemisphereLight args={[scene.fill.sky, scene.fill.ground, scene.fill.intensity]} />}
-      <KeyLight key={`light-${scene.id}`} direction={scene.sun} intensity={scene.light.intensity} color={scene.light.color} extent={scene.shadow} />
+      <KeyLight
+        key={`light-${scene.id}-${quality.shadow}`}
+        direction={scene.sun}
+        intensity={scene.light.intensity}
+        color={scene.light.color}
+        extent={scene.shadow}
+        mapSize={quality.shadow}
+      />
       <Court ground={scene.ground} theme={scene.court} />
       <Backdrop scene={scene.id} />
-      {scene.bloom && <Bloom {...scene.bloom} />}
+      {scene.bloom && quality.bloom && <Bloom {...scene.bloom} />}
     </>
   );
 }
 
+/** Tells the page the court is on screen once a few frames have been drawn (the first ones compile every shader). */
+function ReadySignal() {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (++frames.current === 3) useBoot.setState({ ready: true });
+  });
+  return null;
+}
+
+/**
+ * Watches the frame rate and steps the quality down when it stays low. It waits a few
+ * seconds after start-up and after each change, so the stall of rebuilding is not counted.
+ */
+function AutoQuality() {
+  const tier = useQuality((s) => s.tier);
+  const ready = useBoot((s) => s.ready);
+  const [armed, setArmed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ready || tier === "low") return;
+    const id = setTimeout(() => setArmed(tier), 3000);
+    return () => clearTimeout(id);
+  }, [ready, tier]);
+  if (armed !== tier) return null;
+  return <PerformanceMonitor key={tier} onDecline={() => useQuality.getState().lower()} />;
+}
+
 export default function Scene() {
+  const dpr = QUALITY[useQuality((s) => s.tier)].dpr;
+  // Antialiasing is fixed when the canvas is made, so it follows the starting level.
+  const [gl] = useState(() => ({ antialias: QUALITY[useQuality.getState().initial].antialias, powerPreference: "high-performance" as const }));
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: OVERVIEW.position, fov: 38, near: 0.1, far: FAR }}>
+    <Canvas
+      shadows
+      dpr={dpr}
+      gl={gl}
+      camera={{ position: OVERVIEW.position, fov: 38, near: 0.1, far: FAR }}
+      onCreated={() => useBoot.setState({ canvas: true })}
+    >
       <World />
       <Net />
       <Stage />
       <Dimensions />
       <CameraRig />
       <LabelProjector />
+      <ReadySignal />
+      <AutoQuality />
     </Canvas>
   );
 }
