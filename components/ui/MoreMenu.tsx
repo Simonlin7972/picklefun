@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useSound } from "@/lib/sound";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
@@ -8,6 +9,7 @@ import { install, useInstall } from "../usePwa";
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
   dims: { zh: "顯示尺寸", en: "Show sizes" },
+  sound: { zh: "擊球音效", en: "Ball sounds" },
   lang: { zh: "語言", en: "Language" },
   about: { zh: "關於這裡", en: "About this site" },
   close: { zh: "關閉", en: "Close" },
@@ -30,6 +32,15 @@ const COPY = {
   },
   install: { zh: "安裝成 App", en: "Install as an app" },
 } satisfies Record<string, Bilingual>;
+
+/** An on/off switch drawn inside a menu row, so the state reads at a glance. */
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? "bg-lime-300" : "bg-white/20"}`} aria-hidden>
+      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+    </span>
+  );
+}
 
 function Dots() {
   return (
@@ -115,6 +126,8 @@ export function MoreMenu() {
   const setLang = useApp((s) => s.setLang);
   const showDims = useApp((s) => s.showDims);
   const toggleDims = useApp((s) => s.toggleDims);
+  const sound = useSound((s) => s.on);
+  const toggleSound = useSound((s) => s.toggle);
   const installable = useInstall((s) => s.prompt !== null);
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
@@ -192,12 +205,12 @@ export function MoreMenu() {
         >
           <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
             {COPY.dims[lang]}
-            {/* A switch, so the on/off state reads at a glance. */}
-            <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${showDims ? "bg-lime-300" : "bg-white/20"}`} aria-hidden>
-              <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${showDims ? "left-[18px]" : "left-0.5"}`}
-              />
-            </span>
+            <Switch on={showDims} />
+          </button>
+
+          <button type="button" role="menuitemcheckbox" aria-checked={sound} onClick={toggleSound} className={row}>
+            {COPY.sound[lang]}
+            <Switch on={sound} />
           </button>
 
           <div className="flex h-10 items-center justify-between gap-3 px-3" role="group" aria-label={COPY.lang[lang]}>

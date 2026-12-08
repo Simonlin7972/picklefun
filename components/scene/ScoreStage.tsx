@@ -15,6 +15,7 @@ import { Ball } from "./Ball";
 import { Athlete, type AthleteFrame } from "./Athlete";
 import { LOOKS, TAG_HEIGHT } from "./Player";
 import { DisplayMaterial } from "./effects/DisplayMaterial";
+import { useRallySounds } from "./useRallySounds";
 
 const ACCENT = "#b7f24a";
 const FAULT = "#ff6a5c";
@@ -24,12 +25,14 @@ const PAUSE: Record<MatchPhase, number> = { ready: 1.4, playing: 0, result: 3.2 
 /** Runs the match: plays the rally clock, settles the score, and starts the next rally after a pause. */
 function MatchDriver() {
   const wait = useRef({ key: "", t: 0 });
+  const sounds = useRallySounds();
   useFrame((_, dt) => {
     const s = useApp.getState();
     const step = Math.min(dt, 0.1) * (s.slow ? SLOW : 1);
     const rally = s.matchRally;
     if (s.matchPhase === "playing" && rally) {
       if (s.playing) clock.t += step;
+      sounds(rally, Math.min(clock.t, rally.duration), s.playing);
       if (!s.rallyEnded && clock.t >= rally.ending.t) s.markRallyEnded();
       if (clock.t >= rally.duration) {
         clock.t = rally.duration;

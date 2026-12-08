@@ -10,6 +10,7 @@ import { clock, SLOW, useApp } from "@/lib/store";
 import { Ball } from "./Ball";
 import { Player } from "./Player";
 import { DisplayMaterial } from "./effects/DisplayMaterial";
+import { useRallySounds } from "./useRallySounds";
 
 const MARKER_COLOR: Record<Marker["kind"], string> = {
   bounce: "#ffffff",
@@ -41,10 +42,13 @@ export function RallyStage() {
   const rally = useApp((s) => s.rally);
   const ball = useRef<THREE.Group>(null);
   const paths = useMemo(() => (rally ? beatPaths(rally) : null), [rally]);
+  const sounds = useRallySounds();
 
   useFrame((_, dt) => {
     const s = useApp.getState();
     if (!s.rally) return;
+    // Read before the clock runs out and pauses it, so the last landing still sounds.
+    const running = s.playing;
     if (s.playing) {
       // A background tab can deliver one huge frame; cap it so the ball never teleports.
       clock.t += Math.min(dt, 0.1) * (s.slow ? SLOW : 1);
@@ -54,6 +58,7 @@ export function RallyStage() {
         s.pause();
       }
     }
+    sounds(s.rally, clock.t, running);
     const step = stepAt(s.rally, clock.t);
     if (step !== s.step) s.setStep(step);
     const p = ballAt(s.rally, clock.t);

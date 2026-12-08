@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Analytics } from "@vercel/analytics/react";
+import { unlockAudio } from "@/lib/sound";
 import { useApp } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
 import { Hud } from "./ui/Hud";
@@ -44,8 +45,22 @@ function ChapterAnalytics() {
   return <Analytics route={`/${chapter}`} path={`/${chapter}`} />;
 }
 
+/** Sound can only start after the visitor interacts with the page, so every tap or key press makes sure it is on. */
+function useAudioUnlock() {
+  useEffect(() => {
+    const opts = { capture: true, passive: true } as const;
+    window.addEventListener("pointerdown", unlockAudio, opts);
+    window.addEventListener("keydown", unlockAudio, opts);
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio, opts);
+      window.removeEventListener("keydown", unlockAudio, opts);
+    };
+  }, []);
+}
+
 export default function Experience() {
   useAppState();
+  useAudioUnlock();
   useDocumentLanguage();
   useKeyboard();
   usePwa();
