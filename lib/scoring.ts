@@ -8,6 +8,8 @@ export type Slot = 0 | 1;
 
 export type ScoreEvent =
   | { kind: "start" }
+  /** A game picked up partway through, to show one situation. */
+  | { kind: "setup" }
   /** The serving team won the rally and scored. */
   | { kind: "point"; team: Team }
   /** The first server lost the rally, so the partner serves. */
@@ -27,6 +29,8 @@ export type Game = {
   /** Which player of each team stands on that team's right-hand court. */
   right: Record<Team, Slot>;
   winner: Team | null;
+  /** True until the first side out: the team that serves first gets only one server. */
+  firstTurn: boolean;
   /** What the last rally changed, for the explanation. */
   event: ScoreEvent;
 };
@@ -46,8 +50,18 @@ export function newGame(): Game {
     server: 0,
     right: { A: 0, B: 0 },
     winner: null,
+    firstTurn: true,
     event: { kind: "start" },
   };
+}
+
+/**
+ * A game at the given score, with the serve just won back by `serving`. Each team's
+ * starting right-hand player is back on the right whenever that team's score is even.
+ */
+export function gameAt(score: Record<Team, number>, serving: Team): Game {
+  const right: Record<Team, Slot> = { A: score.A % 2 === 0 ? 0 : 1, B: score.B % 2 === 0 ? 0 : 1 };
+  return { score, serving, serverNumber: 1, server: right[serving], right, winner: null, firstTurn: false, event: { kind: "setup" } };
 }
 
 export function rallyWon(g: Game, winner: Team): Game {
@@ -69,9 +83,15 @@ export function rallyWon(g: Game, winner: Team): Game {
     return { ...g, serverNumber: 2, server: otherSlot(g.server), event: { kind: "secondServer", team: g.serving } };
   }
   const to = otherTeam(g.serving);
-  const opening = g.event.kind === "start";
   // After a side out, whoever stands in the right-hand court serves first.
-  return { ...g, serving: to, serverNumber: 1, server: g.right[to], event: { kind: "sideOut", to, opening } };
+  return {
+    ...g,
+    serving: to,
+    serverNumber: 1,
+    server: g.right[to],
+    firstTurn: false,
+    event: { kind: "sideOut", to, opening: g.firstTurn },
+  };
 }
 
 /** The score as it is called out: serving team, receiving team, server number. */
@@ -105,7 +125,7 @@ const DEPTH: Record<Role, number> = {
 };
 
 /** +1 for the near team, -1 for the far team: the two sides mirror each other. */
-const sideOf = (team: Team) => (team === "A" ? 1 : -1);
+export const sideOf = (team: Team) => (team === "A" ? 1 : -1);
 
 export function standOf(g: Game, team: Team, slot: Slot): V3 {
   const side = sideOf(team);

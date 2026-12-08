@@ -2,11 +2,19 @@ import { create } from "zustand";
 import { CASES } from "./cases";
 import { KITCHEN_DEMOS } from "./kitchen";
 import type { Demo, Rally } from "./rally";
+import { buildMatchRally, type MatchRally, type RallyPlan } from "./match";
+import { SCENARIO_BY_ID, SCENARIOS } from "./matchScenarios";
 import { newGame, rallyWon, type Game, type Team } from "./scoring";
 import { buildServe, clampTarget, DEFAULT_TARGET, type ServeSide, type Target, type Verdict } from "./serve";
 import type { SceneId } from "./scenes";
 import { buildTwoBounce, type Variant } from "./twoBounce";
 import type { Lang, ZoneId } from "./zones";
+
+/** "sim" plays a scenario by itself; "manual" lets the visitor decide who wins each rally. */
+export type ScoreMode = "sim" | "manual";
+/** Waiting for the next serve, playing a rally, or showing what the last rally changed. */
+export type MatchPhase = "ready" | "playing" | "result";
+export type MatchLogEntry = { winner: Team; ending: MatchRally["ending"]; after: Game };
 
 export type ChapterId = "tour" | "serve" | "bounce" | "kitchen" | "score" | "cases" | "glossary";
 
@@ -43,9 +51,18 @@ type AppState = {
   caseId: string;
 
   // Chapter 5: scoring
+  scoreMode: ScoreMode;
+  scenarioId: string;
   game: Game;
   /** Earlier states of the game, newest last, for undo. */
   gameHistory: Game[];
+  /** The rally being played, or the last one played. */
+  matchRally: MatchRally | null;
+  matchPhase: MatchPhase;
+  /** True once the current rally has been decided, so its outcome can be marked. */
+  rallyEnded: boolean;
+  /** Every rally played in this game, oldest first. */
+  matchLog: MatchLogEntry[];
 
   // Playback of the current rally
   rally: Rally | null;
@@ -67,9 +84,17 @@ type AppState = {
   setVariant: (variant: Variant) => void;
   setKitchen: (id: string) => void;
   setCase: (id: string) => void;
-  scoreRally: (winner: Team) => void;
+  setScoreMode: (mode: ScoreMode) => void;
+  setScenario: (id: string) => void;
+  restartMatch: () => void;
+  /** Plays the next rally. In manual mode `winner` says who wins it. */
+  startRally: (winner?: Team) => void;
+  markRallyEnded: () => void;
+  finishRally: () => void;
+  /** Jumps to the end of the rally in play, or straight to the next one. */
+  skipRally: () => void;
+  toggleMatchPlay: () => void;
   undoRally: () => void;
-  resetGame: () => void;
   play: () => void;
   pause: () => void;
   restart: () => void;
@@ -82,6 +107,33 @@ type AppState = {
 function load(rally: Rally | null, playing: boolean) {
   clock.t = 0;
   return { rally, playing: rally ? playing : false, step: 0, stopAt: null };
+}
+
+/** Whether the scenario has another rally to play. */
+export function canContinue(s: Pick<AppState, "scoreMode" | "scenarioId" | "game" | "matchLog">): boolean {
+  if (s.game.winner) return false;
+  const rallies = SCENARIO_BY_ID[s.scenarioId].rallies;
+  return s.scoreMode === "manual" || !rallies || s.matchLog.length < rallies.length;
+}
+
+/** Seeds for rallies that are not part of a fixed scenario, so each one differs. */
+let freeSeed = 1000;
+
+/** A fresh game for the chosen mode and scenario. A scenario starts playing by itself. */
+function matchStart(mode: ScoreMode, scenarioId: string) {
+  clock.t = 0;
+  return {
+    scoreMode: mode,
+    scenarioId,
+    game: mode === "sim" ? SCENARIO_BY_ID[scenarioId].start() : newGame(),
+    gameHistory: [],
+    matchRally: null,
+    matchPhase: "ready" as const,
+    rallyEnded: false,
+    matchLog: [],
+    playing: mode === "sim",
+    stopAt: null,
+  };
 }
 
 const buildDemo = (demos: Demo[], id: string): Rally => (demos.find((d) => d.id === id) ?? demos[0]).build();
@@ -99,8 +151,7 @@ export const useApp = create<AppState>((set, get) => ({
   variant: "legal",
   kitchenId: KITCHEN_DEMOS[0].id,
   caseId: CASES[0].id,
-  game: newGame(),
-  gameHistory: [],
+  ...matchStart("sim", SCENARIOS[0].id),
   rally: null,
   playing: false,
   slow: false,
@@ -122,6 +173,8 @@ export const useApp = create<AppState>((set, get) => ({
       set({ ...base, ...load(buildTwoBounce(s.variant), true) });
     } else if (chapter === "kitchen") {
       set({ ...base, ...load(buildDemo(KITCHEN_DEMOS, s.kitchenId), true) });
+    } else if (chapter === "score") {
+      set({ ...base, ...load(null, false), ...matchStart(s.scoreMode, s.scenarioId) });
     } else if (chapter === "cases") {
       set({ ...base, ...load(buildDemo(CASES, s.caseId), true) });
     } else {
@@ -148,11 +201,74 @@ export const useApp = create<AppState>((set, get) => ({
   setKitchen: (kitchenId) => set({ kitchenId, ...load(buildDemo(KITCHEN_DEMOS, kitchenId), true) }),
   setCase: (caseId) => set({ caseId, ...load(buildDemo(CASES, caseId), true) }),
 
-  scoreRally: (winner) =>
-    set((s) => (s.game.winner ? s : { game: rallyWon(s.game, winner), gameHistory: [...s.gameHistory, s.game] })),
-  undoRally: () =>
-    set((s) => (s.gameHistory.length ? { game: s.gameHistory[s.gameHistory.length - 1], gameHistory: s.gameHistory.slice(0, -1) } : s)),
-  resetGame: () => set({ game: newGame(), gameHistory: [] }),
+  setScoreMode: (mode) => set(matchStart(mode, get().scenarioId)),
+  setScenario: (id) => set(matchStart("sim", id)),
+  restartMatch: () => set(matchStart(get().scoreMode, get().scenarioId)),
+
+  startRally: (winner) => {
+    const s = get();
+    if (s.matchPhase === "playing" || !canContinue(s)) return;
+    const scenario = SCENARIO_BY_ID[s.scenarioId];
+    let plan: RallyPlan;
+    let seed: number;
+    if (s.scoreMode === "manual") {
+      if (!winner) return;
+      plan = { winner };
+      seed = freeSeed++;
+    } else if (scenario.rallies) {
+      plan = scenario.rallies[s.matchLog.length];
+      // A scenario replays the same rallies every time it is watched.
+      seed = SCENARIOS.indexOf(scenario) * 100 + s.matchLog.length + 1;
+    } else {
+      plan = { winner: Math.random() < 0.5 ? "A" : "B" };
+      seed = freeSeed++;
+    }
+    clock.t = 0;
+    set({ matchRally: buildMatchRally(s.game, plan, seed), matchPhase: "playing", rallyEnded: false, playing: true });
+  },
+
+  markRallyEnded: () => set({ rallyEnded: true }),
+
+  finishRally: () => {
+    const s = get();
+    const rally = s.matchRally;
+    if (!rally || s.matchPhase !== "playing") return;
+    const after = rallyWon(s.game, rally.winner);
+    set({
+      game: after,
+      gameHistory: [...s.gameHistory, s.game],
+      matchLog: [...s.matchLog, { winner: rally.winner, ending: rally.ending, after }],
+      matchPhase: "result",
+      rallyEnded: true,
+      // A scenario keeps going on its own; in manual mode the next click decides.
+      playing: s.scoreMode === "sim" && s.playing,
+    });
+  },
+
+  skipRally: () => {
+    const s = get();
+    if (s.matchPhase === "playing" && s.matchRally) clock.t = s.matchRally.duration;
+    else if (s.scoreMode === "sim") s.startRally();
+  },
+
+  toggleMatchPlay: () =>
+    set((s) =>
+      // A finished scenario plays again from the start.
+      !canContinue(s) && s.matchPhase !== "playing" ? matchStart(s.scoreMode, s.scenarioId) : { playing: !s.playing },
+    ),
+
+  undoRally: () => {
+    const s = get();
+    if (s.matchPhase === "playing" || s.gameHistory.length === 0) return;
+    set({
+      game: s.gameHistory[s.gameHistory.length - 1],
+      gameHistory: s.gameHistory.slice(0, -1),
+      matchLog: s.matchLog.slice(0, -1),
+      matchRally: null,
+      matchPhase: "ready",
+      rallyEnded: false,
+    });
+  },
 
   play: () => {
     const { rally } = get();

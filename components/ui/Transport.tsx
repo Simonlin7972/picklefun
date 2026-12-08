@@ -11,14 +11,15 @@ const COPY = {
   slow: { zh: "慢動作", en: "Slow motion" },
 } satisfies Record<string, Bilingual>;
 
-const ICON = {
+export const ICON = {
   prev: "M6 5h2v14H6zM20 5v14L9 12z",
   next: "M16 5h2v14h-2zM4 5l11 7L4 19z",
   play: "M7 4l13 8L7 20z",
   pause: "M6 5h4v14H6zM14 5h4v14h-4z",
+  restart: "M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z",
 };
 
-function IconButton({ label, path, onClick, primary }: { label: string; path: string; onClick: () => void; primary?: boolean }) {
+export function IconButton({ label, path, onClick, primary }: { label: string; path: string; onClick: () => void; primary?: boolean }) {
   return (
     <button
       type="button"

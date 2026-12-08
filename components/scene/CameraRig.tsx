@@ -22,8 +22,8 @@ const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary">, CameraView> = 
   bounce: { position: [7.5, 6.5, 13.5], target: [0, 0.3, 0.5] },
   // Low and close to the near kitchen line, where the feet are.
   kitchen: { position: [7.2, 3.6, 8.6], target: [0, 0.6, -0.4] },
-  // High and almost straight behind the near team, so left and right read the way the players see them.
-  score: { position: [1.5, 12.5, 17], target: [0, 0, 0.8] },
+  // Behind the near team, so left and right read the way the players see them, and low enough to follow the ball.
+  score: { position: [3.2, 8.2, 16.8], target: [0, 0.3, 0.4] },
   cases: { position: [7.5, 6.5, 13.5], target: [0, 0.3, 0.5] },
 };
 

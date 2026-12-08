@@ -163,7 +163,7 @@ export function buildServe(side: ServeSide, target: Target): { rally: Rally; ver
     ],
     markers: [{ step: 1, pos: mark, kind: result.ok ? "ok" : "fault", label: result.title }],
     players: {
-      near: [hitKey("near", WIND_UP, contact)],
+      near: [hitKey("near", WIND_UP, contact, "serve")],
       far: [{ t: 0, stand: [receiverX, 0, -(halfL + 0.4)] }],
     },
     pathColor: result.ok ? COLOR.ok : COLOR.fault,

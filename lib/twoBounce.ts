@@ -101,7 +101,7 @@ export function buildTwoBounce(variant: Variant): Rally {
       ],
       markers: [firstBounce, { step: 3, pos: c3, kind: "fault", label: TEXT.fault.title }],
       players: {
-        near: [hitKey("near", tServe, c1), hitKey("near", tFault, c3)],
+        near: [hitKey("near", tServe, c1, "serve"), hitKey("near", tFault, c3, "volley")],
         far: [hitKey("far", tReturn, c2)],
       },
       pathColor: "#ffffff",
@@ -140,7 +140,7 @@ export function buildTwoBounce(variant: Variant): Rally {
       { step: 5, pos: c4, kind: "ok", label: { zh: "截擊，合法", en: "Legal volley" } },
     ],
     players: {
-      near: [hitKey("near", tServe, c1), hitKey("near", tThird, c3)],
+      near: [hitKey("near", tServe, c1, "serve"), hitKey("near", tThird, c3, "dink")],
       far: [hitKey("far", tReturn, c2), hitKey("far", tVolley, c4)],
     },
     pathColor: "#ffffff",

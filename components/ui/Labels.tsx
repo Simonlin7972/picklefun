@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { DIMS, labelRegistry, playerAnchor, scoreAnchor, type P } from "@/lib/labels";
+import type { Ending } from "@/lib/match";
 import type { Marker } from "@/lib/rally";
 import { PLAYERS, playerName, roleOf, type Role } from "@/lib/scoring";
 import { useApp } from "@/lib/store";
@@ -121,6 +122,33 @@ const SCORE_STYLE: Record<Role, string> = {
   receiverPartner: "bg-slate-950/80 text-white ring-1 ring-white/15",
 };
 
+const ENDING: Record<Ending, Bilingual> = {
+  net: { zh: "掛網", en: "Into the net" },
+  out: { zh: "出界", en: "Out" },
+  winner: { zh: "致勝球", en: "Winner" },
+};
+
+const SMASH: Bilingual = { zh: "殺球得分", en: "Smash winner" };
+
+/** A callout where the rally was decided, naming who hit the deciding shot. */
+function EndingLabel() {
+  const rally = useApp((s) => (s.chapter === "score" && s.rallyEnded ? s.matchRally : null));
+  const lang = useApp((s) => s.lang);
+  if (!rally) return null;
+  const { kind, by, pos, smash } = rally.ending;
+  return (
+    <WorldLabel key={rally.id} position={pos}>
+      <div
+        className={`-translate-y-7 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold shadow-lg ${
+          kind === "winner" ? "bg-lime-300 text-slate-950" : "bg-red-500 text-white"
+        }`}
+      >
+        {by} · {(smash ? SMASH : ENDING[kind])[lang]}
+      </div>
+    </WorldLabel>
+  );
+}
+
 /** Name tags over the four players in the scoring chapter, with who serves to whom. */
 function ScoreLabels() {
   const show = useApp((s) => s.chapter === "score");
@@ -150,6 +178,7 @@ export function Labels() {
       <DimensionLabels />
       <RallyLabels />
       <ScoreLabels />
+      <EndingLabel />
       <ZoneLabel />
     </div>
   );

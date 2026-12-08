@@ -1,8 +1,21 @@
 "use client";
 
-import { callOf, otherTeam, playerName, serverOnRight, WIN_AT, WIN_BY, type Game, type Team } from "@/lib/scoring";
-import { useApp } from "@/lib/store";
+import { SCENARIOS, SCENARIO_BY_ID } from "@/lib/matchScenarios";
+import {
+  callOf,
+  otherTeam,
+  playerName,
+  receiverOf,
+  serverOnRight,
+  WIN_AT,
+  WIN_BY,
+  type Game,
+  type Team,
+} from "@/lib/scoring";
+import { canContinue, useApp, type MatchLogEntry, type ScoreMode } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
+import { Segmented } from "./shared";
+import { ICON, IconButton } from "./Transport";
 
 export const TEAM: Record<Team, { name: Bilingual; color: string }> = {
   A: { name: { zh: "橘隊", en: "Orange" }, color: "#f0673a" },
@@ -10,39 +23,43 @@ export const TEAM: Record<Team, { name: Bilingual; color: string }> = {
 };
 
 const COPY = {
-  intro: {
-    zh: "雙打用「發球得分制」：只有發球方贏球才得分。按下面的按鈕決定誰贏這一球，看比分、發球員和站位怎麼變。",
-    en: "Doubles uses side-out scoring: only the serving team can score. Choose who wins each rally below and watch the score, the server and the positions change.",
+  sim: { zh: "模擬比賽", en: "Watch a game" },
+  manual: { zh: "自己決定", en: "You decide" },
+  manualHint: {
+    zh: "按下面的按鈕決定誰贏這一球，球員會把這一球打出來。",
+    en: "Choose who wins each rally below, and the players will play it out.",
   },
-  call: { zh: "發球前報分", en: "Call before serving" },
+  call: { zh: "發球前報分", en: "Score call before the serve" },
+  final: { zh: "最後比數", en: "Final score" },
   servingScore: { zh: "發球方", en: "Serving" },
   receivingScore: { zh: "接球方", en: "Receiving" },
   serverNo: { zh: "發球員", en: "Server" },
   serving: { zh: "發球", en: "Serving" },
-  who: { zh: "誰贏了這一球？", en: "Who wins this rally?" },
+  who: { zh: "誰贏這一球？", en: "Who wins this rally?" },
   wins: { zh: "{team}贏", en: "{team} wins" },
   asServing: { zh: "發球方", en: "serving team" },
   asReceiving: { zh: "接球方", en: "receiving team" },
+  play: { zh: "播放", en: "Play" },
+  pause: { zh: "暫停", en: "Pause" },
+  next: { zh: "下一球", en: "Next rally" },
+  restart: { zh: "重新開始", en: "Start over" },
+  slow: { zh: "慢動作", en: "Slow motion" },
   undo: { zh: "上一步", en: "Undo" },
-  reset: { zh: "重新開始", en: "New game" },
+  newGame: { zh: "新的一局", en: "New game" },
+  done: { zh: "這個情境播完了。換一個情境，或按重新開始再看一次。", en: "That is the whole situation. Pick another, or start over to watch it again." },
+  log: { zh: "比賽紀錄", en: "Rally by rally" },
   rules: { zh: "計分重點", en: "Scoring at a glance" },
 } satisfies Record<string, Bilingual>;
 
 const RULES: Bilingual[] = [
   { zh: "只有發球方贏球才得分。接球方贏球，只是把發球權搶過來。", en: "Only the serving team scores. When the receiving team wins a rally, it only takes away a serve." },
-  {
-    zh: `先到 ${WIN_AT} 分而且領先 ${WIN_BY} 分的隊伍獲勝。`,
-    en: `The first team to ${WIN_AT} points with a ${WIN_BY}-point lead wins.`,
-  },
+  { zh: `先到 ${WIN_AT} 分而且領先 ${WIN_BY} 分的隊伍獲勝。`, en: `The first team to ${WIN_AT} points with a ${WIN_BY}-point lead wins.` },
   { zh: "報分順序：發球方得分、接球方得分、第幾發球員。", en: "Call the score in this order: serving team, receiving team, server number." },
   {
     zh: "每次拿到發球權，由站在右邊的人先發（1 號），輸了換隊友（2 號），再輸才換邊。",
     en: "Each time a team gets the serve, the player on the right serves first (server 1). When that server loses, the partner serves (server 2). When both have lost, the serve goes over.",
   },
-  {
-    zh: "發球方得分後，兩個人左右交換位置。接球方永遠不換位置。",
-    en: "After scoring, the serving partners swap courts. The receiving team never swaps.",
-  },
+  { zh: "發球方得分後，兩個人左右交換位置。接球方永遠不換位置。", en: "After scoring, the serving partners swap courts. The receiving team never swaps." },
   {
     zh: "例外：開局的隊伍只有一位發球員，所以從「0–0–2」開始。",
     en: "The exception: the team that serves first in a game gets only one server, so the game starts at 0–0–2.",
@@ -53,8 +70,12 @@ const RULES: Bilingual[] = [
   },
 ];
 
-/** What the last rally changed, in words. */
-function explain(g: Game, lang: Lang): { title: string; desc: string; tone: "ok" | "fault" | "plain" } {
+type Said = { title: string; desc: string; tone: "ok" | "fault" | "plain" };
+
+const callText = (g: Game) => callOf(g).join("–");
+
+/** What the last rally did to the score, in words. */
+function explain(g: Game, lang: Lang): Said {
   const e = g.event;
   const zh = lang === "zh";
   const server = playerName(g.serving, g.server);
@@ -68,14 +89,31 @@ function explain(g: Game, lang: Lang): { title: string; desc: string; tone: "ok"
           ? `${serving}先發球，由站在右邊的 ${server} 發。開局的發球方只有一位發球員，所以從 2 號開始：輸掉這一球就直接換對方發球。`
           : `${serving} serves first, with ${server} in the right-hand court. The first serving team gets only one server, so it starts on server 2: lose this rally and the serve goes straight to the other team.`,
       };
+    case "setup":
+      return {
+        tone: "plain",
+        title: zh ? `比數 ${callText(g)}` : `The score is ${callText(g)}`,
+        desc: zh
+          ? `${serving}剛拿回發球權，由站在右邊的 ${server} 當 1 號發球員。`
+          : `${serving} has just won the serve back, so ${server}, in the right-hand court, is server 1.`,
+      };
     case "point": {
       const side = serverOnRight(g) ? (zh ? "右" : "right") : zh ? "左" : "left";
+      const mine = g.score[e.team];
+      const theirs = g.score[otherTeam(e.team)];
+      const notYet =
+        mine >= WIN_AT
+          ? zh
+            ? ` 已經 ${mine} 分，但只領先 ${mine - theirs} 分，還不算贏。`
+            : ` That makes ${mine}, but the lead is only ${mine - theirs}, so the game goes on.`
+          : "";
       return {
         tone: "ok",
         title: zh ? `${serving}得 1 分` : `${serving} scores a point`,
-        desc: zh
-          ? `發球方贏球才有分。${server} 繼續發球，但要和隊友左右交換位置，這次從${side}邊發。`
-          : `The serving team won the rally, so it scores. ${server} keeps serving but swaps courts with the partner, and now serves from the ${side}.`,
+        desc:
+          (zh
+            ? `發球方贏球才有分。${server} 繼續發球，但要和隊友左右交換位置，這次從${side}邊發。`
+            : `The serving team won the rally, so it scores. ${server} keeps serving but swaps courts with the partner, and now serves from the ${side}.`) + notYet,
       };
     }
     case "secondServer":
@@ -105,6 +143,62 @@ function explain(g: Game, lang: Lang): { title: string; desc: string; tone: "ok"
   }
 }
 
+/** How a rally was won, in words. */
+function rallyLine(entry: MatchLogEntry, lang: Lang): string {
+  const { kind, by, serve, shots, smash } = entry.ending;
+  const team = TEAM[entry.winner].name[lang];
+  if (lang === "zh") {
+    const how =
+      kind === "net"
+        ? serve
+          ? `${by} 發球掛網`
+          : `${by} 把球打到網上`
+        : kind === "out"
+          ? serve
+            ? `${by} 發球出界`
+            : `${by} 的球打出界`
+          : serve
+            ? `${by} 發球直接得分，對手沒碰到`
+            : smash
+              ? `對手把球挑高，${by} 高壓殺球得分`
+              : `${by} 打出致勝球，對手沒接到`;
+    return `${shots > 1 ? `來回 ${shots} 拍，` : ""}${how}，${team}贏這一球。`;
+  }
+  const how =
+    kind === "net"
+      ? serve
+        ? `${by} serves into the net`
+        : `${by} hits the ball into the net`
+      : kind === "out"
+        ? serve
+          ? `${by}'s serve lands out`
+          : `${by}'s shot lands out`
+        : serve
+          ? `${by} serves an ace`
+          : smash
+            ? `the ball pops up and ${by} smashes it away`
+            : `${by} hits a winner`;
+  return `${shots > 1 ? `After ${shots} shots, ` : ""}${how}. ${team} wins the rally.`;
+}
+
+/** Who is about to serve to whom, said while the rally plays. */
+function serveLine(g: Game, n: number, lang: Lang): Said {
+  const server = playerName(g.serving, g.server);
+  const receiver = playerName(otherTeam(g.serving), receiverOf(g));
+  const right = serverOnRight(g);
+  return lang === "zh"
+    ? {
+        tone: "plain",
+        title: `第 ${n} 球：${server} 發球`,
+        desc: `${server} 從${right ? "右" : "左"}邊發給對角的 ${receiver}。發球前先報分：${callText(g)}。`,
+      }
+    : {
+        tone: "plain",
+        title: `Rally ${n}: ${server} serves`,
+        desc: `${server} serves from the ${right ? "right" : "left"} court to ${receiver}, diagonally across. First the score is called: ${callText(g)}.`,
+      };
+}
+
 const TONE_CLASS = {
   ok: "bg-lime-300/15 ring-lime-300/40",
   fault: "bg-amber-300/15 ring-amber-300/40",
@@ -113,11 +207,14 @@ const TONE_CLASS = {
 
 function ScoreCall({ game }: { game: Game }) {
   const lang = useApp((s) => s.lang);
-  const call = callOf(game);
-  const captions = [COPY.servingScore, COPY.receivingScore, COPY.serverNo];
+  const won = game.winner;
+  const call = won ? [game.score[won], game.score[otherTeam(won)]] : callOf(game);
+  const captions = won
+    ? [TEAM[won].name, TEAM[otherTeam(won)].name]
+    : [COPY.servingScore, COPY.receivingScore, COPY.serverNo];
   return (
     <div className="rounded-xl bg-white/5 p-2 ring-1 ring-white/10 md:p-3">
-      <p className="text-xs font-medium text-slate-400">{COPY.call[lang]}</p>
+      <p className="text-xs font-medium text-slate-400">{(won ? COPY.final : COPY.call)[lang]}</p>
       <div className="flex items-start justify-center gap-2 md:mt-1">
         {call.map((n, i) => (
           <div key={i} className="flex items-start gap-2">
@@ -136,7 +233,7 @@ function ScoreCall({ game }: { game: Game }) {
 function Scoreboard({ game }: { game: Game }) {
   const lang = useApp((s) => s.lang);
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="hidden grid-cols-2 gap-2 md:grid">
       {(["A", "B"] as const).map((team) => {
         const serving = game.serving === team && !game.winner;
         return (
@@ -159,19 +256,100 @@ function Scoreboard({ game }: { game: Game }) {
   );
 }
 
-export function ScorePanel() {
+/** The commentary: who serves while a rally plays, then how it was won and what that did to the score. */
+function Commentary() {
   const lang = useApp((s) => s.lang);
   const game = useApp((s) => s.game);
-  const canUndo = useApp((s) => s.gameHistory.length > 0);
-  const scoreRally = useApp((s) => s.scoreRally);
-  const undoRally = useApp((s) => s.undoRally);
-  const resetGame = useApp((s) => s.resetGame);
-  const said = explain(game, lang);
+  const phase = useApp((s) => s.matchPhase);
+  const log = useApp((s) => s.matchLog);
+  const mode = useApp((s) => s.scoreMode);
+  const finished = useApp((s) => !canContinue(s));
+  const last = log[log.length - 1];
+  let said: Said;
+  if (phase === "playing") said = serveLine(game, log.length + 1, lang);
+  else if (last) {
+    const effect = explain(last.after, lang);
+    said = { ...effect, desc: `${rallyLine(last, lang)} ${effect.desc}` };
+  } else said = explain(game, lang);
+  return (
+    <div className={`rounded-xl p-3 ring-1 ${TONE_CLASS[said.tone]}`} aria-live="polite">
+      <p className="text-base font-bold leading-snug text-white">{said.title}</p>
+      <p className="mt-1 text-sm leading-relaxed text-slate-100">{said.desc}</p>
+      {mode === "manual" && !last && phase !== "playing" && <p className="mt-1.5 text-sm text-slate-300">{COPY.manualHint[lang]}</p>}
+      {mode === "sim" && finished && !game.winner && <p className="mt-1.5 text-sm text-slate-300">{COPY.done[lang]}</p>}
+    </div>
+  );
+}
+
+function SimControls() {
+  const lang = useApp((s) => s.lang);
+  // Once the scenario has nothing left to play, the button offers to play it again.
+  const playing = useApp((s) => s.playing && (canContinue(s) || s.matchPhase === "playing"));
+  const slow = useApp((s) => s.slow);
+  const toggleMatchPlay = useApp((s) => s.toggleMatchPlay);
+  const skipRally = useApp((s) => s.skipRally);
+  const restartMatch = useApp((s) => s.restartMatch);
+  const toggleSlow = useApp((s) => s.toggleSlow);
+  return (
+    <div className="flex items-center gap-2">
+      <IconButton label={COPY.restart[lang]} path={ICON.restart} onClick={restartMatch} />
+      <IconButton label={(playing ? COPY.pause : COPY.play)[lang]} path={playing ? ICON.pause : ICON.play} onClick={toggleMatchPlay} primary />
+      <IconButton label={COPY.next[lang]} path={ICON.next} onClick={skipRally} />
+      <button
+        type="button"
+        onClick={toggleSlow}
+        aria-pressed={slow}
+        className={`ml-auto h-11 rounded-full px-4 text-sm font-medium transition ${
+          slow ? "bg-lime-300 text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+        }`}
+      >
+        {COPY.slow[lang]}
+      </button>
+    </div>
+  );
+}
+
+function ScenarioPicker() {
+  const lang = useApp((s) => s.lang);
+  const scenarioId = useApp((s) => s.scenarioId);
+  const setScenario = useApp((s) => s.setScenario);
   return (
     <>
-      {/* A phone has no room for the introduction: the controls have to stay in reach. */}
-      <p className="hidden text-sm leading-relaxed text-slate-300 md:block">{COPY.intro[lang]}</p>
-      <ScoreCall game={game} />
+      <ul className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+        {SCENARIOS.map((sc) => {
+          const active = sc.id === scenarioId;
+          return (
+            <li key={sc.id} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setScenario(sc.id)}
+                aria-pressed={active}
+                className={`h-9 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition ${
+                  active ? "bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                {sc.label[lang]}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm leading-relaxed text-slate-300">{SCENARIO_BY_ID[scenarioId].blurb[lang]}</p>
+    </>
+  );
+}
+
+function ManualControls({ game }: { game: Game }) {
+  const lang = useApp((s) => s.lang);
+  const busy = useApp((s) => s.matchPhase === "playing");
+  const canUndo = useApp((s) => s.gameHistory.length > 0 && s.matchPhase !== "playing");
+  const startRally = useApp((s) => s.startRally);
+  const skipRally = useApp((s) => s.skipRally);
+  const undoRally = useApp((s) => s.undoRally);
+  const restartMatch = useApp((s) => s.restartMatch);
+  const small = "h-10 flex-1 rounded-full px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
+  return (
+    <>
       {!game.winner && (
         <div>
           <p className="mb-1.5 text-xs font-medium text-slate-400">{COPY.who[lang]}</p>
@@ -180,8 +358,9 @@ export function ScorePanel() {
               <button
                 key={team}
                 type="button"
-                onClick={() => scoreRally(team)}
-                className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-white ring-1 ring-white/20 transition hover:brightness-110 active:scale-[0.98]"
+                onClick={() => startRally(team)}
+                disabled={busy}
+                className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-white ring-1 ring-white/20 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ background: TEAM[team].color }}
               >
                 <span className="text-base font-bold leading-tight">{COPY.wins[lang].replace("{team}", TEAM[team].name[lang])}</span>
@@ -191,30 +370,80 @@ export function ScorePanel() {
           </div>
         </div>
       )}
-      <div className={`rounded-xl p-3 ring-1 ${TONE_CLASS[said.tone]}`} aria-live="polite">
-        <p className="text-base font-bold leading-snug text-white">{said.title}</p>
-        <p className="mt-1 text-sm leading-relaxed text-slate-100">{said.desc}</p>
-      </div>
-      <Scoreboard game={game} />
       <div className="flex gap-2">
+        {busy ? (
+          <button type="button" onClick={skipRally} className={`${small} bg-white/10 text-white hover:bg-white/20`}>
+            {COPY.next[lang]} ⏭
+          </button>
+        ) : (
+          <button type="button" onClick={undoRally} disabled={!canUndo} className={`${small} bg-white/10 text-white hover:bg-white/20`}>
+            {COPY.undo[lang]}
+          </button>
+        )}
         <button
           type="button"
-          onClick={undoRally}
-          disabled={!canUndo}
-          className="h-10 flex-1 rounded-full bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+          onClick={restartMatch}
+          className={`${small} ${game.winner ? "bg-lime-300 font-semibold text-slate-950 hover:bg-lime-200" : "bg-white/10 text-white hover:bg-white/20"}`}
         >
-          {COPY.undo[lang]}
-        </button>
-        <button
-          type="button"
-          onClick={resetGame}
-          className={`h-10 flex-1 rounded-full px-4 text-sm font-medium transition ${
-            game.winner ? "bg-lime-300 font-semibold text-slate-950 hover:bg-lime-200" : "bg-white/10 text-white hover:bg-white/20"
-          }`}
-        >
-          {COPY.reset[lang]}
+          {COPY.newGame[lang]}
         </button>
       </div>
+    </>
+  );
+}
+
+/** Every rally so far, newest first, with the score it left. */
+function MatchLog() {
+  const lang = useApp((s) => s.lang);
+  const log = useApp((s) => s.matchLog);
+  if (log.length === 0) return null;
+  return (
+    <details className="border-t border-white/10 pt-3">
+      <summary className="cursor-pointer text-sm font-semibold text-white">
+        {COPY.log[lang]} <span className="font-normal text-slate-400">({log.length})</span>
+      </summary>
+      <ol className="mt-2 flex flex-col gap-1">
+        {log
+          .map((entry, i) => ({ entry, n: i + 1 }))
+          .reverse()
+          .map(({ entry, n }) => (
+            <li key={n} className="flex items-baseline gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-sm">
+              <span className="w-5 shrink-0 text-xs tabular-nums text-slate-500">{n}</span>
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: TEAM[entry.winner].color }} />
+              <span className="min-w-0 flex-1 text-slate-200">{explain(entry.after, lang).title}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-white">
+                {entry.after.winner
+                  ? `${entry.after.score[entry.after.winner]}–${entry.after.score[otherTeam(entry.after.winner)]}`
+                  : callText(entry.after)}
+              </span>
+            </li>
+          ))}
+      </ol>
+    </details>
+  );
+}
+
+export function ScorePanel() {
+  const lang = useApp((s) => s.lang);
+  const mode = useApp((s) => s.scoreMode);
+  const game = useApp((s) => s.game);
+  const setScoreMode = useApp((s) => s.setScoreMode);
+  return (
+    <>
+      <Segmented<ScoreMode>
+        value={mode}
+        onChange={setScoreMode}
+        options={[
+          { value: "sim", label: COPY.sim[lang] },
+          { value: "manual", label: COPY.manual[lang] },
+        ]}
+      />
+      {mode === "sim" && <ScenarioPicker />}
+      <ScoreCall game={game} />
+      {mode === "sim" ? <SimControls /> : <ManualControls game={game} />}
+      <Commentary />
+      <Scoreboard game={game} />
+      <MatchLog />
       <details className="border-t border-white/10 pt-3">
         <summary className="cursor-pointer text-sm font-semibold text-white">{COPY.rules[lang]}</summary>
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">

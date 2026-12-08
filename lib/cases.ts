@@ -69,7 +69,7 @@ function thirdShotDrop(): Rally {
     ],
     markers: [{ step: 3, pos: onCourt(land3), kind: "ok", label: { zh: "落在廚房", en: "In the kitchen" } }],
     players: {
-      near: [hitKey("near", tServe, c1), hitKey("near", tThird, c3), { t: tThird + 1.9, stand: [0.6, 0, nvz + 0.4] }],
+      near: [hitKey("near", tServe, c1, "serve"), hitKey("near", tThird, c3, "dink"), { t: tThird + 1.9, stand: [0.6, 0, nvz + 0.4] }],
       far: [hitKey("far", tReturn, c2), { t: tReturn + 1.9, stand: [-0.6, 0, -(nvz + 0.4)] }],
     },
     pathColor: "#ffffff",
