@@ -6,7 +6,7 @@ import { ArrowCounterClockwise, DotsThree, Question } from "@/components/ui/icon
 import { BottomSheet, Switch, useLayout } from "@/components/ui/primitives";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
-import { CourtMini, TEAM_COLOR } from "./CourtMini";
+import { COURT_RATIO, CourtMini, TEAM_COLOR } from "./CourtMini";
 import { useNow } from "./hooks";
 import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
@@ -148,7 +148,8 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         {running ? (
           <>
             <ScoreCall game={game} />
-            <div className="relative mt-2 min-h-16 flex-1 side:hidden">
+            {/* As tall as the picture and no taller; it gives way first when the screen is short. */}
+            <div className="relative mt-2 min-h-16 w-full shrink side:hidden" style={{ aspectRatio: COURT_RATIO }}>
               <div className="absolute inset-0 flex items-center justify-center">
                 <CourtMini game={game} setup={setup} leftTeam={flipped ? "B" : "A"} />
               </div>
@@ -166,8 +167,9 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         )}
 
         {running ? (
-          <div className="mt-2 shrink-0 side:mt-auto">
-            <div role="group" aria-label="誰贏這一球？" className={`grid h-28 grid-cols-2 gap-2 [@media(height<700px)]:h-24 side:h-16!`}>
+          // A tall phone's spare height goes here and to the call above, half each.
+          <div className="mt-2 flex shrink-0 grow flex-col side:mt-auto side:grow-0">
+            <div role="group" aria-label="誰贏這一球？" className={`grid min-h-28 grow grid-cols-2 gap-2 [@media(height<700px)]:min-h-24 side:h-16! side:min-h-0! side:grow-0`}>
               {TEAMS.map((team) => (
                 <button
                   key={team}
@@ -220,9 +222,9 @@ function ScoreCall({ game }: { game: Game }) {
     { text: "第幾發球員" },
   ];
   return (
-    <div className={`${PANEL} mt-3 shrink-0 px-3 pt-2 pb-2.5 [@media(height<700px)]:mt-2 [@media(height<700px)]:pt-1.5 side:mt-1.5! side:pt-1! side:pb-1.5`} aria-live="polite" aria-label={`報分 ${call.join("、")}`}>
+    <div className={`${PANEL} mt-3 flex shrink-0 grow flex-col px-3 pt-2 pb-2.5 side:grow-0 [@media(height<700px)]:mt-2 [@media(height<700px)]:pt-1.5 side:mt-1.5! side:pt-1! side:pb-1.5`} aria-live="polite" aria-label={`報分 ${call.join("、")}`}>
       <p className={`text-xs font-medium text-slate-400 [@media(height<700px)]:sr-only`}>發球前報分</p>
-      <div className="flex items-start justify-center gap-2" aria-hidden>
+      <div className="my-auto flex items-start justify-center gap-2" aria-hidden>
         {call.map((n, i) => {
           const team = captions[i].team;
           return (

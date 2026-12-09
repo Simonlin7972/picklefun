@@ -13,6 +13,8 @@ const PAD = 14;
 const L = 44 * U;
 const W = 20 * U;
 const NVZ = 7 * U;
+/** The picture's width to height, so a box can be sized to it with no space around. */
+export const COURT_RATIO = `${L + PAD * 2} / ${W + PAD * 2}`;
 
 /** Name tags in the same colours as the player tags over the 3D court. */
 const TAG: Record<Role, { fill: string; text: string; ring: string | null; role: string | null }> = {
