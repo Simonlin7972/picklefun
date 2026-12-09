@@ -17,6 +17,11 @@ function togglePlayback() {
     if (s.scoreMode === "sim") s.toggleMatchPlay();
     return;
   }
+  if (s.chapter === "quiz" && s.quizMode === "call") {
+    // Space starts the question's rally, the same as its button.
+    s.playCallRally();
+    return;
+  }
   if (!s.rally) return;
   if (s.playing) s.pause();
   else s.play();

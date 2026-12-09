@@ -47,7 +47,8 @@ function MatchDriver() {
       w.key = key;
       w.t = 0;
     }
-    if (s.scoreMode !== "sim" || !s.playing || !canContinue(s)) return;
+    // Practice plays one rally per question, from its own button.
+    if (s.chapter === "quiz" || s.scoreMode !== "sim" || !s.playing || !canContinue(s)) return;
     w.t += step;
     if (w.t >= PAUSE[s.matchPhase]) s.startRally();
   });

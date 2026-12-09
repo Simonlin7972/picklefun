@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useProgress } from "@/lib/progress";
 import { useSound } from "@/lib/sound";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
@@ -31,6 +32,7 @@ const COPY = {
     en: "Want it as an app? In Safari, tap Share → Add to Home Screen. It works offline too.",
   },
   install: { zh: "安裝成 App", en: "Install as an app" },
+  resetProgress: { zh: "重設學習進度", en: "Reset progress" },
 } satisfies Record<string, Bilingual>;
 
 /** An on/off switch drawn inside a menu row, so the state reads at a glance. */
@@ -129,6 +131,8 @@ export function MoreMenu() {
   const sound = useSound((s) => s.on);
   const toggleSound = useSound((s) => s.toggle);
   const installable = useInstall((s) => s.prompt !== null);
+  const hasProgress = useProgress((s) => s.done.length > 0);
+  const resetProgress = useProgress((s) => s.reset);
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -251,6 +255,23 @@ export function MoreMenu() {
               {COPY.install[lang]}
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+            </button>
+          )}
+
+          {hasProgress && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                resetProgress();
+              }}
+              className={row}
+            >
+              {COPY.resetProgress[lang]}
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="currentColor" aria-hidden>
+                <path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
               </svg>
             </button>
           )}

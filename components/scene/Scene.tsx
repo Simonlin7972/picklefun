@@ -43,6 +43,7 @@ function KitchenTint() {
 /** What is on the court depends on the chapter. */
 function Stage() {
   const chapter = useApp((s) => s.chapter);
+  const callingScore = useApp((s) => s.chapter === "quiz" && s.quizMode === "call");
   // The tour and the glossary show the empty court, with its parts clickable.
   if (chapter === "tour" || chapter === "glossary") {
     return (
@@ -52,7 +53,7 @@ function Stage() {
       </>
     );
   }
-  if (chapter === "score") return <ScoreStage />;
+  if (chapter === "score" || callingScore) return <ScoreStage />;
   return (
     <>
       <RallyStage />

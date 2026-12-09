@@ -70,12 +70,12 @@ const RULES: Bilingual[] = [
   },
 ];
 
-type Said = { title: string; desc: string; tone: "ok" | "fault" | "plain" };
+export type Said = { title: string; desc: string; tone: "ok" | "fault" | "plain" };
 
 const callText = (g: Game) => callOf(g).join("–");
 
 /** What the last rally did to the score, in words. */
-function explain(g: Game, lang: Lang): Said {
+export function explain(g: Game, lang: Lang): Said {
   const e = g.event;
   const zh = lang === "zh";
   const server = playerName(g.serving, g.server);
@@ -205,7 +205,7 @@ const TONE_CLASS = {
   plain: "bg-white/5 ring-white/10",
 };
 
-function ScoreCall({ game }: { game: Game }) {
+export function ScoreCall({ game }: { game: Game }) {
   const lang = useApp((s) => s.lang);
   const won = game.winner;
   const call = won ? [game.score[won], game.score[otherTeam(won)]] : callOf(game);

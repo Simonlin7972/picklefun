@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ComponentType } from "react";
-import { CHAPTERS } from "@/lib/chapters";
+import { CHAPTERS, LESSONS } from "@/lib/chapters";
+import { useProgress } from "@/lib/progress";
 import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { BouncePanel } from "./BouncePanel";
@@ -11,6 +12,7 @@ import { Help } from "./Help";
 import { KitchenPanel } from "./KitchenPanel";
 import { Logo } from "./Logo";
 import { MoreMenu } from "./MoreMenu";
+import { QuizPanel } from "./QuizPanel";
 import { ScenePicker } from "./ScenePicker";
 import { ScorePanel } from "./ScorePanel";
 import { ServePanel } from "./ServePanel";
@@ -25,6 +27,7 @@ const PANEL: Record<ChapterId, ComponentType> = {
   score: ScorePanel,
   cases: CasesPanel,
   glossary: GlossaryPanel,
+  quiz: QuizPanel,
 };
 
 const COPY = {
@@ -33,6 +36,9 @@ const COPY = {
   expand: { zh: "展開", en: "Show" },
   collapseLong: { zh: "收起說明", en: "Hide the panel" },
   expandLong: { zh: "展開說明", en: "Show the panel" },
+  progress: { zh: "學習進度", en: "Progress" },
+  allDone: { zh: "7 章都看完了，去「練習」試試身手！", en: "All lessons done. Try the practice!" },
+  doneMark: { zh: "已看完", en: "done" },
 } satisfies Record<string, Bilingual>;
 
 function TopBar() {
@@ -84,6 +90,7 @@ function ChapterTabs() {
   const lang = useApp((s) => s.lang);
   const chapter = useApp((s) => s.chapter);
   const setChapter = useApp((s) => s.setChapter);
+  const done = useProgress((s) => s.done);
   const current = useRef<HTMLButtonElement>(null);
 
   // On a phone the tabs are one scrolling row, so keep the current one in view.
@@ -95,6 +102,7 @@ function ChapterTabs() {
     <nav className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-white/5 p-1 md:grid md:grid-cols-4 md:overflow-visible">
       {CHAPTERS.map((c, i) => {
         const active = c.id === chapter;
+        const seen = done.includes(c.id);
         return (
           <button
             key={c.id}
@@ -102,16 +110,43 @@ function ChapterTabs() {
             type="button"
             onClick={() => setChapter(c.id)}
             aria-current={active ? "page" : undefined}
+            aria-label={seen ? `${c.short[lang]} (${COPY.doneMark[lang]})` : undefined}
             className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition md:px-1 ${
               active ? "bg-lime-300 text-slate-950" : "text-slate-300 hover:bg-white/10 hover:text-white"
             }`}
           >
-            <span className="text-xs tabular-nums opacity-70">{i + 1}</span>
+            {/* A finished chapter trades its number for a tick. */}
+            {seen ? (
+              <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${active ? "" : "text-lime-300"}`} fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            ) : (
+              <span className="text-xs tabular-nums opacity-70">{i + 1}</span>
+            )}
             {c.short[lang]}
           </button>
         );
       })}
     </nav>
+  );
+}
+
+/** How many lesson chapters are done, as a count and a bar. */
+function ProgressBar() {
+  const lang = useApp((s) => s.lang);
+  const done = useProgress((s) => s.done.length);
+  const total = LESSONS.length;
+  if (done === total) return <p className="text-xs font-medium text-lime-300">{COPY.allDone[lang]}</p>;
+  return (
+    <div className="flex items-center gap-2 text-xs text-slate-400">
+      <span className="shrink-0">{COPY.progress[lang]}</span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={COPY.progress[lang]}>
+        <div className="h-full rounded-full bg-lime-300 transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
+      </div>
+      <span className="shrink-0 tabular-nums">
+        {done}/{total}
+      </span>
+    </div>
   );
 }
 
@@ -170,6 +205,7 @@ export function Hud() {
           {/* Folded, everything but the title stays mounted and hidden, so a chapter keeps its place. */}
           <div className={open ? "contents" : "hidden"}>
             <ChapterTabs />
+            <ProgressBar />
           </div>
           <div className="flex items-center justify-between gap-3">
             <h1 className={`min-w-0 font-bold leading-tight text-white ${open ? "text-xl md:text-2xl" : "text-base"}`}>

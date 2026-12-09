@@ -15,7 +15,7 @@ const OVERVIEW_PORTRAIT: CameraView = { position: [2.5, 11, 17], target: [0, 0, 
 const STAGE_PORTRAIT: CameraView = { position: [2.5, 14, 21], target: [0, 0, 1.6] };
 
 /** Fixed starting views for the chapters that play something on the court. */
-const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary">, CameraView> = {
+const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary" | "quiz">, CameraView> = {
   // From behind the server, looking down the court at the landing area.
   serve: { position: [3.4, 4.8, 13.6], target: [0, 0.4, -1.5] },
   // High and off to one side: both players stay clear of the panel and the bounces read as arcs.
@@ -71,7 +71,8 @@ function tiltLimit(camera: THREE.Camera, target: THREE.Vector3) {
 /** Orbit camera that glides to a preset view whenever the selected zone changes. */
 export function CameraRig() {
   const selected = useApp((s) => s.selected);
-  const chapter = useApp((s) => s.chapter);
+  // Practice looks like the chapter its questions come from: the scoring game, or a single play.
+  const chapter = useApp((s) => (s.chapter === "quiz" ? (s.quizMode === "call" ? "score" : "cases") : s.chapter));
   const scene = useApp((s) => s.scene);
   const controls = useRef<OrbitControlsImpl>(null);
   const camera = useThree((s) => s.camera);

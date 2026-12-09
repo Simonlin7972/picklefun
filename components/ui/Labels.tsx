@@ -5,7 +5,7 @@ import { DIMS, labelRegistry, playerAnchor, scoreAnchor, type P } from "@/lib/la
 import type { Ending } from "@/lib/match";
 import type { Marker } from "@/lib/rally";
 import { PLAYERS, playerName, roleOf, type Role } from "@/lib/scoring";
-import { useApp } from "@/lib/store";
+import { useApp, type AppState } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ZONE_BY_ID } from "@/lib/zones";
 
@@ -128,11 +128,14 @@ const ENDING: Record<Ending, Bilingual> = {
   winner: { zh: "致勝球", en: "Winner" },
 };
 
+/** The scoring chapter and the score-calling practice both show the four-player game. */
+const showsGame = (s: AppState) => s.chapter === "score" || (s.chapter === "quiz" && s.quizMode === "call");
+
 const SMASH: Bilingual = { zh: "殺球得分", en: "Smash winner" };
 
 /** A callout where the rally was decided, naming who hit the deciding shot. */
 function EndingLabel() {
-  const rally = useApp((s) => (s.chapter === "score" && s.rallyEnded ? s.matchRally : null));
+  const rally = useApp((s) => (showsGame(s) && s.rallyEnded ? s.matchRally : null));
   const lang = useApp((s) => s.lang);
   if (!rally) return null;
   const { kind, by, pos, smash } = rally.ending;
@@ -151,7 +154,9 @@ function EndingLabel() {
 
 /** Name tags over the four players in the scoring chapter, with who serves to whom. */
 function ScoreLabels() {
-  const show = useApp((s) => s.chapter === "score");
+  const show = useApp(showsGame);
+  // In practice the server number is the answer, so the tag leaves it out.
+  const practice = useApp((s) => s.chapter === "quiz");
   const game = useApp((s) => s.game);
   const lang = useApp((s) => s.lang);
   if (!show) return null;
@@ -164,7 +169,7 @@ function ScoreLabels() {
         <div className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold shadow-lg ${SCORE_STYLE[game.winner ? "serverPartner" : role]}`}>
           {name}
           {text && <span className="ml-1.5 font-medium">{text[lang]}</span>}
-          {text && role === "server" && <span className="ml-1 tabular-nums">{game.serverNumber}</span>}
+          {text && role === "server" && !practice && <span className="ml-1 tabular-nums">{game.serverNumber}</span>}
         </div>
       </WorldLabel>
     );

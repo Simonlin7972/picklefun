@@ -4,6 +4,7 @@ import { KITCHEN_DEMOS } from "./kitchen";
 import type { Demo, Rally } from "./rally";
 import { buildMatchRally, type MatchRally, type RallyPlan } from "./match";
 import { SCENARIO_BY_ID, SCENARIOS } from "./matchScenarios";
+import { asQuestion, callChoices, newRound, QUESTION_BY_ID, randomGame, type Call, type Judgement, type QuizMode } from "./quiz";
 import { newGame, rallyWon, type Game, type Team } from "./scoring";
 import { buildServe, clampTarget, DEFAULT_TARGET, type ServeSide, type Target, type Verdict } from "./serve";
 import type { SceneId } from "./scenes";
@@ -16,7 +17,24 @@ export type ScoreMode = "sim" | "manual";
 export type MatchPhase = "ready" | "playing" | "result";
 export type MatchLogEntry = { winner: Team; ending: MatchRally["ending"]; after: Game };
 
-export type ChapterId = "tour" | "serve" | "bounce" | "kitchen" | "score" | "cases" | "glossary";
+export type ChapterId = "tour" | "serve" | "bounce" | "kitchen" | "score" | "cases" | "glossary" | "quiz";
+
+/** A round of judging questions: their ids, which one is up, the answer given to it, and how many were right. */
+export type JudgeRound = { round: string[]; index: number; picked: Judgement | null; right: number };
+
+/** The score-calling question in play, and the tally so far. */
+export type CallQuestion = {
+  /** The game as the rally starts. */
+  before: Game;
+  /** Who wins the rally that is about to be played. */
+  winner: Team;
+  options: Call[];
+  correct: number;
+  /** The option chosen, once answered. */
+  picked: number | null;
+  asked: number;
+  right: number;
+};
 
 /**
  * Playback time in seconds. It changes every frame, so it lives outside the store:
@@ -27,7 +45,7 @@ export const clock = { t: 0 };
 /** Slow motion plays at this fraction of real speed. */
 export const SLOW = 0.35;
 
-type AppState = {
+export type AppState = {
   lang: Lang;
   showDims: boolean;
   /** Whether the lesson panel is unfolded; folding it away leaves the court in full view. */
@@ -66,6 +84,11 @@ type AppState = {
   /** Every rally played in this game, oldest first. */
   matchLog: MatchLogEntry[];
 
+  // Chapter 8: practice
+  quizMode: QuizMode;
+  judge: JudgeRound;
+  call: CallQuestion | null;
+
   // Playback of the current rally
   rally: Rally | null;
   playing: boolean;
@@ -98,6 +121,14 @@ type AppState = {
   skipRally: () => void;
   toggleMatchPlay: () => void;
   undoRally: () => void;
+  setQuizMode: (mode: QuizMode) => void;
+  newJudgeRound: () => void;
+  answerJudge: (answer: Judgement) => void;
+  nextJudge: () => void;
+  /** Plays the rally of the score-calling question. */
+  playCallRally: () => void;
+  answerCall: (option: number) => void;
+  nextCall: () => void;
   play: () => void;
   pause: () => void;
   restart: () => void;
@@ -141,6 +172,38 @@ function matchStart(mode: ScoreMode, scenarioId: string) {
 
 const buildDemo = (demos: Demo[], id: string): Rally => (demos.find((d) => d.id === id) ?? demos[0]).build();
 
+/**
+ * Shows the judging question that is up: as a question, which plays without giving the
+ * answer away, or once answered as the full demonstration in slow motion. A finished round shows nothing.
+ */
+function judgeShow(judge: JudgeRound) {
+  const id = judge.round[judge.index];
+  if (!id) return { judge, slow: false, ...load(null, false) };
+  const rally = QUESTION_BY_ID[id].build();
+  const answered = judge.picked !== null;
+  return { judge, slow: answered, ...load(answered ? rally : asQuestion(rally), true) };
+}
+
+const judgeFresh = () => judgeShow({ round: newRound(), index: 0, picked: null, right: 0 });
+
+/** A new score-calling question: a game partway through, waiting for its next rally. */
+function callStart(prev: CallQuestion | null) {
+  const before = randomGame();
+  const winner: Team = Math.random() < 0.5 ? "A" : "B";
+  const { options, correct } = callChoices(before, rallyWon(before, winner));
+  return {
+    ...load(null, false),
+    slow: false,
+    game: before,
+    gameHistory: [],
+    matchLog: [],
+    matchRally: null,
+    matchPhase: "ready" as const,
+    rallyEnded: false,
+    call: { before, winner, options, correct, picked: null, asked: prev?.asked ?? 0, right: prev?.right ?? 0 },
+  };
+}
+
 export const useApp = create<AppState>((set, get) => ({
   lang: "zh",
   showDims: false,
@@ -156,6 +219,9 @@ export const useApp = create<AppState>((set, get) => ({
   kitchenId: KITCHEN_DEMOS[0].id,
   caseId: CASES[0].id,
   ...matchStart("sim", SCENARIOS[0].id),
+  quizMode: "judge",
+  judge: { round: [], index: 0, picked: null, right: 0 },
+  call: null,
   rally: null,
   playing: false,
   slow: false,
@@ -170,7 +236,8 @@ export const useApp = create<AppState>((set, get) => ({
 
   setChapter: (chapter) => {
     const s = get();
-    const base = { chapter, selected: null, hovered: null };
+    // Practice answers replay in slow motion; the lessons start at full speed again.
+    const base = { chapter, selected: null, hovered: null, ...(s.chapter === "quiz" ? { slow: false } : {}) };
     if (chapter === "serve") {
       const { rally, verdict } = buildServe(s.serveSide, s.serveTarget);
       set({ ...base, verdict, ...load(rally, true) });
@@ -182,6 +249,10 @@ export const useApp = create<AppState>((set, get) => ({
       set({ ...base, ...load(null, false), ...matchStart(s.scoreMode, s.scenarioId) });
     } else if (chapter === "cases") {
       set({ ...base, ...load(buildDemo(CASES, s.caseId), true) });
+    } else if (chapter === "quiz") {
+      // Come back to the round where it was left; start one if there is none to come back to.
+      const judge = s.judge.index < s.judge.round.length ? judgeShow(s.judge) : judgeFresh();
+      set({ ...base, ...(s.quizMode === "judge" ? judge : callStart(s.call)) });
     } else {
       set({ ...base, ...load(null, false) });
     }
@@ -245,8 +316,8 @@ export const useApp = create<AppState>((set, get) => ({
       matchLog: [...s.matchLog, { winner: rally.winner, ending: rally.ending, after }],
       matchPhase: "result",
       rallyEnded: true,
-      // A scenario keeps going on its own; in manual mode the next click decides.
-      playing: s.scoreMode === "sim" && s.playing,
+      // A scenario keeps going on its own; in manual mode, and in practice, the next click decides.
+      playing: s.chapter !== "quiz" && s.scoreMode === "sim" && s.playing,
     });
   },
 
@@ -274,6 +345,43 @@ export const useApp = create<AppState>((set, get) => ({
       rallyEnded: false,
     });
   },
+
+  setQuizMode: (quizMode) => {
+    const s = get();
+    if (quizMode === s.quizMode) return;
+    const judge = s.judge.index < s.judge.round.length ? judgeShow(s.judge) : judgeFresh();
+    set({ quizMode, ...(quizMode === "judge" ? judge : callStart(s.call)) });
+  },
+
+  newJudgeRound: () => set(judgeFresh()),
+
+  answerJudge: (answer) => {
+    const { judge } = get();
+    const id = judge.round[judge.index];
+    if (!id || judge.picked !== null) return;
+    const right = judge.right + (QUESTION_BY_ID[id].answer === answer ? 1 : 0);
+    set(judgeShow({ ...judge, picked: answer, right }));
+  },
+
+  nextJudge: () => {
+    const { judge } = get();
+    set(judgeShow({ ...judge, index: judge.index + 1, picked: null }));
+  },
+
+  playCallRally: () => {
+    const s = get();
+    if (!s.call || s.matchPhase !== "ready") return;
+    clock.t = 0;
+    set({ matchRally: buildMatchRally(s.game, { winner: s.call.winner }, freeSeed++), matchPhase: "playing", rallyEnded: false, playing: true });
+  },
+
+  answerCall: (option) => {
+    const { call, matchPhase } = get();
+    if (!call || call.picked !== null || matchPhase !== "result") return;
+    set({ call: { ...call, picked: option, asked: call.asked + 1, right: call.right + (option === call.correct ? 1 : 0) } });
+  },
+
+  nextCall: () => set(callStart(get().call)),
 
   play: () => {
     const { rally } = get();

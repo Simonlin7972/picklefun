@@ -11,6 +11,7 @@ import { Labels } from "./ui/Labels";
 import { Loader } from "./ui/Loader";
 import { useAppState, useRestored } from "./useAppState";
 import { useKeyboard } from "./useKeyboard";
+import { useLessonProgress } from "./useLessonProgress";
 import { usePwa } from "./usePwa";
 
 const COPY = {
@@ -63,6 +64,7 @@ export default function Experience() {
   useAudioUnlock();
   useDocumentLanguage();
   useKeyboard();
+  useLessonProgress();
   usePwa();
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-slate-900">
