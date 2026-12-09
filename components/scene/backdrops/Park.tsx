@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
 import { Bench, Building, type FacadeStyle } from "../props/furniture";
+import { Meadow } from "../props/grass";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { Cyclist, Kite, Person, Stroll, toward, type Look } from "../props/people";
 import { mottledTexture, pavingTexture, rng } from "../textures";
@@ -656,6 +657,13 @@ function inSightLine(x: number, z: number) {
   return Math.abs(x - (LOOKOUT[0] - 132)) < 9 || Math.hypot(x - LOOKOUT[0], z - LOOKOUT[1]) < 16;
 }
 
+/** Where grass blades grow: the lawn, but not the court and its kerb, the brick path, the benches or the bike path. */
+const meadowPark = (x: number, z: number) =>
+  (Math.abs(x) > SW + 0.6 || Math.abs(z) > SL + 0.6) &&
+  !(x > -SW - 16.4 && x < -SW && z > SL - 3.1 && z < SL - 0.1) &&
+  !(x > SW && x < SW + 2.2 && z > -4.2 && z < 4.9) &&
+  !nearPath(x, z);
+
 /** The lawn of the floodway on a clear afternoon: the metro on the levee, Chenguang Bridge, and Sanchong beyond. */
 export function ParkScene() {
   const grass = useMemo(() => mottledTexture("#4f8c36", "#69a646", "#3c732b", 1, 71), []);
@@ -743,6 +751,7 @@ export function ParkScene() {
       <Cyclist curve={path.curve} length={path.length} speed={-5.6} offset={path.length * 0.2} shirt="#d8503f" />
       <ParkPeople />
 
+      <Meadow seed={83} area={{ x: [-46, 46], z: [-46, 46] }} keep={meadowPark} y={-0.03} />
       <Plants kind="shade" items={nearTrees} />
       <Plants kind="shade" items={farTrees} shadows={false} />
 

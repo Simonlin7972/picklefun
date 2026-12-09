@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
 import { Bench } from "../props/furniture";
+import { Meadow } from "../props/grass";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
 import { mottledTexture, plankTexture, rng } from "../textures";
@@ -333,6 +334,14 @@ const ROCKS: [number, number, number][] = [
 const onShore = (x: number, z: number) => z > shoreAt(x) + 4;
 const offCourt = (x: number, z: number) => Math.abs(x) > surroundHalfW + 2.2 || Math.abs(z) > surroundHalfL + 2.2;
 
+/** Where grass blades grow: the terrace, but not the court, the gravel path or under the hut. */
+const meadowFuji = (x: number, z: number) =>
+  onShore(x, z) &&
+  (Math.abs(x) > surroundHalfW + 0.6 || Math.abs(z) > surroundHalfL + 0.6) &&
+  !(x > 5.1 && x < 12.1 && z > -1.1 && z < 1.1) &&
+  !(x > 9.9 && x < 12.1 && z > -6.3 && z < 32) &&
+  !(x > 6 && x < 16.5 && z > -14.5 && z < -4.5);
+
 // ---- people out on a spring morning ----
 
 const LAKE_LOOKS = {
@@ -458,6 +467,7 @@ export function FujiScene() {
       <Plants kind="cedar" items={cedars} shadows={false} />
       <Plants kind="shrub" items={bushes} />
       <Plants kind="grass" items={tufts} shadows={false} />
+      <Meadow seed={97} area={{ x: [-34, 34], z: [-30, 30] }} keep={meadowFuji} colors={["#4f7a3f", "#93b866"]} y={-0.03} />
 
       <MountFuji />
       <Foothills />

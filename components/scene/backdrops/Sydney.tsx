@@ -9,6 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES } from "@/lib/scenes";
 import { LAYER, layerOffset } from "../layers";
+import { tickWind, withBillow } from "../materials/wind";
 import { Bench, GlobeLamp, Lattice, type Beam, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/people";
@@ -403,22 +404,43 @@ function Ferry({ position, rotationY }: { position: [number, number, number]; ro
   );
 }
 
+/**
+ * A triangular sail, `base` along the foot and `height` up the mast, finely divided so it can
+ * billow. `side` is 1 for a mainsail aft of the mast and -1 for a jib forward of it.
+ */
+function sailGeometry(base: number, height: number, side: 1 | -1) {
+  const geo = new THREE.PlaneGeometry(1, 1, 6, 10);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) + 0.5;
+    const v = pos.getY(i) + 0.5;
+    pos.setXYZ(i, side * base * u * (1 - v), height * v, 0);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** A sail's cloth, full in the middle and still along the mast and the foot. */
+function sailCloth(base: number, height: number, key: string) {
+  const m = new THREE.MeshStandardMaterial({ color: "#fbf8f0", roughness: 0.8, side: THREE.DoubleSide });
+  const pinned = `( abs( position.x ) / ${base.toFixed(2)} ) * 2.5 * smoothstep( 0.0, ${(height * 0.25).toFixed(2)}, position.y ) * ( 1.0 - position.y / ${height.toFixed(2)} )`;
+  return withBillow(m, { amount: base * 0.09, pinned, speed: 0.9 }, key);
+}
+
 function Sailboat({ position, rotationY, scale = 1 }: { position: [number, number, number]; rotationY: number; scale?: number }) {
-  const sail = useMemo(() => {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.lineTo(4.6, 0);
-    shape.lineTo(0, 12.5);
-    return new THREE.ShapeGeometry(shape);
-  }, []);
-  const jib = useMemo(() => {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.lineTo(-3.4, 0);
-    shape.lineTo(0, 10);
-    return new THREE.ShapeGeometry(shape);
-  }, []);
-  const cloth = <meshStandardMaterial color="#fbf8f0" roughness={0.8} side={THREE.DoubleSide} />;
+  const sail = useMemo(() => sailGeometry(4.6, 12.5, 1), []);
+  const jib = useMemo(() => sailGeometry(3.4, 10, -1), []);
+  const cloth = useMemo(() => ({ main: sailCloth(4.6, 12.5, "main"), jib: sailCloth(3.4, 10, "jib") }), []);
+  useEffect(
+    () => () => {
+      sail.dispose();
+      jib.dispose();
+      cloth.main.dispose();
+      cloth.jib.dispose();
+    },
+    [sail, jib, cloth],
+  );
+  useFrame(({ clock }) => tickWind(clock.elapsedTime));
   return (
     <group position={position} rotation-y={rotationY} scale={scale}>
       <mesh position-y={0.6}>
@@ -429,12 +451,8 @@ function Sailboat({ position, rotationY, scale = 1 }: { position: [number, numbe
         <cylinderGeometry args={[0.08, 0.1, 13.5, 6]} />
         <meshStandardMaterial color="#d9d4c8" roughness={0.5} metalness={0.4} />
       </mesh>
-      <mesh geometry={sail} position={[0.6, 1.8, 0]}>
-        {cloth}
-      </mesh>
-      <mesh geometry={jib} position={[0.2, 1.8, 0]}>
-        {cloth}
-      </mesh>
+      <mesh geometry={sail} position={[0.6, 1.8, 0]} material={cloth.main} />
+      <mesh geometry={jib} position={[0.2, 1.8, 0]} material={cloth.jib} />
     </group>
   );
 }
@@ -454,6 +472,24 @@ function ShadeSail({ position, rotationY = 0 }: { position: [number, number, num
     geo.computeVertexNormals();
     return geo;
   }, []);
+  // Tied at the corners, the middle lifts and settles a few centimetres with each gust.
+  const fabric = useMemo(
+    () =>
+      withBillow(
+        new THREE.MeshStandardMaterial({ color: "#f7f3e8", roughness: 0.85, side: THREE.DoubleSide }),
+        { amount: 0.07, pinned: "( 1.0 - position.x * position.x / 5.29 ) * ( 1.0 - position.y * position.y / 2.89 )", speed: 1.1 },
+        "shade-sail",
+      ),
+    [],
+  );
+  useEffect(
+    () => () => {
+      cloth.dispose();
+      fabric.dispose();
+    },
+    [cloth, fabric],
+  );
+  useFrame(({ clock }) => tickWind(clock.elapsedTime));
   const corners: [number, number, number][] = [
     [-2.3, 3.75, -1.7],
     [2.3, 2.85, -1.7],
@@ -462,9 +498,7 @@ function ShadeSail({ position, rotationY = 0 }: { position: [number, number, num
   ];
   return (
     <group position={position} rotation-y={rotationY}>
-      <mesh geometry={cloth} position-y={3.3} rotation-x={-Math.PI / 2} castShadow>
-        <meshStandardMaterial color="#f7f3e8" roughness={0.85} side={THREE.DoubleSide} />
-      </mesh>
+      <mesh geometry={cloth} position-y={3.3} rotation-x={-Math.PI / 2} material={fabric} castShadow />
       {corners.map(([x, h, z], i) => (
         <mesh key={i} position={[x * 1.04, h / 2, z * 1.06]} castShadow>
           <cylinderGeometry args={[0.05, 0.06, h, 10]} />
