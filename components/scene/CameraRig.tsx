@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
+import { playerAnchor } from "@/lib/labels";
 import { SCENES } from "@/lib/scenes";
 import { layoutOf, useSheet } from "@/lib/sheet";
 import { useApp, type ChapterId } from "@/lib/store";
@@ -26,6 +27,8 @@ const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "quiz">, CameraView> = {
   // Behind the near team, so left and right read the way the players see them, and low enough to follow the ball.
   score: { position: [3.2, 8.2, 16.8], target: [0, 0.3, 0.4] },
   cases: { position: [7.5, 6.5, 13.5], target: [0, 0.3, 0.5] },
+  // Where the strokes chapter starts, before the camera settles in behind you.
+  strokes: { position: [2.6, 3, 7.5], target: [0, 0.9, 0] },
   // Behind the serving team and high, so all four players and both kitchen lines are in view.
   position: { position: [3.2, 9.5, 17.5], target: [0, 0, 0] },
 };
@@ -85,12 +88,29 @@ function tiltLimit(camera: THREE.Camera, target: THREE.Vector3) {
   return Math.max(Math.PI / 2 - 0.05, lowest);
 }
 
+/**
+ * In the strokes chapter the camera stands behind and to the right of you, looking past
+ * you at the net, and moves with you. `wide` stands it further back for a narrow screen.
+ */
+function followView(wide: boolean, position: THREE.Vector3, target: THREE.Vector3): boolean {
+  const [x, y, z] = playerAnchor.near;
+  // The anchor sits below the court until the player has been placed.
+  if (y < 0) return false;
+  const k = wide ? 1.6 : 1;
+  target.set(x * 0.5, 0.9, z - 2.4);
+  position.set(x + 2.3 * k, 1.4 + 1.2 * k, z + 4.2 * k);
+  return true;
+}
+
 /** Orbit camera that glides to a preset view whenever the selected zone changes. */
 export function CameraRig() {
   const selected = useApp((s) => s.selected);
   // Practice looks like the chapter its questions come from: the scoring game, or a single play.
   const chapter = useApp((s) => (s.chapter === "quiz" ? (s.quizMode === "call" ? "score" : "cases") : s.chapter));
   const scene = useApp((s) => s.scene);
+  // A new stroke example picks the camera back up, even after the user has moved it.
+  const strokeId = useApp((s) => s.strokeId);
+  const follow = useRef(false);
   const controls = useRef<OrbitControlsImpl>(null);
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
@@ -126,7 +146,8 @@ export function CameraRig() {
     f.position.set(...view.position).sub(f.target).multiplyScalar(pullBack).add(f.target);
     f.fov = view.fov ?? baseFov(portrait);
     f.active = true;
-  }, [selected, chapter, scene, aspect, side, column, size]);
+    follow.current = chapter === "strokes";
+  }, [selected, chapter, scene, aspect, side, column, size, strokeId]);
 
   // The lens shift, eased so the picture glides when the panel folds or unfolds.
   const lens = useRef<[number, number] | null>(null);
@@ -157,6 +178,8 @@ export function CameraRig() {
     const t = 1 - Math.exp(-dt * 3.5);
     // The lens keeps easing even after the user grabs the camera, so it never stops half-way.
     easeFov(camera, f.fov, t);
+    // Following a player hands the flight its goal afresh every frame, so it never settles.
+    if (follow.current && followView(size.width < size.height, f.position, f.target)) f.active = true;
     if (!f.active) return;
     camera.position.lerp(f.position, t);
     ctl.target.lerp(f.target, t);
@@ -175,6 +198,7 @@ export function CameraRig() {
       // Hand control back the moment the user grabs the camera.
       onStart={() => {
         flight.current.active = false;
+        follow.current = false;
       }}
     />
   );

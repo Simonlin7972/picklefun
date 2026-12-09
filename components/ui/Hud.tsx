@@ -11,6 +11,7 @@ import { CasesPanel } from "./CasesPanel";
 import { Help } from "./Help";
 import { KitchenPanel } from "./KitchenPanel";
 import { PositionPanel } from "./PositionPanel";
+import { StrokesPanel } from "./StrokesPanel";
 import { Logo } from "./Logo";
 import { MoreMenu } from "./MoreMenu";
 import { QuizPanel } from "./QuizPanel";
@@ -27,6 +28,7 @@ const PANEL: Record<ChapterId, ComponentType> = {
   serve: ServePanel,
   bounce: BouncePanel,
   kitchen: KitchenPanel,
+  strokes: StrokesPanel,
   position: PositionPanel,
   score: ScorePanel,
   cases: CasesPanel,
@@ -40,7 +42,7 @@ const COPY = {
   collapseLong: { zh: "收起說明", en: "Hide the panel" },
   expandLong: { zh: "展開說明", en: "Show the panel" },
   progress: { zh: "學習進度", en: "Progress" },
-  allDone: { zh: "7 章都看完了，去「練習」試試身手！", en: "All lessons done. Try the practice!" },
+  allDone: { zh: "{n} 章都看完了，去「練習」試試身手！", en: "All lessons done. Try the practice!" },
   doneMark: { zh: "已看完", en: "done" },
   chapters: { zh: "章節", en: "Chapters" },
   chapterList: { zh: "選擇章節", en: "Choose a chapter" },
@@ -105,7 +107,7 @@ function ChapterTabs() {
   const done = useProgress((s) => s.done);
 
   return (
-    <nav className="grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-white/5 p-1">
+    <nav className="grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-white/5 p-1">
       {CHAPTERS.map((c, i) => {
         const active = c.id === chapter;
         const seen = done.includes(c.id);
@@ -139,7 +141,7 @@ function ProgressBar() {
   const lang = useApp((s) => s.lang);
   const done = useProgress((s) => s.done.length);
   const total = LESSONS.length;
-  if (done === total) return <p className="text-xs font-medium text-lime-300">{COPY.allDone[lang]}</p>;
+  if (done === total) return <p className="text-xs font-medium text-lime-300">{COPY.allDone[lang].replace("{n}", String(total))}</p>;
   return (
     <div className="flex items-center gap-2 text-xs text-slate-400">
       <span className="shrink-0">{COPY.progress[lang]}</span>
@@ -219,7 +221,7 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
     <div className="flex flex-col gap-3">
       <ProgressBar />
       {/* On its side a phone has the width for two columns, which saves scrolling through the rows. */}
-      <ol className="flex flex-col gap-1 side:grid side:grid-flow-col side:grid-cols-2 side:grid-rows-4">
+      <ol className="flex flex-col gap-1 side:grid side:grid-flow-col side:grid-cols-2 side:grid-rows-5">
         {CHAPTERS.map((c, i) => {
           const active = c.id === chapter;
           const seen = done.includes(c.id);

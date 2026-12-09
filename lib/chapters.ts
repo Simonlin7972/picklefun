@@ -8,6 +8,7 @@ export const CHAPTERS: Chapter[] = [
   { id: "serve", title: { zh: "發球", en: "Serve" }, short: { zh: "發球", en: "Serve" } },
   { id: "bounce", title: { zh: "雙彈跳規則", en: "Two-bounce rule" }, short: { zh: "雙彈跳", en: "Bounce" } },
   { id: "kitchen", title: { zh: "廚房規則", en: "Kitchen rules" }, short: { zh: "廚房", en: "Kitchen" } },
+  { id: "strokes", title: { zh: "擊球", en: "Strokes" }, short: { zh: "擊球", en: "Strokes" } },
   { id: "position", title: { zh: "站位", en: "Positioning" }, short: { zh: "站位", en: "Position" } },
   { id: "score", title: { zh: "計分", en: "Scoring" }, short: { zh: "計分", en: "Score" } },
   { id: "cases", title: { zh: "常見狀況", en: "Common situations" }, short: { zh: "狀況", en: "Plays" } },

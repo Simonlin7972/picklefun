@@ -1,0 +1,38 @@
+"use client";
+
+import { STROKE_DEMOS, STROKE_TIPS, STROKES_INTRO } from "@/lib/strokes";
+import { useApp } from "@/lib/store";
+import type { Bilingual } from "@/lib/zones";
+import { DemoPicker, MORE, More, StepList } from "./shared";
+import { Transport } from "./Transport";
+
+const COPY = {
+  tips: { zh: "{stroke}重點", en: "{stroke}: key points" },
+} satisfies Record<string, Bilingual>;
+
+export function StrokesPanel() {
+  const lang = useApp((s) => s.lang);
+  const strokeId = useApp((s) => s.strokeId);
+  const setStroke = useApp((s) => s.setStroke);
+  const demo = STROKE_DEMOS.find((d) => d.id === strokeId) ?? STROKE_DEMOS[0];
+  return (
+    <>
+      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{STROKES_INTRO[lang]}</p>
+      <More>
+        <DemoPicker demos={STROKE_DEMOS} value={strokeId} onChange={setStroke} />
+      </More>
+      <Transport />
+      <StepList />
+      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">
+          {COPY.tips[lang].replace("{stroke}", demo.label[lang])}
+        </summary>
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
+          {(STROKE_TIPS[demo.id] ?? []).map((tip) => (
+            <li key={tip.en}>{tip[lang]}</li>
+          ))}
+        </ul>
+      </details>
+    </>
+  );
+}
