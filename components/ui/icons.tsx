@@ -38,13 +38,14 @@ function duotone(Base: PhosphorIcon, name: string, weight: "duotone" | "regular"
 
 export const ArrowCounterClockwise = duotone(ArrowCounterClockwiseBase, "ArrowCounterClockwise");
 export const ArrowsClockwise = duotone(ArrowsClockwiseBase, "ArrowsClockwise");
-// Duotone fills in the chevrons and sets the tick and the cross on a square; these marks read better as bare lines.
+// Duotone fills in the chevrons and sets the tick, the cross, the dots and the download arrow on a
+// square; these marks read better as bare lines.
 export const ChevronDown = duotone(CaretDownBase, "ChevronDown", "regular");
 export const ChevronLeft = duotone(CaretLeftBase, "ChevronLeft", "regular");
 export const ChevronRight = duotone(CaretRightBase, "ChevronRight", "regular");
 export const Check = duotone(CheckBase, "Check", "regular");
-export const DotsThree = duotone(DotsThreeBase, "DotsThree");
-export const DownloadSimple = duotone(DownloadSimpleBase, "DownloadSimple");
+export const DotsThree = duotone(DotsThreeBase, "DotsThree", "regular");
+export const DownloadSimple = duotone(DownloadSimpleBase, "DownloadSimple", "regular");
 export const FileText = duotone(FileTextBase, "FileText");
 export const HandTap = duotone(HandTapBase, "HandTap");
 export const Info = duotone(InfoBase, "Info");

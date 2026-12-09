@@ -539,10 +539,11 @@ export function Hud() {
             </>
           )}
           {/* The lesson keeps its place in the tree on any screen, so it keeps what was typed or picked in it. */}
+          {/* On a phone it is a fixed-height column: its parts keep their size and it scrolls, rather than squashing buttons. */}
           <div
             data-fade
             className={
-              !shown || listing ? "hidden" : phone ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 pt-1" : "flex flex-col gap-3"
+              !shown || listing ? "hidden" : phone ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 pt-1 *:shrink-0" : "flex flex-col gap-3"
             }
           >
             <Panel />
