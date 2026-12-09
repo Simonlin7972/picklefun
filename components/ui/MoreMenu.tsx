@@ -13,13 +13,13 @@ import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, Play, Question, Sparkle, X } from "./icons";
+import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle, Translate, X } from "./icons";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
-  watchGame: { zh: "模擬比賽", en: "Watch a game" },
-  scoreboard: { zh: "計分器：幫真的比賽記分", en: "Scoreboard for a real game" },
-  fingerPickle: { zh: "手指匹克：滑手指來對打", en: "Finger Pickle: swipe to rally" },
+  watchGame: { zh: "比賽模擬", en: "Simulated game" },
+  scoreboard: { zh: "即時計分器", en: "Live scoreboard" },
+  fingerPickle: { zh: "手指匹克遊戲", en: "Finger Pickle game" },
   scene: { zh: "場景", en: "Location" },
   guide: { zh: "操作說明", en: "How to get around" },
   dims: { zh: "顯示尺寸", en: "Show sizes" },
@@ -301,6 +301,11 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const cell = `${line} max-md:justify-center max-md:bg-white/5 max-md:last:odd:col-span-2 side:justify-between side:bg-transparent side:text-base`;
   // A paired tile has no room for its picture.
   const cellIcon = "h-4 w-4 shrink-0 text-slate-400 max-md:hidden side:block";
+  // Every row leads with its picture; the name takes the rest of the row, so a switch or a value sits at the end.
+  const icon = "h-4 w-4 shrink-0 text-slate-400";
+  const label = "min-w-0 flex-1 truncate";
+  // A tile's name is centred, as its picture is hidden.
+  const cellLabel = `${label} max-md:text-center side:text-left`;
 
   const list = open && (
     <div
@@ -325,24 +330,25 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         }}
         className={row}
       >
-        {COPY.watchGame[lang]}
-        <Play className="h-4 w-4 shrink-0 text-slate-400" />
+        <Play className={icon} />
+        <span className={label}>{COPY.watchGame[lang]}</span>
       </button>
 
       <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
-        {COPY.scoreboard[lang]}
-        <ClipboardText className="h-4 w-4 shrink-0 text-slate-400" />
+        <ClipboardText className={icon} />
+        <span className={label}>{COPY.scoreboard[lang]}</span>
       </Link>
 
       <Link href="/game" role="menuitem" onClick={() => setOpen(false)} className={row}>
-        {COPY.fingerPickle[lang]}
-        <HandTap className="h-4 w-4 shrink-0 text-slate-400" />
+        <HandTap className={icon} />
+        <span className={label}>{COPY.fingerPickle[lang]}</span>
       </Link>
 
       {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
       {sheet && (
         <button type="button" role="menuitem" aria-haspopup="menu" data-scenes onClick={sheet.scenes} className={row}>
-          {COPY.scene[lang]}
+          <MapPin className={icon} />
+          <span className={label}>{COPY.scene[lang]}</span>
           <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
             <span className="truncate">{SCENES[scene].name[lang]}</span>
             <ChevronRight className="h-4 w-4 shrink-0" />
@@ -353,18 +359,21 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
       <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
 
       <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
-        {COPY.dims[lang]}
+        <Ruler className={icon} />
+        <span className={label}>{COPY.dims[lang]}</span>
         <Switch on={showDims} />
       </button>
 
       <button type="button" role="menuitemcheckbox" aria-checked={sound} onClick={toggleSound} className={row}>
-        {COPY.sound[lang]}
+        <SpeakerHigh className={icon} />
+        <span className={label}>{COPY.sound[lang]}</span>
         <Switch on={sound} />
       </button>
 
       <div className="flex h-10 shrink-0 break-inside-avoid items-center justify-between gap-3 px-3 pointer-coarse:h-12 pointer-coarse:pr-1.5 max-md:h-12 max-md:pr-1.5" role="group" aria-label={COPY.lang[lang]}>
-        <span className="text-sm font-medium text-slate-200 max-md:text-base" aria-hidden>
-          {COPY.lang[lang]}
+        <span className="flex min-w-0 flex-1 items-center gap-3 text-sm font-medium text-slate-200 max-md:text-base" aria-hidden>
+          <Translate className={icon} />
+          <span className="truncate">{COPY.lang[lang]}</span>
         </span>
         <div className="flex items-center rounded-full bg-white/10 p-0.5">
           {(["zh", "en"] as const).map((l) => (
@@ -399,15 +408,15 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
             }}
             className={cell}
           >
-            <span className="min-w-0 truncate">{COPY.install[lang]}</span>
             <DownloadSimple className={cellIcon} />
+            <span className={cellLabel}>{COPY.install[lang]}</span>
           </button>
         )}
 
         {/* A page of its own, so it can be printed or opened on its own. */}
         <a href={`/rules/${lang}`} role="menuitem" onClick={() => setOpen(false)} className={cell}>
-          <span className="min-w-0 truncate">{COPY.rules[lang]}</span>
           <FileText className={cellIcon} />
+          <span className={cellLabel}>{COPY.rules[lang]}</span>
         </a>
 
         {hasProgress && (
@@ -420,8 +429,8 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
             }}
             className={cell}
           >
-            <span className="min-w-0 truncate">{COPY.resetProgress[lang]}</span>
             <ArrowCounterClockwise className={cellIcon} />
+            <span className={cellLabel}>{COPY.resetProgress[lang]}</span>
           </button>
         )}
 
@@ -434,8 +443,8 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           }}
           className={`${cell} md:hidden`}
         >
-          <span className="min-w-0 truncate">{COPY.guide[lang]}</span>
           <Question className={cellIcon} />
+          <span className={cellLabel}>{COPY.guide[lang]}</span>
         </button>
 
         <button
@@ -447,8 +456,8 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           }}
           className={cell}
         >
-          <span className="min-w-0 truncate">{COPY.changelog[lang]}</span>
           <Sparkle className={cellIcon} />
+          <span className={cellLabel}>{COPY.changelog[lang]}</span>
         </button>
 
         <button
@@ -460,8 +469,8 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           }}
           className={cell}
         >
-          <span className="min-w-0 truncate">{COPY.about[lang]}</span>
           <Info className={cellIcon} />
+          <span className={cellLabel}>{COPY.about[lang]}</span>
         </button>
       </div>
     </div>

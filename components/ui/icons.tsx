@@ -11,6 +11,7 @@ import { FileText as FileTextBase } from "@phosphor-icons/react/dist/ssr/FileTex
 import { HandTap as HandTapBase } from "@phosphor-icons/react/dist/ssr/HandTap";
 import { Info as InfoBase } from "@phosphor-icons/react/dist/ssr/Info";
 import { Keyboard as KeyboardBase } from "@phosphor-icons/react/dist/ssr/Keyboard";
+import { MapPin as MapPinBase } from "@phosphor-icons/react/dist/ssr/MapPin";
 import { MagnifyingGlassPlus as MagnifyingGlassPlusBase } from "@phosphor-icons/react/dist/ssr/MagnifyingGlassPlus";
 import { Pause as PauseBase } from "@phosphor-icons/react/dist/ssr/Pause";
 import { ClipboardText as ClipboardTextBase } from "@phosphor-icons/react/dist/ssr/ClipboardText";
@@ -20,7 +21,10 @@ import { Printer as PrinterBase } from "@phosphor-icons/react/dist/ssr/Printer";
 import { Question as QuestionBase } from "@phosphor-icons/react/dist/ssr/Question";
 import { SkipBack as SkipBackBase } from "@phosphor-icons/react/dist/ssr/SkipBack";
 import { SkipForward as SkipForwardBase } from "@phosphor-icons/react/dist/ssr/SkipForward";
+import { Ruler as RulerBase } from "@phosphor-icons/react/dist/ssr/Ruler";
+import { SpeakerHigh as SpeakerHighBase } from "@phosphor-icons/react/dist/ssr/SpeakerHigh";
 import { Sparkle as SparkleBase } from "@phosphor-icons/react/dist/ssr/Sparkle";
+import { Translate as TranslateBase } from "@phosphor-icons/react/dist/ssr/Translate";
 import { X as XBase } from "@phosphor-icons/react/dist/ssr/X";
 
 /**
@@ -53,13 +57,17 @@ export const FileText = duotone(FileTextBase, "FileText");
 export const HandTap = duotone(HandTapBase, "HandTap");
 export const Info = duotone(InfoBase, "Info");
 export const Keyboard = duotone(KeyboardBase, "Keyboard");
+export const MapPin = duotone(MapPinBase, "MapPin");
 export const MagnifyingGlassPlus = duotone(MagnifyingGlassPlusBase, "MagnifyingGlassPlus");
 export const Pause = duotone(PauseBase, "Pause");
 export const Play = duotone(PlayBase, "Play");
 export const Printer = duotone(PrinterBase, "Printer");
 export const Question = duotone(QuestionBase, "Question");
+export const Ruler = duotone(RulerBase, "Ruler");
 export const SkipBack = duotone(SkipBackBase, "SkipBack");
 export const SkipForward = duotone(SkipForwardBase, "SkipForward");
+export const SpeakerHigh = duotone(SpeakerHighBase, "SpeakerHigh");
 export const Sparkle = duotone(SparkleBase, "Sparkle");
+export const Translate = duotone(TranslateBase, "Translate");
 export const Trash = duotone(TrashBase, "Trash");
 export const X = duotone(XBase, "X", "regular");
