@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { GameClock } from "./clock";
-import { COMBO_STEP, LIVES, multFor, Practice } from "./practice";
+import { COMBO_STEP, LEVELS, LIVES, multFor, Practice, WINNER, type Tune } from "./practice";
 import type { Swipe } from "./shot";
 
 const H = 800;
 const drive: Swipe = { dx: 0, dy: -0.35 * H, ms: 130, h: H };
 const smash: Swipe = { dx: 0, dy: 200, ms: 90, h: H };
+/** An opponent who never misses, for tests that count points exactly. */
+const STEADY: Tune = { ...LEVELS.normal, err: [0, 0] };
 
 /** Plays `rallies` returns, each swung `late` seconds after the ideal moment. */
 function play(p: Practice, rallies: number, late = 0) {
@@ -67,14 +69,14 @@ describe("combo scoring", () => {
   });
 
   it("scores a merely good return one point and keeps no combo", () => {
-    const p = new Practice(7);
+    const p = new Practice(7, STEADY);
     play(p, 3, 0.1);
     expect(p.perfects).toBe(0);
     expect(p.score).toBe(p.streak);
   });
 
   it("keeps the score when a rally is lost, but not the combo", () => {
-    const p = new Practice(7);
+    const p = new Practice(7, STEADY);
     play(p, 4);
     const score = p.score;
     let t = p.contact?.at ?? 0;
@@ -124,7 +126,7 @@ describe("three lives", () => {
     expect(p.over).toBe(false);
     expect(p.lives).toBe(LIVES);
     expect(p.score).toBe(0);
-    expect(p.stats).toEqual({ perfect: 0, combo: 0, rally: 0 });
+    expect(p.stats).toEqual({ perfect: 0, combo: 0, rally: 0, winners: 0 });
   });
 
   it("ends early when the player quits, letting the ball in play go", () => {
@@ -151,5 +153,95 @@ describe("pause", () => {
     c.resume();
     c.tick(1.2);
     expect(c.now).toBeCloseTo(0.1);
+  });
+});
+
+describe("opponent", () => {
+  /** Plays perfect returns for `seconds` against `tune`, and counts what happened. */
+  function rallies(tune: Tune, seed: number, seconds = 120) {
+    const p = new Practice(seed, tune);
+    let t = 0;
+    p.begin(0);
+    p.update(0);
+    let hard = 0;
+    while (!p.over && t < seconds) {
+      p.update((t += 1 / 60));
+      const c = p.contact;
+      if (c && p.hitter === "far" && !p.swung && t >= c.at) {
+        if (p.shot?.kind === "smash" || p.shot?.kind === "drive") hard++;
+        p.swipe(p.ball(t)[1] > 1.8 ? smash : drive, t);
+      }
+    }
+    return { p, hard };
+  }
+
+  it("never misses when told not to", () => {
+    expect(rallies(STEADY, 5).p.stats.winners).toBe(0);
+  });
+
+  it("misses under pressure, and the point is yours", () => {
+    const { p } = rallies(LEVELS.easy, 5);
+    expect(p.stats.winners).toBeGreaterThan(0);
+    expect(p.score).toBeGreaterThanOrEqual(p.stats.winners * WINNER);
+  });
+
+  it("misses less and attacks more as it gets harder", () => {
+    const sum = (level: "easy" | "hard") => [1, 2, 3, 4].map((s) => rallies(LEVELS[level], s)).reduce((a, r) => ({ winners: a.winners + r.p.stats.winners, hard: a.hard + r.hard }), { winners: 0, hard: 0 });
+    const easy = sum("easy");
+    const hard = sum("hard");
+    expect(hard.winners).toBeLessThan(easy.winners);
+    expect(hard.hard).toBeGreaterThan(easy.hard);
+  });
+});
+
+describe("doubles", () => {
+  /** Plays perfect returns of every ball that comes to you, and counts who took each ball on your side. */
+  function doubles(seed: number, seconds = 90, tune: Tune = STEADY) {
+    const p = new Practice(seed, tune);
+    p.setMode("doubles");
+    let t = 0;
+    p.begin(0);
+    p.update(0);
+    const took = { near: 0, nearMate: 0 };
+    let ignored = 0;
+    let lastShot = null as unknown;
+    while (!p.over && t < seconds) {
+      p.update((t += 1 / 60));
+      if (p.shot !== lastShot && p.contact && p.hitter === "far") {
+        lastShot = p.shot;
+        took[p.receiver === "near" ? "near" : "nearMate"] += 1;
+        // A swipe at a ball your partner is taking does nothing.
+        if (p.receiver === "nearMate" && p.swipe(drive, p.contact.at) === "ignored") ignored += 1;
+      }
+      const c = p.contact;
+      if (c && p.toYou && !p.swung && t >= c.at) p.swipe(p.ball(t)[1] > 1.8 ? smash : drive, t);
+    }
+    return { p, took, ignored };
+  }
+
+  it("puts four players on court, each in their own half", () => {
+    const p = new Practice(1);
+    p.setMode("doubles");
+    expect(p.seats).toHaveLength(4);
+    expect(p.pos.near[0]).toBeGreaterThan(0);
+    expect(p.pos.nearMate[0]).toBeLessThan(0);
+    p.setMode("singles");
+    expect(p.seats).toEqual(["near", "far"]);
+    expect(p.pos.near[0]).toBe(0);
+  });
+
+  it("shares the balls on your side with your partner, who returns theirs", () => {
+    const { p, took, ignored } = doubles(3);
+    expect(took.near).toBeGreaterThan(3);
+    expect(took.nearMate).toBeGreaterThan(3);
+    expect(ignored).toBe(took.nearMate);
+    // Against an opponent who never misses, with you never missing either, no ball is lost.
+    expect(p.lives).toBe(LIVES);
+    expect(p.stats.rally).toBe(took.near);
+  });
+
+  it("wins points off the opponents' errors after your partner's shots too", () => {
+    const { p } = doubles(4, 120, LEVELS.easy);
+    expect(p.stats.winners).toBeGreaterThan(0);
   });
 });

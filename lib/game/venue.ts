@@ -1,45 +1,18 @@
-import { useSyncExternalStore } from "react";
 import { SCENES, type SceneId } from "../scenes";
+import type { Level, Mode } from "./practice";
+import { pref } from "./prefs";
 
-/**
- * Where the game is played: one of the site's locations, remembered on this device. Until the
- * player picks one, the game uses the location the site was showing.
- */
+/** Where the game is played: one of the site's locations. Until one is picked, the location the site was showing. */
+const venue = pref<SceneId>("picklefun.game.scene", Object.keys(SCENES) as SceneId[]);
+export const pickVenue = venue.pick;
+export const useVenue = venue.usePref;
 
-const KEY = "picklefun.game.scene";
-const listeners = new Set<() => void>();
-/** The pick, when the device will not store it. */
-let memory: SceneId | null = null;
+/** How hard the opponent is. */
+const level = pref<Level>("picklefun.game.level", ["easy", "normal", "hard"]);
+export const pickLevel = level.pick;
+export const useLevel = level.usePref;
 
-function read(): SceneId | null {
-  try {
-    const v = localStorage.getItem(KEY);
-    return v && v in SCENES ? (v as SceneId) : null;
-  } catch {
-    return null;
-  }
-}
-
-function subscribe(fn: () => void) {
-  listeners.add(fn);
-  return () => void listeners.delete(fn);
-}
-
-export function pickVenue(id: SceneId) {
-  try {
-    localStorage.setItem(KEY, id);
-  } catch {
-    // Storage blocked: the pick lasts until the page is closed.
-    memory = id;
-  }
-  listeners.forEach((fn) => fn());
-}
-
-/**
- * The location picked for the game, or `fallback` if none has been. The server, which cannot
- * see the device's storage, renders the fallback, and the pick takes over once in the browser.
- */
-export function useVenue(fallback: SceneId): SceneId {
-  const picked = useSyncExternalStore(subscribe, () => read() ?? memory, () => null);
-  return picked ?? fallback;
-}
+/** Singles or doubles. */
+const mode = pref<Mode>("picklefun.game.mode", ["singles", "doubles"]);
+export const pickMode = mode.pick;
+export const useMode = mode.usePref;

@@ -5,7 +5,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
-import { COMBO_STEP, type Practice } from "@/lib/game/practice";
+import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
 import { QUALITY, useQuality } from "@/lib/quality";
 import type { SceneId } from "@/lib/scenes";
@@ -177,7 +177,7 @@ function TimingRing({ game, clock }: Props) {
     const c = game.contact;
     const now = clock.now;
     const left = c ? c.at - now : Infinity;
-    const show = c && game.hitter === "far" && !game.swung && left < 0.9 && left > -WINDOW;
+    const show = c && game.toYou && !game.swung && left < 0.9 && left > -WINDOW;
     m.visible = !!show;
     if (!show) return;
     m.position.set(...game.ball(now));
@@ -216,17 +216,24 @@ function AimMark({ game }: { game: Practice }) {
   );
 }
 
-function Players({ game, clock }: Props) {
+/** You and the opponent, and in doubles each one's partner. */
+function Players({ game, clock, mode }: Props & { mode: Mode }) {
   const frame =
-    (side: "near" | "far") =>
+    (seat: Seat) =>
     (): AthleteFrame => {
       const now = clock.now;
-      return { pos: game.pos[side], keys: game.keys[side], t: now, ball: game.ball(now) };
+      return { pos: game.pos[seat], keys: game.keys[seat], t: now, ball: game.ball(now) };
     };
   return (
     <>
       <Athlete look={LOOKS.A} facing={-1} frame={frame("near")} />
       <Athlete look={LOOKS.C} facing={1} frame={frame("far")} />
+      {mode === "doubles" && (
+        <>
+          <Athlete look={LOOKS.B} facing={-1} frame={frame("nearMate")} />
+          <Athlete look={LOOKS.D} facing={1} frame={frame("farMate")} />
+        </>
+      )}
     </>
   );
 }
@@ -235,7 +242,8 @@ const _look = new THREE.Vector3();
 
 /**
  * Behind you and a little above, far enough back that the whole far court fits on a phone
- * held upright. It slides with you along the baseline and moves up when you come to the net.
+ * held upright. It slides with you along the baseline and moves up when you come to the net;
+ * in doubles, with you and your partner together.
  */
 function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
   const smooth = useRef<V3 | null>(null);
@@ -244,8 +252,10 @@ function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
   useFrame(({ camera, size, clock: frameClock }, dt) => {
     const p = game.pos.near;
     const portrait = size.height > size.width;
-    const back = portrait ? 5.6 : 4.4;
-    const want: V3 = [p[0] * 0.55, portrait ? 4.1 : 3.1, Math.max(p[2], 2.6) + back];
+    // In doubles it frames your side as a team: between the two of you, and behind the one further back.
+    const m = game.mode === "doubles" ? game.pos.nearMate : p;
+    const back = (portrait ? 5.6 : 4.4) + (m === p ? 0 : 0.5);
+    const want: V3 = [(p[0] + m[0]) * 0.5 * 0.55, portrait ? 4.1 : 3.1, Math.max(p[2], m[2], 2.6) + back];
     const s = (smooth.current ??= want);
     const k = 1 - Math.exp(-dt * 4);
     for (let i = 0; i < 3; i++) s[i] += (want[i] - s[i]) * k;
@@ -285,7 +295,7 @@ function AutoQuality() {
   return <PerformanceMonitor key={tier} onDecline={() => useQuality.getState().lower()} />;
 }
 
-export default function GameScene({ game, clock, venue }: Props & { venue: SceneId }) {
+export default function GameScene({ game, clock, venue, mode }: Props & { venue: SceneId; mode: Mode }) {
   const quality = QUALITY[useQuality((s) => s.tier)];
   const [juice] = useState(() => new Juice());
   // As on the rest of the site: edges are smoothed in the finishing passes, so the canvas needs no multisampling.
@@ -298,7 +308,7 @@ export default function GameScene({ game, clock, venue }: Props & { venue: Scene
         <World key={venue} id={venue} />
       </Suspense>
       <Net />
-      <Players game={game} clock={clock} />
+      <Players game={game} clock={clock} mode={mode} />
       <GameBall game={game} clock={clock} />
       <BallTrail game={game} clock={clock} juice={juice} />
       <TimingRing game={game} clock={clock} />

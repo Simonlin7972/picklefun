@@ -4,10 +4,10 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GameClock } from "@/lib/game/clock";
-import { LIVES, multFor, Practice, type Feedback } from "@/lib/game/practice";
+import { LEVELS, LIVES, multFor, Practice, type Feedback, type Level, type Mode } from "@/lib/game/practice";
 import { readBest, saveBest, useBest } from "@/lib/game/record";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
-import { pickVenue, useVenue } from "@/lib/game/venue";
+import { pickLevel, pickMode, pickVenue, useLevel, useMode, useVenue } from "@/lib/game/venue";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { unlockAudio } from "@/lib/sound";
 import { useApp } from "@/lib/store";
@@ -33,9 +33,25 @@ const GRADE: Record<Feedback["grade"], { text: string; tone: string }> = {
   late: { text: "太晚", tone: "text-amber-300" },
   miss: { text: "沒接到", tone: "text-rose-300" },
   whiff: { text: "揮空了", tone: "text-rose-300" },
+  winner: { text: "得分！", tone: "text-lime-300" },
 };
 
 const OUTCOME = { net: "掛網", out: "出界", in: null } as const;
+/** The opponent's error that won you the point. */
+const THEIR_OUTCOME = { net: "對手掛網", out: "對手出界", in: null } as const;
+
+/** The difficulties, with what to expect from each. */
+const LEVEL_COPY: Record<Level, { name: string; about: string }> = {
+  easy: { name: "簡單", about: "對手常失誤，球速慢，適合熟悉手感" },
+  normal: { name: "普通", about: "對手會抓你飄高的球殺下來" },
+  hard: { name: "困難", about: "對手少失誤，專打你的反拍和腳邊" },
+};
+const LEVEL_IDS = Object.keys(LEVEL_COPY) as Level[];
+
+const MODE_COPY: Record<Mode, string> = { singles: "單打", doubles: "雙打" };
+const MODE_IDS = Object.keys(MODE_COPY) as Mode[];
+/** How a record is labelled: the difficulty, and doubles when it is. */
+const boardName = (mode: Mode, level: Level) => (mode === "doubles" ? `雙打・${LEVEL_COPY[level].name}` : LEVEL_COPY[level].name);
 
 const VENUES = Object.keys(SCENES) as SceneId[];
 
@@ -46,7 +62,7 @@ type Trail = { points: [number, number][]; live: boolean };
 type Phase = "menu" | "play" | "paused" | "over";
 
 /** How a finished game went, for the results. */
-type Result = { score: number; record: boolean; best: number; perfect: number; combo: number; rally: number };
+type Result = { mode: Mode; level: Level; score: number; record: boolean; best: number; perfect: number; combo: number; rally: number; winners: number };
 
 /** After the last ball is lost, a moment to see it land before the results come up. */
 const RESULTS_AFTER = 1100;
@@ -59,7 +75,9 @@ export default function FingerPickle() {
   const [clock] = useState(() => new GameClock());
   const [phase, setPhase] = useState<Phase>("menu");
   const [result, setResult] = useState<Result | null>(null);
-  const best = useBest();
+  const level = useLevel("normal");
+  const mode = useMode("singles");
+  const best = useBest(mode, level);
   const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null });
   const [trail, setTrail] = useState<Trail | null>(null);
   const [debug, setDebug] = useState<Debug | null>(null);
@@ -90,11 +108,16 @@ export default function FingerPickle() {
 
   /** The game is over: keep the record, and show how it went. */
   const finish = () => {
-    const before = readBest();
-    const record = saveBest(game.score);
-    setResult({ score: game.score, record, best: Math.max(before, game.score), ...game.stats });
+    const before = readBest(mode, level);
+    const record = saveBest(mode, level, game.score);
+    setResult({ mode, level, score: game.score, record, best: Math.max(before, game.score), ...game.stats });
     setPhase("over");
   };
+
+  // On the start screen the court shows the game picked: two players or four.
+  useEffect(() => {
+    if (phase === "menu") game.setMode(mode);
+  }, [game, mode, phase]);
 
   // The last ball lost: let it land, then the results.
   useEffect(() => {
@@ -130,7 +153,8 @@ export default function FingerPickle() {
     clock.resume();
     setResult(null);
     setPhase("play");
-    game.begin(clock.at(performance.now() / 1000), Math.floor(Math.random() * 1e9));
+    game.setMode(mode);
+    game.begin(clock.at(performance.now() / 1000), Math.floor(Math.random() * 1e9), LEVELS[level]);
   };
 
   const pause = () => {
@@ -153,7 +177,7 @@ export default function FingerPickle() {
   /** Back to the game's start screen, to pick a location or start over. A game left mid-way still keeps its record. */
   const toMenu = () => {
     if (!game.over) {
-      saveBest(game.score);
+      saveBest(mode, level, game.score);
       game.end();
     }
     clock.resume();
@@ -203,7 +227,7 @@ export default function FingerPickle() {
   );
 
   const fb = hud.feedback;
-  const outcome = fb?.outcome ? OUTCOME[fb.outcome] : null;
+  const outcome = fb?.outcome ? (fb.grade === "winner" ? THEIR_OUTCOME : OUTCOME)[fb.outcome] : null;
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-slate-900 text-white" style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
@@ -211,7 +235,7 @@ export default function FingerPickle() {
 @keyframes fp-bump { from { transform: scale(1.25) } to { transform: scale(1) } }
 @keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }`}</style>
       <div className="absolute inset-0">
-        <GameScene game={game} clock={clock} venue={venue} />
+        <GameScene game={game} clock={clock} venue={venue} mode={mode} />
       </div>
 
       {/* Everything that is touched lands here, over the court. */}
@@ -245,7 +269,11 @@ export default function FingerPickle() {
 
       {/* Score */}
       {/* A soft shade behind it keeps it readable over a bright sky or a lit-up skyline. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-black/45 via-black/15 to-transparent px-5 pb-10 [text-shadow:0_1px_3px_rgba(0,0,0,0.85)] pt-[max(env(safe-area-inset-top),16px)]">
+      {/* The score and balls are for a game in play; the start screen shows the record by the picks instead. */}
+      <div
+        aria-hidden={phase === "menu"}
+        className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between transition-opacity ${phase === "menu" ? "opacity-0" : ""} bg-gradient-to-b from-black/45 via-black/15 to-transparent px-5 pb-10 [text-shadow:0_1px_3px_rgba(0,0,0,0.85)] pt-[max(env(safe-area-inset-top),16px)]`}
+      >
         <div>
           <div>
             <div className="text-xs tracking-widest text-white/70">分數</div>
@@ -264,7 +292,7 @@ export default function FingerPickle() {
           </div>
         </div>
         <div className="flex flex-col items-end">
-          <div className="text-xs tracking-widest text-white/70">最佳</div>
+          <div className="text-xs tracking-widest text-white/70">最佳・{boardName(mode, level)}</div>
           <div className="font-[family-name:var(--font-baloo)] text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
           {/* The balls left, drawn as the site's logo ball: a lost one drains of colour. */}
           <div className="mt-2 flex gap-1" role="img" aria-label={`剩 ${hud.lives} 顆球`}>
@@ -289,7 +317,7 @@ export default function FingerPickle() {
             </div>
           )}
           {fb.kind && fb.grade !== "whiff" && <div className="text-base text-white/90">{KIND[fb.kind]}</div>}
-          {outcome && <div className="text-xl font-bold text-rose-300">{outcome}</div>}
+          {outcome && <div className={`text-xl font-bold ${fb.grade === "winner" ? "text-white" : "text-rose-300"}`}>{outcome}</div>}
         </div>
       )}
 
@@ -331,14 +359,15 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
 
       {phase === "over" && result && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-slate-950/95 via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
-          <div className="text-sm tracking-widest text-white/70">這局結束</div>
+          <div className="text-sm tracking-widest text-white/70">這局結束・{boardName(result.mode, result.level)}</div>
           {result.record && (
             <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-lime-300 px-3 py-1 text-sm font-bold text-slate-900 shadow-[0_0_20px_rgba(217,255,58,0.6)]">新紀錄！</div>
           )}
           <div className="mt-2 font-[family-name:var(--font-baloo)] text-8xl leading-none drop-shadow">{result.score}</div>
           <div className="mt-1 text-sm text-white/70">最佳 {result.best}</div>
-          <dl className="mt-6 grid w-full max-w-xs grid-cols-3 gap-2 text-center">
+          <dl className="mt-6 grid w-full max-w-xs grid-cols-4 gap-2 text-center">
             {[
+              ["致勝球", result.winners],
               ["完美擊球", result.perfect],
               ["最長連擊", result.combo],
               ["最長回合", result.rally],
@@ -346,7 +375,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               // The number shows above its label, but the label comes first, as a list of terms wants.
               <div key={label} className="flex flex-col-reverse rounded-2xl bg-white/10 py-3 ring-1 ring-white/10">
                 <dt className="mt-1 text-xs text-white/70">{label}</dt>
-                <dd className="font-[family-name:var(--font-baloo)] text-3xl leading-none">{n}</dd>
+                <dd className="font-[family-name:var(--font-baloo)] text-2xl leading-none">{n}</dd>
               </div>
             ))}
           </dl>
@@ -398,6 +427,51 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                 </button>
               ))}
             </div>
+          </div>
+          <div className="mt-4 w-full max-w-xs">
+            <div className="mb-2 text-xs tracking-widest text-white/60">模式</div>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="模式">
+              {MODE_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === id}
+                  onClick={() => pickMode(id)}
+                  className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
+                    mode === id ? "bg-white font-bold text-slate-900" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                  }`}
+                >
+                  {MODE_COPY[id]}
+                </button>
+              ))}
+            </div>
+            {mode === "doubles" && <p className="mt-2 text-xs text-white/60">你顧右半邊和中間，左半邊交給隊友</p>}
+          </div>
+          <div className="mt-4 w-full max-w-xs">
+            <div className="mb-2 flex justify-between text-xs tracking-widest text-white/60">
+              <span>難度</span>
+              <span>
+                最佳 <b className="font-[family-name:var(--font-baloo)] text-sm text-white">{best}</b>
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="難度">
+              {LEVEL_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={level === id}
+                  onClick={() => pickLevel(id)}
+                  className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
+                    level === id ? "bg-lime-300 font-bold text-slate-900" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                  }`}
+                >
+                  {LEVEL_COPY[id].name}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-white/60">{LEVEL_COPY[level].about}</p>
           </div>
           <div className="mt-5 flex w-full max-w-xs items-center gap-3">
             {back("h-[52px] w-[52px]")}

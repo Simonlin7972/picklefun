@@ -1,27 +1,37 @@
 import { useSyncExternalStore } from "react";
+import type { Level, Mode } from "./practice";
 
-/** The best score at Finger Pickle on this device, kept between visits. */
+/** The best score at Finger Pickle on this device for singles and doubles at each difficulty, kept between visits. */
 
-const KEY = "picklefun.game.best";
+const key = (mode: Mode, level: Level) => (mode === "singles" ? `picklefun.game.best.${level}` : `picklefun.game.best.${mode}.${level}`);
+/** Where the one record was kept before there were difficulties: it was singles against today's normal opponent. */
+const OLD = "picklefun.game.best";
 const listeners = new Set<() => void>();
-/** The record, when the device will not store it. */
-let memory = 0;
+/** Records, when the device will not store them. */
+const memory: Record<string, number> = {};
 
-export function readBest(): number {
+function stored(k: string): number {
   try {
-    const n = Number(localStorage.getItem(KEY));
-    return Number.isFinite(n) && n > 0 ? Math.max(n, memory) : memory;
+    const n = Number(localStorage.getItem(k));
+    return Number.isFinite(n) && n > 0 ? n : 0;
   } catch {
-    return memory;
+    return 0;
   }
 }
 
-/** Keeps `score` if it beats the record, and says whether it did. */
-export function saveBest(score: number): boolean {
-  if (score <= readBest()) return false;
-  memory = score;
+export function readBest(mode: Mode, level: Level): number {
+  const k = key(mode, level);
+  const old = mode === "singles" && level === "normal" ? stored(OLD) : 0;
+  return Math.max(memory[k] ?? 0, stored(k), old);
+}
+
+/** Keeps `score` if it beats the record for `mode` and `level`, and says whether it did. */
+export function saveBest(mode: Mode, level: Level, score: number): boolean {
+  if (score <= readBest(mode, level)) return false;
+  const k = key(mode, level);
+  memory[k] = score;
   try {
-    localStorage.setItem(KEY, String(score));
+    localStorage.setItem(k, String(score));
   } catch {
     // Storage blocked: the record lasts until the page is closed.
   }
@@ -34,7 +44,11 @@ function subscribe(fn: () => void) {
   return () => void listeners.delete(fn);
 }
 
-/** The record. The server, which cannot see the device's storage, renders 0 until the browser takes over. */
-export function useBest(): number {
-  return useSyncExternalStore(subscribe, readBest, () => 0);
+/** The record for `mode` and `level`. The server, which cannot see the device's storage, renders 0 until the browser takes over. */
+export function useBest(mode: Mode, level: Level): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => readBest(mode, level),
+    () => 0,
+  );
 }

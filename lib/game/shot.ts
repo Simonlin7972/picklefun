@@ -109,7 +109,7 @@ export function spoil(intent: Intent, dt: number): Intent {
 }
 
 /** How much of the hitter's offset from the centre line a straight shot keeps. */
-const CENTRE_PULL = 0.4;
+export const CENTRE_PULL = 0.4;
 
 export type Outcome = "in" | "net" | "out";
 
