@@ -1,0 +1,109 @@
+import { otherTeam, receiverOf, roleOf, type Game, type Role, type Slot, type Team } from "@/lib/scoring";
+import { playerName, type Setup } from "@/lib/scoreboard";
+import { TEAM } from "@/lib/teams";
+
+export const TEAM_COLOR: Record<Team, string> = { A: TEAM.A.color, B: TEAM.B.color };
+
+// The park court from the 3D lessons: royal blue, a paler kitchen, on green.
+const PAINT = { surround: "#2f7d55", court: "#2358c2", kitchen: "#56a9ea", line: "#f6f7f4", target: "#b7f24a" };
+
+// The court seen from above, net upright in the middle: 44 ft long, 20 ft wide, drawn 6 units to the foot.
+const U = 6;
+const PAD = 14;
+const L = 44 * U;
+const W = 20 * U;
+const NVZ = 7 * U;
+
+/** Name tags in the same colours as the player tags over the 3D court. */
+const TAG: Record<Role, { fill: string; text: string; ring: string | null; role: string | null }> = {
+  server: { fill: "#bef264", text: "#020617", ring: null, role: "發球員" },
+  receiver: { fill: "#ffffff", text: "#020617", ring: null, role: "接球員" },
+  serverPartner: { fill: "rgba(2,6,23,0.8)", text: "#ffffff", ring: "rgba(255,255,255,0.15)", role: null },
+  receiverPartner: { fill: "rgba(2,6,23,0.8)", text: "#ffffff", ring: "rgba(255,255,255,0.15)", role: null },
+};
+
+/** True when a team's right-hand court is the bottom half: the team on the left faces right. */
+const rightIsBottom = (onLeft: boolean) => onLeft;
+
+/** Where a player stands as the serve is hit, in the middle of their service court. */
+function spot(onLeft: boolean, onRight: boolean): [number, number] {
+  const x = onLeft ? 9 * U : L - 9 * U;
+  const bottom = onRight === rightIsBottom(onLeft);
+  return [PAD + x, PAD + (bottom ? 0.75 : 0.25) * W];
+}
+
+/** A rough width for a tag, since SVG text cannot be measured before it is drawn. */
+const textWidth = (text: string, size: number) =>
+  Array.from(text).reduce((w, ch) => w + (/[⺀-￿]/.test(ch) ? size : size * 0.6), 0);
+
+const short = (name: string) => (Array.from(name).length > 6 ? `${Array.from(name).slice(0, 5).join("")}…` : name);
+
+/**
+ * Who serves, who receives and where all four stand. "Right" and "left" are as each
+ * player sees it facing the net, which is why the serve crosses the court diagonally.
+ */
+export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup; leftTeam: Team }) {
+  const receiving = otherTeam(game.serving);
+  const receiver = receiverOf(game);
+  const at = (team: Team, slot: Slot) => spot(team === leftTeam, game.right[team] === slot);
+  const from = at(game.serving, game.server);
+  const to = at(receiving, receiver);
+
+  // The service court the serve must land in.
+  const receiverOnLeft = receiving === leftTeam;
+  const targetBottom = (game.right[receiving] === receiver) === rightIsBottom(receiverOnLeft);
+  const target = { x: receiverOnLeft ? 0 : L / 2 + NVZ, y: targetBottom ? W / 2 : 0, w: L / 2 - NVZ, h: W / 2 };
+
+  const side = (team: Team, slot: Slot) => (game.right[team] === slot ? "右" : "左");
+  const other = (slot: Slot) => (1 - slot) as Slot;
+  const label =
+    `球場圖：${setup.teamNames.A} ${playerName(setup, "A", game.right.A)} 站右、${playerName(setup, "A", other(game.right.A))} 站左；` +
+    `${setup.teamNames.B} ${playerName(setup, "B", game.right.B)} 站右、${playerName(setup, "B", other(game.right.B))} 站左。` +
+    `${playerName(setup, game.serving, game.server)} 從${side(game.serving, game.server)}邊發球給 ${playerName(setup, receiving, receiver)}。`;
+
+  return (
+    <svg viewBox={`0 0 ${L + PAD * 2} ${W + PAD * 2}`} role="img" aria-label={label} className="h-full w-full">
+      <rect width={L + PAD * 2} height={W + PAD * 2} rx={14} fill={PAINT.surround} />
+      <g transform={`translate(${PAD} ${PAD})`}>
+        <rect width={L} height={W} fill={PAINT.court} />
+        <rect x={L / 2 - NVZ} width={NVZ * 2} height={W} fill={PAINT.kitchen} />
+        <rect {...{ x: target.x, y: target.y, width: target.w, height: target.h }} fill={PAINT.target} opacity={0.3} />
+        <g fill="none" stroke={PAINT.line} strokeWidth={1.5}>
+          <rect width={L} height={W} />
+          <line x1={0} y1={W / 2} x2={L / 2 - NVZ} y2={W / 2} />
+          <line x1={L / 2 + NVZ} y1={W / 2} x2={L} y2={W / 2} />
+          <line x1={L / 2 - NVZ} y1={0} x2={L / 2 - NVZ} y2={W} />
+          <line x1={L / 2 + NVZ} y1={0} x2={L / 2 + NVZ} y2={W} />
+        </g>
+        <line x1={L / 2} y1={-6} x2={L / 2} y2={W + 6} stroke="#0f172a" strokeWidth={3} strokeLinecap="round" />
+      </g>
+      <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={PAINT.target} strokeWidth={2.5} strokeDasharray="6 5" strokeLinecap="round" />
+      {(["A", "B"] as Team[]).flatMap((team) =>
+        ([0, 1] as Slot[]).map((slot) => {
+          const [x, y] = at(team, slot);
+          const tag = TAG[roleOf(game, team, slot)];
+          const name = short(playerName(setup, team, slot));
+          const role = tag.role ? `${tag.role}${tag.role === "發球員" ? ` ${game.serverNumber}` : ""}` : "";
+          const size = 12;
+          const w = 26 + textWidth(name, size) + (role ? 4 + textWidth(role, 11) : 0);
+          // A long name slides inwards rather than running off the edge of the picture.
+          const cx = Math.min(Math.max(x, w / 2 + 2), L + PAD * 2 - w / 2 - 2);
+          return (
+            <g key={`${team}${slot}`} transform={`translate(${cx} ${y})`}>
+              <rect x={-w / 2} y={-12} width={w} height={24} rx={12} fill={tag.fill} stroke={tag.ring ?? "none"} strokeWidth={tag.ring ? 1.5 : 0} />
+              <circle cx={-w / 2 + 12} cy={0} r={4} fill={TEAM[team].color} />
+              <text x={-w / 2 + 20} y={4.2} fontSize={size} fontWeight={700} fill={tag.text}>
+                {name}
+                {role && (
+                  <tspan dx={4} fontSize={11} fontWeight={500}>
+                    {role}
+                  </tspan>
+                )}
+              </text>
+            </g>
+          );
+        }),
+      )}
+    </svg>
+  );
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { CHANGELOG } from "@/lib/changelog";
 import { useProgress } from "@/lib/progress";
@@ -9,12 +10,14 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
+import { Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronDown, Check, DotsThree, DownloadSimple, FileText, Info, Play, Question, Sparkle, X } from "./icons";
+import { ArrowCounterClockwise, ChevronDown, Check, ClipboardText, DotsThree, DownloadSimple, FileText, Info, Play, Question, Sparkle, X } from "./icons";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
   watchGame: { zh: "模擬比賽", en: "Watch a game" },
+  scoreboard: { zh: "計分器：幫真的比賽記分", en: "Scoreboard for a real game" },
   scene: { zh: "場景", en: "Location" },
   guide: { zh: "操作說明", en: "How to get around" },
   dims: { zh: "顯示尺寸", en: "Show sizes" },
@@ -52,15 +55,6 @@ function watchGame() {
   app.setChapter("score");
   app.setScenario("full");
   if (!useApp.getState().panelOpen) app.togglePanel();
-}
-
-/** An on/off switch drawn inside a menu row, so the state reads at a glance. */
-function Switch({ on }: { on: boolean }) {
-  return (
-    <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? "bg-lime-300" : "bg-white/20"}`} aria-hidden>
-      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
-    </span>
-  );
 }
 
 function Dots() {
@@ -322,6 +316,11 @@ export function MoreMenu() {
             {COPY.watchGame[lang]}
             <Play className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
+
+          <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
+            {COPY.scoreboard[lang]}
+            <ClipboardText className="h-4 w-4 shrink-0 text-slate-400" />
+          </Link>
 
           {/* A phone has no room for the location button in the top bar, so the locations fold out here. */}
           <button type="button" role="menuitem" aria-expanded={scenesOpen} onClick={() => setScenesOpen((o) => !o)} className={`${row} md:hidden`}>

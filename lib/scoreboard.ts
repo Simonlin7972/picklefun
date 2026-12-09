@@ -1,0 +1,191 @@
+/**
+ * The live scoreboard at /score: one doubles game kept on this phone.
+ *
+ * A match is stored as its setup plus the winner of every rally, in order. The score,
+ * who serves and who stands where are never stored: they are worked out again by
+ * replaying the rallies through the scoring engine, so they can never disagree.
+ * Undo removes the last rally. (See docs/scoreboard-mvp-plan.md, decisions D-02, D-03.)
+ */
+import { newGame, otherTeam, playerName as lessonName, rallyWon, type Game, type Slot, type Team } from "./scoring";
+import { TEAM } from "./teams";
+
+export type Setup = {
+  teamNames: Record<Team, string>;
+  players: Record<Team, [string, string]>;
+  firstServing: Team;
+  /** Which player of each team starts in that team's right-hand court. */
+  right: Record<Team, Slot>;
+};
+
+export type MatchStatus = "running" | "completed" | "aborted";
+
+export type Match = {
+  id: string;
+  setup: Setup;
+  /** Who won each rally, in order. */
+  rallies: Team[];
+  startedAt: string;
+  endedAt: string | null;
+  status: MatchStatus;
+};
+
+export const RULES_LABEL = "雙打・傳統計分・11 分・領先 2 分";
+
+const NAME_MAX = 40;
+
+// The same teams and players as the 3D scoring lesson: orange A and B, blue C and D.
+export const DEFAULT_TEAM_NAMES: Record<Team, string> = { A: TEAM.A.name.zh, B: TEAM.B.name.zh };
+export const DEFAULT_PLAYERS: Record<Team, [string, string]> = {
+  A: [lessonName("A", 0), lessonName("A", 1)],
+  B: [lessonName("B", 0), lessonName("B", 1)],
+};
+
+export const defaultSetup = (): Setup => ({
+  teamNames: { ...DEFAULT_TEAM_NAMES },
+  players: { A: [...DEFAULT_PLAYERS.A], B: [...DEFAULT_PLAYERS.B] },
+  firstServing: "A",
+  right: { A: 0, B: 0 },
+});
+
+/** Trims a typed name, keeps it to 40 characters, and falls back to the default when blank. */
+export function cleanName(value: string, fallback: string): string {
+  const trimmed = Array.from(value.trim()).slice(0, NAME_MAX).join("");
+  return trimmed || fallback;
+}
+
+export function replay(match: Pick<Match, "setup" | "rallies">): Game {
+  const { firstServing, right } = match.setup;
+  return match.rallies.reduce(rallyWon, newGame(firstServing, right));
+}
+
+export const playerName = (setup: Setup, team: Team, slot: Slot) => setup.players[team][slot];
+
+/** The status a match should have after its rallies changed. */
+function settle(match: Match, now: string): Match {
+  if (match.status === "aborted") return match;
+  const game = replay(match);
+  if (game.winner) return { ...match, status: "completed", endedAt: match.endedAt ?? now };
+  return { ...match, status: "running", endedAt: null };
+}
+
+export function startMatch(setup: Setup, now: string, id: string): Match {
+  return { id, setup, rallies: [], startedAt: now, endedAt: null, status: "running" };
+}
+
+export function addRally(match: Match, winner: Team, now: string): Match {
+  if (match.status !== "running") return match;
+  if (replay(match).winner) return match;
+  return settle({ ...match, rallies: [...match.rallies, winner] }, now);
+}
+
+/** Takes back the last rally, the winning one included. */
+export function undoRally(match: Match, now: string): Match {
+  if (match.status === "aborted" || match.rallies.length === 0) return match;
+  return settle({ ...match, rallies: match.rallies.slice(0, -1), status: "running", endedAt: null }, now);
+}
+
+export function abortMatch(match: Match, now: string): Match {
+  if (match.status !== "running") return match;
+  return { ...match, status: "aborted", endedAt: now };
+}
+
+/** A short line about what the last rally changed, or null when nothing worth saying did. */
+export const receivingTeam = (game: Game) => otherTeam(game.serving);
+
+// ---------------------------------------------------------------------------
+// Saving on this phone
+
+const KEY = "picklefun-score";
+const SCHEMA_VERSION = 1;
+const HISTORY_MAX = 20;
+
+export type Saved = {
+  /** The match on screen: running, or finished and not yet replaced by a new one. */
+  current: Match | null;
+  /** Finished and stopped matches, newest first. */
+  history: Match[];
+};
+
+const isTeam = (v: unknown): v is Team => v === "A" || v === "B";
+const isSlot = (v: unknown): v is Slot => v === 0 || v === 1;
+const isName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 200;
+
+function isMatch(v: unknown): v is Match {
+  if (!v || typeof v !== "object") return false;
+  const m = v as Match;
+  const s = m.setup;
+  return (
+    typeof m.id === "string" &&
+    !!s &&
+    isName(s.teamNames?.A) &&
+    isName(s.teamNames?.B) &&
+    Array.isArray(s.players?.A) &&
+    Array.isArray(s.players?.B) &&
+    s.players.A.length === 2 &&
+    s.players.B.length === 2 &&
+    [...s.players.A, ...s.players.B].every(isName) &&
+    isTeam(s.firstServing) &&
+    isSlot(s.right?.A) &&
+    isSlot(s.right?.B) &&
+    Array.isArray(m.rallies) &&
+    m.rallies.every(isTeam) &&
+    typeof m.startedAt === "string" &&
+    (m.endedAt === null || typeof m.endedAt === "string") &&
+    ["running", "completed", "aborted"].includes(m.status)
+  );
+}
+
+export function load(): Saved {
+  const empty: Saved = { current: null, history: [] };
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    return empty;
+  }
+  if (!raw) return empty;
+  try {
+    const data = JSON.parse(raw);
+    if (data?.schemaVersion !== SCHEMA_VERSION) return empty;
+    return {
+      current: isMatch(data.current) ? data.current : null,
+      history: Array.isArray(data.history) ? data.history.filter(isMatch).slice(0, HISTORY_MAX) : [],
+    };
+  } catch {
+    return empty;
+  }
+}
+
+/** Writes everything at once. Returns false when the browser refused, so the screen is not updated. */
+export function save(saved: Saved): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...saved, history: saved.history.slice(0, HISTORY_MAX) }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Moves the current match into the history, unless it never got a rally. */
+export function archive(saved: Saved, now: string): Saved {
+  const { current } = saved;
+  if (!current) return saved;
+  const keep = current.rallies.length > 0 || current.status !== "running";
+  const finished = current.status === "running" ? { ...current, status: "aborted" as const, endedAt: current.endedAt ?? now } : current;
+  return { current: null, history: keep ? [finished, ...saved.history.filter((m) => m.id !== current.id)] : saved.history };
+}
+
+/** Deletes one match from the history; the match on screen is never touched. */
+export function forget(saved: Saved, id: string): Saved {
+  return { ...saved, history: saved.history.filter((m) => m.id !== id) };
+}
+
+/** How long a match has run, interruptions included, as m:ss or h:mm:ss. */
+export function elapsed(from: string, to: string | number): string {
+  const ms = Math.max(0, new Date(to).getTime() - new Date(from).getTime());
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}

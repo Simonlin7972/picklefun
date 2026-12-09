@@ -1,16 +1,18 @@
 /*
  * PickleFun service worker: keeps the page and its files so the site opens offline.
  *
- * - The page itself: from the network when online (so a new deploy shows up at once),
- *   from the cache when not.
+ * - The pages (the 3D lessons at / and the scoreboard at /score): from the network when
+ *   online (so a new deploy shows up at once), from the cache when not.
  * - Build files under /_next/static/: named by their content, so a cached copy is always right.
  * - Other files of the site (icons, the manifest): from the cache, refreshed in the background.
  *
  * Bump VERSION to drop everything cached by an older worker.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `picklefun-${VERSION}`;
-const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+/** The pages that open offline. Each is stored once, whatever its query (?ch=…). */
+const PAGES = ["/", "/score"];
+const SHELL = [...PAGES, "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -42,16 +44,18 @@ self.addEventListener("message", (event) => {
 });
 
 function fromNetworkFirst(request) {
+  const { pathname } = new URL(request.url);
+  const page = PAGES.includes(pathname) ? pathname : null;
   return fetch(request)
     .then((response) => {
-      // There is one page; whatever the query (?ch=…), it is stored once.
-      if (response.ok && !response.redirected && new URL(request.url).pathname === "/") {
+      if (page && response.ok && !response.redirected) {
         const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put("/", copy));
+        caches.open(CACHE).then((cache) => cache.put(page, copy));
       }
       return response;
     })
-    .catch(() => caches.match("/").then((hit) => hit || Response.error()));
+    // Offline, a page comes back as itself; any other address falls back to the lessons.
+    .catch(() => caches.match(page ?? "/").then((hit) => hit || caches.match("/")).then((hit) => hit || Response.error()));
 }
 
 function fromCacheFirst(request) {

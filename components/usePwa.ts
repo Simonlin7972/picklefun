@@ -20,7 +20,7 @@ export async function install() {
 }
 
 /** Hands the files the page has already loaded to the service worker, so they are there offline. */
-function cacheLoaded(worker: ServiceWorker | null | undefined) {
+export function cacheLoaded(worker: ServiceWorker | null | undefined) {
   if (!worker) return;
   const urls = performance
     .getEntriesByType("resource")
@@ -45,6 +45,7 @@ export function usePwa() {
     window.addEventListener("appinstalled", onInstalled);
 
     let unsubscribe = () => {};
+    let stopResending = () => {};
     if ("serviceWorker" in navigator) {
       if (process.env.NODE_ENV !== "production") {
         navigator.serviceWorker.getRegistrations().then((list) => list.forEach((r) => r.unregister()));
@@ -52,6 +53,9 @@ export function usePwa() {
         navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
         // The 3D scene arrives in its own files after the page, so wait until it is up.
         const send = () => navigator.serviceWorker.ready.then((r) => cacheLoaded(r.active));
+        // A newer worker clears the older one's cache when it takes over, so hand the files over again.
+        navigator.serviceWorker.addEventListener("controllerchange", send);
+        stopResending = () => navigator.serviceWorker.removeEventListener("controllerchange", send);
         if (useBoot.getState().ready) send();
         else
           unsubscribe = useBoot.subscribe((s) => {
@@ -63,6 +67,7 @@ export function usePwa() {
     }
 
     return () => {
+      stopResending();
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
       unsubscribe();

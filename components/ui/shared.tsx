@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import type { Demo } from "@/lib/rally";
 import { layoutOf, type Layout } from "@/lib/sheet";
 import { useApp } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
 import { Check, X } from "./icons";
+
+// The plain controls live apart from the lessons, so pages without the 3D court can use them too.
+export { Modal, Segmented } from "./primitives";
 
 /**
  * The English term shown beside the Chinese one, so Chinese readers learn both.
@@ -31,76 +34,6 @@ export const MORE = "max-md:group-data-[sheet=peek]/sheet:hidden";
 /** Wraps parts of a lesson that wait until the sheet is pulled up on a phone. */
 export function More({ children }: { children: ReactNode }) {
   return <div className={`contents ${MORE}`}>{children}</div>;
-}
-
-/** A popup over the page: a native modal dialog, so focus and Escape are handled for free. */
-export function Modal({
-  open,
-  onClose,
-  labelledBy,
-  className = "",
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  labelledBy: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={labelledBy}
-      onClose={onClose}
-      // The HUD lets clicks through to the court everywhere but its own controls, and a dialog
-      // opened from inside it would inherit that, so it takes its clicks back.
-      // A click on the backdrop lands on the dialog itself, outside its content box.
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className={`dialog-in pointer-events-auto text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm ${className}`}
-    >
-      {children}
-    </dialog>
-  );
-}
-
-/** Two or more mutually exclusive options shown as one pill. */
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T;
-  options: { value: T; label: ReactNode }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="flex rounded-xl bg-white/5 p-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          onClick={() => onChange(o.value)}
-          aria-pressed={value === o.value}
-          className={`h-9 flex-1 rounded-lg px-2 text-sm font-medium transition pointer-coarse:h-11 ${
-            value === o.value ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 /** The result of a play: green for legal, red for a fault. */

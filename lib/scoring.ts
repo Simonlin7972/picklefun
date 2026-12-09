@@ -41,14 +41,17 @@ export const WIN_BY = 2;
 export const otherTeam = (t: Team): Team => (t === "A" ? "B" : "A");
 const otherSlot = (s: Slot): Slot => (s === 0 ? 1 : 0);
 
-/** The game opens at 0-0-2: the first serving team gets only one server. */
-export function newGame(): Game {
+/**
+ * The game opens at 0-0-2: the first serving team gets only one server, the player who
+ * starts in its right-hand court. `right` names who starts on the right for each team.
+ */
+export function newGame(serving: Team = "A", right: Record<Team, Slot> = { A: 0, B: 0 }): Game {
   return {
     score: { A: 0, B: 0 },
-    serving: "A",
+    serving,
     serverNumber: 2,
-    server: 0,
-    right: { A: 0, B: 0 },
+    server: right[serving],
+    right: { ...right },
     winner: null,
     firstTurn: true,
     event: { kind: "start" },

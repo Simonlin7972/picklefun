@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { SCENARIOS, SCENARIO_BY_ID } from "@/lib/matchScenarios";
 import {
   callOf,
@@ -10,18 +11,15 @@ import {
   WIN_AT,
   WIN_BY,
   type Game,
-  type Team,
 } from "@/lib/scoring";
 import { canContinue, useApp, type MatchLogEntry, type ScoreMode } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
+import { TEAM } from "@/lib/teams";
 import { MORE, More, Segmented } from "./shared";
-import { SkipForward } from "./icons";
+import { ClipboardText, SkipForward } from "./icons";
 import { ICON, IconButton } from "./Transport";
 
-export const TEAM: Record<Team, { name: Bilingual; color: string }> = {
-  A: { name: { zh: "橘隊", en: "Orange" }, color: "#f0673a" },
-  B: { name: { zh: "藍隊", en: "Blue" }, color: "#1f9aa6" },
-};
+export { TEAM } from "@/lib/teams";
 
 const COPY = {
   sim: { zh: "模擬比賽", en: "Watch a game" },
@@ -50,6 +48,7 @@ const COPY = {
   done: { zh: "這個情境播完了。換一個情境，或按重新開始再看一次。", en: "That is the whole situation. Pick another, or start over to watch it again." },
   log: { zh: "比賽紀錄", en: "Rally by rally" },
   rules: { zh: "計分重點", en: "Scoring at a glance" },
+  scoreboard: { zh: "去球場打球？用計分器記一場", en: "Playing for real? Keep score with the scoreboard" },
 } satisfies Record<string, Bilingual>;
 
 const RULES: Bilingual[] = [
@@ -457,6 +456,14 @@ export function ScorePanel() {
           ))}
         </ul>
       </details>
+      {/* The lesson's call, on a real court: the scoreboard keeps it for you, rally by rally. */}
+      <Link
+        href="/score"
+        className={`flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20 active:scale-[0.98] ${MORE}`}
+      >
+        <ClipboardText className="h-5 w-5 shrink-0 text-lime-300" />
+        {COPY.scoreboard[lang]}
+      </Link>
     </>
   );
 }

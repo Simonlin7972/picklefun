@@ -14,6 +14,8 @@ A 3D interactive site that teaches beginners the rules of pickleball, in Traditi
 6. **Common situations** — third shot drop, dink rally, out balls, line calls and the double bounce.
 7. **Glossary** — every term in both languages, linked to the court and to the chapter that shows it.
 
+**Scoreboard** at `/score`: a live doubles scorer for the court. Tap who won each rally and it calls the score (4–2–1), shows who serves from which side, undoes, keeps matches on the phone and works offline. See `docs/scoreboard-mvp-plan.md`.
+
 The court can be set in a park, under Tokyo Tower, beside the Sydney Opera House, next to Taipei 101 or below Mount Fuji.
 
 ## Stack
@@ -31,6 +33,7 @@ Then open http://localhost:3000.
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```
 
