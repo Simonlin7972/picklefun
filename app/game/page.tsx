@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import FingerPickle from "@/components/game/FingerPickle";
 
 const TITLE = "手指匹克 練習場 | PickleFun";
@@ -21,5 +22,10 @@ export const viewport: Viewport = {
 };
 
 export default function GamePage() {
-  return <FingerPickle />;
+  return (
+    <>
+      <FingerPickle />
+      <Analytics />
+    </>
+  );
 }

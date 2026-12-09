@@ -195,23 +195,27 @@ function TimingRing({ game, clock }: Props) {
   );
 }
 
-/** A ring on the court where your last shot comes down: green in, red out or into the net. */
-function AimMark({ game }: { game: Practice }) {
+/**
+ * A ring on the court where your last shot comes down: green in, red out or into the net.
+ * With `preview`, a fainter one where the swipe you are still drawing would send it: white in, red not.
+ */
+function AimMark({ game, preview = false }: { game: Practice; preview?: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
     const m = ref.current;
-    const a = game.aimMark;
+    const a = preview ? game.preview : game.aimMark;
     if (!m || !mat.current) return;
     m.visible = !!a;
     if (!a) return;
     m.position.set(a.pos[0], 0.015, a.pos[2]);
-    mat.current.color.set(a.outcome === "in" ? "#38e07b" : "#ff4d4d");
+    mat.current.color.set(a.outcome === "in" ? (preview ? "#ffffff" : "#38e07b") : "#ff4d4d");
   });
+  // The preview is drawn over everything: a ball dropping just past the far kitchen lands behind the net.
   return (
-    <mesh ref={ref} rotation-x={-Math.PI / 2}>
-      <ringGeometry args={[0.16, 0.24, 40]} />
-      <meshBasicMaterial ref={mat} transparent opacity={0.9} toneMapped={false} />
+    <mesh ref={ref} rotation-x={-Math.PI / 2} renderOrder={preview ? 9 : 0}>
+      <ringGeometry args={preview ? [0.22, 0.3, 40] : [0.16, 0.24, 40]} />
+      <meshBasicMaterial ref={mat} transparent opacity={preview ? 0.6 : 0.9} depthTest={!preview} toneMapped={false} />
     </mesh>
   );
 }
@@ -305,7 +309,7 @@ export default function GameScene({ game, clock, venue, mode }: Props & { venue:
       <Driver game={game} clock={clock} juice={juice} />
       {/* The location as the rest of the site draws it: sky, light, haze, its court and its landmark. */}
       <Suspense fallback={null}>
-        <World key={venue} id={venue} />
+        <World key={venue} id={venue} contact={false} />
       </Suspense>
       <Net />
       <Players game={game} clock={clock} mode={mode} />
@@ -313,6 +317,7 @@ export default function GameScene({ game, clock, venue, mode }: Props & { venue:
       <BallTrail game={game} clock={clock} juice={juice} />
       <TimingRing game={game} clock={clock} />
       <AimMark game={game} />
+      <AimMark game={game} preview />
       <FollowCamera game={game} juice={juice} />
       <AutoQuality />
     </Canvas>

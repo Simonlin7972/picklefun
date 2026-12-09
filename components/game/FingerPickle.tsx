@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { track } from "@vercel/analytics";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GameClock } from "@/lib/game/clock";
@@ -11,6 +12,7 @@ import { pickLevel, pickMode, pickVenue, useLevel, useMode, useVenue } from "@/l
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { unlockAudio } from "@/lib/sound";
 import { useApp } from "@/lib/store";
+import { useOffline } from "../score/hooks";
 import { ChevronLeft } from "../ui/icons";
 import { Logo } from "../ui/Logo";
 
@@ -59,7 +61,13 @@ const VENUES = Object.keys(SCENES) as SceneId[];
 type Trail = { points: [number, number][]; live: boolean };
 
 /** Where the player is: picking a location, playing, paused, or looking at how the game went. */
-type Phase = "menu" | "play" | "paused" | "over";
+type Phase = "menu" | "play" | "paused" | "countdown" | "over";
+
+/** A phone held sideways: the game is played upright only. A desktop window is never this short. */
+const SIDEWAYS = "(orientation: landscape) and (max-height: 500px)";
+/** Coming back from a pause counts down from this, a beat each, before the ball moves again. */
+const COUNT_FROM = 3;
+const BEAT = 800;
 
 /** How a finished game went, for the results. */
 type Result = { mode: Mode; level: Level; score: number; record: boolean; best: number; perfect: number; combo: number; rally: number; winners: number };
@@ -75,6 +83,9 @@ export default function FingerPickle() {
   const [clock] = useState(() => new GameClock());
   const [phase, setPhase] = useState<Phase>("menu");
   const [result, setResult] = useState<Result | null>(null);
+  const [count, setCount] = useState(0);
+  // Opened here first, the game still sets up the site's offline copy, so it plays with no signal.
+  useOffline();
   const level = useLevel("normal");
   const mode = useMode("singles");
   const best = useBest(mode, level);
@@ -106,8 +117,9 @@ export default function FingerPickle() {
     [game],
   );
 
-  /** The game is over: keep the record, and show how it went. */
-  const finish = () => {
+  /** The game is over, its balls all lost or ended from the pause menu: keep the record, and show how it went. */
+  const finish = (how: "out" | "quit") => {
+    track("game_finish", { mode, level, venue, how, score: game.score, rally: game.stats.rally, perfect: game.stats.perfect, winners: game.stats.winners });
     const before = readBest(mode, level);
     const record = saveBest(mode, level, game.score);
     setResult({ mode, level, score: game.score, record, best: Math.max(before, game.score), ...game.stats });
@@ -122,24 +134,43 @@ export default function FingerPickle() {
   // The last ball lost: let it land, then the results.
   useEffect(() => {
     if (!hud.over || phase !== "play") return;
-    const id = setTimeout(finish, RESULTS_AFTER);
+    const id = setTimeout(() => finish("out"), RESULTS_AFTER);
     return () => clearTimeout(id);
     // `finish` reads the game when it runs; it only matters that the game is over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hud.over, phase]);
 
-  // Leaving the app mid-rally pauses it, rather than losing a ball while away.
+  // Leaving the app mid-rally pauses it, rather than losing a ball while away; so does turning
+  // the phone on its side, which covers the court.
   useEffect(() => {
-    if (phase !== "play") return;
+    if (phase !== "play" && phase !== "countdown") return;
+    const sideways = window.matchMedia(SIDEWAYS);
     const away = () => {
-      if (document.hidden && !game.over) {
+      if ((document.hidden || sideways.matches) && !game.over) {
         clock.pause();
         setPhase("paused");
       }
     };
     document.addEventListener("visibilitychange", away);
-    return () => document.removeEventListener("visibilitychange", away);
+    sideways.addEventListener("change", away);
+    return () => {
+      document.removeEventListener("visibilitychange", away);
+      sideways.removeEventListener("change", away);
+    };
   }, [phase, game, clock]);
+
+  // Back from a pause: 3, 2, 1, and the ball moves again.
+  useEffect(() => {
+    if (phase !== "countdown") return;
+    const id = setTimeout(() => {
+      if (count > 1) setCount(count - 1);
+      else {
+        clock.resume();
+        setPhase("play");
+      }
+    }, BEAT);
+    return () => clearTimeout(id);
+  }, [phase, count, clock]);
 
   // The trail fades out shortly after the finger lifts.
   useEffect(() => {
@@ -153,6 +184,7 @@ export default function FingerPickle() {
     clock.resume();
     setResult(null);
     setPhase("play");
+    track("game_start", { mode, level, venue });
     game.setMode(mode);
     game.begin(clock.at(performance.now() / 1000), Math.floor(Math.random() * 1e9), LEVELS[level]);
   };
@@ -162,16 +194,17 @@ export default function FingerPickle() {
     setPhase("paused");
   };
 
+  /** Back from the pause menu, after a countdown so the ball does not catch you out. */
   const resume = () => {
-    clock.resume();
-    setPhase("play");
+    setCount(COUNT_FROM);
+    setPhase("countdown");
   };
 
   /** Ends the game from the pause menu: the ball in play is let go, and the results come up. */
   const quit = () => {
     game.end();
     clock.resume();
-    finish();
+    finish("quit");
   };
 
   /** Back to the game's start screen, to pick a location or start over. A game left mid-way still keeps its record. */
@@ -195,8 +228,11 @@ export default function FingerPickle() {
   };
 
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (down.current?.id !== e.pointerId) return;
+    const d = down.current;
+    if (!d || d.id !== e.pointerId) return;
     setTrail((t) => (t ? { ...t, points: [...t.points.slice(-24), [e.clientX, e.clientY]] } : t));
+    // Where it would land if the finger lifted now, drawn faintly on the court.
+    game.aim({ dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: window.innerHeight });
   };
 
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -207,6 +243,7 @@ export default function FingerPickle() {
     // The hit happens when the finger lifts, judged on the game's clock, which a hit-stop can pause.
     const at = clock.at(e.timeStamp / 1000);
     const contact = game.contact;
+    game.aim(null);
     const result = game.swipe(swipe, at);
     if (result !== "ignored" && "vibrate" in navigator) navigator.vibrate(result === "whiff" ? 30 : game.feedback?.grade === "perfect" ? [14, 40, 10] : 12);
     const intent = swipeToIntent(swipe);
@@ -248,6 +285,7 @@ export default function FingerPickle() {
         onPointerCancel={() => {
           // The browser took the finger away (a system gesture, a lost capture): drop the swipe and its trail.
           down.current = null;
+          game.aim(null);
           setTrail(null);
         }}
         onContextMenu={(e) => e.preventDefault()}
@@ -340,6 +378,15 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
+      )}
+
+      {phase === "countdown" && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/30" aria-live="assertive">
+          {/* Keyed on the number, so each one pops in. */}
+          <div key={count} className="animate-[fp-pop_0.4s_ease-out] font-[family-name:var(--font-baloo)] text-9xl leading-none text-white drop-shadow-lg">
+            {count}
+          </div>
+        </div>
       )}
 
       {phase === "paused" && (
@@ -481,6 +528,12 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           </div>
         </div>
       )}
+
+      {/* Held sideways the court does not fit: ask for the phone upright. The game pauses meanwhile. */}
+      <div className="absolute inset-0 z-50 hidden flex-col items-center justify-center gap-2 bg-slate-950 px-6 text-center [@media(orientation:landscape)_and_(max-height:500px)]:flex">
+        <div className="text-2xl font-bold">請把手機轉成直向</div>
+        <div className="text-sm text-white/70">手指匹克要直著拿、單手玩</div>
+      </div>
     </div>
   );
 }

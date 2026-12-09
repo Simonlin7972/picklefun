@@ -100,8 +100,12 @@ function KeyLight({ direction, intensity, color, extent, mapSize }: { direction:
   );
 }
 
-/** Sky, light and haze for a location, plus the location itself. The game draws its locations with it too. */
-export function World({ id }: { id: SceneId }) {
+/**
+ * Sky, light and haze for a location, plus the location itself. The game draws its locations with it too.
+ * Without `contact`, no contact shadows on the court: seen from the game's low camera right behind the
+ * players, their coarse, whole-body footprint shows as a blocky second shadow under each one.
+ */
+export function World({ id, contact = true }: { id: SceneId; contact?: boolean }) {
   const scene = SCENES[id];
   const quality = QUALITY[useQuality((s) => s.tier)];
   const exposure = usePostExposure();
@@ -122,7 +126,7 @@ export function World({ id }: { id: SceneId }) {
       {dome(FAR, true)}
       <SkyLight scene={scene} hdri={quality.hdri} dome={dome()} resolution={quality.env} />
       {quality.softShadows > 0 && <SoftSunShadows samples={quality.softShadows} />}
-      {quality.contactShadows > 0 && <CourtContactShadows resolution={quality.contactShadows} />}
+      {contact && quality.contactShadows > 0 && <CourtContactShadows resolution={quality.contactShadows} />}
       {/* Always there, dark where a location has no fill, so every location has the same lights (see SpareLamps). */}
       <hemisphereLight args={scene.fill ? [scene.fill.sky, scene.fill.ground, scene.fill.intensity] : [0, 0, 0]} />
       {quality.lamps && <SpareLamps />}

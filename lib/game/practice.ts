@@ -12,6 +12,7 @@ import {
   solveShot,
   spoil,
   swipeToIntent,
+  TAP,
   WINDOW,
   type Contact,
   type Grade,
@@ -260,6 +261,8 @@ export class Practice {
   feedback: Feedback | null = null;
   /** Where the player's last shot comes down, while it is in the air. */
   aimMark: { pos: V3; outcome: Outcome } | null = null;
+  /** Where the swipe your finger is still drawing would send the ball, if let go now and on time. */
+  preview: { pos: V3; outcome: Outcome } | null = null;
 
   sounds: Sound[] = [];
   fx: Fx[] = [];
@@ -388,6 +391,20 @@ export class Practice {
     return Math.abs(at[0] - this.pos[side][0]) - bias <= Math.abs(at[0] - this.pos[mate][0]) ? side : mate;
   }
 
+  /**
+   * Follows the swipe so far, `s` measured from where the finger came down: where it would land.
+   * Nothing until the finger has moved, or when no ball is coming to you.
+   */
+  aim(s: Swipe | null) {
+    const c = this.contact;
+    if (!s || this.over || !c || !this.toYou || this.swung || Math.hypot(s.dx, s.dy) / s.h < TAP) {
+      this.preview = null;
+      return;
+    }
+    const shot = solveShot(c.pos, swipeToIntent(s), -1);
+    this.preview = { pos: shot.land, outcome: shot.outcome };
+  }
+
   /** The opponent puts a new ball in play. */
   private start(now: number) {
     this.restartAt = null;
@@ -466,6 +483,7 @@ export class Practice {
     if (this.restartAt !== null && now >= this.restartAt) this.start(now);
 
     for (const seat of this.seats) this.move(seat, now, dt);
+    if (this.preview && (!this.toYou || this.swung)) this.preview = null;
   }
 
   /** Your partner's return: a ball that sits up is put away at an opponent's feet, otherwise a rally ball. */

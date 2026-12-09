@@ -245,3 +245,40 @@ describe("doubles", () => {
     expect(p.stats.winners).toBeGreaterThan(0);
   });
 });
+
+describe("landing preview", () => {
+  it("shows where a swipe in progress would land, only while a ball is coming to you", () => {
+    const p = new Practice(7, STEADY);
+    let t = 0;
+    p.begin(0);
+    p.update(0);
+    p.aim(drive);
+    expect(p.preview).toBeNull();
+    while (!p.toYou) p.update((t += 1 / 60));
+    p.aim({ dx: 0, dy: -2, ms: 30, h: H });
+    expect(p.preview).toBeNull(); // the finger has hardly moved
+    p.aim(drive);
+    expect(p.preview?.outcome).toBe("in");
+    expect(p.preview!.pos[2]).toBeLessThan(0);
+    const at = p.contact!.at;
+    p.swipe(drive, at);
+    p.update(at + 1 / 60);
+    expect(p.preview).toBeNull();
+  });
+
+  it("agrees with where a perfectly timed hit lands", () => {
+    const p = new Practice(9, STEADY);
+    let t = 0;
+    p.begin(0);
+    p.update(0);
+    while (!p.toYou) p.update((t += 1 / 60));
+    const at = p.contact!.at;
+    while (t < at) p.update((t += 1 / 60));
+    const soft: Swipe = { dx: 30, dy: -0.07 * H, ms: 220, h: H };
+    p.aim(soft);
+    const said = p.preview!.pos;
+    p.swipe(soft, at);
+    expect(p.aimMark!.pos[0]).toBeCloseTo(said[0], 1);
+    expect(p.aimMark!.pos[2]).toBeCloseTo(said[2], 1);
+  });
+});
