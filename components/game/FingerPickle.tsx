@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { Practice, type Feedback } from "@/lib/game/practice";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
 import { unlockAudio } from "@/lib/sound";
+import { ChevronLeft } from "../ui/icons";
 
 // three.js needs WebGL and `document`, so the court only renders in the browser.
 const GameScene = dynamic(() => import("./GameScene"), { ssr: false });
@@ -131,10 +133,20 @@ export default function FingerPickle() {
       </div>
 
       {/* Score */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between px-5 pt-[max(env(safe-area-inset-top),16px)]">
-        <div>
-          <div className="text-xs tracking-widest text-white/70">連續回擊</div>
-          <div className="font-[family-name:var(--font-baloo)] text-5xl leading-none drop-shadow">{hud.streak}</div>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between px-5 pt-[max(env(safe-area-inset-top),16px)]">
+        <div className="flex items-start gap-3">
+          {/* Back to the court. It sits above the swipe layer and takes its own taps. */}
+          <Link
+            href="/"
+            aria-label="回首頁"
+            className="pointer-events-auto -ml-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/15 backdrop-blur-sm transition active:scale-95"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+          <div>
+            <div className="text-xs tracking-widest text-white/70">連續回擊</div>
+            <div className="font-[family-name:var(--font-baloo)] text-5xl leading-none drop-shadow">{hud.streak}</div>
+          </div>
         </div>
         <div className="text-right">
           <div className="text-xs tracking-widest text-white/70">最佳</div>

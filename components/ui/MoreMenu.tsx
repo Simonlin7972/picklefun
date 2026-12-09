@@ -13,12 +13,13 @@ import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, Info, Play, Question, Sparkle, X } from "./icons";
+import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, Play, Question, Sparkle, X } from "./icons";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
   watchGame: { zh: "模擬比賽", en: "Watch a game" },
   scoreboard: { zh: "計分器：幫真的比賽記分", en: "Scoreboard for a real game" },
+  fingerPickle: { zh: "手指匹克：滑手指來對打", en: "Finger Pickle: swipe to rally" },
   scene: { zh: "場景", en: "Location" },
   guide: { zh: "操作說明", en: "How to get around" },
   dims: { zh: "顯示尺寸", en: "Show sizes" },
@@ -331,6 +332,11 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
       <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
         {COPY.scoreboard[lang]}
         <ClipboardText className="h-4 w-4 shrink-0 text-slate-400" />
+      </Link>
+
+      <Link href="/game" role="menuitem" onClick={() => setOpen(false)} className={row}>
+        {COPY.fingerPickle[lang]}
+        <HandTap className="h-4 w-4 shrink-0 text-slate-400" />
       </Link>
 
       {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
