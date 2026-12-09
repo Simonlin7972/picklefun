@@ -42,12 +42,14 @@ export type Quality = {
   interiors: boolean;
   /** Blades of grass standing on the lawns and swaying in the wind, or 0 for the painted lawn alone. */
   grass: number;
+  /** Small signs of life: petals on the breeze, rings on still water, moths at the lamps. */
+  ambient: boolean;
 };
 
 export const QUALITY: Record<Tier, Quality> = {
-  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa", hdri: true, softShadows: 10, contactShadows: 1024, lamps: true, surfaces: true, reflections: 512, interiors: true, grass: 50000 },
-  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa", hdri: true, softShadows: 0, contactShadows: 512, lamps: true, surfaces: true, reflections: 256, interiors: true, grass: 15000 },
-  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa", hdri: false, softShadows: 0, contactShadows: 0, lamps: false, surfaces: false, reflections: 0, interiors: false, grass: 0 },
+  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa", hdri: true, softShadows: 10, contactShadows: 1024, lamps: true, surfaces: true, reflections: 512, interiors: true, grass: 50000, ambient: true },
+  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa", hdri: true, softShadows: 0, contactShadows: 512, lamps: true, surfaces: true, reflections: 256, interiors: true, grass: 15000, ambient: true },
+  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa", hdri: false, softShadows: 0, contactShadows: 0, lamps: false, surfaces: false, reflections: 0, interiors: false, grass: 0, ambient: false },
 };
 
 const isTier = (v: unknown): v is Tier => ORDER.includes(v as Tier);

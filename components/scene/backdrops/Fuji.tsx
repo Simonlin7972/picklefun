@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
 import { Bench } from "../props/furniture";
+import { Petals, Ripples } from "../props/ambient";
 import { Meadow } from "../props/grass";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
@@ -334,6 +335,12 @@ const ROCKS: [number, number, number][] = [
 const onShore = (x: number, z: number) => z > shoreAt(x) + 4;
 const offCourt = (x: number, z: number) => Math.abs(x) > surroundHalfW + 2.2 || Math.abs(z) > surroundHalfL + 2.2;
 
+/** Somewhere on the lake in front of the terrace, for a ring on the water. */
+const rippleSpot = (): [number, number] => {
+  const x = -60 + Math.random() * 120;
+  return [x, shoreAt(x) - 4 - Math.random() * 55];
+};
+
 /** Where grass blades grow: the terrace, but not the court, the gravel path or under the hut. */
 const meadowFuji = (x: number, z: number) =>
   onShore(x, z) &&
@@ -467,6 +474,8 @@ export function FujiScene() {
       <Plants kind="cedar" items={cedars} shadows={false} />
       <Plants kind="shrub" items={bushes} />
       <Plants kind="grass" items={tufts} shadows={false} />
+      <Petals trees={cherries} />
+      <Ripples y={LAKE_Y} spot={rippleSpot} />
       <Meadow seed={97} area={{ x: [-34, 34], z: [-30, 30] }} keep={meadowFuji} colors={["#4f7a3f", "#93b866"]} y={-0.03} />
 
       <MountFuji />

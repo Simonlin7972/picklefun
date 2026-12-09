@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
+import { LampBugs } from "../props/ambient";
 import { Bench, Building, FloodLight, Glow, Lantern, VendingMachine, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, Stroll, toward, type Look } from "../props/people";
@@ -358,6 +359,21 @@ function TokyoPeople() {
   );
 }
 
+/** The garden lanterns around the court, as [x, z]. */
+const LANTERNS: [number, number][] = [
+  [-SW - 1.9, -11.2],
+  [-SW - 1.9, -0.6],
+  [-SW - 1.9, 7.5],
+  [SW + 1.9, -9.5],
+  [SW + 1.9, -2],
+  [-2.5, -SL - 2],
+  [3.2, -SL - 2],
+];
+const LANTERN_GLOWS: [number, number, number][] = LANTERNS.map(([x, z]) => [x, 0.6, z]);
+
+/** Just in front of and under each floodlight head, where moths gather. */
+const FLOOD_HEADS: [number, number, number][] = [-1, 1].flatMap((sx) => [-1, 1].map((sz): [number, number, number] => [sx * (SW + 0.7), 8.6, sz * (SL + 0.7)]));
+
 /** Shiba Park at night: pines and ginkgos around a floodlit court, with the tower over the trees. */
 export function TokyoScene() {
   const lawn = useMemo(() => mottledTexture("#16241b", "#22382a", "#0d1611", 260, 4), []);
@@ -422,17 +438,12 @@ export function TokyoScene() {
       <VendingMachine position={[-SW - 1.25, 0, -7.35]} rotationY={Math.PI / 2} seed={7} body="#c8ccd2" />
       <Bench position={[-SW - 1.1, 0, -3.4]} rotationY={Math.PI / 2} />
       <Bench position={[SW + 1.1, 0, 3]} rotationY={-Math.PI / 2} />
-      {[
-        [-SW - 1.9, -11.2],
-        [-SW - 1.9, -0.6],
-        [-SW - 1.9, 7.5],
-        [SW + 1.9, -9.5],
-        [SW + 1.9, -2],
-        [-2.5, -SL - 2],
-        [3.2, -SL - 2],
-      ].map(([x, z]) => (
+      {LANTERNS.map(([x, z]) => (
         <Lantern key={`${x},${z}`} position={[x, 0, z]} />
       ))}
+      {/* Moths wheeling under the floodlight heads, and one or two at each lantern. */}
+      <LampBugs lights={FLOOD_HEADS} each={7} reach={1.1} />
+      <LampBugs lights={LANTERN_GLOWS} each={2} reach={0.35} />
 
       <TokyoPeople />
 

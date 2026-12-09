@@ -19,6 +19,8 @@ import { Dimensions } from "./Dimensions";
 import { Effects } from "./effects/Effects";
 import { usePostExposure } from "./effects/usePostExposure";
 import { GradientSky } from "./GradientSky";
+import { Dust } from "./Dust";
+import { HitShake } from "./HitShake";
 import { LabelProjector } from "./LabelProjector";
 import { CourtContactShadows, SkyLight, SoftSunShadows, SpareLamps } from "./Lighting";
 import { Net } from "./Net";
@@ -304,6 +306,8 @@ export default function Scene() {
     >
       <Locations />
       <Net />
+      <Dust />
+      <HitShake />
       <Stage />
       <Dimensions />
       <CameraRig />

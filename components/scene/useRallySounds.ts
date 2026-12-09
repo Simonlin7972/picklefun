@@ -4,9 +4,10 @@ import { useRef } from "react";
 import { COURT } from "@/lib/court";
 import type { Beat } from "@/lib/rally";
 import { playBounce, playHit, playNet } from "@/lib/sound";
-import { endOf, velocityAt } from "@/lib/trajectory";
+import { endOf, velocityAt, type V3 } from "@/lib/trajectory";
+import { emitImpact, type Impact } from "./impacts";
 
-type SoundEvent = { t: number; kind: "hit" | "bounce" | "net"; strength: number; pan: number };
+type SoundEvent = Impact & { t: number; pan: number };
 
 /** Anything played on the rally clock: a lesson's rally or a game's. */
 type Timeline = { beats: Beat[] };
@@ -26,18 +27,22 @@ const cache = new WeakMap<Timeline, SoundEvent[]>();
 function eventsOf(timeline: Timeline): SoundEvent[] {
   const known = cache.get(timeline);
   if (known) return known;
-  const events: SoundEvent[] = timeline.beats.map(({ seg, t0 }) => {
-    const [x, y, z] = seg.p0;
-    if (y <= GROUND) return { t: t0, kind: "bounce", strength: Math.abs(seg.v0[1]) / 5, pan: panOf(x) };
-    if (Math.abs(z) < 0.12 && Math.abs(x) <= COURT.postX) return { t: t0, kind: "net", strength: 1, pan: panOf(x) };
-    return { t: t0, kind: "hit", strength: speed(seg.v0) / 16, pan: panOf(x) };
+  const events: SoundEvent[] = timeline.beats.map(({ seg, t0 }, i) => {
+    const pos = seg.p0;
+    const [x, y, z] = pos;
+    // The ball's velocity arriving here: the end of the stretch before, or its own start if none.
+    const before = timeline.beats[i - 1];
+    const vel: V3 = before ? velocityAt(before.seg, before.seg.duration) : seg.v0;
+    if (y <= GROUND) return { t: t0, kind: "bounce", strength: Math.abs(seg.v0[1]) / 5, pan: panOf(x), pos, vel };
+    if (Math.abs(z) < 0.12 && Math.abs(x) <= COURT.postX) return { t: t0, kind: "net", strength: 1, pan: panOf(x), pos, vel };
+    return { t: t0, kind: "hit", strength: speed(seg.v0) / 16, pan: panOf(x), pos, vel };
   });
   const last = timeline.beats[timeline.beats.length - 1];
   if (last) {
     const end = endOf(last.seg);
     if (end[1] <= GROUND) {
       const v = velocityAt(last.seg, last.seg.duration);
-      events.push({ t: last.t0 + last.seg.duration, kind: "bounce", strength: Math.abs(v[1]) / 5, pan: panOf(end[0]) });
+      events.push({ t: last.t0 + last.seg.duration, kind: "bounce", strength: Math.abs(v[1]) / 5, pan: panOf(end[0]), pos: end, vel: v });
     }
   }
   cache.set(timeline, events);
@@ -48,11 +53,13 @@ function play(e: SoundEvent) {
   if (e.kind === "hit") playHit(e.strength, e.pan);
   else if (e.kind === "bounce") playBounce(e.strength, e.pan);
   else playNet(e.pan);
+  emitImpact({ kind: e.kind, strength: e.strength, pos: e.pos, vel: e.vel });
 }
 
 /**
  * Returns a function for a stage's frame loop: given the timeline in play, the clock and
- * whether it is running, it sounds whatever the ball did since the last frame. A jump on
+ * whether it is running, it sounds whatever the ball did since the last frame and passes
+ * it on as an impact, for the net, the dust and the camera. A jump on
  * the clock (choosing a step, skipping ahead) sounds only what happens at the new time.
  */
 export function useRallySounds() {
