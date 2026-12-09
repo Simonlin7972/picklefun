@@ -96,6 +96,16 @@ body {
   .dialog-in[open] { animation: backdrop-in 0.2s ease-out; }
 }
 
+/* A sheet comes up from under the bottom edge of the screen. */
+@keyframes sheet-in {
+  from { transform: translateY(calc(100% + 2rem)); }
+}
+.sheet-in[open] { animation: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+.sheet-in[open]::backdrop { animation: backdrop-in 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in[open] { animation: backdrop-in 0.2s ease-out; }
+}
+
 /* The first-visit hint rises into place. */
 @keyframes hint-in {
   from { opacity: 0; transform: translateY(8px); }

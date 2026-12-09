@@ -1,29 +1,19 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Demo } from "@/lib/rally";
-import { layoutOf, type Layout } from "@/lib/sheet";
 import { useApp } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
 import { Check, X } from "./icons";
 
 // The plain controls live apart from the lessons, so pages without the 3D court can use them too.
-export { Modal, Segmented } from "./primitives";
+export { Modal, Segmented, useLayout } from "./primitives";
 
 /**
  * The English term shown beside the Chinese one, so Chinese readers learn both.
  * The English interface is English only, so there it returns null.
  */
 export const altOf = (lang: Lang, text: Bilingual): string | null => (lang === "zh" ? text.en : null);
-
-const subscribeResize = (onChange: () => void) => {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
-};
-
-/** Where the lesson goes on this screen: a bottom sheet, a column beside the court, or the desktop panel. */
-export const useLayout = (): Layout =>
-  useSyncExternalStore(subscribeResize, () => layoutOf(window.innerWidth, window.innerHeight), () => "desk");
 
 /**
  * Marks a part of a lesson that waits until the sheet is pulled up on a phone. The sheet's

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from "react";
 import { CHAPTERS, LESSONS } from "@/lib/chapters";
 import { useProgress } from "@/lib/progress";
+import { SCENE_LIST } from "@/lib/scenes";
 import { SHEETS, useSheet, type Sheet } from "@/lib/sheet";
 import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
@@ -13,7 +14,7 @@ import { KitchenPanel } from "./KitchenPanel";
 import { PositionPanel } from "./PositionPanel";
 import { StrokesPanel } from "./StrokesPanel";
 import { Logo } from "./Logo";
-import { MoreMenu } from "./MoreMenu";
+import { MoreMenu, type MenuSheet } from "./MoreMenu";
 import { QuizPanel } from "./QuizPanel";
 import { ScenePicker } from "./ScenePicker";
 import { ScoreBanner } from "./ScoreBanner";
@@ -45,15 +46,18 @@ const COPY = {
   allDone: { zh: "{n} 章都看完了，去「練習」試試身手！", en: "All lessons done. Try the practice!" },
   doneMark: { zh: "已看完", en: "done" },
   chapters: { zh: "章節", en: "Chapters" },
+  more: { zh: "更多選項", en: "More options" },
   chapterList: { zh: "選擇章節", en: "Choose a chapter" },
   prevChapter: { zh: "上一章", en: "Previous chapter" },
   nextChapter: { zh: "下一章", en: "Next chapter" },
   close: { zh: "關閉", en: "Close" },
+  back: { zh: "返回", en: "Back" },
+  scenes: { zh: "場景", en: "Location" },
   pullUp: { zh: "展開說明", en: "Show more of the lesson" },
   pullDown: { zh: "收起說明", en: "Show less of the lesson" },
 } satisfies Record<string, Bilingual>;
 
-function TopBar() {
+function TopBar({ menu }: { menu?: MenuSheet }) {
   const lang = useApp((s) => s.lang);
   return (
     <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-4 side:absolute side:inset-x-0 side:top-0 side:justify-end">
@@ -69,11 +73,11 @@ function TopBar() {
         </div>
       </div>
       <div className="pointer-events-auto flex items-center justify-end gap-1.5 md:gap-2">
-        {/* On a phone the locations are inside the ⋯ menu. */}
+        {/* On a phone the locations are inside the ⋯ menu, and the menu opens in the sheet. */}
         <div className="hidden md:block">
           <ScenePicker />
         </div>
-        <MoreMenu />
+        <MoreMenu sheet={menu} />
       </div>
     </header>
   );
@@ -194,12 +198,25 @@ function ChapterNav({ onList }: { onList: () => void }) {
   );
 }
 
-/** The top of the sheet while it lists the chapters: what the list is, and the way back to the lesson. */
-function ChapterListHead({ onClose }: { onClose: () => void }) {
+/**
+ * The top of the sheet while it shows the chapters or the menu: what is showing, and the way back
+ * to the lesson. A page opened from the menu also has a way back to the menu.
+ */
+function SheetHead({ title, onClose, onBack }: { title: string; onClose: () => void; onBack?: () => void }) {
   const lang = useApp((s) => s.lang);
   return (
-    <div className="flex items-center justify-between gap-3 pl-2.5">
-      <h2 className="text-lg font-bold leading-tight text-white">{COPY.chapters[lang]}</h2>
+    <div className={`flex items-center gap-1 ${onBack ? "" : "pl-2.5"}`}>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={COPY.back[lang]}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+      <h2 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight text-white">{title}</h2>
       <button
         type="button"
         onClick={onClose}
@@ -253,6 +270,37 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
   );
 }
 
+/** The locations, as the menu's second page on a phone. Picking one goes back to the lesson to show it. */
+function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]["id"]) => void }) {
+  const lang = useApp((s) => s.lang);
+  const scene = useApp((s) => s.scene);
+  return (
+    <ol className="flex flex-col gap-1 side:grid side:grid-flow-col side:grid-cols-2 side:grid-rows-3">
+      {SCENE_LIST.map((s) => {
+        const active = s.id === scene;
+        return (
+          <li key={s.id}>
+            <button
+              type="button"
+              onClick={() => onPick(s.id)}
+              aria-current={active ? "true" : undefined}
+              className={`flex h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
+                active ? "bg-lime-300 text-slate-950" : "text-white hover:bg-white/10"
+              }`}
+            >
+              <span className="flex min-w-0 items-baseline gap-2">
+                <span className="text-base font-semibold whitespace-nowrap">{s.name[lang]}</span>
+                {altOf(lang, s.name) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-slate-400"}`}>{altOf(lang, s.name)}</span>}
+              </span>
+              {active && <Check className="h-4 w-4 shrink-0" />}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** How tall the sheet stands at each stop. The first is as tall as its controls, up to a limit. */
 const SHEET_SIZE: Record<Sheet, string> = {
   peek: "max-h-[45dvh]",
@@ -266,7 +314,10 @@ const SHEET_SIZE: Record<Sheet, string> = {
  */
 const COLUMN_SIZE: Record<Sheet, string> = { peek: "max-h-full", half: "h-full", full: "h-full" };
 
-/** The parts of the sheet that fade out and back in when the chapter list takes the lesson's place. */
+/** What a phone's sheet is showing: the lesson, the list of chapters, the ⋯ menu, or the menu's page of locations. */
+type View = "lesson" | "list" | "menu" | "scenes";
+
+/** The parts of the sheet that fade out and back in when it changes what it shows. */
 const FADING = "[data-fade]";
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -290,11 +341,15 @@ export function Hud() {
   const sheet = useSheet((s) => s.at);
   const setSheet = useSheet((s) => s.set);
   const setChapter = useApp((s) => s.setChapter);
-  const [listOpen, setListOpen] = useState(false);
-  // Only a phone lists the chapters inside the sheet; a wide screen has them as tabs.
-  const listing = phone && listOpen;
+  const setScene = useApp((s) => s.setScene);
+  const [wanted, setWanted] = useState<View>("lesson");
+  // Only a phone's sheet shows anything but the lesson; a wide screen has tabs for the chapters and a popup for the menu.
+  const view: View = phone ? wanted : "lesson";
+  const away = view !== "lesson";
+  // Where the ⋯ menu puts its rows. It is always in the sheet, so the rows arrive in the same pass that shows them.
+  const [menuSlot, setMenuSlot] = useState<HTMLDivElement | null>(null);
   const panel = useRef<HTMLElement>(null);
-  // The fades that are clearing the sheet before it changes between the lesson and the chapter list.
+  // The fades that are clearing the sheet before it changes what it shows.
   const fading = useRef<Animation[]>([]);
   // The panel's box just before it changes size, so the change can grow or shrink out of it.
   const from = useRef<DOMRect | null>(null);
@@ -330,17 +385,17 @@ export function Hud() {
     }
   }, []);
 
-  // Swaps the lesson for the chapter list, or back, inside the one sheet: what is showing fades
-  // out, the sheet changes size around what comes next, and that fades in. A chapter picked
-  // from the list changes while nothing is showing.
-  const showList = (next: boolean, pick?: ChapterId) => {
+  // Swaps what the one sheet shows: what is showing fades out, the sheet changes size around
+  // what comes next, and that fades in. A pick from a list (a chapter, a location) takes
+  // effect while nothing is showing.
+  const showView = (next: View, pick?: () => void) => {
     const el = panel.current;
     // A second tap while the sheet is already clearing would leave it cleared for good.
-    if (next === listOpen || fading.current.length) return;
+    if (next === view || fading.current.length) return;
     const swap = () => {
       from.current = el?.getBoundingClientRect() ?? null;
-      if (pick) setChapter(pick);
-      setListOpen(next);
+      pick?.();
+      setWanted(next);
     };
     if (!el || reducedMotion()) return swap();
     fading.current = Array.from(el.querySelectorAll(FADING), (part) =>
@@ -362,37 +417,40 @@ export function Hud() {
     for (const part of el.querySelectorAll(FADING)) {
       part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 120, easing: "ease-out", fill: "backwards" });
     }
-  }, [listOpen, settle]);
+  }, [view, settle]);
   useLayoutEffect(() => settle(null), [sheet, settle]);
+  // The menu's own pages step back to the menu; anything else goes back to the lesson.
+  const back = () => showView(view === "scenes" ? "menu" : "lesson");
 
-  // The keyboard follows the swap: into the list at the chapter being read, and back to the
-  // title that opened it. Escape leaves the list, as it would a dialog.
-  const leaveList = useEffectEvent(() => showList(false));
-  const wasListing = useRef(false);
+  // The keyboard follows the swap: into a list at the chapter or location in use, and back to
+  // whatever opened it. The menu looks after its own. Escape steps back, as it would from a dialog.
+  const onEscape = useEffectEvent(back);
+  const lastView = useRef<View>("lesson");
   useEffect(() => {
     const el = panel.current;
+    const was = lastView.current;
+    lastView.current = view;
     if (!el) return;
-    if (!listing) {
-      if (wasListing.current) el.querySelector<HTMLElement>("h1 button")?.focus({ preventScroll: true });
-      wasListing.current = false;
+    if (view === "lesson") {
+      if (was === "list") el.querySelector<HTMLElement>("h1 button")?.focus({ preventScroll: true });
       return;
     }
-    wasListing.current = true;
-    el.querySelector<HTMLElement>('ol [aria-current="page"]')?.focus({ preventScroll: true });
+    if (view === "list" || view === "scenes") el.querySelector<HTMLElement>("ol [aria-current]")?.focus({ preventScroll: true });
+    if (view === "menu" && was === "scenes") el.querySelector<HTMLElement>("[data-scenes]")?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") leaveList();
+      if (e.key === "Escape") onEscape();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [listing]);
+  }, [view]);
 
   // The camera keeps the court clear of the lesson, so it needs to know how much of the screen the lesson takes.
   useEffect(() => {
     const el = panel.current;
     if (!el) return;
     const measure = () => {
-      // The chapter list is a short visit over a dimmed court, so the camera stays where the lesson left it.
-      if (el.dataset.list !== undefined) return;
+      // The chapter list and the menu are short visits over a dimmed court, so the camera stays where the lesson left it.
+      if (el.dataset.view !== undefined) return;
       const box = el.getBoundingClientRect();
       useSheet.setState({ height: box.height, right: box.right });
     };
@@ -469,17 +527,29 @@ export function Hud() {
   const shown = phone || open;
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]">
-      <TopBar />
+      <TopBar
+        menu={
+          phone
+            ? {
+                // The menu stays open behind its page of locations, so it keeps its place for the way back.
+                open: view === "menu" || view === "scenes",
+                slot: menuSlot,
+                show: (on) => showView(on ? "menu" : "lesson"),
+                scenes: () => showView("scenes"),
+              }
+            : undefined
+        }
+      />
       {/* On a phone the sheet shows the score itself, so the banner is for wide screens. */}
       <div className="hidden md:block">
         <ScoreBanner />
       </div>
-      {/* While the sheet lists the chapters the court dims, and a tap on it goes back to the lesson. */}
+      {/* While the sheet shows the chapters or the menu the court dims, and a tap on it goes back to the lesson. */}
       {phone && (
         <div
           aria-hidden
-          onClick={() => showList(false)}
-          className={`absolute inset-0 bg-slate-950/50 transition-opacity duration-200 ${listing ? "pointer-events-auto opacity-100" : "opacity-0"}`}
+          onClick={() => showView("lesson")}
+          className={`absolute inset-0 bg-slate-950/50 transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-edge">
@@ -487,12 +557,12 @@ export function Hud() {
         <section
           ref={panel}
           data-sheet={phone ? sheet : undefined}
-          data-list={listing ? "" : undefined}
+          data-view={away ? view : undefined}
           className={`group/sheet pointer-events-auto relative flex flex-col rounded-2xl bg-slate-950/75 ring-1 ring-white/10 backdrop-blur-md ${
             phone
               ? `overflow-hidden ${
-                  listing
-                    ? // The list is as tall as its rows; on its side the sheet widens for two columns, short of the menu in the corner.
+                  away
+                    ? // The list or the menu is as tall as its rows; on its side the sheet widens for two columns, short of the ⋯ button in the corner.
                       column
                       ? "h-full w-[min(38rem,calc(100%-3.5rem))]"
                       : "max-h-full"
@@ -506,18 +576,28 @@ export function Hud() {
           {phone ? (
             <div
               className="shrink-0 touch-none px-1.5 pb-1"
-              onPointerDown={listing ? undefined : onDragStart}
+              onPointerDown={away ? undefined : onDragStart}
             >
               <button
                 type="button"
-                onClick={() => (listing ? showList(false) : moveSheet(sheet === "peek" ? "half" : sheet === "half" ? "peek" : "half"))}
-                aria-expanded={listing ? undefined : sheet !== "peek"}
-                aria-label={(listing ? COPY.close : sheet === "peek" ? COPY.pullUp : COPY.pullDown)[lang]}
+                onClick={() => (away ? showView("lesson") : moveSheet(sheet === "peek" ? "half" : sheet === "half" ? "peek" : "half"))}
+                aria-expanded={away ? undefined : sheet !== "peek"}
+                aria-label={(away ? COPY.close : sheet === "peek" ? COPY.pullUp : COPY.pullDown)[lang]}
                 className="flex h-6 w-full items-center justify-center"
               >
                 <span className="h-1 w-9 rounded-full bg-white/30" aria-hidden />
               </button>
-              <div data-fade>{listing ? <ChapterListHead onClose={() => showList(false)} /> : <ChapterNav onList={() => showList(true)} />}</div>
+              <div data-fade>
+                {away ? (
+                  <SheetHead
+                    title={(view === "menu" ? COPY.more : view === "scenes" ? COPY.scenes : COPY.chapters)[lang]}
+                    onClose={() => showView("lesson")}
+                    onBack={view === "scenes" ? back : undefined}
+                  />
+                ) : (
+                  <ChapterNav onList={() => showView("list")} />
+                )}
+              </div>
             </div>
           ) : (
             <>
@@ -543,16 +623,23 @@ export function Hud() {
           <div
             data-fade
             className={
-              !shown || listing ? "hidden" : phone ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 pt-1 *:shrink-0" : "flex flex-col gap-3"
+              !shown || away ? "hidden" : phone ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 pt-1 *:shrink-0" : "flex flex-col gap-3"
             }
           >
             <Panel />
           </div>
-          {listing && (
+          {view === "list" && (
             <div data-fade className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1">
-              <ChapterListBody onPick={(id) => showList(false, id)} />
+              <ChapterListBody onPick={(id) => showView("lesson", () => setChapter(id))} />
             </div>
           )}
+          {view === "scenes" && (
+            <div data-fade className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1">
+              <SceneListBody onPick={(id) => showView("lesson", () => setScene(id))} />
+            </div>
+          )}
+          {/* The ⋯ menu fills this in from the top bar, where its button is. */}
+          {phone && <div ref={setMenuSlot} data-fade className={view === "menu" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 side:pb-1" : "hidden"} />}
           {!phone && open && (
             <div className="flex justify-end">
               <PanelToggle onToggle={toggle} />

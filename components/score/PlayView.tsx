@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowCounterClockwise, DotsThree, Question } from "@/components/ui/icons";
-import { Switch } from "@/components/ui/primitives";
+import { BottomSheet, Switch, useLayout } from "@/components/ui/primitives";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
 import { CourtMini, TEAM_COLOR } from "./CourtMini";
@@ -36,13 +36,54 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
   const [menu, setMenu] = useState(false);
+  const phone = useLayout() !== "desk";
   const [asking, setAsking] = useState(false);
   const running = match.status === "running";
   const now = useNow(running);
   const lastRally = match.rallies.at(-1);
 
   const row =
-    "flex h-11 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70";
+    "flex h-11 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70 max-md:text-base";
+
+  const rows = (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        className={row}
+        onClick={() => {
+          setFlipped((f) => !f);
+          setMenu(false);
+        }}
+      >
+        翻轉球場圖
+      </button>
+      <button type="button" role="menuitemcheckbox" aria-checked={voice} className={row} onClick={() => onVoice(!voice)}>
+        念出報分
+        <Switch on={voice} />
+      </button>
+      <Link role="menuitem" href="/?ch=score" className={row}>
+        看不懂報分？看 3D 計分教學
+        <Question className="h-4 w-4 shrink-0 text-slate-400" />
+      </Link>
+      {running && (
+        <>
+          <div className="mx-2 my-1 h-px shrink-0 bg-white/10" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className={`${row} text-red-300! hover:text-red-200!`}
+            onClick={() => {
+              setMenu(false);
+              setAsking(true);
+            }}
+          >
+            中止這場
+          </button>
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className={`h-dvh select-none ${PAGE}`}>
@@ -64,7 +105,8 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           >
             <DotsThree className="h-5 w-5" />
           </button>
-          {menu && (
+          {/* A wide screen drops the menu down from its button. */}
+          {menu && !phone && (
             <>
               <button type="button" aria-label="關閉選單" tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMenu(false)} />
               <div
@@ -72,41 +114,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
                 aria-label="更多"
                 className="absolute top-full right-0 z-40 mt-2 flex min-w-60 flex-col gap-0.5 rounded-2xl bg-slate-950/85 p-1.5 shadow-xl ring-1 shadow-black/30 ring-white/10 backdrop-blur-md"
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={row}
-                  onClick={() => {
-                    setFlipped((f) => !f);
-                    setMenu(false);
-                  }}
-                >
-                  翻轉球場圖
-                </button>
-                <button type="button" role="menuitemcheckbox" aria-checked={voice} className={row} onClick={() => onVoice(!voice)}>
-                  念出報分
-                  <Switch on={voice} />
-                </button>
-                <Link role="menuitem" href="/?ch=score" className={row}>
-                  看不懂報分？看 3D 計分教學
-                  <Question className="h-4 w-4 shrink-0 text-slate-400" />
-                </Link>
-                {running && (
-                  <>
-                    <div className="mx-2 my-1 h-px shrink-0 bg-white/10" role="separator" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={`${row} text-red-300! hover:text-red-200!`}
-                      onClick={() => {
-                        setMenu(false);
-                        setAsking(true);
-                      }}
-                    >
-                      中止這場
-                    </button>
-                  </>
-                )}
+                {rows}
               </div>
             </>
           )}
@@ -188,6 +196,13 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           </button>
         )}
       </div>
+
+      {/* A phone brings the menu up from the bottom, where the thumb is. */}
+      <BottomSheet open={menu && phone} onClose={() => setMenu(false)} title="更多" closeLabel="關閉">
+        <div role="menu" aria-label="更多" className="flex flex-col gap-0.5">
+          {rows}
+        </div>
+      </BottomSheet>
 
       <Confirm open={asking} title="中止這場比賽？" confirmLabel="中止" onConfirm={onAbort} onClose={() => setAsking(false)}>
         比分會保存成「未完賽」，不判勝負。

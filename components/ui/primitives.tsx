@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { layoutOf, type Layout } from "@/lib/sheet";
+import { X } from "./icons";
 
 /*
  * The site's plain controls. They know nothing of the 3D lessons, so any page can use
@@ -48,8 +50,121 @@ export function Modal({
   );
 }
 
+const subscribeResize = (onChange: () => void) => {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+};
+
+/** Which layout this screen gets: a phone upright ("sheet"), a phone on its side ("side"), or a wide screen ("desk"). */
+export const useLayout = (): Layout =>
+  useSyncExternalStore(subscribeResize, () => layoutOf(window.innerWidth, window.innerHeight), () => "desk");
+
+/** A pull on the sheet's top has to travel this far before it counts, so a tap there stays a tap. */
+const PULL_START = 8;
+/** A pull this far down lets the sheet go. */
+const PULL_DISMISS = 72;
+
+/**
+ * A sheet that comes up from the bottom of a phone, where the thumb reaches: a handle, a
+ * title, and a short list under them. It closes on its ✕, a tap outside it, a pull down, or Escape.
+ */
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  closeLabel,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  closeLabel: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) {
+      // A sheet that was pulled away last time starts back in its place.
+      d.style.transform = d.style.transition = "";
+      d.showModal();
+    }
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  // The sheet follows a pull on its top. The pull is followed on the window, so it carries on when the finger leaves the sheet.
+  const onPull = (down: ReactPointerEvent) => {
+    const d = ref.current;
+    if (!d) return;
+    const startY = down.clientY;
+    let dy = 0;
+    const move = (e: PointerEvent) => {
+      dy = Math.max(0, e.clientY - startY);
+      if (dy < PULL_START) return;
+      d.style.transition = "none";
+      d.style.transform = `translateY(${dy}px)`;
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      if (dy < PULL_START) return;
+      // Letting go must not also press whatever is under the finger.
+      const swallow = (click: MouseEvent) => {
+        click.stopPropagation();
+        click.preventDefault();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+      if (dy > PULL_DISMISS) return onClose();
+      d.style.transition = "transform 0.2s ease-out";
+      d.style.transform = "";
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      // A click on the dimmed page lands on the dialog itself, outside its content.
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-lg flex-col overflow-hidden rounded-2xl bg-slate-900 p-0 text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/50 open:flex"
+    >
+      <div className="shrink-0 touch-none px-1.5 pb-1" onPointerDown={onPull}>
+        {/* The ✕ below is the button; the handle is the same thing for a finger. */}
+        <div aria-hidden onClick={onClose} className="flex h-6 w-full items-center justify-center">
+          <span className="h-1 w-9 rounded-full bg-white/30" />
+        </div>
+        <div className="flex items-center justify-between gap-3 pl-2.5">
+          <h2 id={titleId} className="text-lg leading-tight font-bold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3">{children}</div>
+    </dialog>
+  );
+}
+
 /** Two or more mutually exclusive options shown as one pill. */
-export function Segmented<T extends string>({
+export function Segmented<T extends string | number>({
   value,
   options,
   onChange,

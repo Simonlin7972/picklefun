@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { CHANGELOG } from "@/lib/changelog";
 import { useProgress } from "@/lib/progress";
-import { SCENE_LIST, SCENES } from "@/lib/scenes";
+import { SCENES } from "@/lib/scenes";
 import { useSound } from "@/lib/sound";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
@@ -12,7 +13,7 @@ import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronDown, Check, ClipboardText, DotsThree, DownloadSimple, FileText, Info, Play, Question, Sparkle, X } from "./icons";
+import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, Info, Play, Question, Sparkle, X } from "./icons";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
@@ -212,15 +213,21 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 /**
+ * A phone's lesson sheet, as the menu sees it: whether the menu is showing there, where its rows
+ * go, how to show or hide it, and how to turn to its page of locations.
+ */
+export type MenuSheet = { open: boolean; slot: HTMLElement | null; show: (open: boolean) => void; scenes: () => void };
+
+/**
  * The ⋯ menu at the top right: sizes on the court, language, and the about popup.
  * A phone's menu also holds the locations and the guide, which have their own buttons on a wide screen.
+ * A wide screen drops it down from the button. A phone has no room for that, so there the rows
+ * go into the lesson's sheet, which the thumb can reach.
  */
-export function MoreMenu() {
+export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const lang = useApp((s) => s.lang);
   const setLang = useApp((s) => s.setLang);
   const scene = useApp((s) => s.scene);
-  const setScene = useApp((s) => s.setScene);
-  const [scenesOpen, setScenesOpen] = useState(false);
   const [guide, setGuide] = useState(false);
   const showDims = useApp((s) => s.showDims);
   const toggleDims = useApp((s) => s.toggleDims);
@@ -229,7 +236,10 @@ export function MoreMenu() {
   const installable = useInstall((s) => s.prompt !== null);
   const hasProgress = useProgress((s) => s.done.length > 0);
   const resetProgress = useProgress((s) => s.reset);
-  const [open, setOpen] = useState(false);
+  const [dropped, setDropped] = useState(false);
+  const inSheet = sheet !== undefined;
+  const open = sheet ? sheet.open : dropped;
+  const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
   const [about, setAbout] = useState(false);
   const [changelog, setChangelog] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -242,13 +252,23 @@ export function MoreMenu() {
   // Open on the first item; close on a click anywhere else.
   useEffect(() => {
     if (!open) return;
-    items()[0]?.focus();
+    items()[0]?.focus({ preventScroll: true });
+    // In the sheet the rows are outside this element, and a tap on the dimmed court is what closes them.
+    // The sheet keeps its scroller between visits, so each one starts from the top.
+    if (inSheet) return void menu.current?.parentElement?.scrollTo({ top: 0 });
     const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      if (!root.current?.contains(e.target as Node)) setDropped(false);
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
+  }, [open, inSheet]);
+
+  // However the sheet's menu was closed, the keyboard goes back to the button that opened it.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (inSheet && wasOpen.current && !open) trigger.current?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open, inSheet]);
 
   const close = () => {
     setOpen(false);
@@ -264,20 +284,189 @@ export function MoreMenu() {
     else if (e.key === "Home") move(0);
     else if (e.key === "End") move(list.length - 1);
     else if (e.key === "Escape") close();
-    else if (e.key === "Tab") setOpen(false);
-    else return;
-    if (e.key !== "Tab") e.preventDefault();
+    else if (e.key === "Tab") {
+      // A dropdown closes behind the keyboard; in the sheet Tab carries on to the close button.
+      if (!inSheet) setOpen(false);
+      return;
+    } else return;
+    e.preventDefault();
   };
 
-  const row =
-    "flex h-10 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11";
+  const line =
+    "flex h-10 w-full shrink-0 break-inside-avoid items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 max-md:h-11";
+  const row = `${line} max-md:text-base`;
+  // One of the rows that pair up on an upright phone, as small tiles with the name alone so the
+  // English ones fit. An odd one out at the end takes the whole width. On its side a phone has them as rows again.
+  const cell = `${line} max-md:justify-center max-md:bg-white/5 max-md:last:odd:col-span-2 side:justify-between side:bg-transparent side:text-base`;
+  // A paired tile has no room for its picture.
+  const cellIcon = "h-4 w-4 shrink-0 text-slate-400 max-md:hidden side:block";
+
+  const list = open && (
+    <div
+      ref={menu}
+      id={`${id}-menu`}
+      role="menu"
+      aria-label={COPY.more[lang]}
+      onKeyDown={onMenuKey}
+      className={
+        inSheet
+          ? // The sheet scrolls and has the backing. On its side a phone has the width for two columns of rows.
+            "flex flex-col gap-0.5 side:block side:columns-2 side:gap-x-3"
+          : "absolute right-0 top-full z-40 mt-2 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
+      }
+    >
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          setOpen(false);
+          watchGame();
+        }}
+        className={row}
+      >
+        {COPY.watchGame[lang]}
+        <Play className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
+
+      <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
+        {COPY.scoreboard[lang]}
+        <ClipboardText className="h-4 w-4 shrink-0 text-slate-400" />
+      </Link>
+
+      {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
+      {sheet && (
+        <button type="button" role="menuitem" aria-haspopup="menu" data-scenes onClick={sheet.scenes} className={row}>
+          {COPY.scene[lang]}
+          <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
+            <span className="truncate">{SCENES[scene].name[lang]}</span>
+            <ChevronRight className="h-4 w-4 shrink-0" />
+          </span>
+        </button>
+      )}
+
+      <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
+
+      <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
+        {COPY.dims[lang]}
+        <Switch on={showDims} />
+      </button>
+
+      <button type="button" role="menuitemcheckbox" aria-checked={sound} onClick={toggleSound} className={row}>
+        {COPY.sound[lang]}
+        <Switch on={sound} />
+      </button>
+
+      <div className="flex h-10 shrink-0 break-inside-avoid items-center justify-between gap-3 px-3 pointer-coarse:h-12 pointer-coarse:pr-1.5 max-md:h-12 max-md:pr-1.5" role="group" aria-label={COPY.lang[lang]}>
+        <span className="text-sm font-medium text-slate-200 max-md:text-base" aria-hidden>
+          {COPY.lang[lang]}
+        </span>
+        <div className="flex items-center rounded-full bg-white/10 p-0.5">
+          {(["zh", "en"] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="menuitemradio"
+              aria-checked={lang === l}
+              lang={l === "zh" ? "zh-Hant" : "en"}
+              onClick={() => setLang(l)}
+              className={`h-7 rounded-full px-3 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-sm max-md:h-11 max-md:px-4 max-md:text-sm ${
+                lang === l ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {l === "zh" ? "中文" : "EN"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
+
+      {/* Where to read more. An upright phone sets these two to a row, which keeps the sheet short; anywhere else they are rows like the rest. */}
+      <div role="none" className="contents max-md:grid max-md:grid-cols-2 max-md:gap-1.5 side:contents">
+        {installable && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              void install();
+            }}
+            className={cell}
+          >
+            <span className="min-w-0 truncate">{COPY.install[lang]}</span>
+            <DownloadSimple className={cellIcon} />
+          </button>
+        )}
+
+        {/* A page of its own, so it can be printed or opened on its own. */}
+        <a href={`/rules/${lang}`} role="menuitem" onClick={() => setOpen(false)} className={cell}>
+          <span className="min-w-0 truncate">{COPY.rules[lang]}</span>
+          <FileText className={cellIcon} />
+        </a>
+
+        {hasProgress && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              resetProgress();
+            }}
+            className={cell}
+          >
+            <span className="min-w-0 truncate">{COPY.resetProgress[lang]}</span>
+            <ArrowCounterClockwise className={cellIcon} />
+          </button>
+        )}
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpen(false);
+            setGuide(true);
+          }}
+          className={`${cell} md:hidden`}
+        >
+          <span className="min-w-0 truncate">{COPY.guide[lang]}</span>
+          <Question className={cellIcon} />
+        </button>
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpen(false);
+            setChangelog(true);
+          }}
+          className={cell}
+        >
+          <span className="min-w-0 truncate">{COPY.changelog[lang]}</span>
+          <Sparkle className={cellIcon} />
+        </button>
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpen(false);
+            setAbout(true);
+          }}
+          className={cell}
+        >
+          <span className="min-w-0 truncate">{COPY.about[lang]}</span>
+          <Info className={cellIcon} />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div ref={root} className="relative">
       <button
         ref={trigger}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
@@ -295,182 +484,7 @@ export function MoreMenu() {
         <Dots />
       </button>
 
-      {open && (
-        <div
-          ref={menu}
-          id={`${id}-menu`}
-          role="menu"
-          aria-label={COPY.more[lang]}
-          onKeyDown={onMenuKey}
-          className="absolute right-0 top-full z-40 mt-2 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              watchGame();
-            }}
-            className={row}
-          >
-            {COPY.watchGame[lang]}
-            <Play className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
-
-          <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
-            {COPY.scoreboard[lang]}
-            <ClipboardText className="h-4 w-4 shrink-0 text-slate-400" />
-          </Link>
-
-          {/* A phone has no room for the location button in the top bar, so the locations fold out here. */}
-          <button type="button" role="menuitem" aria-expanded={scenesOpen} onClick={() => setScenesOpen((o) => !o)} className={`${row} md:hidden`}>
-            {COPY.scene[lang]}
-            <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
-              <span className="truncate">{SCENES[scene].name[lang]}</span>
-              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${scenesOpen ? "rotate-180" : ""}`} />
-            </span>
-          </button>
-          {scenesOpen && (
-            <div className="flex shrink-0 flex-col gap-0.5 rounded-xl bg-white/5 p-1 md:hidden" role="group" aria-label={COPY.scene[lang]}>
-              {SCENE_LIST.map((s) => {
-                const active = s.id === scene;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    onClick={() => {
-                      setScene(s.id);
-                      setOpen(false);
-                    }}
-                    className={`flex h-11 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-lg px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 ${
-                      active ? "bg-lime-300 text-slate-950" : "text-slate-200 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    {s.name[lang]}
-                    {active && (
-                      <Check className="h-4 w-4 shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mx-2 my-1 h-px shrink-0 bg-white/10" role="separator" />
-
-          <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
-            {COPY.dims[lang]}
-            <Switch on={showDims} />
-          </button>
-
-          <button type="button" role="menuitemcheckbox" aria-checked={sound} onClick={toggleSound} className={row}>
-            {COPY.sound[lang]}
-            <Switch on={sound} />
-          </button>
-
-          <div className="flex h-10 shrink-0 items-center justify-between gap-3 px-3 pointer-coarse:h-12 pointer-coarse:pr-1.5" role="group" aria-label={COPY.lang[lang]}>
-            <span className="text-sm font-medium text-slate-200" aria-hidden>
-              {COPY.lang[lang]}
-            </span>
-            <div className="flex items-center rounded-full bg-white/10 p-0.5">
-              {(["zh", "en"] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={lang === l}
-                  lang={l === "zh" ? "zh-Hant" : "en"}
-                  onClick={() => setLang(l)}
-                  className={`h-7 rounded-full px-3 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-sm ${
-                    lang === l ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {l === "zh" ? "中文" : "EN"}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mx-2 my-1 h-px shrink-0 bg-white/10" role="separator" />
-
-          {installable && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                void install();
-              }}
-              className={row}
-            >
-              {COPY.install[lang]}
-              <DownloadSimple className="h-4 w-4 shrink-0 text-slate-400" />
-            </button>
-          )}
-
-          {/* A page of its own, so it can be printed or opened on its own. */}
-          <a href={`/rules/${lang}`} role="menuitem" onClick={() => setOpen(false)} className={row}>
-            {COPY.rules[lang]}
-            <FileText className="h-4 w-4 shrink-0 text-slate-400" />
-          </a>
-
-          {hasProgress && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                resetProgress();
-              }}
-              className={row}
-            >
-              {COPY.resetProgress[lang]}
-              <ArrowCounterClockwise className="h-4 w-4 shrink-0 text-slate-400" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setGuide(true);
-            }}
-            className={`${row} md:hidden`}
-          >
-            {COPY.guide[lang]}
-            <Question className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setChangelog(true);
-            }}
-            className={row}
-          >
-            {COPY.changelog[lang]}
-            <Sparkle className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setAbout(true);
-            }}
-            className={row}
-          >
-            {COPY.about[lang]}
-            <Info className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
-        </div>
-      )}
+      {sheet ? list && sheet.slot && createPortal(list, sheet.slot) : list}
 
       <Guide
         open={guide}
