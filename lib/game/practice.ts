@@ -29,7 +29,19 @@ import {
 
 export type Side = "near" | "far";
 
-export type Sound = { type: "hit" | "bounce" | "net"; strength: number; pan: number };
+export type Sound =
+  | { type: "hit"; strength: number; pan: number; /** Pitch multiplier: the combo climbs in pitch. */ pitch?: number }
+  | { type: "bounce" | "net"; strength: number; pan: number }
+  | { type: "crowd"; mood: Mood };
+
+/** The crowd's reaction: a gasp at a run of perfect hits, a cheer at a long rally, a groan at losing one. */
+export type Mood = "ooh" | "cheer" | "aww";
+
+/**
+ * Something the screen should make felt, for the scene to pick up: a hit lands with a stop and
+ * a shake, a smash plays in slow motion, a hot ball leaves a trail.
+ */
+export type Fx = { type: "hit"; grade: Grade; kind: ShotKind; combo: number; landsAt: number; outcome: Outcome };
 
 export type Feedback = {
   id: number;
@@ -38,7 +50,17 @@ export type Feedback = {
   kind: ShotKind | null;
   /** Filled in when the ball comes down: whether it was good. */
   outcome: Outcome | null;
+  /** Points this hit scored, and the multiplier it was scored at. */
+  points: number;
+  mult: number;
 };
+
+/** Perfect hits in a row for each step up in the multiplier. */
+export const COMBO_STEP = 3;
+/** The score multiplier for a run of perfect hits. */
+export const multFor = (perfects: number) => Math.min(1 + Math.floor(perfects / COMBO_STEP), 3);
+/** A long rally: the crowd cheers every this many returns. */
+export const CHEER_EVERY = 5;
 
 /** Before the ideal moment by more than this, a swipe is ignored rather than a swing and a miss. */
 const IGNORE_BEFORE = 0.55;
@@ -122,13 +144,19 @@ export class Practice {
   pos: Record<Side, V3> = { near: [0, 0, 5.2], far: [0, 0, -5.4] };
   keys: Record<Side, PlayerKey[]> = { near: [], far: [] };
 
+  /** Returns in a row that landed in. */
   streak = 0;
+  /** Points this run: a return is 1, a perfect one 2, times the combo multiplier. Lost with the rally. */
+  score = 0;
   best = 0;
+  /** Perfect returns in a row. */
+  perfects = 0;
   feedback: Feedback | null = null;
   /** Where the player's last shot comes down, while it is in the air. */
   aimMark: { pos: V3; outcome: Outcome } | null = null;
 
   sounds: Sound[] = [];
+  fx: Fx[] = [];
 
   private r: () => number;
   private restartAt: number | null = null;
@@ -204,7 +232,10 @@ export class Practice {
   }
 
   private lose() {
+    if (this.streak >= 3) this.sounds.push({ type: "crowd", mood: "aww" });
     this.streak = 0;
+    this.score = 0;
+    this.perfects = 0;
     this.changed();
   }
 
@@ -239,7 +270,7 @@ export class Practice {
       this.swung = true;
       this.contact = null;
       this.restartAt = now + RESTART;
-      this.say({ grade: "miss", kind: null, outcome: null });
+      this.say({ grade: "miss", kind: null, outcome: null, points: 0, mult: 1 });
       this.lose();
     }
 
@@ -294,7 +325,7 @@ export class Practice {
       if (key) this.keys.near = [{ ...key, t: now, stroke }];
       this.contact = null;
       this.restartAt = this.shotAt + this.shot.segs.reduce((a, x) => a + x.duration, 0) + 0.6;
-      this.say({ grade: "whiff", kind: intent.kind, outcome: null });
+      this.say({ grade: "whiff", kind: intent.kind, outcome: null, points: 0, mult: 1 });
       this.lose();
       return "whiff";
     }
@@ -303,17 +334,29 @@ export class Practice {
     const shot = solveShot(ball, spoil(intent, dt), -1);
     const key = this.keys.near[0];
     this.keys.near = [{ t: now, stand: key?.stand ?? this.pos.near, contact: ball, stroke, wing: key?.wing ?? "fore" }];
+    const perfect = grade === "perfect";
+    const good = shot.outcome === "in";
+    this.perfects = perfect && good ? this.perfects + 1 : 0;
+    const mult = multFor(this.perfects);
+    const points = good ? (perfect ? 2 : 1) * mult : 0;
+
     const strength = intent.kind === "smash" ? 1 : intent.kind === "drive" ? 0.9 : intent.kind === "lob" ? 0.7 : 0.4;
-    this.sounds.push({ type: "hit", strength: grade === "perfect" ? Math.min(strength + 0.15, 1) : strength, pan: ball[0] / COURT.halfW });
+    // Each perfect hit in a run rings a little higher, up to a fifth above.
+    const pitch = 1 + Math.min(this.perfects, 8) * 0.025;
+    this.sounds.push({ type: "hit", strength: perfect ? Math.min(strength + 0.15, 1) : strength, pan: ball[0] / COURT.halfW, pitch });
     this.lastKind = intent.kind;
     this.launch("near", shot, now);
     this.aimMark = { pos: shot.land, outcome: shot.outcome };
     this.verdictAt = now + shot.landT;
-    if (shot.outcome === "in") {
+    this.fx.push({ type: "hit", grade, kind: intent.kind, combo: this.perfects, landsAt: now + shot.landT, outcome: shot.outcome });
+    if (good) {
       this.streak += 1;
-      this.best = Math.max(this.best, this.streak);
+      this.score += points;
+      this.best = Math.max(this.best, this.score);
+      if (this.streak % CHEER_EVERY === 0) this.sounds.push({ type: "crowd", mood: "cheer" });
+      else if (this.perfects > 0 && this.perfects % COMBO_STEP === 0) this.sounds.push({ type: "crowd", mood: "ooh" });
     }
-    this.say({ grade, kind: intent.kind, outcome: null });
+    this.say({ grade, kind: intent.kind, outcome: null, points, mult });
     return "hit";
   }
 }

@@ -117,13 +117,14 @@ function bus(c: AudioContext, volume: number, pan: number, low = 220): AudioNode
  * The paddle striking the ball: a sharp, bright crack from the hard paddle face, then the
  * hollow shell ringing for a moment. `strength` 0 to 1: a soft dink up to a drive.
  */
-export function playHit(strength = 1, pan = 0) {
+export function playHit(strength = 1, pan = 0, tune = 1) {
   const c = ready();
   if (!c) return;
   const t = c.currentTime + 0.005;
   const s = Math.max(0.25, Math.min(1, strength));
   const out = bus(c, 0.6 * (0.5 + 0.5 * s), pan, 400);
-  const pitch = vary(0.04) * (0.94 + 0.1 * s);
+  // `tune` raises the whole sound, for a run of hits that climbs.
+  const pitch = vary(0.04) * (0.94 + 0.1 * s) * tune;
   burst(c, out, t, { freq: 4200 * pitch, q: 1.6, gain: 1, decay: 0.012 });
   burst(c, out, t, { freq: 2000 * pitch, q: 1, gain: 0.5, decay: 0.02 });
   ring(c, out, t, { freq: 1250 * pitch, drop: 0.88, gain: 0.5, decay: 0.05, type: "triangle" });
@@ -153,4 +154,57 @@ export function playNet(pan = 0) {
   const out = bus(c, 0.35, pan, 120);
   burst(c, out, t, { freq: 500, q: 0.7, gain: 0.8, decay: 0.09 });
   ring(c, out, t, { freq: 300, drop: 0.7, gain: 0.3, decay: 0.08 });
+}
+
+/**
+ * A crowd's voice: many people at once is noise shaped by a vowel, swelling and fading. The
+ * vowel's two formants can slide, so the voice can rise (a gasp) or fall (a groan).
+ */
+function voices(
+  c: AudioContext,
+  out: AudioNode,
+  at: number,
+  { from, to, peak, length, gain }: { from: [number, number]; to: [number, number]; peak: number; length: number; gain: number },
+) {
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(gain, at + peak);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  env.connect(out);
+  from.forEach((f, i) => {
+    const band = c.createBiquadFilter();
+    band.type = "bandpass";
+    band.Q.value = 3.5;
+    band.frequency.setValueAtTime(f, at);
+    band.frequency.exponentialRampToValueAtTime(to[i], at + length);
+    src.connect(band).connect(env);
+  });
+  src.start(at, Math.random() * 0.4);
+  src.stop(at + length + 0.05);
+}
+
+/**
+ * The crowd round the court: "ooh" a gasp at a run of perfect hits, "cheer" a shout and
+ * applause at a long rally, "aww" a groan when a good rally is lost.
+ */
+export function playCrowd(mood: "ooh" | "cheer" | "aww") {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  const out = bus(c, 0.5, 0, 150);
+  if (mood === "ooh") {
+    voices(c, out, t, { from: [320, 760], to: [420, 900], peak: 0.35, length: 1.3, gain: 0.9 });
+  } else if (mood === "aww") {
+    voices(c, out, t, { from: [820, 1250], to: [380, 820], peak: 0.2, length: 1.1, gain: 0.8 });
+  } else {
+    voices(c, out, t, { from: [700, 1150], to: [640, 1050], peak: 0.15, length: 1.7, gain: 0.7 });
+    // Applause: claps scattered over a second and a half, thinning out.
+    for (let i = 0; i < 28; i++) {
+      const when = t + 0.05 + Math.pow(Math.random(), 1.6) * 1.5;
+      burst(c, out, when, { freq: 1400 * vary(0.3), q: 1.2, gain: 0.35 * vary(0.4), decay: 0.03 });
+    }
+  }
 }

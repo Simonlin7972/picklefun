@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useRef } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import type { GameClock } from "@/lib/game/clock";
+import { COMBO_STEP, type Practice } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
-import type { Practice } from "@/lib/game/practice";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES } from "@/lib/scenes";
-import { playBounce, playHit, playNet } from "@/lib/sound";
+import { playBounce, playCrowd, playHit, playNet } from "@/lib/sound";
 import type { V3 } from "@/lib/trajectory";
 import { Athlete, type AthleteFrame } from "../scene/Athlete";
 import { Ball } from "../scene/Ball";
@@ -21,37 +22,162 @@ const PARK = SCENES.park;
 /** Seconds on the page's clock, the same one pointer events are stamped with. */
 export const nowS = () => performance.now() / 1000;
 
-/** Runs the practice each frame, before anything reads it, and plays its sounds. */
-function Driver({ game }: { game: Practice }) {
+/** The game and the clock it runs on, which every part of the scene reads. */
+type Props = { game: Practice; clock: GameClock };
+
+/** What the hits have stirred up, decaying each frame: the camera's shake and the ball's trail. */
+class Juice {
+  shake = 0;
+  /** The game time the current trail began, and when it ends. */
+  trailFrom = -1;
+  trailUntil = -1;
+  /** On a combo: the trail burns yellow-green. */
+  hot = false;
+
+  kick(amount: number) {
+    this.shake = Math.max(this.shake, amount);
+  }
+
+  settle(dt: number) {
+    this.shake *= Math.exp(-dt * 10);
+  }
+
+  trail(from: number, until: number, hot: boolean) {
+    this.trailFrom = from;
+    this.trailUntil = until;
+    this.hot = hot;
+  }
+}
+
+/** A hit stops time for this long, in real seconds, so it lands with weight. */
+const HOLD = { perfect: 0.065, smash: 0.09 };
+/** A smash that goes in plays at this speed for this long, in real seconds. */
+const SLOW_MO = { scale: 0.3, seconds: 0.5 };
+
+/**
+ * Runs the clock and the practice each frame, before anything reads them, plays the sounds
+ * and turns the practice's hits into stops, slow motion, shake and trails.
+ */
+function Driver({ game, clock, juice }: Props & { juice: Juice }) {
   useFrame(() => {
-    game.update(nowS());
+    const real = nowS();
+    for (const f of game.fx.splice(0)) {
+      const perfect = f.grade === "perfect";
+      const smash = f.kind === "smash";
+      if (perfect || smash) clock.hold(real, smash ? HOLD.smash : HOLD.perfect);
+      if (smash && f.outcome === "in") clock.slow(real, SLOW_MO.scale, SLOW_MO.seconds);
+      const kick = smash ? 0.14 : perfect ? 0.05 + Math.min(f.combo, 6) * 0.008 : f.kind === "drive" ? 0.02 : 0;
+      juice.kick(kick);
+      if (perfect || smash || f.kind === "drive") juice.trail(clock.now, f.landsAt + 0.12, f.combo >= COMBO_STEP);
+    }
+    game.update(clock.tick(real));
     for (const s of game.sounds.splice(0)) {
-      if (s.type === "hit") playHit(s.strength, s.pan);
+      if (s.type === "hit") playHit(s.strength, s.pan, s.pitch);
       else if (s.type === "bounce") playBounce(s.strength, s.pan);
+      else if (s.type === "crowd") playCrowd(s.mood);
       else playNet(s.pan);
     }
   });
   return null;
 }
 
-function GameBall({ game }: { game: Practice }) {
+function GameBall({ game, clock }: Props) {
   const ref = useRef<THREE.Group>(null);
-  useFrame(() => ref.current?.position.set(...game.ball(nowS())));
+  useFrame(() => ref.current?.position.set(...game.ball(clock.now)));
   return <Ball ref={ref} position={[0, 1, -5]} />;
+}
+
+/** Points kept in the trail behind a hot ball. */
+const TRAIL = 18;
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _side = new THREE.Vector3();
+const _toCam = new THREE.Vector3();
+
+/**
+ * A glowing ribbon behind a ball you hit well: warm white after a perfect hit or a hard one,
+ * yellow-green once you are on a combo. It faces the camera and tapers to nothing.
+ */
+function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const history = useRef<V3[]>([]);
+  const since = useRef(-1);
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
+    const index: number[] = [];
+    for (let i = 0; i < TRAIL - 1; i++) {
+      const a = i * 2;
+      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    g.setIndex(index);
+    return g;
+  }, []);
+
+  useFrame(({ camera }) => {
+    const m = ref.current;
+    if (!m || !mat.current) return;
+    const now = clock.now;
+    if (since.current !== juice.trailFrom) {
+      since.current = juice.trailFrom;
+      history.current = [];
+    }
+    if (now >= juice.trailUntil) {
+      m.visible = false;
+      return;
+    }
+    const h = history.current;
+    const p = game.ball(now);
+    if (!h.length || Math.hypot(p[0] - h[0][0], p[1] - h[0][1], p[2] - h[0][2]) > 0.01) h.unshift(p);
+    if (h.length > TRAIL) h.length = TRAIL;
+    m.visible = h.length > 1;
+    if (!m.visible) return;
+
+    mat.current.color.set(juice.hot ? "#d9ff3a" : "#fff1c4");
+    const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+    const col = geo.getAttribute("color") as THREE.BufferAttribute;
+    for (let i = 0; i < TRAIL; i++) {
+      const at = h[Math.min(i, h.length - 1)];
+      const prev = h[Math.max(Math.min(i - 1, h.length - 1), 0)];
+      const next = h[Math.min(i + 1, h.length - 1)];
+      _a.set(...prev).sub(_b.set(...next));
+      _toCam.copy(camera.position).sub(_b.set(...at));
+      _side.crossVectors(_a, _toCam).normalize();
+      // Wide at the ball, nothing at the tail; past the points there are, the ribbon folds to nothing.
+      const k = i < h.length ? 1 - i / (h.length - 1) : 0;
+      _side.multiplyScalar(0.045 * k);
+      pos.setXYZ(i * 2, at[0] + _side.x, at[1] + _side.y, at[2] + _side.z);
+      pos.setXYZ(i * 2 + 1, at[0] - _side.x, at[1] - _side.y, at[2] - _side.z);
+      // Added to what is behind it, so dark is see-through: it fades as it narrows.
+      const glow = k * k;
+      col.setXYZ(i * 2, glow, glow, glow);
+      col.setXYZ(i * 2 + 1, glow, glow, glow);
+    }
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
+  });
+
+  return (
+    <mesh ref={ref} geometry={geo} frustumCulled={false} renderOrder={5} visible={false}>
+      <meshBasicMaterial ref={mat} vertexColors transparent blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+    </mesh>
+  );
 }
 
 /**
  * The timing ring: it closes in on the ball as the moment to hit comes, and turns
  * yellow-green inside the perfect window. Hit when it meets the ball.
  */
-function TimingRing({ game }: { game: Practice }) {
+function TimingRing({ game, clock }: Props) {
   const ref = useRef<THREE.Mesh>(null);
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ camera }) => {
     const m = ref.current;
     if (!m || !mat.current) return;
     const c = game.contact;
-    const now = nowS();
+    const now = clock.now;
     const left = c ? c.at - now : Infinity;
     const show = c && game.hitter === "far" && !game.swung && left < 0.9 && left > -WINDOW;
     m.visible = !!show;
@@ -92,11 +218,11 @@ function AimMark({ game }: { game: Practice }) {
   );
 }
 
-function Players({ game }: { game: Practice }) {
+function Players({ game, clock }: Props) {
   const frame =
     (side: "near" | "far") =>
     (): AthleteFrame => {
-      const now = nowS();
+      const now = clock.now;
       return { pos: game.pos[side], keys: game.keys[side], t: now, ball: game.ball(now) };
     };
   return (
@@ -113,9 +239,11 @@ const _look = new THREE.Vector3();
  * Behind you and a little above, far enough back that the whole far court fits on a phone
  * held upright. It slides with you along the baseline and moves up when you come to the net.
  */
-function FollowCamera({ game }: { game: Practice }) {
+function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
   const smooth = useRef<V3 | null>(null);
-  useFrame(({ camera, size }, dt) => {
+  // Shaking the view can make some people feel sick; they asked their system for less motion.
+  const [calm] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useFrame(({ camera, size, clock: frameClock }, dt) => {
     const p = game.pos.near;
     const portrait = size.height > size.width;
     const back = portrait ? 5.6 : 4.4;
@@ -123,9 +251,15 @@ function FollowCamera({ game }: { game: Practice }) {
     const s = (smooth.current ??= want);
     const k = 1 - Math.exp(-dt * 4);
     for (let i = 0; i < 3; i++) s[i] += (want[i] - s[i]) * k;
-    camera.position.set(...s);
+    // A hit shakes the view a little, and the shake dies away fast.
+    juice.settle(dt);
+    const t = frameClock.elapsedTime;
+    const j = calm ? 0 : juice.shake;
+    const ox = j * Math.sin(t * 57);
+    const oy = j * Math.sin(t * 71 + 1.3) * 0.7;
+    camera.position.set(s[0] + ox, s[1] + oy, s[2]);
     // Aimed low enough that the far court sits in the upper half and little sky shows.
-    camera.lookAt(_look.set(s[0] * 0.4, 0, -1.2));
+    camera.lookAt(_look.set(s[0] * 0.4 + ox * 0.5, oy * 0.5, -1.2));
     const cam = camera as THREE.PerspectiveCamera;
     const fov = portrait ? 62 : 48;
     if (cam.fov !== fov) {
@@ -136,12 +270,13 @@ function FollowCamera({ game }: { game: Practice }) {
   return null;
 }
 
-export default function GameScene({ game }: { game: Practice }) {
+export default function GameScene({ game, clock }: Props) {
   const quality = QUALITY[useQuality((s) => s.tier)];
+  const [juice] = useState(() => new Juice());
   const sky = PARK.sky.kind === "gradient" ? PARK.sky : null;
   return (
     <Canvas shadows dpr={quality.dpr} camera={{ position: [0, 3.4, 11], fov: 62, near: 0.1, far: 4000 }} gl={{ antialias: true }}>
-      <Driver game={game} />
+      <Driver game={game} clock={clock} juice={juice} />
       {sky && <GradientSky sky={sky} />}
       <fog attach="fog" args={[PARK.fog.color, 60, 900]} />
       <hemisphereLight args={["#d8ecff", "#3e6b3a", 1.1]} />
@@ -161,11 +296,12 @@ export default function GameScene({ game }: { game: Practice }) {
         <Court ground="#4f8a45" theme={PARK.court} />
       </Suspense>
       <Net />
-      <Players game={game} />
-      <GameBall game={game} />
-      <TimingRing game={game} />
+      <Players game={game} clock={clock} />
+      <GameBall game={game} clock={clock} />
+      <BallTrail game={game} clock={clock} juice={juice} />
+      <TimingRing game={game} clock={clock} />
       <AimMark game={game} />
-      <FollowCamera game={game} />
+      <FollowCamera game={game} juice={juice} />
     </Canvas>
   );
 }
