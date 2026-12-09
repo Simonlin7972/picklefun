@@ -12,8 +12,8 @@ const COPY = {
   judge: { zh: "判斷題", en: "Make the call" },
   call: { zh: "報分", en: "Call the score" },
   judgeIntro: {
-    zh: "看完這一球，判斷結果。答完會用慢動作重播，告訴你為什麼。",
-    en: "Watch the play and decide. After you answer, it replays in slow motion with the reason.",
+    zh: "看完這一球，判斷結果。答完會重播一次，告訴你為什麼。",
+    en: "Watch the play and decide. After you answer, it replays with the reason.",
   },
   callIntro: {
     zh: "記住現在的報分，看完這一球，換你報下一球的分數。",

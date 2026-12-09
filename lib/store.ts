@@ -180,14 +180,14 @@ const buildDemo = (demos: Demo[], id: string): Rally => (demos.find((d) => d.id 
 
 /**
  * Shows the judging question that is up: as a question, which plays without giving the
- * answer away, or once answered as the full demonstration in slow motion. A finished round shows nothing.
+ * answer away, or once answered as the full demonstration. A finished round shows nothing.
  */
 function judgeShow(judge: JudgeRound) {
   const id = judge.round[judge.index];
-  if (!id) return { judge, slow: false, ...load(null, false) };
+  if (!id) return { judge, ...load(null, false) };
   const rally = QUESTION_BY_ID[id].build();
   const answered = judge.picked !== null;
-  return { judge, slow: answered, ...load(answered ? rally : asQuestion(rally), true) };
+  return { judge, ...load(answered ? rally : asQuestion(rally), true) };
 }
 
 const judgeFresh = () => judgeShow({ round: newRound(), index: 0, picked: null, right: 0 });
@@ -199,7 +199,6 @@ function callStart(prev: CallQuestion | null) {
   const { options, correct } = callChoices(before, rallyWon(before, winner));
   return {
     ...load(null, false),
-    slow: false,
     game: before,
     gameHistory: [],
     matchLog: [],
@@ -244,9 +243,8 @@ export const useApp = create<AppState>((set, get) => ({
 
   setChapter: (chapter) => {
     const s = get();
-    // Practice answers and strokes play in slow motion; the other lessons start at full speed again.
-    const slowBefore = s.chapter === "quiz" || s.chapter === "strokes";
-    const base = { chapter, selected: null, hovered: null, ...(slowBefore ? { slow: false } : {}) };
+    // Slow motion is only ever turned on by the viewer, and stays as they left it.
+    const base = { chapter, selected: null, hovered: null };
     if (chapter === "serve") {
       const { rally, verdict } = buildServe(s.serveSide, s.serveTarget);
       set({ ...base, verdict, ...load(rally, true) });
@@ -255,8 +253,7 @@ export const useApp = create<AppState>((set, get) => ({
     } else if (chapter === "kitchen") {
       set({ ...base, ...load(buildDemo(KITCHEN_DEMOS, s.kitchenId), true) });
     } else if (chapter === "strokes") {
-      // A stroke is over in a blink, so this chapter opens in slow motion.
-      set({ ...base, slow: true, ...load(buildDemo(STROKE_DEMOS, s.strokeId), true) });
+      set({ ...base, ...load(buildDemo(STROKE_DEMOS, s.strokeId), true) });
     } else if (chapter === "position") {
       set({ ...base, ...load(buildDemo(POSITION_DEMOS, s.positionId), true) });
     } else if (chapter === "score") {

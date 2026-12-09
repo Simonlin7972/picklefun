@@ -270,8 +270,8 @@ const STROKE_TEXT: Record<"dink" | "drive" | "drop" | "lob" | "smash", StrokeTex
 };
 
 export const STROKES_INTRO: Bilingual = {
-  zh: "五種最常用的擊球，用慢動作拆成三步：什麼時候用、怎麼打、球會飛去哪裡。鏡頭會跟著你。",
-  en: "The five shots you will use most, slowed down in three steps: when to use it, how to hit it and where it goes. The camera follows you.",
+  zh: "五種最常用的擊球，拆成三步：什麼時候用、怎麼打、球會飛去哪裡。鏡頭會跟著你，想看清楚可以開慢動作。",
+  en: "The five shots you will use most, in three steps: when to use it, how to hit it and where it goes. The camera follows you; turn on slow motion to see it clearly.",
 };
 
 /** The points to remember for each stroke, by its demo id. */
