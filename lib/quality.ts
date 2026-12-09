@@ -26,12 +26,20 @@ export type Quality = {
   ao: "off" | "half" | "full";
   /** Edge smoothing inside the finishing passes: multisampled, or the cheaper SMAA filter. */
   aa: "msaa" | "smaa";
+  /** Light the scene from the location's photographed sky, rather than the painted one. */
+  hdri: boolean;
+  /** Shadows that soften with distance from what casts them (samples per pixel), or 0 for hard ones. */
+  softShadows: number;
+  /** A soft darkening on the court right under players, the net and benches. Its resolution, or 0 for none. */
+  contactShadows: number;
+  /** Floodlights that light the court, rather than only glowing. */
+  lamps: boolean;
 };
 
 export const QUALITY: Record<Tier, Quality> = {
-  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa" },
-  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa" },
-  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa" },
+  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa", hdri: true, softShadows: 10, contactShadows: 1024, lamps: true },
+  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa", hdri: true, softShadows: 0, contactShadows: 512, lamps: true },
+  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa", hdri: false, softShadows: 0, contactShadows: 0, lamps: false },
 };
 
 const isTier = (v: unknown): v is Tier => ORDER.includes(v as Tier);
@@ -68,6 +76,8 @@ function detect(): Tier {
 
 type QualityState = {
   tier: Tier;
+  /** Set by `?quality=`: the level stays put, so a test sees the tier it asked for. */
+  forced: boolean;
   /** The level the canvas was created at; antialiasing cannot change after that. */
   initial: Tier;
   /** Steps down one level, as far as the lowest. */
@@ -76,8 +86,10 @@ type QualityState = {
 
 export const useQuality = create<QualityState>((set) => {
   const tier = typeof window === "undefined" ? "high" : detect();
+  const forced = typeof window !== "undefined" && isTier(new URLSearchParams(window.location.search).get("quality"));
   return {
     tier,
+    forced,
     initial: tier,
     lower: () => set((s) => ({ tier: ORDER[Math.max(0, ORDER.indexOf(s.tier) - 1)] })),
   };

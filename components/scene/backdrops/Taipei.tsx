@@ -508,7 +508,7 @@ export function TaipeiScene() {
 
       {/* Floodlights at the far corners only, so nothing stands between the court and the view. */}
       {[-1, 1].map((sx) => (
-        <FloodLight key={sx} position={[sx * (sw + 0.35), 0, -sl - 0.35]} aim={[0, 0, 0]} height={6.5} color="#fff0d8" />
+        <FloodLight key={sx} position={[sx * (sw + 0.35), 0, -sl - 0.35]} aim={[0, 0, 0]} height={6.5} color="#fff0d8" beam={40} />
       ))}
 
       {/* Planters outside the fence, with palms, bamboo and big-leaved plants. */}

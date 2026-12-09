@@ -168,6 +168,25 @@
 
 **驗收**：金屬、玻璃、水面有真實反射；陰影近清楚、遠柔和。
 
+**進度（2026-12-09）**：已完成，與原計畫的差異：
+
+- HDRI 只用 1k（medium、high 共用），五張共約 10 MB：公園 Noon Grass、東京 Shanghai Bund、雪梨 Lake Pier、台北 The Sky Is On Fire、富士山 Lakeside，都是 Poly Haven CC0。
+- 太陽已從 HDRI 裁掉（亮度上限 8）：太陽由方向光負責、也由它投影，不裁的話球場會被照兩次。
+- HDRI 依 `scenes.ts` 的 `hdri.sunU` 轉向，讓照片裡的太陽和方向光同一邊；強度逐場景調過，畫面下半部（球場、地面）亮度與原本差 ±10% 以內。東京因為球場燈變成真光源，球場亮了約 50%。
+- 環境光改由 `components/scene/Lighting.tsx` 的 `SkyLight` 統一設定。drei 的 `<Environment>` 卸載時會還原它當初看到的值，兩個互換（HDRI 載入前後、品質降級、換場景）會留下錯的天空。
+- 沒做 CSM：three 的 CSM 要逐材質改 shader、會蓋掉既有的 `onBeforeCompile`（倒影材質就有用），還會改寫全域燈光 chunk，跟 PCSS 一起用風險高。改成球場單張陰影貼圖（high 4096）加 PCSS 柔化、加接觸陰影；地標在數百公尺外，陰影本來就看不清楚。
+- 球場燈：`FloodLight` 加 `beam`（燭光），medium／high 才有真的聚光燈，不投影。東京 4 盞、台北 2 盞。濕地面倒影原本就有。
+- `?quality=` 現在會固定品質，不再自動降級，測試時才拿得到指定的那一級。
+
+| | low | medium | high |
+|---|---|---|---|
+| 環境光 | 程式天空 | HDRI 1k | HDRI 1k |
+| 陰影 | 1024 | 2048 | 4096 + PCSS（samples 10） |
+| 接觸陰影 | 關 | 512 | 1024 |
+| 球場燈真光源 | 關 | 開 | 開 |
+
+尚未量 FPS（PCSS 與接觸陰影每幀都多一次繪製）。
+
 ### 階段 3：PBR 材質（約 3–4 天）
 
 - 建立 `scripts/optimize-assets.mjs`：用 gltf-transform / toktx 把材質轉成 KTX2（1k 為主，2k 只給地面與地標）。

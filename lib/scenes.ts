@@ -84,6 +84,13 @@ export type SceneConfig = {
   fill: { sky: string; ground: string; intensity: number } | null;
   /** Strength of the sky's reflected light. */
   env: number;
+  /**
+   * A photographed panorama that lights the scene and shows in its reflections on the better
+   * tiers, in place of the painted sky. Its sun is clipped out (the key light is the sun), and
+   * `sunU` says where across the panorama it was, from 0 to 1, so it can be turned to match `sun`.
+   * The file is public/assets/<id>/env.hdr.
+   */
+  hdri: { intensity: number; sunU: number };
   /** Half the width of the area that casts shadows, in metres. */
   shadow: number;
   post: PostConfig;
@@ -127,6 +134,8 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     light: { intensity: 3.6, color: "#fff3df" },
     fill: null,
     env: 0.34,
+    // Noon Grass by Greg Zaal, from Poly Haven (CC0).
+    hdri: { intensity: 0.5, sunU: 0.309 },
     shadow: 24,
     post: {
       exposure: 1,
@@ -158,6 +167,8 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     light: { intensity: 2.3, color: "#e6edff" },
     fill: { sky: "#3d4a7d", ground: "#20222c", intensity: 0.85 },
     env: 0.55,
+    // Shanghai Bund by Greg Zaal, from Poly Haven (CC0).
+    hdri: { intensity: 0.14, sunU: 0.098 },
     shadow: 13,
     post: {
       exposure: 1.05,
@@ -198,6 +209,8 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     light: { intensity: 3.7, color: "#ffc98f" },
     fill: { sky: "#b9d0ec", ground: "#c9a880", intensity: 0.55 },
     env: 0.5,
+    // Lake Pier by Alexander Scholten, from Poly Haven (CC0).
+    hdri: { intensity: 0.37, sunU: 0.612 },
     shadow: 24,
     post: {
       exposure: 1,
@@ -239,6 +252,8 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     light: { intensity: 1.7, color: "#ffc2a0" },
     fill: { sky: "#8a7fc8", ground: "#4a3848", intensity: 1.25 },
     env: 0.9,
+    // The Sky Is On Fire by Greg Zaal and Rico Cilliers, from Poly Haven (CC0).
+    hdri: { intensity: 0.5, sunU: 0.672 },
     shadow: 14,
     post: {
       exposure: 1,
@@ -279,6 +294,8 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     light: { intensity: 3.4, color: "#ffeed8" },
     fill: { sky: "#cfe0f5", ground: "#7f8c6c", intensity: 0.55 },
     env: 0.5,
+    // Lakeside by Greg Zaal, from Poly Haven (CC0).
+    hdri: { intensity: 1.5, sunU: 0.605 },
     shadow: 20,
     post: {
       exposure: 1,

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, PerformanceMonitor, Sky } from "@react-three/drei";
+import { PerformanceMonitor, Sky } from "@react-three/drei";
 import * as THREE from "three";
 import { useBoot } from "@/lib/boot";
 import { COURT } from "@/lib/court";
@@ -20,6 +20,7 @@ import { Effects } from "./effects/Effects";
 import { usePostExposure } from "./effects/usePostExposure";
 import { GradientSky } from "./GradientSky";
 import { LabelProjector } from "./LabelProjector";
+import { CourtContactShadows, SkyLight, SoftSunShadows } from "./Lighting";
 import { Net } from "./Net";
 import { RallyStage } from "./RallyStage";
 import { ScoreStage } from "./ScoreStage";
@@ -117,10 +118,9 @@ function World() {
     <>
       <fog attach="fog" args={[fogColor, scene.fog.near, scene.fog.far]} />
       {dome(FAR, true)}
-      {/* The same sky lights the scene. It is baked once, so it is rebuilt when the location changes. */}
-      <Environment key={`env-${scene.id}-${quality.env}`} resolution={quality.env} frames={1} environmentIntensity={scene.env}>
-        {dome()}
-      </Environment>
+      <SkyLight scene={scene} hdri={quality.hdri} dome={dome()} resolution={quality.env} />
+      {quality.softShadows > 0 && <SoftSunShadows samples={quality.softShadows} />}
+      {quality.contactShadows > 0 && <CourtContactShadows resolution={quality.contactShadows} />}
       {scene.fill && <hemisphereLight args={[scene.fill.sky, scene.fill.ground, scene.fill.intensity]} />}
       <KeyLight
         key={`light-${scene.id}-${quality.shadow}`}
@@ -152,13 +152,14 @@ function ReadySignal() {
  */
 function AutoQuality() {
   const tier = useQuality((s) => s.tier);
+  const forced = useQuality((s) => s.forced);
   const ready = useBoot((s) => s.ready);
   const [armed, setArmed] = useState<string | null>(null);
   useEffect(() => {
-    if (!ready || tier === "low") return;
+    if (!ready || forced || tier === "low") return;
     const id = setTimeout(() => setArmed(tier), 3000);
     return () => clearTimeout(id);
-  }, [ready, tier]);
+  }, [ready, forced, tier]);
   if (armed !== tier) return null;
   return <PerformanceMonitor key={tier} onDecline={() => useQuality.getState().lower()} />;
 }

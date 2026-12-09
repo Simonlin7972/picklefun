@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { QUALITY, useQuality } from "@/lib/quality";
 import { facadeTexture, glowTexture, plankTexture, vendingTexture } from "../textures";
 
 type Vec3 = [number, number, number];
@@ -86,12 +87,42 @@ export function Bench({ position, rotationY = 0, wood = "#8a623c", back = true }
 
 /**
  * A sports floodlight: a tall pole with a bank of LED panels aimed at `aim`.
- * The panels glow; the light on the court itself comes from the scene's key light.
+ * The panels glow. Given a `beam` (in candela) on the better tiers, it also throws a pool of
+ * light on the court; its shadows still come from the scene's key light.
  */
-export function FloodLight({ position, aim = [0, 0, 0], height = 9, color = "#eef3ff" }: { position: Vec3; aim?: Vec3; height?: number; color?: string }) {
+export function FloodLight({
+  position,
+  aim = [0, 0, 0],
+  height = 9,
+  color = "#eef3ff",
+  beam,
+}: {
+  position: Vec3;
+  aim?: Vec3;
+  height?: number;
+  color?: string;
+  beam?: number;
+}) {
   const turn = Math.atan2(aim[0] - position[0], aim[2] - position[2]);
+  const reach = Math.hypot(aim[0] - position[0], aim[2] - position[2]);
+  const lamps = QUALITY[useQuality((s) => s.tier)].lamps;
+  const target = useMemo(() => new THREE.Object3D(), []);
   return (
     <group position={position} rotation-y={turn}>
+      {beam && lamps && (
+        <>
+          <primitive object={target} position={[0, aim[1] - position[1], reach]} />
+          <spotLight
+            position={[0, height - 0.2, 0.35]}
+            target={target}
+            intensity={beam}
+            color={color}
+            angle={0.75}
+            penumbra={0.7}
+            decay={2}
+          />
+        </>
+      )}
       <mesh position-y={height / 2} castShadow>
         <cylinderGeometry args={[0.07, 0.11, height, 12]} />
         <meshStandardMaterial color="#2a2e33" roughness={0.45} metalness={0.8} />

@@ -370,7 +370,7 @@ export function TokyoScene() {
         [-SW - 1, 0, SL + 1],
         [SW + 1, 0, SL + 1],
       ].map((p, i) => (
-        <FloodLight key={i} position={p as [number, number, number]} aim={[0, 0, p[2] * 0.3]} />
+        <FloodLight key={i} position={p as [number, number, number]} aim={[0, 0, p[2] * 0.3]} beam={85} />
       ))}
 
       {/* Outside the far-left corner: vending machines and a bench, lit by their own glow. */}
