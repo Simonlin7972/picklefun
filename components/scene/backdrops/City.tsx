@@ -1,9 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { facadeTexture, rng } from "../textures";
 import type { FacadeStyle } from "../props/furniture";
+import { QUALITY, useQuality } from "@/lib/quality";
+import { withInteriors } from "../materials/interiors";
 
 /**
  * A generic skyline of box buildings scattered in a ring around the court, drawn in one call.
@@ -36,6 +38,19 @@ export function City({
     () => facadeTexture({ wall: style.wall, glass: style.glass, lit: style.lit, litRatio: style.litRatio, cols: 12, rows: 28, seed }),
     [style, seed],
   );
+  const interiors = QUALITY[useQuality((s) => s.tier)].interiors;
+  const material = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      map: tex.map,
+      emissiveMap: tex.lights,
+      emissive: "#ffffff",
+      emissiveIntensity: style.glow,
+      roughness: style.roughness ?? 0.7,
+      metalness: style.metalness ?? 0.1,
+    });
+    return interiors ? withInteriors(m, { cells: [12, 28], seed }) : m;
+  }, [tex, style, interiors, seed]);
+  useEffect(() => () => material.dispose(), [material]);
   // A unit box standing on the ground, so scaling y sets the building height.
   const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), []);
 
@@ -76,15 +91,6 @@ export function City({
   }, [seed, count, inner, outer, minHeight, maxHeight, y, keep]);
 
   return (
-    <instancedMesh ref={mesh} args={[box, undefined, count]}>
-      <meshStandardMaterial
-        map={tex.map}
-        emissiveMap={tex.lights}
-        emissive="#ffffff"
-        emissiveIntensity={style.glow}
-        roughness={style.roughness ?? 0.7}
-        metalness={style.metalness ?? 0.1}
-      />
-    </instancedMesh>
+    <instancedMesh ref={mesh} args={[box, undefined, count]} material={material} />
   );
 }

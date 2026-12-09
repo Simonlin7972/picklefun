@@ -10,6 +10,8 @@ import { OnBench, Person, toward } from "../props/people";
 import { facadeTexture, mottledTexture, pavingTexture, rng } from "../textures";
 import { City } from "./City";
 import { Surface } from "../materials/Surface";
+import { withInteriors } from "../materials/interiors";
+import { QUALITY, useQuality } from "@/lib/quality";
 
 const { surroundHalfW, surroundHalfL } = COURT;
 
@@ -80,6 +82,45 @@ function tierGeometry(tiers: Tier[], chamfer = 0.16) {
   return geo;
 }
 
+/** Thin strips up the eight corners of each tier, from its foot to its lid, as one mesh. */
+function edgeGeometry(tiers: Tier[], chamfer = 0.16, thick = 0.55) {
+  const corners = (w: number, y: number) => {
+    const a = w / 2;
+    const b = a * (1 - chamfer * 2);
+    return [
+      [a, -b],
+      [a, b],
+      [b, a],
+      [-b, a],
+      [-a, b],
+      [-a, -b],
+      [-b, -a],
+      [b, -a],
+    ].map(([x, z]) => new THREE.Vector3(x, y, z));
+  };
+  const parts: THREE.BufferGeometry[] = [];
+  const m = new THREE.Matrix4();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const t of tiers) {
+    const lo = corners(t.w0, t.y0);
+    const hi = corners(t.w1, t.y1);
+    for (let i = 0; i < 8; i++) {
+      // Stand just proud of the glass, so the strip is not buried in the wall.
+      const out = lo[i].clone().setY(0).normalize().multiplyScalar(thick * 0.6);
+      const a = lo[i].clone().add(out);
+      const b = hi[i].clone().add(out);
+      const strip = new THREE.BoxGeometry(thick, a.distanceTo(b), thick);
+      m.lookAt(a, b, up.clone().set(1, 0, 0));
+      strip.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2));
+      strip.applyMatrix4(m.clone().setPosition(a.clone().add(b).multiplyScalar(0.5)));
+      parts.push(strip);
+    }
+  }
+  const merged = mergeGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
 const BASE_TOP = 112;
 const MODULE = 33.6;
 const MODULES = 8;
@@ -104,12 +145,15 @@ function buildTower() {
   glass.push({ w0: 17, w1: 14, y0: SHAFT_TOP + 46, y1: SHAFT_TOP + 62, v0: 0.5, v1: 0.54 });
   eaves.push({ w0: 37, w1: 37.4, y0: SHAFT_TOP + 24.8, y1: SHAFT_TOP + 26 });
   eaves.push({ w0: 26, w1: 26.4, y0: SHAFT_TOP + 45, y1: SHAFT_TOP + 46 });
-  return { glass: tierGeometry(glass), dark: tierGeometry(dark), eaves: tierGeometry(eaves) };
+  // Light strips run up the corners of the base and of every module, but not the crown.
+  const edges = edgeGeometry(glass.slice(0, 1 + MODULES));
+  return { glass: tierGeometry(glass), dark: tierGeometry(dark), eaves: tierGeometry(eaves), edges };
 }
 
 /** Taipei 101 at full scale: 508 m to the tip of the spire, lit for the evening. */
 function Taipei101() {
   const geo = useMemo(() => buildTower(), []);
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
   const skin = useMemo(
     () =>
       facadeTexture({
@@ -131,22 +175,30 @@ function Taipei101() {
     },
     [skin],
   );
+  const interiors = QUALITY[useQuality((s) => s.tier)].interiors;
+  const glass = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      map: skin.map,
+      emissiveMap: skin.lights,
+      emissive: "#ffffff",
+      emissiveIntensity: 1.15,
+      roughness: 0.3,
+      metalness: 0.45,
+    });
+    return interiors ? withInteriors(m, { cells: [18, 96], seed: 101 }) : m;
+  }, [skin, interiors]);
+  useEffect(() => () => glass.dispose(), [glass]);
   const spireTop = 508;
   const crownTop = SHAFT_TOP + 62;
   return (
     <group position={TOWER} rotation-y={TOWER_TURN}>
-      <mesh geometry={geo.glass}>
-        <meshStandardMaterial
-          map={skin.map}
-          emissiveMap={skin.lights}
-          emissive="#ffffff"
-          emissiveIntensity={1.15}
-          roughness={0.3}
-          metalness={0.45}
-        />
-      </mesh>
+      <mesh geometry={geo.glass} material={glass} />
       <mesh geometry={geo.dark}>
         <meshStandardMaterial color="#12201f" roughness={0.6} metalness={0.3} />
+      </mesh>
+      {/* Lines of light up the corners of each module. */}
+      <mesh geometry={geo.edges}>
+        <meshBasicMaterial color={[1.15, 0.98, 0.72]} toneMapped={false} />
       </mesh>
       {/* The eaves of each module are lit in a warm band, the tower's signature at night. */}
       <mesh geometry={geo.eaves}>

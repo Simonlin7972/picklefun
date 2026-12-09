@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { facadeTexture, glowTexture, plankTexture, vendingTexture } from "../textures";
 import { Surface } from "../materials/Surface";
+import { withInteriors } from "../materials/interiors";
 
 type Vec3 = [number, number, number];
 
@@ -250,14 +251,17 @@ export function Building({
   bay?: number;
 }) {
   const [w, h, d] = size;
+  const interiors = QUALITY[useQuality((s) => s.tier)].interiors;
   const materials = useMemo(() => {
+    const cols = Math.max(4, Math.round(Math.max(w, d) / bay));
+    const rows = Math.max(4, Math.round(h / floor));
     const tex = facadeTexture({
       wall: style.wall,
       glass: style.glass,
       lit: style.lit,
       litRatio: style.litRatio,
-      cols: Math.max(4, Math.round(Math.max(w, d) / bay)),
-      rows: Math.max(4, Math.round(h / floor)),
+      cols,
+      rows,
       seed,
     });
     const wall = new THREE.MeshStandardMaterial({
@@ -268,10 +272,11 @@ export function Building({
       roughness: style.roughness ?? 0.4,
       metalness: style.metalness ?? 0.35,
     });
+    if (interiors) withInteriors(wall, { cells: [cols, rows], seed });
     const roof = new THREE.MeshStandardMaterial({ color: style.wall, roughness: 0.9 });
     // Box faces in order: +x, -x, +y, -y, +z, -z.
     return [wall, wall, roof, roof, wall, wall];
-  }, [style, w, h, d, floor, bay, seed]);
+  }, [style, w, h, d, floor, bay, seed, interiors]);
 
   useEffect(
     () => () => {

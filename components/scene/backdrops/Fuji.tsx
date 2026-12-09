@@ -36,14 +36,16 @@ const smooth = (a: number, b: number, x: number) => {
  */
 function fujiGeometry() {
   const { height: H, radius: R } = FUJI;
-  const rings = 84;
-  const spokes = 200;
+  const rings = 96;
+  const spokes = 420;
   const k = 2.0;
   const rand = rng(3776);
   const waves = (n: number, lo: number, hi: number) =>
     Array.from({ length: n }, () => ({ f: lo + Math.floor(rand() * (hi - lo)), p: rand() * Math.PI * 2, a: 0.4 + rand() * 0.6 }));
   const gullies = waves(7, 6, 46);
   const streaks = waves(8, 30, 120);
+  // Many narrow ravines running straight down the slopes, where the snow lies longer.
+  const ravines = waves(28, 40, 140);
   const sum = (set: { f: number; p: number; a: number }[], angle: number) =>
     set.reduce((s, w) => s + Math.sin(angle * w.f + w.p) * w.a, 0) / (set.length * 0.5);
 
@@ -67,13 +69,20 @@ function fujiGeometry() {
       h += H * 0.03 * sum(gullies, angle) * Math.sin(Math.PI * Math.min(1, t * 2.4)) * (1 - t);
       if (t < crater) h -= 70 * (1 - t / crater);
       else if (t < crater * 1.6) h += 26 * sum(streaks, angle * 0.2);
+      // The ravines are deepest on the middle slopes and fade out at the summit and the foot.
+      const ravine = THREE.MathUtils.clamp(sum(ravines, angle) * 2.5, -1.5, 1.5);
+      const cut = Math.sin(Math.PI * Math.min(1, t * 1.8)) * (1 - t);
+      h -= H * 0.009 * Math.max(0, -ravine) * cut;
       const r = t * R;
       positions.push(Math.cos(angle) * r, h, Math.sin(angle) * r);
 
       const level = h / H;
-      const line = 0.5 + 0.1 * sum(streaks, angle) + 0.05 * sum(gullies, angle);
+      // Snow reaches further down in the ravines and thins on the ridges between them.
+      const line = 0.5 + 0.1 * sum(streaks, angle) + 0.05 * sum(gullies, angle) + 0.07 * ravine * Math.min(1, cut * 3);
       c.copy(forest).lerp(scree, smooth(0.2, 0.36, level + 0.03 * sum(gullies, angle)));
-      c.lerp(snow, smooth(line - 0.05, line + 0.06, level));
+      c.lerp(snow, smooth(line - 0.04, line + 0.05, level));
+      // Rock showing through on the upper ridges.
+      if (ravine > 0.55 && level > line) c.lerp(scree, 0.25 * smooth(0.55, 1.1, ravine) * (1 - smooth(0.85, 0.95, level)));
       colors.push(c.r, c.g, c.b);
     }
   }

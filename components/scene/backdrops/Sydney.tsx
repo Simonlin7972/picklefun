@@ -5,13 +5,14 @@ import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Water } from "three/examples/jsm/objects/Water.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES } from "@/lib/scenes";
 import { LAYER, layerOffset } from "../layers";
 import { Bench, GlobeLamp, Lattice, type Beam, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/people";
-import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellTileTexture } from "../textures";
+import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellJointTexture, shellRibTexture, shellTileTexture } from "../textures";
 import { City } from "./City";
 import { Surface } from "../materials/Surface";
 
@@ -76,12 +77,23 @@ function shellGeometry(H: number) {
       for (let is = 0; is < NS; is++) {
         const a = base + iu * (NS + 1) + is;
         const b = a + NS + 1;
-        // Wind the two halves opposite ways so both face outward.
-        if (side === 1) index.push(a, b, a + 1, b, b + 1, a + 1);
-        else index.push(a, a + 1, b, b, a + 1, b + 1);
+        index.push(a, b, a + 1, b, b + 1, a + 1);
       }
     }
   });
+
+  // Turn every triangle to face the way its normals point, out of the sphere, so the tiled
+  // outside and the ribbed underside can be drawn as the two sides of one surface.
+  const corner = (i: number) => new THREE.Vector3(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+  const normalAt = (i: number) => new THREE.Vector3(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
+  for (let t = 0; t < index.length; t += 3) {
+    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+    const face = corner(b).sub(corner(a)).cross(corner(c).sub(corner(a)));
+    if (face.dot(normalAt(a).add(normalAt(b)).add(normalAt(c))) < 0) {
+      index[t + 1] = c;
+      index[t + 2] = b;
+    }
+  }
 
   const roof = new THREE.BufferGeometry();
   roof.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -89,27 +101,38 @@ function shellGeometry(H: number) {
   roof.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   roof.setIndex(index);
 
-  // The glass wall spans the open end, set back a little under the roof's edge.
+  // The glass wall spans the open end, set back under the roof's edge so a band of the ribbed
+  // underside shows above it. Like the real ones it is folded down its middle into a shallow beak.
   const gp: number[] = [];
   const guv: number[] = [];
   const gi: number[] = [];
-  const inset = 0.035 * H;
+  const inset = 0.07 * H;
   for (let is = 0; is <= NS; is++) {
     const r = mouth[0][is];
     const l = mouth[1][is];
-    gp.push(l.x * 0.97, l.y, l.z - inset, r.x * 0.97, r.y, r.z - inset);
-    guv.push(0, is / NS, 1, is / NS);
+    const width = r.distanceTo(l);
+    const fold = 0.16 * width;
+    const mz = (l.z + r.z) / 2 - inset + fold;
+    gp.push(l.x * 0.93, l.y * 0.96, l.z - inset, 0, ((l.y + r.y) / 2) * 0.96, mz, r.x * 0.93, r.y * 0.96, r.z - inset);
+    guv.push(0, is / NS, 0.5, is / NS, 1, is / NS);
     if (is < NS) {
-      const a = is * 2;
-      gi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      const a = is * 3;
+      gi.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
     }
   }
-  const glass = new THREE.BufferGeometry();
-  glass.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
-  glass.setAttribute("uv", new THREE.Float32BufferAttribute(guv, 2));
-  glass.setIndex(gi);
+  const folded = new THREE.BufferGeometry();
+  folded.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+  folded.setAttribute("uv", new THREE.Float32BufferAttribute(guv, 2));
+  folded.setIndex(gi);
+  // Unshared corners, so each pane is flat and the fold reads as a crease.
+  const glass = folded.toNonIndexed();
+  folded.dispose();
   glass.computeVertexNormals();
-  return { roof, glass };
+
+  // The thick edge of the shell around its open end, from one foot over the tip to the other.
+  const arch = [...mouth[1]].concat([...mouth[0]].reverse().slice(1));
+  const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arch), 64, 0.012 * H, 6, false);
+  return { roof, glass, rim };
 }
 
 /** Bronze-tinted glazing divided by mullions, as a texture for a shell's glass wall. */
@@ -118,12 +141,12 @@ function glazingTexture() {
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, "#33291f");
-  g.addColorStop(0.6, "#1f1813");
-  g.addColorStop(1, "#4a3826");
+  g.addColorStop(0, "#9a7a58");
+  g.addColorStop(0.6, "#7a5e44");
+  g.addColorStop(1, "#a8875f");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = "#0f0b08";
+  ctx.fillStyle = "#1c150f";
   for (let x = 0; x < 256; x += 32) ctx.fillRect(x, 0, 3, 256);
   for (let y = 0; y < 256; y += 51) ctx.fillRect(0, y, 256, 2);
   const tex = new THREE.CanvasTexture(canvas);
@@ -135,20 +158,41 @@ function glazingTexture() {
 
 /** One shell of height H, placed with its tip at `z` along the hall, opening toward +z or -z. */
 function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; x?: number }) {
-  const { roof, glass } = useMemo(() => shellGeometry(H), [H]);
-  const tiles = useMemo(() => shellTileTexture(Math.max(2, Math.round(H / 5)), Math.max(2, Math.round(H / 7))), [H]);
+  const { roof, glass, rim } = useMemo(() => shellGeometry(H), [H]);
+  const tu = Math.max(2, Math.round(H / 5));
+  const tv = Math.max(2, Math.round(H / 7));
+  const tiles = useMemo(() => shellTileTexture(tu, tv), [tu, tv]);
+  const joints = useMemo(() => shellJointTexture(tu, tv), [tu, tv]);
+  // About one rib every 2.5 m along the ridge.
+  const ribs = useMemo(() => shellRibTexture(Math.max(6, Math.round(H / 2.5))), [H]);
   const glazing = useMemo(() => {
     const tex = glazingTexture();
-    tex.repeat.set(Math.max(1, Math.round(H / 14)), Math.max(1, Math.round(H / 12)));
+    tex.repeat.set(Math.max(1, Math.round(H / 9)), Math.max(1, Math.round(H / 12)));
     return tex;
   }, [H]);
+  useEffect(
+    () => () => {
+      for (const g of [roof, glass, rim]) g.dispose();
+      for (const t of [tiles, joints, ribs, glazing]) t.dispose();
+    },
+    [roof, glass, rim, tiles, joints, ribs, glazing],
+  );
   return (
     <group position={[x, 0, z]} rotation-y={facing === 1 ? 0 : Math.PI}>
+      {/* The tiled outside, its panel joints catching the light. */}
       <mesh geometry={roof} castShadow receiveShadow>
-        <meshStandardMaterial map={tiles} color="#fbf6ea" roughness={0.34} metalness={0.02} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={tiles} bumpMap={joints} bumpScale={0.5} color="#fbf6ea" roughness={0.3} metalness={0.02} />
       </mesh>
+      {/* The ribbed concrete underneath, seen above the glass. */}
+      <mesh geometry={roof}>
+        <meshStandardMaterial map={ribs} bumpMap={ribs} bumpScale={3} color="#e8e1d2" roughness={0.85} side={THREE.BackSide} />
+      </mesh>
+      <mesh geometry={rim} castShadow>
+        <meshStandardMaterial color="#f1ebdd" roughness={0.45} />
+      </mesh>
+      {/* Bronze-tinted glass, glossy enough to mirror the sky. */}
       <mesh geometry={glass}>
-        <meshStandardMaterial map={glazing} roughness={0.22} metalness={0.25} emissive="#ffb060" emissiveIntensity={0.05} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={glazing} color="#c79a6a" roughness={0.08} metalness={0.85} emissive="#ffb060" emissiveIntensity={0.04} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
@@ -172,39 +216,55 @@ function Hall({ x, z, scale }: { x: number; z: number; scale: number }) {
   );
 }
 
-/** The Sydney Opera House at full scale: the granite podium, its grand stairs and the three groups of shells. */
-function OperaHouse() {
-  const { west, east, south, north, top, stairsTo } = PODIUM;
-  const granite = useMemo(() => pavingTexture("#e3cdb5", "#c4ab93", 16, 2, 12), []);
-  const wall = <meshStandardMaterial map={granite} roughness={0.8} />;
-  const glazing = <meshStandardMaterial color="#2b2622" roughness={0.2} metalness={0.5} />;
+/** The monumental stairs up from the forecourt, as one mesh: each step a block from the forecourt up to its tread. */
+function stairsGeometry() {
+  const { west, east, south, top, stairsTo } = PODIUM;
   const steps = 28;
   const run = (south - stairsTo) / steps;
+  const blocks = Array.from({ length: steps }, (_, i) => {
+    const h = (top * (i + 1)) / steps;
+    return new THREE.BoxGeometry(east - west, h, run).translate((west + east) / 2, h / 2, south - run * (i + 0.5));
+  });
+  const merged = mergeGeometries(blocks);
+  blocks.forEach((b) => b.dispose());
+  return merged;
+}
+
+/** The Sydney Opera House at full scale: the granite podium, its grand stairs and the three groups of shells. */
+function OperaHouse() {
+  const { west, east, north, top, stairsTo } = PODIUM;
+  const granite = useMemo(() => pavingTexture("#e3cdb5", "#c4ab93", 16, 2, 12), []);
+  const deck = useMemo(() => pavingTexture("#ddc7ae", "#bba38b", 24, 32, 13), []);
+  const treads = useMemo(() => pavingTexture("#e4cfb7", "#c9b29a", 40, 1, 14), []);
+  const stairs = useMemo(() => stairsGeometry(), []);
+  useEffect(() => () => stairs.dispose(), [stairs]);
+  const glazing = <meshStandardMaterial color="#2b2622" roughness={0.12} metalness={0.7} />;
+  const length = stairsTo - north;
   return (
     <group>
+      {/* The podium's walls, clad in pink granite, and its paved top. */}
       <mesh position={[(west + east) / 2, (top + WATER_Y) / 2, (north + stairsTo) / 2]} castShadow receiveShadow>
-        <boxGeometry args={[east - west, top - WATER_Y, stairsTo - north]} />
-        {wall}
+        <boxGeometry args={[east - west, top - WATER_Y, length]} />
+        <Surface surface="stone" metres={[length, top - WATER_Y]} detail={0.45} map={granite} roughness={0.75} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[(west + east) / 2, top + 0.02, (north + stairsTo) / 2]} receiveShadow>
+        <planeGeometry args={[east - west, length]} />
+        <Surface surface="stone" metres={[east - west, length]} detail={0.4} map={deck} roughness={0.75} />
       </mesh>
       {/* A band of dark glazing under a concrete canopy, along the wall that faces the water. */}
       <mesh position={[west - 0.05, 3.1, (north + stairsTo) / 2]}>
-        <boxGeometry args={[0.2, 2.6, stairsTo - north - 8]} />
+        <boxGeometry args={[0.2, 2.6, length - 8]} />
         {glazing}
       </mesh>
       <mesh position={[west - 1.1, 4.7, (north + stairsTo) / 2]} castShadow>
-        <boxGeometry args={[2.4, 0.35, stairsTo - north - 4]} />
-        <meshStandardMaterial color="#dcc5ad" roughness={0.85} />
+        <boxGeometry args={[2.4, 0.35, length - 4]} />
+        <Surface surface="concrete" metres={[2.4, length - 4]} detail={0.4} color="#dcc5ad" roughness={0.85} />
       </mesh>
-      {/* The monumental stairs up from the forecourt, as wide as the building. */}
-      {Array.from({ length: steps }, (_, i) => {
-        const h = (top * (i + 1)) / steps;
-        return (
-          <mesh key={i} position={[(west + east) / 2, h / 2, south - run * (i + 0.5)]} castShadow receiveShadow>
-            <boxGeometry args={[east - west, h, run]} />
-            <meshStandardMaterial color="#e0cab2" roughness={0.85} />
-          </mesh>
-        );
-      })}
+      {/* Mullions along the glazing. */}
+      <Mullions x={west - 0.18} from={north + 6} to={stairsTo - 6} y={3.1} height={2.6} every={3} />
+      <mesh geometry={stairs} castShadow receiveShadow>
+        <Surface surface="stone" metres={[east - west, 1.2]} detail={0.45} map={treads} roughness={0.8} />
+      </mesh>
 
       <Hall x={47} z={-104} scale={1} />
       <Hall x={99} z={-108} scale={0.86} />
@@ -214,6 +274,23 @@ function OperaHouse() {
         <Shell H={14} z={-12} facing={-1} />
       </group>
     </group>
+  );
+}
+
+/** Thin dark posts along a band of glazing, every `every` metres from z `from` to `to`. */
+function Mullions({ x, from, to, y, height, every }: { x: number; from: number; to: number; y: number; height: number; every: number }) {
+  const geo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    for (let z = Math.min(from, to); z <= Math.max(from, to); z += every) parts.push(new THREE.BoxGeometry(0.12, height, 0.12).translate(x, y, z));
+    const merged = mergeGeometries(parts);
+    parts.forEach((p) => p.dispose());
+    return merged;
+  }, [x, from, to, y, height, every]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshStandardMaterial color="#1d1a17" roughness={0.5} metalness={0.6} />
+    </mesh>
   );
 }
 

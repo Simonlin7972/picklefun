@@ -1,7 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
 import { Bench, Building, FloodLight, Glow, Lantern, VendingMachine, type FacadeStyle } from "../props/furniture";
@@ -146,6 +148,45 @@ function buildTower(): Beam[] {
   return beams;
 }
 
+/** Red aircraft warning lights on the corners of the decks and up the mast, pulsing together. */
+function WarningLights({ deck }: { deck: number }) {
+  const material = useRef<THREE.MeshBasicMaterial>(null);
+  // One mesh for all of them, so a single material blinks them together.
+  const geo = useMemo(() => {
+    const at: [number, number, number, number][] = [[0, HEIGHT + 0.6, 0, 0.9]];
+    for (const [y, half] of [
+      [MAIN_DECK + 6.6, deck / 2 + 0.4],
+      [TOP_DECK + 4.6, 6.8],
+      [290, 1.6],
+    ] as const) {
+      for (const [sx, sz] of [
+        [1, 1],
+        [-1, 1],
+        [-1, -1],
+        [1, -1],
+      ])
+        at.push([sx * half, y, sz * half, 0.6]);
+    }
+    const parts = at.map(([x, y, z, r]) => new THREE.SphereGeometry(r, 8, 6).translate(x, y, z));
+    const merged = mergeGeometries(parts);
+    parts.forEach((p) => p.dispose());
+    return merged;
+  }, [deck]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useFrame(({ clock }) => {
+    const m = material.current;
+    if (!m) return;
+    // A slow on-off pulse, about every two seconds, softened at the edges.
+    const on = THREE.MathUtils.smoothstep(Math.sin(clock.elapsedTime * Math.PI), -0.2, 0.4);
+    m.color.setRGB(0.25 + 3.2 * on, 0.02 + 0.25 * on, 0.02 + 0.15 * on);
+  });
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial ref={material} toneMapped={false} />
+    </mesh>
+  );
+}
+
 const DECK_STYLE: FacadeStyle = {
   wall: "#d8c7ae",
   glass: "#fff0d0",
@@ -219,6 +260,8 @@ function TokyoTower() {
         <cylinderGeometry args={[0.35, 0.8, HEIGHT - 308, 8]} />
         <meshBasicMaterial color={[1.2, 0.35, 0.07]} toneMapped={false} />
       </mesh>
+
+      <WarningLights deck={deck} />
 
       {/* The building that fills the space between the legs. */}
       <Building position={[0, 0, 0]} size={[46, 21, 46]} style={NIGHT_OFFICE} seed={8} />

@@ -386,6 +386,47 @@ export function shellTileTexture(repeatX: number, repeatY: number) {
   return tiled(canvas, repeatX, repeatY, true);
 }
 
+/** The joints between the shells' tile panels, as a height map: chevrons of grout over flat tiles. */
+export function shellJointTexture(repeatX: number, repeatY: number) {
+  const size = 256;
+  const { canvas, ctx } = makeCanvas(size);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 2;
+  for (let y = -size; y < size * 2; y += 32) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size / 2, y + size / 4);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+  }
+  return tiled(canvas, repeatX, repeatY, false);
+}
+
+/**
+ * The concrete ribs under a shell, which fan from its foot up to the ridge: pale ridges with
+ * shadowed grooves between them, across the texture's x. Use as both colour and bump map.
+ */
+export function shellRibTexture(repeatX: number) {
+  const w = 128;
+  const h = 8;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  // One rib: a rounded crest, falling into a narrow groove at each side.
+  g.addColorStop(0, "#5e574c");
+  g.addColorStop(0.08, "#b8ae9c");
+  g.addColorStop(0.5, "#e6dfd0");
+  g.addColorStop(0.92, "#b8ae9c");
+  g.addColorStop(1, "#5e574c");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  return tiled(canvas, repeatX, 1, true);
+}
+
 /** Short streaks of light and dark, used as a bump map so open water catches the sun in broken glints. */
 export function rippleTexture(repeatX: number, repeatY: number) {
   const size = 256;
