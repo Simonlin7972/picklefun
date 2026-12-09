@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { COURT } from "@/lib/court";
+import { LAYER, layerOffset } from "../layers";
 import { Bench, Building, FloodLight, Glow, Lantern, VendingMachine, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, Stroll, toward, type Look } from "../props/people";
@@ -350,16 +351,17 @@ export function TokyoScene() {
       {/* Park lawn, out to where the city takes over. */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.04} receiveShadow>
         <circleGeometry args={[6000, 48]} />
-        <meshStandardMaterial map={lawn} roughness={1} />
+        <meshStandardMaterial map={lawn} roughness={1} {...layerOffset(LAYER.ground)} />
       </mesh>
       {/* Paved apron around the court and the path leading to it. */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.015} receiveShadow>
         <planeGeometry args={[(SW + 2.2) * 2, (SL + 2.4) * 2]} />
-        <meshStandardMaterial map={path} roughness={0.75} />
+        <meshStandardMaterial map={path} roughness={0.75} {...layerOffset(LAYER.path)} />
       </mesh>
+      {/* Runs under the apron's edge, so it sits just below it in the stack. */}
       <mesh rotation-x={-Math.PI / 2} position={[14, -0.02, 15]} receiveShadow>
         <planeGeometry args={[18, 3]} />
-        <meshStandardMaterial color="#35393c" roughness={0.8} />
+        <meshStandardMaterial color="#35393c" roughness={0.8} {...layerOffset(LAYER.path - 0.5)} />
       </mesh>
 
       {[

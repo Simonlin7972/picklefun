@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { COURT } from "@/lib/court";
+import { LAYER, layerOffset } from "./layers";
 import type { CourtTheme } from "@/lib/scenes";
 import { chainLinkTexture, courtPaintTexture, grainTexture, plankTexture, wearTexture } from "./textures";
 
@@ -15,6 +16,7 @@ function Slab({
   w,
   d,
   y,
+  layer,
   color,
   seed,
   roughness,
@@ -22,6 +24,7 @@ function Slab({
   w: number;
   d: number;
   y: number;
+  layer: number;
   color: string;
   seed: number;
   roughness: number;
@@ -38,6 +41,7 @@ function Slab({
         bumpScale={0.6}
         roughness={roughness}
         metalness={0}
+        {...layerOffset(layer)}
       />
     </mesh>
   );
@@ -67,6 +71,7 @@ function WetSurface({ theme }: { theme: CourtTheme }) {
         depthScale={0}
         roughness={theme.roughness}
         metalness={0}
+        {...layerOffset(LAYER.surround)}
       />
     </mesh>
   );
@@ -95,7 +100,7 @@ function Lines({ color }: { color: string }) {
       {LINES.map((r, i) => (
         <mesh key={i} rotation-x={-Math.PI / 2} position={[r.x, 0, r.z]} receiveShadow>
           <planeGeometry args={[r.w, r.d]} />
-          <meshStandardMaterial color={color} roughness={0.75} />
+          <meshStandardMaterial color={color} roughness={0.75} {...layerOffset(LAYER.lines)} />
         </mesh>
       ))}
     </group>
@@ -245,9 +250,9 @@ export function Court({ ground, theme }: { ground: string | null; theme: CourtTh
         <WetSurface theme={theme} />
       ) : (
         <>
-          <Slab w={surroundHalfW * 2} d={surroundHalfL * 2} y={0} color={theme.surround} seed={11} roughness={theme.roughness} />
-          <Slab w={width} d={length} y={0.002} color={theme.court} seed={23} roughness={theme.roughness} />
-          <Slab w={width} d={nvz * 2} y={0.004} color={theme.kitchen} seed={37} roughness={theme.roughness} />
+          <Slab w={surroundHalfW * 2} d={surroundHalfL * 2} y={0} layer={LAYER.surround} color={theme.surround} seed={11} roughness={theme.roughness} />
+          <Slab w={width} d={length} y={0.002} layer={LAYER.court} color={theme.court} seed={23} roughness={theme.roughness} />
+          <Slab w={width} d={nvz * 2} y={0.004} layer={LAYER.kitchen} color={theme.kitchen} seed={37} roughness={theme.roughness} />
         </>
       )}
       <Lines color={theme.line} />

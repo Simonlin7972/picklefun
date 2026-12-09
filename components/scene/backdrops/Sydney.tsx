@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
+import { LAYER, layerOffset } from "../layers";
 import { Bench, GlobeLamp, Lattice, type Beam, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/people";
@@ -555,11 +556,12 @@ export function SydneyScene() {
       {/* The point: forecourt and broadwalk, paved in granite, dropping to the water at the sea wall. */}
       <mesh position={[(QUAY + 190) / 2, (WATER_Y - 0.02) / 2 - 0.2, -70]} receiveShadow>
         <boxGeometry args={[190 - QUAY, -WATER_Y + 0.38, 300]} />
-        <meshStandardMaterial color="#b3a391" roughness={0.9} />
+        <meshStandardMaterial color="#b3a391" roughness={0.9} {...layerOffset(LAYER.ground)} />
       </mesh>
+      {/* Only 5 mm above the block's top, so it also takes a place in the floor's stack. */}
       <mesh rotation-x={-Math.PI / 2} position={[(QUAY + 190) / 2, -0.015, -70]} receiveShadow>
         <planeGeometry args={[190 - QUAY, 300]} />
-        <meshStandardMaterial map={paving} roughness={0.72} />
+        <meshStandardMaterial map={paving} roughness={0.72} {...layerOffset(LAYER.path)} />
       </mesh>
 
       <Balustrade from={78} to={-218} />

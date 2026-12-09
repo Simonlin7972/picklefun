@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
+import { LAYER, layerOffset } from "../layers";
 import { Bench, Building, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { Cyclist, Kite, Person, Stroll, toward, type Look } from "../props/people";
@@ -695,7 +696,7 @@ export function ParkScene() {
   return (
     <group>
       <mesh geometry={lawn} receiveShadow>
-        <meshStandardMaterial map={grass} roughness={1} />
+        <meshStandardMaterial map={grass} roughness={1} {...layerOffset(LAYER.ground)} />
       </mesh>
       {/* The two levees that bound the floodway, with the town on the land behind each. */}
       <mesh geometry={levee}>

@@ -5,6 +5,7 @@ import { MeshReflectorMaterial } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
+import { LAYER, layerOffset } from "../layers";
 import { Bench } from "../props/furniture";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
@@ -404,7 +405,7 @@ export function FujiScene() {
         <meshStandardMaterial map={shingle} roughness={1} />
       </mesh>
       <mesh geometry={lawn} position-y={-0.03} receiveShadow>
-        <meshStandardMaterial map={grass} roughness={1} />
+        <meshStandardMaterial map={grass} roughness={1} {...layerOffset(LAYER.ground)} />
       </mesh>
 
       {/* A gravel path from the gate to the hut and away through the trees. */}
@@ -417,7 +418,8 @@ export function FujiScene() {
       ).map(([x, z, w, d], i) => (
         <mesh key={i} rotation-x={-Math.PI / 2} position={[x, -0.015 + i * 0.001, z]} receiveShadow>
           <planeGeometry args={[w, d]} />
-          <meshStandardMaterial map={gravel} roughness={1} />
+          {/* Where two runs overlap, the later one stays on top. */}
+          <meshStandardMaterial map={gravel} roughness={1} {...layerOffset(LAYER.path + i * 0.3)} />
         </mesh>
       ))}
       <Hut position={[11, 0, -9.4]} />

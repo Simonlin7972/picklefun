@@ -1,6 +1,7 @@
 "use client";
 
 import type { ThreeElements } from "@react-three/fiber";
+import { LAYER, layerOffset } from "../layers";
 import { useDisplayColor } from "./usePostExposure";
 
 type Props = Omit<ThreeElements["meshBasicMaterial"], "color" | "toneMapped"> & { color: string };
@@ -11,5 +12,6 @@ type Props = Omit<ThreeElements["meshBasicMaterial"], "color" | "toneMapped"> & 
  */
 export function DisplayMaterial({ color, ...props }: Props) {
   const shown = useDisplayColor(color);
-  return <meshBasicMaterial {...props} color={shown} toneMapped={false} />;
+  // Most of these lie on the court, a few millimetres above its lines.
+  return <meshBasicMaterial {...layerOffset(LAYER.overlay)} {...props} color={shown} toneMapped={false} />;
 }
