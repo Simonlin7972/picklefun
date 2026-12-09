@@ -4,10 +4,15 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GameClock } from "@/lib/game/clock";
-import { multFor, Practice, type Feedback } from "@/lib/game/practice";
+import { LIVES, multFor, Practice, type Feedback } from "@/lib/game/practice";
+import { readBest, saveBest, useBest } from "@/lib/game/record";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
+import { pickVenue, useVenue } from "@/lib/game/venue";
+import { SCENES, type SceneId } from "@/lib/scenes";
 import { unlockAudio } from "@/lib/sound";
+import { useApp } from "@/lib/store";
 import { ChevronLeft } from "../ui/icons";
+import { Logo } from "../ui/Logo";
 
 // three.js needs WebGL and `document`, so the court only renders in the browser.
 const GameScene = dynamic(() => import("./GameScene"), { ssr: false });
@@ -32,8 +37,19 @@ const GRADE: Record<Feedback["grade"], { text: string; tone: string }> = {
 
 const OUTCOME = { net: "掛網", out: "出界", in: null } as const;
 
+const VENUES = Object.keys(SCENES) as SceneId[];
+
 /** The finger's path; `live` while it is still down. */
 type Trail = { points: [number, number][]; live: boolean };
+
+/** Where the player is: picking a location, playing, paused, or looking at how the game went. */
+type Phase = "menu" | "play" | "paused" | "over";
+
+/** How a finished game went, for the results. */
+type Result = { score: number; record: boolean; best: number; perfect: number; combo: number; rally: number };
+
+/** After the last ball is lost, a moment to see it land before the results come up. */
+const RESULTS_AFTER = 1100;
 
 /** What the last swipe measured, shown with ?debug for tuning the feel. */
 type Debug = { len: number; speed: number; ms: number; dt: number | null; kind: ShotKind; depth: number; clearance: number };
@@ -41,22 +57,66 @@ type Debug = { len: number; speed: number; ms: number; dt: number | null; kind: 
 export default function FingerPickle() {
   const [game] = useState(() => new Practice());
   const [clock] = useState(() => new GameClock());
-  const [started, setStarted] = useState(false);
-  const [hud, setHud] = useState({ score: 0, streak: 0, best: 0, mult: 1, feedback: null as Feedback | null });
+  const [phase, setPhase] = useState<Phase>("menu");
+  const [result, setResult] = useState<Result | null>(null);
+  const best = useBest();
+  const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null });
   const [trail, setTrail] = useState<Trail | null>(null);
   const [debug, setDebug] = useState<Debug | null>(null);
   // Only ever shown after a swipe, so reading the address here cannot differ from the server's render.
   const [showDebug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug"));
   const down = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
+  // Until a location is picked here, the game is where the site was.
+  const venue = useVenue(useApp((s) => s.scene));
+
+  // The site's shared look (the finishing passes' exposure) follows the location, so it is kept
+  // on the same one, and going back to the court lands there too.
+  useEffect(() => {
+    const app = useApp.getState();
+    if (app.scene !== venue) app.setScene(venue);
+  }, [venue]);
 
   // With ?debug the practice is reachable from the console, to replay swipes while tuning.
   useEffect(() => {
     if (showDebug) Object.assign(window, { fp: game, fpClock: clock });
   }, [game, clock, showDebug]);
   useEffect(
-    () => game.subscribe(() => setHud({ score: game.score, streak: game.streak, best: game.best, mult: multFor(game.perfects), feedback: game.feedback })),
+    () =>
+      game.subscribe(() =>
+        setHud({ score: game.score, streak: game.streak, mult: multFor(game.perfects), lives: game.lives, over: game.over, feedback: game.feedback }),
+      ),
     [game],
   );
+
+  /** The game is over: keep the record, and show how it went. */
+  const finish = () => {
+    const before = readBest();
+    const record = saveBest(game.score);
+    setResult({ score: game.score, record, best: Math.max(before, game.score), ...game.stats });
+    setPhase("over");
+  };
+
+  // The last ball lost: let it land, then the results.
+  useEffect(() => {
+    if (!hud.over || phase !== "play") return;
+    const id = setTimeout(finish, RESULTS_AFTER);
+    return () => clearTimeout(id);
+    // `finish` reads the game when it runs; it only matters that the game is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hud.over, phase]);
+
+  // Leaving the app mid-rally pauses it, rather than losing a ball while away.
+  useEffect(() => {
+    if (phase !== "play") return;
+    const away = () => {
+      if (document.hidden && !game.over) {
+        clock.pause();
+        setPhase("paused");
+      }
+    };
+    document.addEventListener("visibilitychange", away);
+    return () => document.removeEventListener("visibilitychange", away);
+  }, [phase, game, clock]);
 
   // The trail fades out shortly after the finger lifts.
   useEffect(() => {
@@ -67,12 +127,41 @@ export default function FingerPickle() {
 
   const start = () => {
     unlockAudio();
-    setStarted(true);
+    clock.resume();
+    setResult(null);
+    setPhase("play");
     game.begin(clock.at(performance.now() / 1000), Math.floor(Math.random() * 1e9));
   };
 
+  const pause = () => {
+    clock.pause();
+    setPhase("paused");
+  };
+
+  const resume = () => {
+    clock.resume();
+    setPhase("play");
+  };
+
+  /** Ends the game from the pause menu: the ball in play is let go, and the results come up. */
+  const quit = () => {
+    game.end();
+    clock.resume();
+    finish();
+  };
+
+  /** Back to the game's start screen, to pick a location or start over. A game left mid-way still keeps its record. */
+  const toMenu = () => {
+    if (!game.over) {
+      saveBest(game.score);
+      game.end();
+    }
+    clock.resume();
+    setPhase("menu");
+  };
+
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!started) return;
+    if (phase !== "play") return;
     // Keeps the swipe ours if the finger slides off an edge. A pointer the browser no longer tracks cannot be captured.
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -102,15 +191,27 @@ export default function FingerPickle() {
     setTrail((t) => (t ? { ...t, live: false } : t));
   };
 
+  /** Back to the site's court: beside the start button, then in the bottom-left corner while playing. */
+  const back = (size: string, place = "") => (
+    <Link
+      href="/"
+      aria-label="回首頁"
+      className={`flex shrink-0 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-sm transition active:scale-95 ${size} ${place}`}
+    >
+      <ChevronLeft className="h-5 w-5" />
+    </Link>
+  );
+
   const fb = hud.feedback;
   const outcome = fb?.outcome ? OUTCOME[fb.outcome] : null;
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-slate-900 text-white" style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
       <style>{`@keyframes fp-pop { from { opacity: 0; transform: scale(0.6) } 60% { opacity: 1; transform: scale(1.08) } to { transform: scale(1) } }
-@keyframes fp-bump { from { transform: scale(1.25) } to { transform: scale(1) } }`}</style>
+@keyframes fp-bump { from { transform: scale(1.25) } to { transform: scale(1) } }
+@keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }`}</style>
       <div className="absolute inset-0">
-        <GameScene game={game} clock={clock} />
+        <GameScene game={game} clock={clock} venue={venue} />
       </div>
 
       {/* Everything that is touched lands here, over the court. */}
@@ -143,16 +244,9 @@ export default function FingerPickle() {
       </div>
 
       {/* Score */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between px-5 pt-[max(env(safe-area-inset-top),16px)]">
-        <div className="flex items-start gap-3">
-          {/* Back to the court. It sits above the swipe layer and takes its own taps. */}
-          <Link
-            href="/"
-            aria-label="回首頁"
-            className="pointer-events-auto -ml-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/15 backdrop-blur-sm transition active:scale-95"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </Link>
+      {/* A soft shade behind it keeps it readable over a bright sky or a lit-up skyline. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-black/45 via-black/15 to-transparent px-5 pb-10 [text-shadow:0_1px_3px_rgba(0,0,0,0.85)] pt-[max(env(safe-area-inset-top),16px)]">
+        <div>
           <div>
             <div className="text-xs tracking-widest text-white/70">分數</div>
             <div className="flex items-baseline gap-2">
@@ -169,14 +263,23 @@ export default function FingerPickle() {
             <div className="mt-1 text-xs text-white/70">連續回擊 {hud.streak}</div>
           </div>
         </div>
-        <div className="text-right">
+        <div className="flex flex-col items-end">
           <div className="text-xs tracking-widest text-white/70">最佳</div>
-          <div className="font-[family-name:var(--font-baloo)] text-2xl leading-none drop-shadow">{hud.best}</div>
+          <div className="font-[family-name:var(--font-baloo)] text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
+          {/* The balls left, drawn as the site's logo ball: a lost one drains of colour. */}
+          <div className="mt-2 flex gap-1" role="img" aria-label={`剩 ${hud.lives} 顆球`}>
+            {Array.from({ length: LIVES }, (_, i) => (
+              <Logo
+                key={i < hud.lives ? `on-${i}` : `off-${i}`}
+                className={`h-5 w-5 ${i < hud.lives ? "drop-shadow-[0_0_6px_rgba(217,255,58,0.6)]" : "animate-[fp-lose_0.5s_ease-out] opacity-35 grayscale"}`}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
       {/* What just happened */}
-      {fb && started && (
+      {fb && phase === "play" && (
         <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-1 animate-[fp-pop_0.45s_ease-out_both] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
           <div className={`text-3xl font-bold ${GRADE[fb.grade].tone}`}>{GRADE[fb.grade].text}</div>
           {fb.points > 0 && (
@@ -191,16 +294,77 @@ export default function FingerPickle() {
       )}
 
       {showDebug && debug && (
-        <pre className="pointer-events-none absolute bottom-[max(env(safe-area-inset-bottom),12px)] left-3 rounded bg-black/60 p-2 text-[11px] leading-snug">
+        <pre className="pointer-events-none absolute bottom-[max(env(safe-area-inset-bottom),12px)] right-3 rounded bg-black/60 p-2 text-[11px] leading-snug">
           {`len ${debug.len.toFixed(2)}  speed ${debug.speed.toFixed(1)}/s  ${Math.round(debug.ms)}ms
 timing ${debug.dt === null ? "—" : `${debug.dt > 0 ? "+" : ""}${Math.round(debug.dt * 1000)}ms`}
 ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFixed(2)}m`}
         </pre>
       )}
 
-      {!started && (
+      {/* While playing it sits clear of the swipes, which start from the middle of the screen. */}
+      {/* While playing it pauses the game first, so a slip of the finger does not throw a game away. */}
+      {phase === "play" && !hud.over && (
+        <button
+          type="button"
+          onClick={pause}
+          aria-label="暫停"
+          className="absolute bottom-[max(env(safe-area-inset-bottom),16px)] left-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-sm transition active:scale-95"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+
+      {phase === "paused" && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950/60 px-6 backdrop-blur-sm">
+          <h2 className="mb-2 text-3xl font-bold">暫停練習</h2>
+          <button onClick={resume} className="w-full max-w-xs rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+            繼續
+          </button>
+          <button onClick={quit} className="w-full max-w-xs rounded-full bg-white/10 py-3 text-lg font-bold text-white ring-1 ring-white/20 active:scale-95">
+            結束這局
+          </button>
+          <button onClick={toMenu} className="mt-1 py-2 text-sm text-white/80 active:text-white">
+            回遊戲首頁
+          </button>
+        </div>
+      )}
+
+      {phase === "over" && result && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-slate-950/95 via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
+          <div className="text-sm tracking-widest text-white/70">這局結束</div>
+          {result.record && (
+            <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-lime-300 px-3 py-1 text-sm font-bold text-slate-900 shadow-[0_0_20px_rgba(217,255,58,0.6)]">新紀錄！</div>
+          )}
+          <div className="mt-2 font-[family-name:var(--font-baloo)] text-8xl leading-none drop-shadow">{result.score}</div>
+          <div className="mt-1 text-sm text-white/70">最佳 {result.best}</div>
+          <dl className="mt-6 grid w-full max-w-xs grid-cols-3 gap-2 text-center">
+            {[
+              ["完美擊球", result.perfect],
+              ["最長連擊", result.combo],
+              ["最長回合", result.rally],
+            ].map(([label, n]) => (
+              // The number shows above its label, but the label comes first, as a list of terms wants.
+              <div key={label} className="flex flex-col-reverse rounded-2xl bg-white/10 py-3 ring-1 ring-white/10">
+                <dt className="mt-1 text-xs text-white/70">{label}</dt>
+                <dd className="font-[family-name:var(--font-baloo)] text-3xl leading-none">{n}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-6 flex w-full max-w-xs items-center gap-3">
+            {back("h-[52px] w-[52px]")}
+            <button onClick={start} className="flex-1 rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+              再玩一次
+            </button>
+          </div>
+          <button onClick={toMenu} className="mt-3 w-full max-w-xs rounded-full bg-white/10 py-3 text-base font-bold text-white ring-1 ring-white/20 active:scale-95">
+            回遊戲首頁・換場地
+          </button>
+        </div>
+      )}
+
+      {phase === "menu" && (
         <div className="absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
-          <h1 className="font-[family-name:var(--font-baloo)] text-4xl">手指匹克</h1>
+          <h1 className="text-5xl font-bold leading-tight tracking-tight">手指匹克</h1>
           <p className="mt-1 text-sm text-white/70">練習場・手感原型</p>
           <ul className="mt-5 w-full max-w-xs space-y-2 text-sm text-white/90">
             <li>
@@ -216,9 +380,31 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               <b className="text-lime-300">往下甩</b>殺高球，<b className="text-lime-300">點一下</b>擋回去
             </li>
           </ul>
-          <button onClick={start} className="mt-6 w-full max-w-xs rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
-            開始練習
-          </button>
+          <div className="mt-5 w-full max-w-xs">
+            <div className="mb-2 text-xs tracking-widest text-white/60">場地</div>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="場地">
+              {VENUES.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={venue === id}
+                  onClick={() => pickVenue(id)}
+                  className={`min-h-9 rounded-full px-3 text-sm transition active:scale-95 ${
+                    venue === id ? "bg-white font-semibold text-slate-900" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                  }`}
+                >
+                  {SCENES[id].name.zh}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-5 flex w-full max-w-xs items-center gap-3">
+            {back("h-[52px] w-[52px]")}
+            <button onClick={start} className="flex-1 rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+              開始練習
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -12,9 +12,12 @@ export class GameClock {
   private slowUntil = -Infinity;
   private slowScale = 1;
 
+  /** Paused: game time stands still until resumed. */
+  paused = false;
+
   /** How fast game time runs at a moment on the page's clock. */
   private scale(real: number) {
-    if (real < this.holdUntil) return 0;
+    if (this.paused || real < this.holdUntil) return 0;
     if (real < this.slowUntil) return this.slowScale;
     return 1;
   }
@@ -37,6 +40,14 @@ export class GameClock {
   at(real: number): number {
     if (this.last === null) return this.game;
     return this.game + (real - this.last) * this.scale(this.last);
+  }
+
+  pause() {
+    this.paused = true;
+  }
+
+  resume() {
+    this.paused = false;
   }
 
   /** Stop game time for `seconds` of real time, from `real`. */

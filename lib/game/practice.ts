@@ -61,6 +61,8 @@ export const COMBO_STEP = 3;
 export const multFor = (perfects: number) => Math.min(1 + Math.floor(perfects / COMBO_STEP), 3);
 /** A long rally: the crowd cheers every this many returns. */
 export const CHEER_EVERY = 5;
+/** Balls you can lose before the game is over. */
+export const LIVES = 3;
 
 /** Before the ideal moment by more than this, a swipe is ignored rather than a swing and a miss. */
 const IGNORE_BEFORE = 0.55;
@@ -146,11 +148,16 @@ export class Practice {
 
   /** Returns in a row that landed in. */
   streak = 0;
-  /** Points this run: a return is 1, a perfect one 2, times the combo multiplier. Lost with the rally. */
+  /** Points this game: a return is 1, a perfect one 2, times the combo multiplier. */
   score = 0;
   best = 0;
   /** Perfect returns in a row. */
   perfects = 0;
+  /** Balls left to lose. Each miss, swing and miss, net or out costs one; at none the game is over. */
+  lives = LIVES;
+  over = false;
+  /** For the results: perfect hits this game, the longest run of them, and the longest rally. */
+  stats = { perfect: 0, combo: 0, rally: 0 };
   feedback: Feedback | null = null;
   /** Where the player's last shot comes down, while it is in the air. */
   aimMark: { pos: V3; outcome: Outcome } | null = null;
@@ -175,7 +182,29 @@ export class Practice {
   /** The partner puts the first ball in play shortly after `now`. A seed changes which balls come. */
   begin(now: number, seed?: number) {
     if (seed !== undefined) this.r = rng(seed);
+    this.shot = null;
+    this.contact = null;
+    this.aimMark = null;
+    this.feedback = null;
+    this.landings = [];
+    this.verdictAt = null;
+    this.streak = 0;
+    this.score = 0;
+    this.perfects = 0;
+    this.lives = LIVES;
+    this.over = false;
+    this.stats = { perfect: 0, combo: 0, rally: 0 };
     this.restartAt = now + 0.6;
+    this.changed();
+  }
+
+  /** The player ends the game early: no more balls, and the one in play is let go. */
+  end() {
+    if (this.over) return;
+    this.over = true;
+    this.restartAt = null;
+    this.contact = null;
+    this.changed();
   }
 
   /** Called when the score or the feedback changes. */
@@ -231,11 +260,17 @@ export class Practice {
     this.changed();
   }
 
+  /** The rally is lost: the combo goes, and a ball with it. The score stays for the game. */
   private lose() {
+    if (this.over) return;
     if (this.streak >= 3) this.sounds.push({ type: "crowd", mood: "aww" });
     this.streak = 0;
-    this.score = 0;
     this.perfects = 0;
+    this.lives -= 1;
+    if (this.lives <= 0) {
+      this.over = true;
+      this.restartAt = null;
+    }
     this.changed();
   }
 
@@ -311,7 +346,7 @@ export class Practice {
   /** A finished swipe at time `now`. */
   swipe(s: Swipe, now: number): "ignored" | "whiff" | "hit" {
     const c = this.contact;
-    if (!c || this.hitter !== "far" || this.swung || !this.shot) return "ignored";
+    if (this.over || !c || this.hitter !== "far" || this.swung || !this.shot) return "ignored";
     const dt = now - c.at;
     if (dt < -IGNORE_BEFORE) return "ignored";
     const grade = gradeOf(dt);
@@ -349,8 +384,11 @@ export class Practice {
     this.aimMark = { pos: shot.land, outcome: shot.outcome };
     this.verdictAt = now + shot.landT;
     this.fx.push({ type: "hit", grade, kind: intent.kind, combo: this.perfects, landsAt: now + shot.landT, outcome: shot.outcome });
+    if (perfect && good) this.stats.perfect += 1;
+    this.stats.combo = Math.max(this.stats.combo, this.perfects);
     if (good) {
       this.streak += 1;
+      this.stats.rally = Math.max(this.stats.rally, this.streak);
       this.score += points;
       this.best = Math.max(this.best, this.score);
       if (this.streak % CHEER_EVERY === 0) this.sounds.push({ type: "crowd", mood: "cheer" });

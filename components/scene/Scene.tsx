@@ -31,7 +31,7 @@ import { Zones } from "./Zones";
 import { DisplayMaterial } from "./effects/DisplayMaterial";
 
 /** Landmarks can be kilometres away, so the camera and the sky dome reach far. */
-const FAR = 60000;
+export const FAR = 60000;
 
 /** A tint over both kitchens, for the chapter that is about them. */
 function KitchenTint() {
@@ -100,8 +100,8 @@ function KeyLight({ direction, intensity, color, extent, mapSize }: { direction:
   );
 }
 
-/** Sky, light and haze for a location, plus the location itself. */
-function World({ id }: { id: SceneId }) {
+/** Sky, light and haze for a location, plus the location itself. The game draws its locations with it too. */
+export function World({ id }: { id: SceneId }) {
   const scene = SCENES[id];
   const quality = QUALITY[useQuality((s) => s.tier)];
   const exposure = usePostExposure();

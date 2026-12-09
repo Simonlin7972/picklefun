@@ -1,23 +1,21 @@
 "use client";
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
 import { COMBO_STEP, type Practice } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
 import { QUALITY, useQuality } from "@/lib/quality";
-import { SCENES } from "@/lib/scenes";
+import type { SceneId } from "@/lib/scenes";
 import { playBounce, playCrowd, playHit, playNet } from "@/lib/sound";
 import type { V3 } from "@/lib/trajectory";
 import { Athlete, type AthleteFrame } from "../scene/Athlete";
 import { Ball } from "../scene/Ball";
-import { Court } from "../scene/Court";
-import { GradientSky } from "../scene/GradientSky";
 import { Net } from "../scene/Net";
 import { LOOKS } from "../scene/Player";
-
-const PARK = SCENES.park;
+import { FAR, World } from "../scene/Scene";
 
 /** Seconds on the page's clock, the same one pointer events are stamped with. */
 export const nowS = () => performance.now() / 1000;
@@ -270,30 +268,34 @@ function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
   return null;
 }
 
-export default function GameScene({ game, clock }: Props) {
+/**
+ * As on the rest of the site: when the frame rate stays low, the quality steps down. It waits a
+ * few seconds after start-up and after each step, so the stall of rebuilding is not counted.
+ */
+function AutoQuality() {
+  const tier = useQuality((s) => s.tier);
+  const forced = useQuality((s) => s.forced);
+  const [armed, setArmed] = useState<string | null>(null);
+  useEffect(() => {
+    if (forced || tier === "low") return;
+    const id = setTimeout(() => setArmed(tier), 3000);
+    return () => clearTimeout(id);
+  }, [forced, tier]);
+  if (armed !== tier) return null;
+  return <PerformanceMonitor key={tier} onDecline={() => useQuality.getState().lower()} />;
+}
+
+export default function GameScene({ game, clock, venue }: Props & { venue: SceneId }) {
   const quality = QUALITY[useQuality((s) => s.tier)];
   const [juice] = useState(() => new Juice());
-  const sky = PARK.sky.kind === "gradient" ? PARK.sky : null;
+  // As on the rest of the site: edges are smoothed in the finishing passes, so the canvas needs no multisampling.
+  const [gl] = useState(() => ({ antialias: false, powerPreference: "high-performance" as const }));
   return (
-    <Canvas shadows dpr={quality.dpr} camera={{ position: [0, 3.4, 11], fov: 62, near: 0.1, far: 4000 }} gl={{ antialias: true }}>
+    <Canvas shadows dpr={quality.dpr} camera={{ position: [0, 3.4, 11], fov: 62, near: 0.1, far: FAR }} gl={gl}>
       <Driver game={game} clock={clock} juice={juice} />
-      {sky && <GradientSky sky={sky} />}
-      <fog attach="fog" args={[PARK.fog.color, 60, 900]} />
-      <hemisphereLight args={["#d8ecff", "#3e6b3a", 1.1]} />
-      <directionalLight
-        position={PARK.sun}
-        intensity={2.6}
-        color={PARK.light.color}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
-        shadow-bias={-0.0002}
-      />
+      {/* The location as the rest of the site draws it: sky, light, haze, its court and its landmark. */}
       <Suspense fallback={null}>
-        <Court ground="#4f8a45" theme={PARK.court} />
+        <World key={venue} id={venue} />
       </Suspense>
       <Net />
       <Players game={game} clock={clock} />
@@ -302,6 +304,7 @@ export default function GameScene({ game, clock }: Props) {
       <TimingRing game={game} clock={clock} />
       <AimMark game={game} />
       <FollowCamera game={game} juice={juice} />
+      <AutoQuality />
     </Canvas>
   );
 }

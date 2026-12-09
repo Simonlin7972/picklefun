@@ -84,18 +84,19 @@ export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup;
           const tag = TAG[roleOf(game, team, slot)];
           const name = short(playerName(setup, team, slot));
           const role = tag.role ? `${tag.role}${tag.role === "發球員" ? ` ${game.serverNumber}` : ""}` : "";
-          const size = 12;
-          const w = 26 + textWidth(name, size) + (role ? 4 + textWidth(role, 11) : 0);
+          const size = 10.5;
+          const roleSize = 9.5;
+          const w = 23 + textWidth(name, size) + (role ? 4 + textWidth(role, roleSize) : 0);
           // A long name slides inwards rather than running off the edge of the picture.
           const cx = Math.min(Math.max(x, w / 2 + 2), L + PAD * 2 - w / 2 - 2);
           return (
             <g key={`${team}${slot}`} transform={`translate(${cx} ${y})`}>
-              <rect x={-w / 2} y={-12} width={w} height={24} rx={12} fill={tag.fill} stroke={tag.ring ?? "none"} strokeWidth={tag.ring ? 1.5 : 0} />
-              <circle cx={-w / 2 + 12} cy={0} r={4} fill={TEAM[team].color} />
-              <text x={-w / 2 + 20} y={4.2} fontSize={size} fontWeight={700} fill={tag.text}>
+              <rect x={-w / 2} y={-10.5} width={w} height={21} rx={10.5} fill={tag.fill} stroke={tag.ring ?? "none"} strokeWidth={tag.ring ? 1.5 : 0} />
+              <circle cx={-w / 2 + 10.5} cy={0} r={3.5} fill={TEAM[team].color} />
+              <text x={-w / 2 + 17.5} y={3.7} fontSize={size} fontWeight={700} fill={tag.text}>
                 {name}
                 {role && (
-                  <tspan dx={4} fontSize={11} fontWeight={500}>
+                  <tspan dx={4} fontSize={roleSize} fontWeight={500}>
                     {role}
                   </tspan>
                 )}

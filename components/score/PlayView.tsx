@@ -90,8 +90,8 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
       <div className="mx-auto flex h-full w-full max-w-lg flex-col px-edge pt-edge pb-edge side:max-w-3xl">
         <header className="relative flex shrink-0 items-center gap-2">
           <Brand />
-          <span className="ml-auto text-xs whitespace-nowrap text-slate-400">
-            {setup.winAt} 分・經過 <span className="font-semibold text-slate-200 tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
+          <span className="absolute left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-slate-400">
+            打 {setup.winAt} 分・經過 <span className="font-semibold text-slate-200 tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
           </span>
           <button
             type="button"
@@ -99,7 +99,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             aria-haspopup="menu"
             aria-expanded={menu}
             onClick={() => setMenu((m) => !m)}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ring-1 backdrop-blur-md transition ${
+            className={`ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ring-1 backdrop-blur-md transition ${
               menu ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
             }`}
           >
@@ -165,17 +165,9 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           </p>
         )}
 
-        {match.status !== "aborted" && (
-          <button type="button" disabled={!lastRally} onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-auto side:h-9`}>
-            <ArrowCounterClockwise className="h-5 w-5" />
-            {lastRally ? `撤銷${game.winner ? "致勝球" : ""}：${setup.teamNames[lastRally]}贏球` : "還沒有可撤銷的球"}
-          </button>
-        )}
-
         {running ? (
-          <div className="mt-2 shrink-0 side:mt-1.5">
-            <p className={`mb-1.5 text-xs font-medium text-slate-400 side:sr-only [@media(height<600px)]:sr-only`}>誰贏這一球？</p>
-            <div className={`grid h-28 grid-cols-2 gap-2 [@media(height<700px)]:h-24 side:h-16!`}>
+          <div className="mt-2 shrink-0 side:mt-auto">
+            <div role="group" aria-label="誰贏這一球？" className={`grid h-28 grid-cols-2 gap-2 [@media(height<700px)]:h-24 side:h-16!`}>
               {TEAMS.map((team) => (
                 <button
                   key={team}
@@ -191,8 +183,16 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             </div>
           </div>
         ) : (
-          <button type="button" onClick={onNext} className={`${PRIMARY} mt-2 h-14 shrink-0 text-lg`}>
+          <button type="button" onClick={onNext} className={`${PRIMARY} mt-2 h-14 shrink-0 text-lg side:mt-auto`}>
             {nextLabel}
+          </button>
+        )}
+
+        {/* Under the buttons it corrects, where the thumb already is. */}
+        {match.status !== "aborted" && (
+          <button type="button" disabled={!lastRally} onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
+            <ArrowCounterClockwise className="h-5 w-5" />
+            {lastRally ? `撤銷${game.winner ? "致勝球" : ""}：${setup.teamNames[lastRally]}贏球` : "還沒有可撤銷的球"}
           </button>
         )}
       </div>
@@ -247,8 +247,8 @@ function Result({ match, game }: { match: Match; game: Game }) {
   const { setup } = match;
   const winner = game.winner;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center py-4" aria-live="polite">
-      <div className={`${PANEL} flex w-full flex-col items-center gap-1 px-4 py-6 text-center`}>
+    <div className="flex flex-1 flex-col items-center justify-center py-4 [@media(height<600px)]:py-1" aria-live="polite">
+      <div className={`${PANEL} flex w-full flex-col items-center gap-1 px-4 py-6 text-center [@media(height<600px)]:py-3`}>
         {winner ? (
           <>
             <p className="text-xs font-medium text-slate-400">比賽結束</p>
@@ -256,7 +256,7 @@ function Result({ match, game }: { match: Match; game: Game }) {
               <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: TEAM_COLOR[winner] }} />
               {setup.teamNames[winner]}獲勝
             </p>
-            <p className="mt-1 text-6xl leading-none font-extrabold tabular-nums">
+            <p className="mt-1 text-6xl leading-none font-extrabold tabular-nums [@media(height<600px)]:text-5xl">
               {game.score[winner]}
               <span className="mx-2 text-slate-500">–</span>
               {game.score[otherTeam(winner)]}
@@ -266,7 +266,7 @@ function Result({ match, game }: { match: Match; game: Game }) {
         ) : (
           <>
             <p className="text-xs font-medium text-slate-400">未完賽・不判勝負</p>
-            <p className="mt-1 text-6xl leading-none font-extrabold tabular-nums">
+            <p className="mt-1 text-6xl leading-none font-extrabold tabular-nums [@media(height<600px)]:text-5xl">
               {game.score.A}
               <span className="mx-2 text-slate-500">–</span>
               {game.score.B}

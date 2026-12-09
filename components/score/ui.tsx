@@ -21,13 +21,15 @@ export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center 
 
 /** The site's mark, as it sits in the corner of the 3D lessons, linking back to them. */
 export function Brand({ title }: { title?: string }) {
+  const shape = title ? "gap-2 rounded-2xl py-2 pr-3.5 pl-2.5" : "h-11 w-11 justify-center rounded-full";
   return (
-    <Link href="/" aria-label="回到 PickleFun 3D 教學" className="flex shrink-0 items-center gap-2.5 rounded-2xl bg-slate-950/70 px-3 py-2 ring-1 ring-white/10 backdrop-blur-md transition hover:bg-slate-900/80">
+    <Link
+      href="/"
+      aria-label="回到 PickleFun 3D 教學"
+      className={`flex shrink-0 items-center bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md transition hover:bg-slate-900/80 ${shape}`}
+    >
       <Logo className="h-7 w-7 shrink-0" />
-      <span className="font-brand text-xl leading-none font-extrabold text-white">
-        Pickle<span className="text-lime-300">Fun</span>
-      </span>
-      {title && <span className="text-sm font-semibold text-slate-300">{title}</span>}
+      {title && <span className="text-sm font-semibold text-slate-200">{title}</span>}
     </Link>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GameClock } from "./clock";
-import { COMBO_STEP, multFor, Practice } from "./practice";
+import { COMBO_STEP, LIVES, multFor, Practice } from "./practice";
 import type { Swipe } from "./shot";
 
 const H = 800;
@@ -73,14 +73,83 @@ describe("combo scoring", () => {
     expect(p.score).toBe(p.streak);
   });
 
-  it("drops the score with the rally and groans if it was a good one", () => {
+  it("keeps the score when a rally is lost, but not the combo", () => {
     const p = new Practice(7);
     play(p, 4);
-    p.sounds = [];
+    const score = p.score;
     let t = p.contact?.at ?? 0;
-    for (let i = 0; i < 60 * 8 && p.streak > 0; i++) p.update((t += 1 / 60));
-    expect(p.score).toBe(0);
+    for (let i = 0; i < 60 * 8 && p.lives === LIVES; i++) p.update((t += 1 / 60));
+    expect(p.lives).toBe(LIVES - 1);
+    expect(p.score).toBe(score);
     expect(p.perfects).toBe(0);
-    if (p.feedback?.grade === "miss") expect(p.sounds.some((s) => s.type === "crowd" && s.mood === "aww")).toBe(true);
+    expect(p.streak).toBe(0);
+  });
+});
+
+describe("three lives", () => {
+  /** Lets every ball go by until the game is over, or `seconds` pass. */
+  function idle(p: Practice, from: number, seconds: number) {
+    let t = from;
+    for (let i = 0; i < 60 * seconds && !p.over; i++) p.update((t += 1 / 60));
+    return t;
+  }
+
+  it("ends the game after the third ball is lost, and serves no more", () => {
+    const p = new Practice(3);
+    p.begin(0);
+    p.update(0);
+    const t = idle(p, 0, 30);
+    expect(p.over).toBe(true);
+    expect(p.lives).toBe(0);
+    // Nothing comes after: no new ball, no further loss.
+    idle(p, t, 5);
+    expect(p.contact).toBe(null);
+    expect(p.lives).toBe(0);
+  });
+
+  it("counts the game's best moments for the results", () => {
+    const p = new Practice(7);
+    play(p, 4);
+    expect(p.stats.perfect).toBe(p.perfects);
+    expect(p.stats.combo).toBe(p.perfects);
+    expect(p.stats.rally).toBe(p.streak);
+  });
+
+  it("starts a new game fresh", () => {
+    const p = new Practice(3);
+    p.begin(0);
+    p.update(0);
+    const t = idle(p, 0, 30);
+    p.begin(t);
+    expect(p.over).toBe(false);
+    expect(p.lives).toBe(LIVES);
+    expect(p.score).toBe(0);
+    expect(p.stats).toEqual({ perfect: 0, combo: 0, rally: 0 });
+  });
+
+  it("ends early when the player quits, letting the ball in play go", () => {
+    const p = new Practice(7);
+    play(p, 2);
+    p.end();
+    expect(p.over).toBe(true);
+    let t = p.shotAt;
+    for (let i = 0; i < 60 * 5; i++) p.update((t += 1 / 60));
+    expect(p.lives).toBe(LIVES);
+    expect(p.contact).toBe(null);
+  });
+});
+
+describe("pause", () => {
+  it("stands game time still until resumed", () => {
+    const c = new GameClock();
+    c.tick(1);
+    c.tick(1.05);
+    c.pause();
+    c.tick(1.1);
+    c.tick(1.15);
+    expect(c.now).toBeCloseTo(0.05);
+    c.resume();
+    c.tick(1.2);
+    expect(c.now).toBeCloseTo(0.1);
   });
 });
