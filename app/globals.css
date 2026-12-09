@@ -38,6 +38,19 @@ body {
   .loader-ball, .loader-shadow { animation: none; }
 }
 
+/* A popup rises into place while the page behind it dims. */
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+}
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
+.dialog-in[open] { animation: dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.dialog-in[open]::backdrop { animation: backdrop-in 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .dialog-in[open] { animation: backdrop-in 0.2s ease-out; }
+}
+
 /* The first-visit hint rises into place. */
 @keyframes hint-in {
   from { opacity: 0; transform: translateY(8px); }

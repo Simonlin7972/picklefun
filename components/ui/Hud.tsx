@@ -14,6 +14,7 @@ import { Logo } from "./Logo";
 import { MoreMenu } from "./MoreMenu";
 import { QuizPanel } from "./QuizPanel";
 import { ScenePicker } from "./ScenePicker";
+import { ScoreBanner } from "./ScoreBanner";
 import { ScorePanel } from "./ScorePanel";
 import { ServePanel } from "./ServePanel";
 import { altOf } from "./shared";
@@ -193,6 +194,7 @@ export function Hud() {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col">
       <TopBar />
+      <ScoreBanner />
       <div className="mt-auto p-3 md:mt-0 md:min-h-0 md:flex-1 md:p-4 md:pt-0">
         {/* On a phone it sits just above the panel; a wide screen has it in the bottom right corner. */}
         <Help className="mb-2 ml-auto w-fit md:absolute md:bottom-4 md:right-4 md:mb-0" />

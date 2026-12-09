@@ -1,0 +1,74 @@
+"use client";
+
+import { callOf, otherTeam, type Team } from "@/lib/scoring";
+import { useApp } from "@/lib/store";
+import type { Bilingual } from "@/lib/zones";
+import { TEAM } from "./ScorePanel";
+
+const COPY = {
+  serving: { zh: "發球方", en: "Serving" },
+  receiving: { zh: "接球方", en: "Receiving" },
+  server: { zh: "發球員", en: "Server" },
+  final: { zh: "最後比數", en: "Final score" },
+} satisfies Record<string, Bilingual>;
+
+function Digit({ n, caption, team, accent }: { n: number; caption: string; team?: Team; accent?: boolean }) {
+  return (
+    <div className="flex min-w-14 flex-col items-center md:min-w-20">
+      <span className={`text-5xl font-extrabold leading-none tabular-nums md:text-7xl ${accent ? "text-lime-300" : "text-white"}`}>{n}</span>
+      <span className="mt-1.5 flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-slate-300 md:text-xs">
+        {team && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: TEAM[team].color }} />}
+        {caption}
+      </span>
+    </div>
+  );
+}
+
+const Dash = () => (
+  <span className="pt-1 text-4xl font-bold leading-none text-slate-500 md:pt-2 md:text-5xl" aria-hidden>
+    –
+  </span>
+);
+
+/**
+ * The score call in big type at the bottom of the court, while the scoring panel is folded away:
+ * serving team's score, receiving team's score, server number. Once the game is won, the final score.
+ */
+export function ScoreBanner() {
+  const lang = useApp((s) => s.lang);
+  const show = useApp((s) => s.chapter === "score" && !s.panelOpen);
+  const game = useApp((s) => s.game);
+  if (!show) return null;
+
+  const won = game.winner;
+  const serving = game.serving;
+  const receiving = otherTeam(serving);
+  const [a, b, server] = callOf(game);
+  const spoken = won
+    ? `${COPY.final[lang]} ${game.score[won]}–${game.score[otherTeam(won)]}`
+    : `${a}–${b}–${server}`;
+
+  return (
+    <div
+      role="status"
+      aria-label={spoken}
+      className="hint-in pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-3xl bg-slate-950/70 px-5 pb-3 pt-4 ring-1 ring-white/10 backdrop-blur-md md:bottom-6 md:px-7 md:pb-4 md:pt-5"
+    >
+      {won ? (
+        <div className="flex items-start gap-3 md:gap-4" aria-hidden>
+          <Digit n={game.score[won]} caption={TEAM[won].name[lang]} team={won} />
+          <Dash />
+          <Digit n={game.score[otherTeam(won)]} caption={TEAM[otherTeam(won)].name[lang]} team={otherTeam(won)} />
+        </div>
+      ) : (
+        <div className="flex items-start gap-3 md:gap-4" aria-hidden>
+          <Digit n={a} caption={COPY.serving[lang]} team={serving} />
+          <Dash />
+          <Digit n={b} caption={COPY.receiving[lang]} team={receiving} />
+          <Dash />
+          <Digit n={server} caption={COPY.server[lang]} accent />
+        </div>
+      )}
+    </div>
+  );
+}

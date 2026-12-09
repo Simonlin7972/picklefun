@@ -9,6 +9,7 @@ import { install, useInstall } from "../usePwa";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
+  watchGame: { zh: "模擬比賽", en: "Watch a game" },
   dims: { zh: "顯示尺寸", en: "Show sizes" },
   sound: { zh: "擊球音效", en: "Ball sounds" },
   lang: { zh: "語言", en: "Language" },
@@ -34,6 +35,14 @@ const COPY = {
   install: { zh: "安裝成 App", en: "Install as an app" },
   resetProgress: { zh: "重設學習進度", en: "Reset progress" },
 } satisfies Record<string, Bilingual>;
+
+/** Jumps to the scoring chapter with its panel open and starts a whole simulated game from 0–0–2. */
+function watchGame() {
+  const app = useApp.getState();
+  app.setChapter("score");
+  app.setScenario("full");
+  if (!useApp.getState().panelOpen) app.togglePanel();
+}
 
 /** An on/off switch drawn inside a menu row, so the state reads at a glance. */
 function Switch({ on }: { on: boolean }) {
@@ -82,7 +91,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[min(92vw,26rem)] rounded-2xl bg-slate-950/95 p-0 text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm"
+      className="dialog-in m-auto w-[min(92vw,26rem)] rounded-2xl bg-slate-950/95 p-0 text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">
@@ -207,6 +216,23 @@ export function MoreMenu() {
           onKeyDown={onMenuKey}
           className="absolute right-0 top-full z-40 mt-2 flex min-w-56 flex-col gap-0.5 rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
         >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              watchGame();
+            }}
+            className={row}
+          >
+            {COPY.watchGame[lang]}
+            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="currentColor" aria-hidden>
+              <path d="M8 5.5v13l10.5-6.5z" />
+            </svg>
+          </button>
+
+          <div className="mx-2 my-1 h-px bg-white/10" role="separator" />
+
           <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
             {COPY.dims[lang]}
             <Switch on={showDims} />
