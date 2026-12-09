@@ -75,6 +75,15 @@ describe("conventional doubles side-out scoring", () => {
     expect(long.winner).toBe("B");
   });
 
+  it("plays a 7-point game to 7 with a two-point lead", () => {
+    const at = (A: number, B: number): Game => ({ ...newGame("A", { A: 0, B: 0 }, 7), score: { A, B }, serverNumber: 1, firstTurn: false });
+    expect(rallyWon(at(6, 5), "A").winner).toBe("A");
+    expect(rallyWon(at(6, 6), "A").winner).toBeNull();
+    expect(play(at(7, 6), ["A"]).winner).toBe("A");
+    // The lessons' default is still 11.
+    expect(newGame().winAt).toBe(11);
+  });
+
   it("never scores for the receiving team (ENG-10)", () => {
     const g: Game = { ...newGame(), score: { A: 10, B: 10 }, serverNumber: 1, firstTurn: false };
     expect(rallyWon(g, "B").score).toEqual({ A: 10, B: 10 });

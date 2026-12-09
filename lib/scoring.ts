@@ -29,6 +29,8 @@ export type Game = {
   /** Which player of each team stands on that team's right-hand court. */
   right: Record<Team, Slot>;
   winner: Team | null;
+  /** The score that wins, with a two-point lead: 11 in the lessons, 7 for a short game. */
+  winAt: number;
   /** True until the first side out: the team that serves first gets only one server. */
   firstTurn: boolean;
   /** What the last rally changed, for the explanation. */
@@ -45,7 +47,7 @@ const otherSlot = (s: Slot): Slot => (s === 0 ? 1 : 0);
  * The game opens at 0-0-2: the first serving team gets only one server, the player who
  * starts in its right-hand court. `right` names who starts on the right for each team.
  */
-export function newGame(serving: Team = "A", right: Record<Team, Slot> = { A: 0, B: 0 }): Game {
+export function newGame(serving: Team = "A", right: Record<Team, Slot> = { A: 0, B: 0 }, winAt: number = WIN_AT): Game {
   return {
     score: { A: 0, B: 0 },
     serving,
@@ -53,6 +55,7 @@ export function newGame(serving: Team = "A", right: Record<Team, Slot> = { A: 0,
     server: right[serving],
     right: { ...right },
     winner: null,
+    winAt,
     firstTurn: true,
     event: { kind: "start" },
   };
@@ -62,16 +65,16 @@ export function newGame(serving: Team = "A", right: Record<Team, Slot> = { A: 0,
  * A game at the given score, with the serve just won back by `serving`. Each team's
  * starting right-hand player is back on the right whenever that team's score is even.
  */
-export function gameAt(score: Record<Team, number>, serving: Team): Game {
+export function gameAt(score: Record<Team, number>, serving: Team, winAt: number = WIN_AT): Game {
   const right: Record<Team, Slot> = { A: score.A % 2 === 0 ? 0 : 1, B: score.B % 2 === 0 ? 0 : 1 };
-  return { score, serving, serverNumber: 1, server: right[serving], right, winner: null, firstTurn: false, event: { kind: "setup" } };
+  return { score, serving, serverNumber: 1, server: right[serving], right, winner: null, winAt, firstTurn: false, event: { kind: "setup" } };
 }
 
 export function rallyWon(g: Game, winner: Team): Game {
   if (g.winner) return g;
   if (winner === g.serving) {
     const score = { ...g.score, [winner]: g.score[winner] + 1 };
-    const won = score[winner] >= WIN_AT && score[winner] - score[otherTeam(winner)] >= WIN_BY;
+    const won = score[winner] >= g.winAt && score[winner] - score[otherTeam(winner)] >= WIN_BY;
     return {
       ...g,
       score,

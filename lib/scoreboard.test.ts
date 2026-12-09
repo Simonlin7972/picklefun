@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "./scoring";
-import { abortMatch, addRally, archive, defaultSetup, forget, replay, startMatch, undoRally, type Match } from "./scoreboard";
+import { abortMatch, addRally, archive, defaultSetup, forget, load, replay, startMatch, undoRally, type Match } from "./scoreboard";
 
 const T = "2026-12-10T02:00:00.000Z";
 const T2 = "2026-12-10T02:20:00.000Z";
@@ -50,5 +50,18 @@ describe("scoreboard matches", () => {
     expect(after.history.map((m) => m.id)).toEqual(["h2"]);
     expect(after.current).toBe(current);
     expect(forget({ current, history }, "missing").history).toHaveLength(2);
+  });
+
+  it("plays a 7-point match and loads older saves as 11-point games", () => {
+    const short = played(["A", "A", "A", "A", "A", "A", "A"], startMatch({ ...defaultSetup(), winAt: 7 }, T, "m7"));
+    expect(replay(short).winner).toBe("A");
+    expect(short.status).toBe("completed");
+
+    const old = played(["A"]);
+    const json = JSON.stringify({ schemaVersion: 1, current: old, history: [] }).replace(',"winAt":11', "");
+    expect(json).not.toContain("winAt");
+    const store = new Map([["picklefun-score", json]]);
+    globalThis.localStorage = { getItem: (k: string) => store.get(k) ?? null } as Storage;
+    expect(load().current?.setup.winAt).toBe(11);
   });
 });

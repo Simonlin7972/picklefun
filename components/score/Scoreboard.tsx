@@ -2,7 +2,8 @@
 
 import { use, useRef, useState } from "react";
 import { browser } from "react-dom";
-import { callOf, type Team } from "@/lib/scoring";
+import { begin, loadSession, record, saveSession, startSession, type Lineup, type Session } from "@/lib/rotation";
+import { callOf, type Slot, type Team } from "@/lib/scoring";
 import {
   abortMatch,
   addRally,
@@ -16,9 +17,12 @@ import {
   type Match,
   type Saved,
   type Setup,
+  type WinAt,
+  DEFAULT_TEAM_NAMES,
 } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
 import { PlayView } from "./PlayView";
+import { RotationView } from "./RotationView";
 import { SetupView } from "./SetupView";
 import { speak, useOffline, useVoice, useWakeLock } from "./hooks";
 import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
@@ -40,12 +44,22 @@ function firstView(saved: Saved): View {
   return "resume";
 }
 
+/** Tonight's rotation, minus a game that was set up but never got its first rally. */
+function freshSession(saved: Saved): Session | null {
+  const s = loadSession();
+  if (!s?.playing) return s;
+  const m = saved.current;
+  const started = m && m.id === s.playing.matchId && (m.status !== "running" || m.rallies.length > 0);
+  return started ? s : { ...s, playing: null };
+}
+
 const newId = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 export default function Scoreboard() {
   use(browser("The scoreboard reads its matches from localStorage."));
   const [saved, setSaved] = useState<Saved>(load);
   const [view, setView] = useState<View>(() => firstView(saved));
+  const [session, setSession] = useState<Session | null>(() => freshSession(saved));
   const [error, setError] = useState<string | null>(null);
   const lastTap = useRef(0);
   const [voice, setVoice] = useVoice();
@@ -66,6 +80,16 @@ export default function Scoreboard() {
     return true;
   };
 
+  const commitSession = (next: Session | null): boolean => {
+    if (!saveSession(next)) {
+      setError(SAVE_FAILED);
+      return false;
+    }
+    setError(null);
+    setSession(next);
+    return true;
+  };
+
   const tooSoon = () => {
     const now = performance.now();
     if (now - lastTap.current < DOUBLE_TAP_MS) return true;
@@ -73,12 +97,32 @@ export default function Scoreboard() {
     return false;
   };
 
-  const start = (setup: Setup) => {
+  /** Starts a match and returns its id, or null when it could not be saved. */
+  const start = (setup: Setup): string | null => {
     const now = new Date().toISOString();
-    const next = { ...archive(saved, now), current: startMatch(setup, now, newId()) };
-    if (!commit(next)) return;
+    const id = newId();
+    const next = { ...archive(saved, now), current: startMatch(setup, now, id) };
+    if (!commit(next)) return null;
     setView("play");
     lastTap.current = performance.now();
+    return id;
+  };
+
+  const startRotation = (names: string[], winAt: WinAt) => {
+    commitSession(startSession(names, winAt, newId(), new Date().toISOString()));
+  };
+
+  const playRotation = (l: Lineup, right: Record<Team, Slot>, winAt: WinAt) => {
+    if (!session) return;
+    const name = (id: string) => session.players.find((p) => p.id === id)?.name ?? "";
+    const id = start({
+      teamNames: { ...DEFAULT_TEAM_NAMES },
+      players: { A: [name(l.A[0]), name(l.A[1])], B: [name(l.B[0]), name(l.B[1])] },
+      firstServing: l.firstServing,
+      right,
+      winAt,
+    });
+    if (id) commitSession(begin({ ...session, winAt }, id, l));
   };
 
   const rally = (team: Team) => {
@@ -106,6 +150,8 @@ export default function Scoreboard() {
   };
 
   const next = () => {
+    // A game of tonight's rotation is filed first: who won decides who plays next.
+    if (match && session?.playing?.matchId === match.id && !commitSession(record(session, replay(match).winner))) return;
     if (!commit(archive(saved, new Date().toISOString()))) return;
     setView("setup");
   };
@@ -126,11 +172,15 @@ export default function Scoreboard() {
         onUndo={undo}
         onAbort={abort}
         onNext={next}
+        nextLabel={session?.playing?.matchId === match.id ? "排下一場" : "再打一場"}
         onVoice={setVoice}
       />
     );
   }
-  return <SetupView key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={error} onStart={start} onForget={(id) => commit(forget(saved, id))} />;
+  if (session) {
+    return <RotationView session={session} error={error} onChange={commitSession} onPlay={playRotation} onEnd={() => commitSession(null)} />;
+  }
+  return <SetupView onStartRotation={startRotation} key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={error} onStart={start} onForget={(id) => commit(forget(saved, id))} />;
 }
 
 function Resume({ match, onContinue, onStop }: { match: Match; onContinue: () => void; onStop: () => void }) {

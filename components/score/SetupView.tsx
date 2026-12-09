@@ -4,9 +4,10 @@ import { useState } from "react";
 import { ArrowsClockwise, Trash } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/primitives";
 import type { Slot, Team } from "@/lib/scoring";
-import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, replay, RULES_LABEL, type Match, type Setup } from "@/lib/scoreboard";
+import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, replay, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
-import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
+import { RosterForm } from "./RotationView";
+import { Brand, Confirm, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
 
@@ -15,6 +16,7 @@ type Form = {
   players: Record<Team, [string, string]>;
   firstServing: Team;
   right: Record<Team, Slot>;
+  winAt: WinAt;
 };
 
 /** A typed name shows in the field; a default one stays a placeholder, so there is nothing to delete. */
@@ -28,6 +30,7 @@ function formFrom(setup: Setup | null): Form {
     },
     firstServing: setup?.firstServing ?? "A",
     right: setup ? { ...setup.right } : { A: 0, B: 0 },
+    winAt: setup?.winAt ?? 11,
   };
 }
 
@@ -38,26 +41,29 @@ function setupFrom(form: Form): Setup {
     players: { A: [name("A", 0), name("A", 1)], B: [name("B", 0), name("B", 1)] },
     firstServing: form.firstServing,
     right: { ...form.right },
+    winAt: form.winAt,
   };
 }
 
-const field =
-  "h-11 w-full min-w-0 rounded-xl bg-white/5 px-3 text-base text-white ring-1 ring-white/10 transition outline-none placeholder:text-slate-500 focus:bg-white/10 focus:ring-lime-300/60";
+const field = FIELD;
 
 export function SetupView({
   last,
   history,
   error,
   onStart,
+  onStartRotation,
   onForget,
 }: {
   last: Setup | null;
   history: Match[];
   error: string | null;
   onStart: (setup: Setup) => void;
+  onStartRotation: (names: string[], winAt: WinAt) => void;
   onForget: (id: string) => void;
 }) {
   const [form, setForm] = useState(() => formFrom(last));
+  const [mode, setMode] = useState<"single" | "rotation">("single");
   const [deleting, setDeleting] = useState<Match | null>(null);
   const setPlayer = (team: Team, slot: Slot, value: string) =>
     setForm((f) => {
@@ -72,9 +78,22 @@ export function SetupView({
         <header className="flex items-center justify-between gap-2">
           <Brand title="計分器" />
         </header>
-        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">開一場比賽</h1>
-        <p className="mt-1 text-sm text-slate-400">{RULES_LABEL}・名字都可以不填</p>
+        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{mode === "single" ? "開一場比賽" : "今晚輪流打"}</h1>
+        <p className="mt-1 text-sm text-slate-400">{mode === "single" ? `${rulesLabel(form.winAt)}・名字都可以不填` : "人比場地多的時候，幫你排誰上場"}</p>
+        <div className="mt-4">
+          <Segmented
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "single", label: "打一場" },
+              { value: "rotation", label: "輪流打" },
+            ]}
+          />
+        </div>
 
+        {mode === "rotation" ? (
+          <RosterForm winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names) => onStartRotation(names, form.winAt)} />
+        ) : (
         <form
           className="mt-4 flex flex-col gap-3"
           onSubmit={(e) => {
@@ -130,6 +149,16 @@ export function SetupView({
           })}
 
           <div className={`${PANEL} p-3`}>
+            <p className="mb-2 text-xs font-medium text-slate-400">打到幾分？</p>
+            <Segmented
+              value={form.winAt}
+              onChange={(winAt) => setForm((f) => ({ ...f, winAt }))}
+              options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: `${n} 分` }))}
+            />
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">都要領先 2 分才算贏。人多、想快點輪的時候打 7 分。</p>
+          </div>
+
+          <div className={`${PANEL} p-3`}>
             <p className="mb-2 text-xs font-medium text-slate-400">哪一隊先發球？</p>
             <Segmented
               value={form.firstServing}
@@ -153,6 +182,7 @@ export function SetupView({
             開始比賽
           </button>
         </form>
+        )}
 
         {history.length > 0 && (
           <section className="mt-8">
@@ -197,7 +227,10 @@ function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void })
     <li className="flex items-center gap-1 rounded-xl bg-white/5 py-2 pr-1 pl-3 text-sm">
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>{dateLabel(match.startedAt)}</span>
+          <span>
+            {dateLabel(match.startedAt)}
+            {setup.winAt !== 11 && `・${setup.winAt} 分`}
+          </span>
           <span className={match.status === "completed" ? "text-lime-300" : undefined}>{match.status === "completed" ? "已完賽" : "未完賽"}</span>
         </div>
         <div className="mt-1 flex items-center gap-3">

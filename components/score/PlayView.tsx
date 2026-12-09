@@ -27,10 +27,12 @@ type Props = {
   onUndo: () => void;
   onAbort: () => void;
   onNext: () => void;
+  /** What the button after a finished match says: another match, or the rotation's next one. */
+  nextLabel: string;
   onVoice: (on: boolean) => void;
 };
 
-export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, onVoice }: Props) {
+export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice }: Props) {
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -48,7 +50,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         <header className="relative flex shrink-0 items-center gap-2">
           <Brand />
           <span className="ml-auto text-xs whitespace-nowrap text-slate-400">
-            經過 <span className="font-semibold text-slate-200 tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
+            {setup.winAt} 分・經過 <span className="font-semibold text-slate-200 tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
           </span>
           <button
             type="button"
@@ -182,7 +184,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           </div>
         ) : (
           <button type="button" onClick={onNext} className={`${PRIMARY} mt-2 h-14 shrink-0 text-lg`}>
-            再打一場
+            {nextLabel}
           </button>
         )}
       </div>

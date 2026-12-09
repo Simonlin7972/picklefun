@@ -15,7 +15,12 @@ export type Setup = {
   firstServing: Team;
   /** Which player of each team starts in that team's right-hand court. */
   right: Record<Team, Slot>;
+  /** Points to win, with a two-point lead. Matches saved before 7 existed load as 11. */
+  winAt: WinAt;
 };
+
+export type WinAt = 11 | 7;
+export const WIN_AT_OPTIONS: WinAt[] = [11, 7];
 
 export type MatchStatus = "running" | "completed" | "aborted";
 
@@ -29,7 +34,7 @@ export type Match = {
   status: MatchStatus;
 };
 
-export const RULES_LABEL = "雙打・傳統計分・11 分・領先 2 分";
+export const rulesLabel = (winAt: WinAt) => `雙打・傳統計分・${winAt} 分・領先 2 分`;
 
 const NAME_MAX = 40;
 
@@ -45,6 +50,7 @@ export const defaultSetup = (): Setup => ({
   players: { A: [...DEFAULT_PLAYERS.A], B: [...DEFAULT_PLAYERS.B] },
   firstServing: "A",
   right: { A: 0, B: 0 },
+  winAt: 11,
 });
 
 /** Trims a typed name, keeps it to 40 characters, and falls back to the default when blank. */
@@ -54,8 +60,8 @@ export function cleanName(value: string, fallback: string): string {
 }
 
 export function replay(match: Pick<Match, "setup" | "rallies">): Game {
-  const { firstServing, right } = match.setup;
-  return match.rallies.reduce(rallyWon, newGame(firstServing, right));
+  const { firstServing, right, winAt } = match.setup;
+  return match.rallies.reduce(rallyWon, newGame(firstServing, right, winAt));
 }
 
 export const playerName = (setup: Setup, team: Team, slot: Slot) => setup.players[team][slot];
@@ -127,6 +133,7 @@ function isMatch(v: unknown): v is Match {
     isTeam(s.firstServing) &&
     isSlot(s.right?.A) &&
     isSlot(s.right?.B) &&
+    (s.winAt === undefined || WIN_AT_OPTIONS.includes(s.winAt)) &&
     Array.isArray(m.rallies) &&
     m.rallies.every(isTeam) &&
     typeof m.startedAt === "string" &&
@@ -134,6 +141,9 @@ function isMatch(v: unknown): v is Match {
     ["running", "completed", "aborted"].includes(m.status)
   );
 }
+
+/** Fills in what older saves lack: every match before 12/9 was an 11-point game. */
+const withDefaults = (m: Match): Match => ({ ...m, setup: { ...m.setup, winAt: m.setup.winAt ?? 11 } });
 
 export function load(): Saved {
   const empty: Saved = { current: null, history: [] };
@@ -148,8 +158,8 @@ export function load(): Saved {
     const data = JSON.parse(raw);
     if (data?.schemaVersion !== SCHEMA_VERSION) return empty;
     return {
-      current: isMatch(data.current) ? data.current : null,
-      history: Array.isArray(data.history) ? data.history.filter(isMatch).slice(0, HISTORY_MAX) : [],
+      current: isMatch(data.current) ? withDefaults(data.current) : null,
+      history: Array.isArray(data.history) ? data.history.filter(isMatch).slice(0, HISTORY_MAX).map(withDefaults) : [],
     };
   } catch {
     return empty;
