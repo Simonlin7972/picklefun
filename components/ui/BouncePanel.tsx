@@ -3,7 +3,7 @@
 import { useApp } from "@/lib/store";
 import { TWO_BOUNCE_INTRO, type Variant } from "@/lib/twoBounce";
 import type { Bilingual } from "@/lib/zones";
-import { Segmented, StepList } from "./shared";
+import { MORE, More, Segmented, StepList } from "./shared";
 import { Transport } from "./Transport";
 
 const COPY = {
@@ -17,15 +17,17 @@ export function BouncePanel() {
   const setVariant = useApp((s) => s.setVariant);
   return (
     <>
-      <p className="text-sm leading-relaxed text-slate-300">{TWO_BOUNCE_INTRO[lang]}</p>
-      <Segmented<Variant>
-        value={variant}
-        onChange={setVariant}
-        options={[
-          { value: "legal", label: COPY.legal[lang] },
-          { value: "fault", label: COPY.fault[lang] },
-        ]}
-      />
+      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{TWO_BOUNCE_INTRO[lang]}</p>
+      <More>
+        <Segmented<Variant>
+          value={variant}
+          onChange={setVariant}
+          options={[
+            { value: "legal", label: COPY.legal[lang] },
+            { value: "fault", label: COPY.fault[lang] },
+          ]}
+        />
+      </More>
       <Transport />
       <StepList />
     </>

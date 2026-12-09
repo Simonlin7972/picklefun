@@ -1,0 +1,60 @@
+import type { ComponentProps, FunctionComponent } from "react";
+import { ArrowCounterClockwise as ArrowCounterClockwiseBase } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
+import { ArrowsClockwise as ArrowsClockwiseBase } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
+import { CaretDown as CaretDownBase } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { CaretLeft as CaretLeftBase } from "@phosphor-icons/react/dist/ssr/CaretLeft";
+import { CaretRight as CaretRightBase } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { Check as CheckBase } from "@phosphor-icons/react/dist/ssr/Check";
+import { DotsThree as DotsThreeBase } from "@phosphor-icons/react/dist/ssr/DotsThree";
+import { DownloadSimple as DownloadSimpleBase } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
+import { FileText as FileTextBase } from "@phosphor-icons/react/dist/ssr/FileText";
+import { HandTap as HandTapBase } from "@phosphor-icons/react/dist/ssr/HandTap";
+import { Info as InfoBase } from "@phosphor-icons/react/dist/ssr/Info";
+import { Keyboard as KeyboardBase } from "@phosphor-icons/react/dist/ssr/Keyboard";
+import { MagnifyingGlassPlus as MagnifyingGlassPlusBase } from "@phosphor-icons/react/dist/ssr/MagnifyingGlassPlus";
+import { Pause as PauseBase } from "@phosphor-icons/react/dist/ssr/Pause";
+import { Play as PlayBase } from "@phosphor-icons/react/dist/ssr/Play";
+import { Printer as PrinterBase } from "@phosphor-icons/react/dist/ssr/Printer";
+import { Question as QuestionBase } from "@phosphor-icons/react/dist/ssr/Question";
+import { SkipBack as SkipBackBase } from "@phosphor-icons/react/dist/ssr/SkipBack";
+import { SkipForward as SkipForwardBase } from "@phosphor-icons/react/dist/ssr/SkipForward";
+import { Sparkle as SparkleBase } from "@phosphor-icons/react/dist/ssr/Sparkle";
+import { X as XBase } from "@phosphor-icons/react/dist/ssr/X";
+
+/**
+ * The site's icons: Phosphor (phosphoricons.com) in its duotone weight, which lays a
+ * faint fill under the outline in the same colour. They take `currentColor`, so a
+ * text colour class tints them, and size from a width and height class. Each is
+ * decorative unless given its own label.
+ */
+type PhosphorIcon = typeof PlayBase;
+export type Icon = FunctionComponent<ComponentProps<PhosphorIcon>>;
+
+function duotone(Base: PhosphorIcon, name: string, weight: "duotone" | "regular" = "duotone"): Icon {
+  const Duotone: Icon = (props) => <Base weight={weight} aria-hidden={props["aria-label"] ? undefined : true} {...props} />;
+  Duotone.displayName = name;
+  return Duotone;
+}
+
+export const ArrowCounterClockwise = duotone(ArrowCounterClockwiseBase, "ArrowCounterClockwise");
+export const ArrowsClockwise = duotone(ArrowsClockwiseBase, "ArrowsClockwise");
+// Duotone fills in the chevrons and sets the tick and the cross on a square; these marks read better as bare lines.
+export const ChevronDown = duotone(CaretDownBase, "ChevronDown", "regular");
+export const ChevronLeft = duotone(CaretLeftBase, "ChevronLeft", "regular");
+export const ChevronRight = duotone(CaretRightBase, "ChevronRight", "regular");
+export const Check = duotone(CheckBase, "Check", "regular");
+export const DotsThree = duotone(DotsThreeBase, "DotsThree");
+export const DownloadSimple = duotone(DownloadSimpleBase, "DownloadSimple");
+export const FileText = duotone(FileTextBase, "FileText");
+export const HandTap = duotone(HandTapBase, "HandTap");
+export const Info = duotone(InfoBase, "Info");
+export const Keyboard = duotone(KeyboardBase, "Keyboard");
+export const MagnifyingGlassPlus = duotone(MagnifyingGlassPlusBase, "MagnifyingGlassPlus");
+export const Pause = duotone(PauseBase, "Pause");
+export const Play = duotone(PlayBase, "Play");
+export const Printer = duotone(PrinterBase, "Printer");
+export const Question = duotone(QuestionBase, "Question");
+export const SkipBack = duotone(SkipBackBase, "SkipBack");
+export const SkipForward = duotone(SkipForwardBase, "SkipForward");
+export const Sparkle = duotone(SparkleBase, "Sparkle");
+export const X = duotone(XBase, "X", "regular");

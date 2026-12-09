@@ -63,6 +63,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#020617",
+  // The court runs to the edges of the screen; the HUD keeps itself clear of the notch and home bar.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

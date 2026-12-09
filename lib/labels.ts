@@ -14,6 +14,9 @@ export const labelRegistry = new Map<HTMLElement, P>();
  */
 export const playerAnchor: Record<"near" | "far", P> = { near: [0, -10, 0], far: [0, -10, 0] };
 
+/** Head positions of the partners, in the examples that show all four players. */
+export const partnerAnchor: Record<"near" | "far", P> = { near: [0, -10, 0], far: [0, -10, 0] };
+
 /** Head positions of the four players in the scoring chapter, by player name. */
 export const scoreAnchor: Record<string, P> = { A: [0, -10, 0], B: [0, -10, 0], C: [0, -10, 0], D: [0, -10, 0] };
 

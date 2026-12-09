@@ -53,7 +53,7 @@ export function RallyStage() {
   const ball = useRef<THREE.Group>(null);
   const hits = useMemo(
     () =>
-      Object.values(rally?.players ?? {})
+      [...Object.values(rally?.players ?? {}), ...Object.values(rally?.partners ?? {})]
         .flatMap((keys) => keys.filter((k) => k.contact).map((k) => k.t))
         .sort((a, b) => a - b),
     [rally],
@@ -100,6 +100,8 @@ export function RallyStage() {
       ))}
       {rally.players.near && <Player side="near" />}
       {rally.players.far && <Player side="far" />}
+      {rally.partners?.near && <Player side="near" partner />}
+      {rally.partners?.far && <Player side="far" partner />}
     </group>
   );
 }

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { CASES } from "./cases";
 import { KITCHEN_DEMOS } from "./kitchen";
+import { POSITION_DEMOS } from "./position";
 import type { Demo, Rally } from "./rally";
 import { buildMatchRally, type MatchRally, type RallyPlan } from "./match";
 import { SCENARIO_BY_ID, SCENARIOS } from "./matchScenarios";
@@ -17,7 +18,7 @@ export type ScoreMode = "sim" | "manual";
 export type MatchPhase = "ready" | "playing" | "result";
 export type MatchLogEntry = { winner: Team; ending: MatchRally["ending"]; after: Game };
 
-export type ChapterId = "tour" | "serve" | "bounce" | "kitchen" | "score" | "cases" | "glossary" | "quiz";
+export type ChapterId = "tour" | "serve" | "bounce" | "kitchen" | "position" | "score" | "cases" | "quiz";
 
 /** A round of judging questions: their ids, which one is up, the answer given to it, and how many were right. */
 export type JudgeRound = { round: string[]; index: number; picked: Judgement | null; right: number };
@@ -68,6 +69,7 @@ export type AppState = {
 
   // Chapter 4: kitchen rules, and chapter 6: common situations
   kitchenId: string;
+  positionId: string;
   caseId: string;
 
   // Chapter 5: scoring
@@ -109,6 +111,7 @@ export type AppState = {
   aimServe: (target: Target, play: boolean) => void;
   setVariant: (variant: Variant) => void;
   setKitchen: (id: string) => void;
+  setPosition: (id: string) => void;
   setCase: (id: string) => void;
   setScoreMode: (mode: ScoreMode) => void;
   setScenario: (id: string) => void;
@@ -217,6 +220,7 @@ export const useApp = create<AppState>((set, get) => ({
   verdict: null,
   variant: "legal",
   kitchenId: KITCHEN_DEMOS[0].id,
+  positionId: POSITION_DEMOS[0].id,
   caseId: CASES[0].id,
   ...matchStart("sim", SCENARIOS[0].id),
   quizMode: "judge",
@@ -245,6 +249,8 @@ export const useApp = create<AppState>((set, get) => ({
       set({ ...base, ...load(buildTwoBounce(s.variant), true) });
     } else if (chapter === "kitchen") {
       set({ ...base, ...load(buildDemo(KITCHEN_DEMOS, s.kitchenId), true) });
+    } else if (chapter === "position") {
+      set({ ...base, ...load(buildDemo(POSITION_DEMOS, s.positionId), true) });
     } else if (chapter === "score") {
       set({ ...base, ...load(null, false), ...matchStart(s.scoreMode, s.scenarioId) });
     } else if (chapter === "cases") {
@@ -275,6 +281,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   setVariant: (variant) => set({ variant, ...load(buildTwoBounce(variant), true) }),
   setKitchen: (kitchenId) => set({ kitchenId, ...load(buildDemo(KITCHEN_DEMOS, kitchenId), true) }),
+  setPosition: (positionId) => set({ positionId, ...load(buildDemo(POSITION_DEMOS, positionId), true) }),
   setCase: (caseId) => set({ caseId, ...load(buildDemo(CASES, caseId), true) }),
 
   setScoreMode: (mode) => set(matchStart(mode, get().scenarioId)),

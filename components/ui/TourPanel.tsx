@@ -2,7 +2,8 @@
 
 import { useApp } from "@/lib/store";
 import { ZONES, ZONE_BY_ID, type Bilingual } from "@/lib/zones";
-import { altOf } from "./shared";
+import { ChevronLeft } from "./icons";
+import { altOf, MORE } from "./shared";
 
 const COPY = {
   intro: {
@@ -35,9 +36,10 @@ function ZoneDetail() {
       <button
         type="button"
         onClick={() => select(null)}
-        className="mt-3 text-sm font-medium text-slate-300 underline-offset-4 hover:text-white hover:underline"
+        className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-slate-300 underline-offset-4 hover:text-white hover:underline pointer-coarse:mt-1 pointer-coarse:min-h-11"
       >
-        ← {COPY.overview[lang]}
+        <ChevronLeft className="h-4 w-4" />
+        {COPY.overview[lang]}
       </button>
     </div>
   );
@@ -49,18 +51,19 @@ function ZoneList() {
   const select = useApp((s) => s.select);
   const hover = useApp((s) => s.hover);
   return (
-    <ul className="flex gap-1.5 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
+    // On a phone the court itself is the list; these wait until the sheet is pulled up.
+    <ul className={`flex flex-wrap gap-1.5 md:flex-col md:flex-nowrap ${MORE}`}>
       {ZONES.map((z) => {
         const active = selected === z.id;
         return (
-          <li key={z.id} className="shrink-0">
+          <li key={z.id}>
             <button
               type="button"
               onClick={() => select(z.id)}
               onMouseEnter={() => hover(z.id)}
               onMouseLeave={() => hover(null)}
               aria-pressed={active}
-              className={`flex w-full items-baseline gap-2 rounded-xl px-3 py-2 text-left transition ${
+              className={`flex w-full items-baseline gap-2 rounded-xl px-3 py-2 text-left transition pointer-coarse:py-3 ${
                 active ? "bg-lime-300 text-slate-950" : "bg-white/5 text-white hover:bg-white/15"
               }`}
             >
@@ -82,7 +85,8 @@ export function TourPanel() {
   return (
     <>
       <ZoneList />
-      <div className="border-t border-white/10 pt-3">
+      {/* A phone leads with what the tapped part of the court is. */}
+      <div className="max-md:order-first md:border-t md:border-white/10 md:pt-3">
         <ZoneDetail />
       </div>
     </>

@@ -39,6 +39,8 @@ export type Rally = {
   fullPath: boolean;
   /** Tags shown over the players. Defaults to server (near) and receiver (far). */
   roles?: Partial<Record<Side, Bilingual>>;
+  /** A second player on a side, for the examples that show all four doubles players. */
+  partners?: Partial<Record<Side, PlayerKey[]>>;
 };
 
 /** One example a chapter can play, chosen from a list. */

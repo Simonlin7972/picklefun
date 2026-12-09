@@ -14,7 +14,8 @@ import {
 } from "@/lib/scoring";
 import { canContinue, useApp, type MatchLogEntry, type ScoreMode } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
-import { Segmented } from "./shared";
+import { MORE, More, Segmented } from "./shared";
+import { SkipForward } from "./icons";
 import { ICON, IconButton } from "./Transport";
 
 export const TEAM: Record<Team, { name: Bilingual; color: string }> = {
@@ -292,9 +293,9 @@ function SimControls() {
   const toggleSlow = useApp((s) => s.toggleSlow);
   return (
     <div className="flex items-center gap-2">
-      <IconButton label={COPY.restart[lang]} path={ICON.restart} onClick={restartMatch} />
-      <IconButton label={(playing ? COPY.pause : COPY.play)[lang]} path={playing ? ICON.pause : ICON.play} onClick={toggleMatchPlay} primary />
-      <IconButton label={COPY.next[lang]} path={ICON.next} onClick={skipRally} />
+      <IconButton label={COPY.restart[lang]} icon={ICON.restart} onClick={restartMatch} />
+      <IconButton label={(playing ? COPY.pause : COPY.play)[lang]} icon={playing ? ICON.pause : ICON.play} onClick={toggleMatchPlay} primary />
+      <IconButton label={COPY.next[lang]} icon={ICON.next} onClick={skipRally} />
       <button
         type="button"
         onClick={toggleSlow}
@@ -315,16 +316,16 @@ function ScenarioPicker() {
   const setScenario = useApp((s) => s.setScenario);
   return (
     <>
-      <ul className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+      <ul className="flex shrink-0 flex-wrap gap-1.5">
         {SCENARIOS.map((sc) => {
           const active = sc.id === scenarioId;
           return (
-            <li key={sc.id} className="shrink-0">
+            <li key={sc.id}>
               <button
                 type="button"
                 onClick={() => setScenario(sc.id)}
                 aria-pressed={active}
-                className={`h-9 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition ${
+                className={`h-9 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition pointer-coarse:h-11 pointer-coarse:px-3.5 ${
                   active ? "bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
                 }`}
               >
@@ -347,7 +348,7 @@ function ManualControls({ game }: { game: Game }) {
   const skipRally = useApp((s) => s.skipRally);
   const undoRally = useApp((s) => s.undoRally);
   const restartMatch = useApp((s) => s.restartMatch);
-  const small = "h-10 flex-1 rounded-full px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
+  const small = "h-10 flex-1 rounded-full px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-11";
   return (
     <>
       {!game.winner && (
@@ -372,8 +373,9 @@ function ManualControls({ game }: { game: Game }) {
       )}
       <div className="flex gap-2">
         {busy ? (
-          <button type="button" onClick={skipRally} className={`${small} bg-white/10 text-white hover:bg-white/20`}>
-            {COPY.next[lang]} ⏭
+          <button type="button" onClick={skipRally} className={`${small} inline-flex items-center justify-center gap-1.5 bg-white/10 text-white hover:bg-white/20`}>
+            {COPY.next[lang]}
+            <SkipForward className="h-4 w-4" />
           </button>
         ) : (
           <button type="button" onClick={undoRally} disabled={!canUndo} className={`${small} bg-white/10 text-white hover:bg-white/20`}>
@@ -398,8 +400,8 @@ function MatchLog() {
   const log = useApp((s) => s.matchLog);
   if (log.length === 0) return null;
   return (
-    <details className="border-t border-white/10 pt-3">
-      <summary className="cursor-pointer text-sm font-semibold text-white">
+    <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
+      <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">
         {COPY.log[lang]} <span className="font-normal text-slate-400">({log.length})</span>
       </summary>
       <ol className="mt-2 flex flex-col gap-1">
@@ -430,22 +432,25 @@ export function ScorePanel() {
   const setScoreMode = useApp((s) => s.setScoreMode);
   return (
     <>
-      <Segmented<ScoreMode>
-        value={mode}
-        onChange={setScoreMode}
-        options={[
-          { value: "sim", label: COPY.sim[lang] },
-          { value: "manual", label: COPY.manual[lang] },
-        ]}
-      />
-      {mode === "sim" && <ScenarioPicker />}
+      {/* On a phone the mode and the situation wait until the sheet is pulled up; the score and the controls lead. */}
+      <More>
+        <Segmented<ScoreMode>
+          value={mode}
+          onChange={setScoreMode}
+          options={[
+            { value: "sim", label: COPY.sim[lang] },
+            { value: "manual", label: COPY.manual[lang] },
+          ]}
+        />
+        {mode === "sim" && <ScenarioPicker />}
+      </More>
       <ScoreCall game={game} />
       {mode === "sim" ? <SimControls /> : <ManualControls game={game} />}
       <Commentary />
       <Scoreboard game={game} />
       <MatchLog />
-      <details className="border-t border-white/10 pt-3">
-        <summary className="cursor-pointer text-sm font-semibold text-white">{COPY.rules[lang]}</summary>
+      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{COPY.rules[lang]}</summary>
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
           {RULES.map((r) => (
             <li key={r.en}>{r[lang]}</li>

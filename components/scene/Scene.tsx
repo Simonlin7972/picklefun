@@ -45,8 +45,8 @@ function KitchenTint() {
 function Stage() {
   const chapter = useApp((s) => s.chapter);
   const callingScore = useApp((s) => s.chapter === "quiz" && s.quizMode === "call");
-  // The tour and the glossary show the empty court, with its parts clickable.
-  if (chapter === "tour" || chapter === "glossary") {
+  // The tour shows the empty court, with its parts clickable.
+  if (chapter === "tour") {
     return (
       <>
         <Ball position={[1.3, COURT.ballR, 4.1]} />

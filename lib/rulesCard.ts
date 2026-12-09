@@ -5,6 +5,9 @@ import type { Bilingual, Lang } from "./zones";
 export type RuleSection = { id: string; title: Bilingual; color: string; points: Bilingual[] };
 
 export const CARD_TITLE: Bilingual = { zh: "匹克球規則速查卡", en: "Pickleball rules at a glance" };
+/** The page holds the rules and the glossary; the image holds just the rules. */
+export const PAGE_TITLE: Bilingual = { zh: "匹克球規則術語速查", en: "Pickleball rules and terms" };
+
 export const CARD_SUB: Bilingual = { zh: "雙打新手版", en: "Doubles, for beginners" };
 
 export const RULE_SECTIONS: RuleSection[] = [

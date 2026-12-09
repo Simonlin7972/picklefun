@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { DIMS, labelRegistry, playerAnchor, scoreAnchor, type P } from "@/lib/labels";
+import { DIMS, labelRegistry, partnerAnchor, playerAnchor, scoreAnchor, type P } from "@/lib/labels";
 import type { Ending } from "@/lib/match";
 import type { Marker } from "@/lib/rally";
 import { PLAYERS, playerName, roleOf, type Role } from "@/lib/scoring";
@@ -62,6 +62,11 @@ const ROLE = {
   far: { zh: "接球員", en: "Receiver" },
 } as const;
 
+const PARTNER_ROLE = {
+  near: { zh: "發球員隊友", en: "Server's partner" },
+  far: { zh: "接球員隊友", en: "Receiver's partner" },
+} as const;
+
 const MARKER_STYLE: Record<Marker["kind"], string> = {
   bounce: "bg-white/95 text-slate-900",
   ok: "bg-lime-300 text-slate-950",
@@ -75,7 +80,7 @@ function MarkerLabel({ marker }: { marker: Marker }) {
   if (!visible) return null;
   return (
     <WorldLabel position={marker.pos}>
-      <div className={`-translate-y-7 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold shadow-lg ${MARKER_STYLE[marker.kind]}`}>
+      <div className={`-translate-y-7 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold shadow-lg max-md:text-[13px] ${MARKER_STYLE[marker.kind]}`}>
         {marker.label[lang]}
       </div>
     </WorldLabel>
@@ -94,7 +99,19 @@ function RallyLabels() {
         const role = rally.roles?.[side] ?? ROLE[side];
         return (
           <WorldLabel key={side} position={playerAnchor[side]}>
-            <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15">
+            <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15 max-md:text-[13px]">
+              {role[lang]}
+              {lang === "zh" && <span className="ml-1.5 text-slate-400">{role.en}</span>}
+            </div>
+          </WorldLabel>
+        );
+      })}
+      {(["near", "far"] as const).map((side) => {
+        if (!rally.partners?.[side]) return null;
+        const role = PARTNER_ROLE[side];
+        return (
+          <WorldLabel key={`partner-${side}`} position={partnerAnchor[side]}>
+            <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15 max-md:text-[13px]">
               {role[lang]}
               {lang === "zh" && <span className="ml-1.5 text-slate-400">{role.en}</span>}
             </div>
@@ -142,7 +159,7 @@ function EndingLabel() {
   return (
     <WorldLabel key={rally.id} position={pos}>
       <div
-        className={`-translate-y-7 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold shadow-lg ${
+        className={`-translate-y-7 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold shadow-lg max-md:text-[13px] ${
           kind === "winner" ? "bg-lime-300 text-slate-950" : "bg-red-500 text-white"
         }`}
       >
@@ -166,7 +183,7 @@ function ScoreLabels() {
     const text = game.winner ? null : SCORE_ROLE[role];
     return (
       <WorldLabel key={name} position={scoreAnchor[name]}>
-        <div className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold shadow-lg ${SCORE_STYLE[game.winner ? "serverPartner" : role]}`}>
+        <div className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold shadow-lg max-md:text-[13px] ${SCORE_STYLE[game.winner ? "serverPartner" : role]}`}>
           {name}
           {text && <span className="ml-1.5 font-medium">{text[lang]}</span>}
           {text && role === "server" && !practice && <span className="ml-1 tabular-nums">{game.serverNumber}</span>}
@@ -179,7 +196,7 @@ function ScoreLabels() {
 /** Sits between the canvas and the HUD, so labels never cover the panels. */
 export function Labels() {
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+    <div className="pointer-events-none absolute inset-0 z-10 select-none overflow-hidden">
       <DimensionLabels />
       <RallyLabels />
       <ScoreLabels />

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
+import { ArrowsClockwise, HandTap, Keyboard, MagnifyingGlassPlus, type Icon } from "./icons";
 
 const SEEN_KEY = "picklefun.hintSeen";
 
@@ -20,19 +21,11 @@ const COPY = {
 } satisfies Record<string, Bilingual>;
 
 const ICONS = {
-  drag: "M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4",
-  zoom: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M11 8v6M8 11h6",
-  tap: "M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 15a1.5 1.5 0 0 1 2.4-1.8L9 15",
-  keys: "M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8",
-};
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-lime-300" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d} />
-    </svg>
-  );
-}
+  drag: ArrowsClockwise,
+  zoom: MagnifyingGlassPlus,
+  tap: HandTap,
+  keys: Keyboard,
+} satisfies Record<string, Icon>;
 
 const subscribeNothing = () => () => {};
 const coarse = () => matchMedia("(pointer: coarse)").matches;
@@ -45,14 +38,40 @@ function readSeen() {
   }
 }
 
-/**
- * The ? button at the bottom right, and the card it opens on how to move around the court.
- * Until a visitor has opened it once, a dot on the button points it out.
- */
-export function Help({ className = "" }: { className?: string }) {
+export const HELP_TITLE = COPY.title;
+export const HELP_OK = COPY.ok;
+
+/** How to move around the court, for the device in hand. */
+export function HelpRows() {
   const lang = useApp((s) => s.lang);
   const chapter = useApp((s) => s.chapter);
   const touch = useSyncExternalStore(subscribeNothing, coarse, () => false);
+  // Parts of the court can be clicked in the tour.
+  const rows: [Icon, Bilingual][] = [
+    [ICONS.drag, touch ? COPY.dragTouch : COPY.dragMouse],
+    [ICONS.zoom, touch ? COPY.zoomTouch : COPY.zoomMouse],
+    ...(chapter === "tour" ? [[ICONS.tap, touch ? COPY.tapTouch : COPY.tapMouse] as [Icon, Bilingual]] : []),
+    ...(touch ? [] : [[ICONS.keys, COPY.keys] as [Icon, Bilingual]]),
+  ];
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {rows.map(([Glyph, text]) => (
+        <li key={text.en} className="flex items-center gap-3 text-sm text-slate-200">
+          <Glyph className="h-5 w-5 shrink-0 text-lime-300" />
+          {text[lang]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The ? button at the bottom right of a wide screen, and the card it opens on how to move
+ * around the court. Until a visitor has opened it once, a dot on the button points it out.
+ * A phone has the same card in its ⋯ menu.
+ */
+export function Help({ className = "" }: { className?: string }) {
+  const lang = useApp((s) => s.lang);
   // Read on the client only, so the server-rendered page and the first render agree.
   const storedSeen = useSyncExternalStore(subscribeNothing, readSeen, () => true);
   const [opened, setOpened] = useState(false);
@@ -92,14 +111,6 @@ export function Help({ className = "" }: { className?: string }) {
     };
   }, [open]);
 
-  // Parts of the court can be clicked in the tour and the glossary.
-  const rows: [string, Bilingual][] = [
-    [ICONS.drag, touch ? COPY.dragTouch : COPY.dragMouse],
-    [ICONS.zoom, touch ? COPY.zoomTouch : COPY.zoomMouse],
-    ...(chapter === "tour" || chapter === "glossary" ? [[ICONS.tap, touch ? COPY.tapTouch : COPY.tapMouse] as [string, Bilingual]] : []),
-    ...(touch ? [] : [[ICONS.keys, COPY.keys] as [string, Bilingual]]),
-  ];
-
   return (
     <div ref={root} className={`pointer-events-auto relative ${className}`}>
       {open && (
@@ -112,14 +123,9 @@ export function Help({ className = "" }: { className?: string }) {
           <p id={`${id}-title`} className="text-base font-bold">
             {COPY.title[lang]}
           </p>
-          <ul className="mt-3 flex flex-col gap-2.5">
-            {rows.map(([icon, text]) => (
-              <li key={icon} className="flex items-center gap-3 text-sm text-slate-200">
-                <Icon d={icon} />
-                {text[lang]}
-              </li>
-            ))}
-          </ul>
+          <div className="mt-3">
+            <HelpRows />
+          </div>
           <div className="mt-4 flex justify-end">
             <button
               type="button"
@@ -127,7 +133,7 @@ export function Help({ className = "" }: { className?: string }) {
                 setOpen(false);
                 button.current?.focus();
               }}
-              className="h-9 rounded-full bg-lime-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-lime-200"
+              className="h-9 rounded-full bg-lime-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-lime-200 pointer-coarse:h-11 pointer-coarse:px-5"
             >
               {COPY.ok[lang]}
             </button>
@@ -142,7 +148,7 @@ export function Help({ className = "" }: { className?: string }) {
         aria-controls={open ? `${id}-card` : undefined}
         aria-label={COPY.open[lang]}
         title={COPY.open[lang]}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-white ring-1 backdrop-blur-md transition ${
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
           open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
         }`}
       >

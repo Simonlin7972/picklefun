@@ -14,6 +14,51 @@
   --font-brand: var(--font-baloo), var(--font-geist-sans), sans-serif;
 }
 
+/*
+ * The HUD's gap from each edge of the screen: its usual margin, or the notch, rounded
+ * corner or home bar where that is wider.
+ */
+:root {
+  --edge: 0.75rem;
+}
+@media (min-width: 48rem) {
+  :root {
+    --edge: 1rem;
+  }
+}
+/*
+ * A phone on its side is wide but very short, so width alone cannot pick the layout.
+ * Here `md:` means a screen with room for the desktop layout, wide and tall enough, and
+ * `max-md:` means every other screen. `side:` is a short landscape screen, where the
+ * lesson stands beside the court. Keep these in step with layoutOf() in lib/sheet.ts.
+ */
+@custom-variant md {
+  @media (width >= 48rem) and (height > 500px) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) or (height <= 500px) {
+    @slot;
+  }
+}
+@custom-variant side {
+  @media (orientation: landscape) and (height <= 500px) {
+    @slot;
+  }
+}
+
+@utility pt-edge {
+  padding-top: max(var(--edge), env(safe-area-inset-top));
+}
+@utility pb-edge {
+  padding-bottom: max(var(--edge), env(safe-area-inset-bottom));
+}
+@utility px-edge {
+  padding-left: max(var(--edge), env(safe-area-inset-left));
+  padding-right: max(var(--edge), env(safe-area-inset-right));
+}
+
 body {
   background: #0f172a;
   color: #f8fafc;

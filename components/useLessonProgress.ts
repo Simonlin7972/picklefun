@@ -5,10 +5,10 @@ import { useProgress } from "@/lib/progress";
 import { useApp, type AppState, type ChapterId } from "@/lib/store";
 
 /** Chapters with nothing to play count as read after this long on them. */
-const READ_MS: Partial<Record<ChapterId, number>> = { tour: 20000, glossary: 15000 };
+const READ_MS: Partial<Record<ChapterId, number>> = { tour: 20000 };
 
 /** Chapters that play a demonstration count as seen once it reaches its last step. */
-const DEMOS: ChapterId[] = ["serve", "bounce", "kitchen", "cases"];
+const DEMOS: ChapterId[] = ["serve", "bounce", "kitchen", "position", "cases"];
 
 /** Ticks off a lesson chapter once the visitor has seen it through. */
 export function useLessonProgress() {

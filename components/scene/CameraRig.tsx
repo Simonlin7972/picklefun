@@ -6,6 +6,7 @@ import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { SCENES } from "@/lib/scenes";
+import { layoutOf, useSheet } from "@/lib/sheet";
 import { useApp, type ChapterId } from "@/lib/store";
 import { OVERVIEW, ZONE_BY_ID, type CameraView } from "@/lib/zones";
 
@@ -15,7 +16,7 @@ const OVERVIEW_PORTRAIT: CameraView = { position: [2.5, 11, 17], target: [0, 0, 
 const STAGE_PORTRAIT: CameraView = { position: [2.5, 14, 21], target: [0, 0, 1.6] };
 
 /** Fixed starting views for the chapters that play something on the court. */
-const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary" | "quiz">, CameraView> = {
+const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "quiz">, CameraView> = {
   // From behind the server, looking down the court at the landing area.
   serve: { position: [3.4, 4.8, 13.6], target: [0, 0.4, -1.5] },
   // High and off to one side: both players stay clear of the panel and the bounces read as arcs.
@@ -25,16 +26,23 @@ const STAGE_VIEW: Record<Exclude<ChapterId, "tour" | "glossary" | "quiz">, Camer
   // Behind the near team, so left and right read the way the players see them, and low enough to follow the ball.
   score: { position: [3.2, 8.2, 16.8], target: [0, 0.3, 0.4] },
   cases: { position: [7.5, 6.5, 13.5], target: [0, 0.3, 0.5] },
+  // Behind the serving team and high, so all four players and both kitchen lines are in view.
+  position: { position: [3.2, 9.5, 17.5], target: [0, 0, 0] },
 };
 
 /**
  * How far the picture moves out from under the HUD panel: right on wide screens
- * (panel on the left), up on narrow ones (panel at the bottom). A folded panel
- * leaves only a small bar, so the picture settles back towards the middle.
+ * (panel on the left), up on an upright phone (a sheet at the bottom). A folded panel
+ * leaves only a small bar, so the picture settles back towards the middle. On a phone
+ * the court is centred in what the lesson leaves free: above the sheet, until the sheet
+ * covers most of the screen, or beside the column when the phone is on its side.
  */
 function lensShift(w: number, h: number, panelOpen: boolean): [number, number] {
-  if (w >= 768) return [panelOpen ? -170 : 0, 0];
-  return [0, h * (panelOpen ? 0.2 : 0.06)];
+  const lesson = useSheet.getState();
+  const layout = layoutOf(w, h);
+  if (layout === "desk") return [panelOpen ? -170 : 0, 0];
+  if (layout === "side") return [-lesson.right / 2, 0];
+  return [0, Math.min(lesson.height / 2, h * 0.24)];
 }
 
 function applyLens(camera: THREE.PerspectiveCamera, w: number, h: number, [x, y]: [number, number]) {
@@ -47,6 +55,15 @@ function applyLens(camera: THREE.PerspectiveCamera, w: number, h: number, [x, y]
  * Portrait screens get a wider one, because the court has to fit a narrow frame.
  */
 const baseFov = (portrait: boolean) => (portrait ? 55 : 38);
+
+/** The views are composed for a free area about this much wider than it is tall. */
+const COMPOSED_ASPECT = 1.15;
+
+/**
+ * How much further back the camera stands on a phone held sideways. The lesson's column
+ * takes a large share of the width there, so what is left for the court is close to square.
+ */
+const sideBack = (w: number, h: number, right: number) => THREE.MathUtils.clamp((COMPOSED_ASPECT * h) / Math.max(w - right, 1), 1, 1.6);
 
 /** Eases the lens toward `fov`. */
 function easeFov(camera: THREE.Camera, fov: number, t: number) {
@@ -78,6 +95,9 @@ export function CameraRig() {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const aspect = size.width / size.height;
+  const side = layoutOf(size.width, size.height) === "side";
+  // Only a sideways phone reframes for the lesson's width; a sheet being pulled must not restart the flight.
+  const column = useSheet((s) => (side ? Math.round(s.right) : 0));
   const flight = useRef({
     active: false,
     position: new THREE.Vector3(),
@@ -90,9 +110,9 @@ export function CameraRig() {
     // A location with a landmark opens on a low shot that frames it behind the court.
     const scenic = SCENES[scene];
     const overview = portrait ? (scenic.viewPortrait ?? OVERVIEW_PORTRAIT) : (scenic.view ?? OVERVIEW);
-    // The tour and the glossary show the court itself: an overview, or a close-up of the selected part.
+    // The tour shows the court itself: an overview, or a close-up of the selected part.
     const view =
-      chapter !== "tour" && chapter !== "glossary"
+      chapter !== "tour"
         ? portrait
           ? STAGE_PORTRAIT
           : STAGE_VIEW[chapter]
@@ -101,12 +121,12 @@ export function CameraRig() {
           : overview;
     const f = flight.current;
     // Portrait screens see less width, so zone close-ups pull back to stay in frame.
-    const pullBack = selected && portrait ? 1 + (1 - aspect) * 1.2 : 1;
+    const pullBack = (selected && portrait ? 1 + (1 - aspect) * 1.2 : 1) * (side ? sideBack(size.width, size.height, column) : 1);
     f.target.set(...view.target);
     f.position.set(...view.position).sub(f.target).multiplyScalar(pullBack).add(f.target);
     f.fov = view.fov ?? baseFov(portrait);
     f.active = true;
-  }, [selected, chapter, scene, aspect]);
+  }, [selected, chapter, scene, aspect, side, column, size]);
 
   // The lens shift, eased so the picture glides when the panel folds or unfolds.
   const lens = useRef<[number, number] | null>(null);

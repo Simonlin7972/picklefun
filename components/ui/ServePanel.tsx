@@ -3,7 +3,7 @@
 import { DROP_SERVE_NOTE, presetsFor, SERVE_RULES, type ServeSide } from "@/lib/serve";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
-import { altOf, Segmented, ToneCard } from "./shared";
+import { altOf, MORE, More, Segmented, ToneCard } from "./shared";
 
 const COPY = {
   hint: {
@@ -26,21 +26,23 @@ export function ServePanel() {
   const restart = useApp((s) => s.restart);
   return (
     <>
-      <p className="text-sm leading-relaxed text-slate-300">{COPY.hint[lang]}</p>
-      <Segmented<ServeSide>
-        value={side}
-        onChange={setServeSide}
-        options={[
-          { value: "right", label: COPY.right[lang] },
-          { value: "left", label: COPY.left[lang] },
-        ]}
-      />
+      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{COPY.hint[lang]}</p>
+      <More>
+        <Segmented<ServeSide>
+          value={side}
+          onChange={setServeSide}
+          options={[
+            { value: "right", label: COPY.right[lang] },
+            { value: "left", label: COPY.left[lang] },
+          ]}
+        />
+      </More>
       {verdict && (
         <ToneCard tone={verdict.ok ? "ok" : "fault"} title={verdict.title[lang]} sub={altOf(lang, verdict.title)}>
           {verdict.desc[lang]}
         </ToneCard>
       )}
-      <div>
+      <div className={MORE}>
         <p className="mb-1.5 text-xs font-medium text-slate-400">{COPY.tryThese[lang]}</p>
         <ul className="flex flex-wrap gap-1.5">
           {presetsFor(side).map((p) => (
@@ -48,7 +50,7 @@ export function ServePanel() {
               <button
                 type="button"
                 onClick={() => aimServe(p.target, true)}
-                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-white transition hover:bg-white/20"
+                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-white transition hover:bg-white/20 pointer-coarse:min-h-11 pointer-coarse:px-3.5"
               >
                 {p.label[lang]}
               </button>
@@ -63,8 +65,8 @@ export function ServePanel() {
       >
         {COPY.again[lang]}
       </button>
-      <details className="border-t border-white/10 pt-3">
-        <summary className="cursor-pointer text-sm font-semibold text-white">{COPY.rules[lang]}</summary>
+      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{COPY.rules[lang]}</summary>
         <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
           {SERVE_RULES.map((r) => (
             <li key={r.en}>{r[lang]}</li>

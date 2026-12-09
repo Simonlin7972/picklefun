@@ -1,19 +1,28 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { CHANGELOG } from "@/lib/changelog";
 import { useProgress } from "@/lib/progress";
+import { SCENE_LIST, SCENES } from "@/lib/scenes";
 import { useSound } from "@/lib/sound";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
+import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
+import { Modal } from "./shared";
+import { ArrowCounterClockwise, ChevronDown, Check, DotsThree, DownloadSimple, FileText, Info, Play, Question, Sparkle, X } from "./icons";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
   watchGame: { zh: "模擬比賽", en: "Watch a game" },
+  scene: { zh: "場景", en: "Location" },
+  guide: { zh: "操作說明", en: "How to get around" },
   dims: { zh: "顯示尺寸", en: "Show sizes" },
   sound: { zh: "擊球音效", en: "Ball sounds" },
   lang: { zh: "語言", en: "Language" },
   about: { zh: "關於這裡", en: "About this site" },
+  changelog: { zh: "更新日誌", en: "What's new" },
+  changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun" },
   close: { zh: "關閉", en: "Close" },
   aboutTitle: { zh: "關於匹克坊", en: "About PickleFun" },
   aboutBody: {
@@ -34,7 +43,7 @@ const COPY = {
   },
   install: { zh: "安裝成 App", en: "Install as an app" },
   resetProgress: { zh: "重設學習進度", en: "Reset progress" },
-  rules: { zh: "規則速查卡", en: "Rules cheat sheet" },
+  rules: { zh: "規則術語速查", en: "Rules and terms" },
 } satisfies Record<string, Bilingual>;
 
 /** Jumps to the scoring chapter with its panel open and starts a whole simulated game from 0–0–2. */
@@ -55,13 +64,7 @@ function Switch({ on }: { on: boolean }) {
 }
 
 function Dots() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-      <circle cx="5" cy="12" r="2" />
-      <circle cx="12" cy="12" r="2" />
-      <circle cx="19" cy="12" r="2" />
-    </svg>
-  );
+  return <DotsThree className="h-5 w-5" />;
 }
 
 const subscribeNothing = () => () => {};
@@ -111,11 +114,9 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label={COPY.close[lang]}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 pointer-coarse:w-11"
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <X className="h-4 w-4" />
           </button>
         </div>
         <p className="text-sm leading-relaxed text-slate-200">{COPY.aboutBody[lang]}</p>
@@ -132,10 +133,101 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** The ⋯ menu at the top right: sizes on the court, language, and the about popup. */
+/** How to move around the court, as a popup: on a phone this takes the place of the ? button. */
+function Guide({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const lang = useApp((s) => s.lang);
+  const titleId = useId();
+  return (
+    <Modal open={open} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-slate-950/95 p-0">
+      <div className="flex flex-col gap-4 p-5">
+        <h2 id={titleId} className="text-base font-bold">
+          {HELP_TITLE[lang]}
+        </h2>
+        <HelpRows />
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-11 self-end rounded-full bg-lime-300 px-5 text-sm font-semibold text-slate-950 transition hover:bg-lime-200"
+        >
+          {HELP_OK[lang]}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-12-09" as 2026 年 12 月 9 日 or Dec 9, 2026, the same on server and client. */
+function formatDate(iso: string, lang: "zh" | "en") {
+  const [y, m, d] = iso.split("-").map(Number);
+  return lang === "zh" ? `${y} 年 ${m} 月 ${d} 日` : `${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+/** The "what's new" popup: updates by day, newest first, scrolling under a fixed header. */
+function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const lang = useApp((s) => s.lang);
+  const titleId = useId();
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      className="m-auto w-[min(92vw,30rem)] rounded-2xl bg-slate-950/95 p-0 open:flex open:max-h-[min(85dvh,40rem)] open:flex-col"
+    >
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-6 pb-4 pt-6">
+        <div>
+          <h2 id={titleId} className="text-xl font-bold leading-tight tracking-tight">
+            {COPY.changelog[lang]}
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">{COPY.changelogSub[lang]}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={COPY.close[lang]}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 pointer-coarse:w-11"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
+        {CHANGELOG.map((day, i) => (
+          <section key={day.date} className="pt-5">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-lime-300">
+              <time dateTime={day.date}>{formatDate(day.date, lang)}</time>
+              {i === 0 && (
+                <span className="rounded-full bg-lime-300/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-lime-200">
+                  {lang === "zh" ? "最新" : "Latest"}
+                </span>
+              )}
+            </h3>
+            <ul className="mt-2.5 flex flex-col gap-2.5">
+              {day.items.map((item) => (
+                <li key={item.en} className="flex gap-2.5 text-sm leading-relaxed text-slate-200">
+                  <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500" aria-hidden />
+                  <span>{item[lang]}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * The ⋯ menu at the top right: sizes on the court, language, and the about popup.
+ * A phone's menu also holds the locations and the guide, which have their own buttons on a wide screen.
+ */
 export function MoreMenu() {
   const lang = useApp((s) => s.lang);
   const setLang = useApp((s) => s.setLang);
+  const scene = useApp((s) => s.scene);
+  const setScene = useApp((s) => s.setScene);
+  const [scenesOpen, setScenesOpen] = useState(false);
+  const [guide, setGuide] = useState(false);
   const showDims = useApp((s) => s.showDims);
   const toggleDims = useApp((s) => s.toggleDims);
   const sound = useSound((s) => s.on);
@@ -145,6 +237,7 @@ export function MoreMenu() {
   const resetProgress = useProgress((s) => s.reset);
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
+  const [changelog, setChangelog] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -183,7 +276,7 @@ export function MoreMenu() {
   };
 
   const row =
-    "flex h-10 w-full items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70";
+    "flex h-10 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11";
 
   return (
     <div ref={root} className="relative">
@@ -201,7 +294,7 @@ export function MoreMenu() {
         aria-expanded={open}
         aria-controls={`${id}-menu`}
         aria-label={COPY.more[lang]}
-        className={`flex h-10 w-10 items-center justify-center rounded-full text-white ring-1 backdrop-blur-md transition ${
+        className={`flex h-10 w-10 items-center justify-center rounded-full text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
           open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
         }`}
       >
@@ -215,7 +308,7 @@ export function MoreMenu() {
           role="menu"
           aria-label={COPY.more[lang]}
           onKeyDown={onMenuKey}
-          className="absolute right-0 top-full z-40 mt-2 flex min-w-56 flex-col gap-0.5 rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
+          className="absolute right-0 top-full z-40 mt-2 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
         >
           <button
             type="button"
@@ -227,12 +320,46 @@ export function MoreMenu() {
             className={row}
           >
             {COPY.watchGame[lang]}
-            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="currentColor" aria-hidden>
-              <path d="M8 5.5v13l10.5-6.5z" />
-            </svg>
+            <Play className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
 
-          <div className="mx-2 my-1 h-px bg-white/10" role="separator" />
+          {/* A phone has no room for the location button in the top bar, so the locations fold out here. */}
+          <button type="button" role="menuitem" aria-expanded={scenesOpen} onClick={() => setScenesOpen((o) => !o)} className={`${row} md:hidden`}>
+            {COPY.scene[lang]}
+            <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
+              <span className="truncate">{SCENES[scene].name[lang]}</span>
+              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${scenesOpen ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          {scenesOpen && (
+            <div className="flex shrink-0 flex-col gap-0.5 rounded-xl bg-white/5 p-1 md:hidden" role="group" aria-label={COPY.scene[lang]}>
+              {SCENE_LIST.map((s) => {
+                const active = s.id === scene;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => {
+                      setScene(s.id);
+                      setOpen(false);
+                    }}
+                    className={`flex h-11 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-lg px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 ${
+                      active ? "bg-lime-300 text-slate-950" : "text-slate-200 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {s.name[lang]}
+                    {active && (
+                      <Check className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mx-2 my-1 h-px shrink-0 bg-white/10" role="separator" />
 
           <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
             {COPY.dims[lang]}
@@ -244,7 +371,7 @@ export function MoreMenu() {
             <Switch on={sound} />
           </button>
 
-          <div className="flex h-10 items-center justify-between gap-3 px-3" role="group" aria-label={COPY.lang[lang]}>
+          <div className="flex h-10 shrink-0 items-center justify-between gap-3 px-3 pointer-coarse:h-12 pointer-coarse:pr-1.5" role="group" aria-label={COPY.lang[lang]}>
             <span className="text-sm font-medium text-slate-200" aria-hidden>
               {COPY.lang[lang]}
             </span>
@@ -257,7 +384,7 @@ export function MoreMenu() {
                   aria-checked={lang === l}
                   lang={l === "zh" ? "zh-Hant" : "en"}
                   onClick={() => setLang(l)}
-                  className={`h-7 rounded-full px-3 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 ${
+                  className={`h-7 rounded-full px-3 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-sm ${
                     lang === l ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
                   }`}
                 >
@@ -267,7 +394,7 @@ export function MoreMenu() {
             </div>
           </div>
 
-          <div className="mx-2 my-1 h-px bg-white/10" role="separator" />
+          <div className="mx-2 my-1 h-px shrink-0 bg-white/10" role="separator" />
 
           {installable && (
             <button
@@ -280,18 +407,14 @@ export function MoreMenu() {
               className={row}
             >
               {COPY.install[lang]}
-              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-              </svg>
+              <DownloadSimple className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
           )}
 
           {/* A page of its own, so it can be printed or opened on its own. */}
           <a href={`/rules/${lang}`} role="menuitem" onClick={() => setOpen(false)} className={row}>
             {COPY.rules[lang]}
-            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />
-            </svg>
+            <FileText className="h-4 w-4 shrink-0 text-slate-400" />
           </a>
 
           {hasProgress && (
@@ -305,11 +428,35 @@ export function MoreMenu() {
               className={row}
             >
               {COPY.resetProgress[lang]}
-              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="currentColor" aria-hidden>
-                <path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
-              </svg>
+              <ArrowCounterClockwise className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
           )}
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setGuide(true);
+            }}
+            className={`${row} md:hidden`}
+          >
+            {COPY.guide[lang]}
+            <Question className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setChangelog(true);
+            }}
+            className={row}
+          >
+            {COPY.changelog[lang]}
+            <Sparkle className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
 
           <button
             type="button"
@@ -321,13 +468,26 @@ export function MoreMenu() {
             className={row}
           >
             {COPY.about[lang]}
-            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 11v5M12 8h.01" />
-            </svg>
+            <Info className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
         </div>
       )}
+
+      <Guide
+        open={guide}
+        onClose={() => {
+          setGuide(false);
+          trigger.current?.focus();
+        }}
+      />
+
+      <Changelog
+        open={changelog}
+        onClose={() => {
+          setChangelog(false);
+          trigger.current?.focus();
+        }}
+      />
 
       <About
         open={about}

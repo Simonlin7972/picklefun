@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Glossary } from "@/components/rules/Glossary";
 import { Logo } from "@/components/ui/Logo";
 import { PrintButton } from "@/components/ui/PrintButton";
-import { CARD_SUB, CARD_TITLE, RULE_SECTIONS } from "@/lib/rulesCard";
+import { CARD_SUB, PAGE_TITLE, RULE_SECTIONS } from "@/lib/rulesCard";
 import type { Bilingual, Lang } from "@/lib/zones";
 
 const COPY = {
@@ -12,8 +13,8 @@ const COPY = {
   other: { zh: "English", en: "中文" },
   back: { zh: "回到 3D 球場", en: "Back to the 3D court" },
   description: {
-    zh: "一頁看懂匹克球雙打規則：發球、雙彈跳、廚房、計分、界線。可以列印或存成圖片。",
-    en: "Pickleball doubles rules on one page: serve, two-bounce rule, kitchen, scoring and lines. Print it or save it as an image.",
+    zh: "一頁看懂匹克球雙打規則：發球、雙彈跳、廚房、計分、界線，加上常用術語。可以列印或存成圖片。",
+    en: "Pickleball doubles rules on one page (serve, two-bounce rule, kitchen, scoring and lines) plus the common terms. Print it or save it as an image.",
   },
 } satisfies Record<string, Bilingual>;
 
@@ -28,7 +29,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/rules/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) return {};
-  const title = `${CARD_TITLE[lang]} | PickleFun`;
+  const title = `${PAGE_TITLE[lang]} | PickleFun`;
   return {
     title,
     description: COPY.description[lang],
@@ -68,7 +69,7 @@ export default async function RulesPage({ params }: PageProps<"/rules/[lang]">) 
         <header className="flex items-center gap-4 border-b border-slate-200 pb-5">
           <Logo className="h-12 w-12 shrink-0" />
           <div>
-            <h1 className="text-2xl font-bold leading-tight md:text-3xl">{CARD_TITLE[lang]}</h1>
+            <h1 className="text-2xl font-bold leading-tight md:text-3xl">{PAGE_TITLE[lang]}</h1>
             <p className="mt-1 text-sm text-slate-500">
               <span className="font-brand font-extrabold text-slate-700">
                 Pickle<span className="text-lime-600">Fun</span>
@@ -96,6 +97,8 @@ export default async function RulesPage({ params }: PageProps<"/rules/[lang]">) 
             </section>
           ))}
         </div>
+
+        <Glossary lang={lang} />
 
         <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">picklefun.vercel.app</footer>
       </main>

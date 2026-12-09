@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { CHAPTERS } from "@/lib/chapters";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { useApp, type ChapterId } from "@/lib/store";
-import type { Lang } from "@/lib/zones";
+import { ZONES, type Lang, type ZoneId } from "@/lib/zones";
 
 /**
  * Where the visitor is (chapter, location, language) lives in the address, so a link
@@ -22,6 +22,7 @@ type Prefs = { lang?: Lang; scene?: SceneId; panelOpen?: boolean };
 const isLang = (v: unknown): v is Lang => v === "zh" || v === "en";
 const isScene = (v: unknown): v is SceneId => typeof v === "string" && Object.hasOwn(SCENES, v);
 const isChapter = (v: unknown): v is ChapterId => CHAPTERS.some((c) => c.id === v);
+const isZone = (v: unknown): v is ZoneId => ZONES.some((z) => z.id === v);
 
 /** True once the address and saved preferences have been applied, so nothing reports the default chapter first. */
 export const useRestored = create(() => false);
@@ -68,8 +69,13 @@ function readUrl() {
   const ch = q.get("ch");
   const scene = q.get("scene");
   const lang = q.get("lang");
+  const zone = q.get("zone");
   return {
     chapter: isChapter(ch) ? ch : undefined,
+    /** The glossary was a chapter once; it now lives on the rules page. */
+    glossary: ch === "glossary",
+    /** A part of the court to highlight on arrival, as the rules page links to. */
+    zone: isZone(zone) ? zone : undefined,
     scene: isScene(scene) ? scene : undefined,
     lang: isLang(lang) ? lang : undefined,
   };
@@ -83,6 +89,8 @@ function urlFor(chapter: ChapterId, scene: SceneId, lang: Lang) {
   put("ch", chapter, first.chapter);
   put("scene", scene, first.scene);
   put("lang", lang, first.lang);
+  // A highlighted part is a one-off on arrival, not part of where the visitor is.
+  q.delete("zone");
   const search = q.toString();
   return `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
 }
@@ -95,10 +103,15 @@ export function useAppState() {
 
     // The address wins over saved preferences, and those over the browser's language.
     const lang = url.lang ?? prefs.lang ?? browserLang();
+    if (url.glossary) {
+      window.location.replace(`/rules/${lang}`);
+      return;
+    }
     const scene = url.scene ?? prefs.scene;
     if (lang !== app.lang) app.setLang(lang);
     if (scene && scene !== app.scene) app.setScene(scene);
     if (url.chapter && url.chapter !== app.chapter) app.setChapter(url.chapter);
+    if (url.zone && useApp.getState().chapter === "tour") useApp.setState({ selected: url.zone });
     if (prefs.panelOpen === false && app.panelOpen) useApp.setState({ panelOpen: false });
 
     const write = (mode: "push" | "replace") => {

@@ -2,6 +2,7 @@
 
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
+import { ArrowCounterClockwise, Pause, Play, SkipBack, SkipForward, type Icon } from "./icons";
 
 const COPY = {
   prev: { zh: "上一步", en: "Previous step" },
@@ -12,14 +13,14 @@ const COPY = {
 } satisfies Record<string, Bilingual>;
 
 export const ICON = {
-  prev: "M6 5h2v14H6zM20 5v14L9 12z",
-  next: "M16 5h2v14h-2zM4 5l11 7L4 19z",
-  play: "M7 4l13 8L7 20z",
-  pause: "M6 5h4v14H6zM14 5h4v14h-4z",
-  restart: "M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z",
-};
+  prev: SkipBack,
+  next: SkipForward,
+  play: Play,
+  pause: Pause,
+  restart: ArrowCounterClockwise,
+} satisfies Record<string, Icon>;
 
-export function IconButton({ label, path, onClick, primary }: { label: string; path: string; onClick: () => void; primary?: boolean }) {
+export function IconButton({ label, icon: Glyph, onClick, primary }: { label: string; icon: Icon; onClick: () => void; primary?: boolean }) {
   return (
     <button
       type="button"
@@ -30,9 +31,7 @@ export function IconButton({ label, path, onClick, primary }: { label: string; p
         primary ? "bg-lime-300 text-slate-950 hover:bg-lime-200" : "bg-white/10 text-white hover:bg-white/20"
       }`}
     >
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-        <path d={path} />
-      </svg>
+      <Glyph className="h-5 w-5" />
     </button>
   );
 }
@@ -49,13 +48,13 @@ export function Transport() {
   const toggleSlow = useApp((s) => s.toggleSlow);
   return (
     <div className="flex items-center gap-2">
-      <IconButton label={COPY.prev[lang]} path={ICON.prev} onClick={() => playStep(step - 1)} />
+      <IconButton label={COPY.prev[lang]} icon={ICON.prev} onClick={() => playStep(step - 1)} />
       {playing ? (
-        <IconButton label={COPY.pause[lang]} path={ICON.pause} onClick={pause} primary />
+        <IconButton label={COPY.pause[lang]} icon={ICON.pause} onClick={pause} primary />
       ) : (
-        <IconButton label={COPY.play[lang]} path={ICON.play} onClick={play} primary />
+        <IconButton label={COPY.play[lang]} icon={ICON.play} onClick={play} primary />
       )}
-      <IconButton label={COPY.next[lang]} path={ICON.next} onClick={() => playStep(step + 1)} />
+      <IconButton label={COPY.next[lang]} icon={ICON.next} onClick={() => playStep(step + 1)} />
       <button
         type="button"
         onClick={toggleSlow}

@@ -4,32 +4,12 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { SCENE_LIST, SCENES, type SceneId } from "@/lib/scenes";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
+import { ChevronDown, Check } from "./icons";
 
 const LABEL: Bilingual = { zh: "場景", en: "Location" };
 
 function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={`h-4 w-4 shrink-0 text-slate-300 transition-transform ${open ? "rotate-180" : ""}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
-
-function Check() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-  );
+  return <ChevronDown className={`h-4 w-4 shrink-0 text-slate-300 transition-transform ${open ? "rotate-180" : ""}`} />;
 }
 
 /** The location menu: a pill like the other top-bar controls, opening a list of courts. */
@@ -98,7 +78,7 @@ export function ScenePicker() {
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-label={`${LABEL[lang]}: ${SCENES[scene].name[lang]}`}
-        className={`flex h-10 items-center gap-2 rounded-full pl-4 pr-3 text-sm font-medium text-white ring-1 backdrop-blur-md transition ${
+        className={`flex h-10 items-center gap-2 rounded-full pl-4 pr-3 text-sm font-medium text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 ${
           open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
         }`}
       >
@@ -127,12 +107,12 @@ export function ScenePicker() {
                   role="option"
                   aria-selected={active}
                   onClick={() => pick(s.id)}
-                  className={`flex h-10 w-full items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 ${
+                  className={`flex h-10 w-full items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 ${
                     active ? "bg-lime-300 text-slate-950" : "text-slate-200 hover:bg-white/10 hover:text-white focus-visible:bg-white/10"
                   }`}
                 >
                   {s.name[lang]}
-                  {active && <Check />}
+                  {active && <Check className="h-4 w-4 shrink-0" />}
                 </button>
               </li>
             );

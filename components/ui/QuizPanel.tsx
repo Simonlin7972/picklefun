@@ -4,7 +4,7 @@ import { callText, JUDGEMENTS, QUESTION_BY_ID, verdictOf, type QuizMode } from "
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { explain, ScoreCall, TEAM } from "./ScorePanel";
-import { Segmented, StepList, ToneCard } from "./shared";
+import { MORE, Segmented, StepList, ToneCard } from "./shared";
 import { Transport } from "./Transport";
 
 const COPY = {
@@ -102,7 +102,7 @@ function Judge() {
               </button>
             ))}
           </div>
-          <button type="button" onClick={restart} className="self-start text-sm text-slate-300 underline-offset-4 transition hover:text-white hover:underline">
+          <button type="button" onClick={restart} className="self-start text-sm text-slate-300 underline-offset-4 transition hover:text-white hover:underline pointer-coarse:min-h-11">
             ↻ {COPY.replay[lang]}
           </button>
         </>
@@ -215,7 +215,7 @@ export function QuizPanel() {
           { value: "call", label: COPY.call[lang] },
         ]}
       />
-      <p className="text-sm leading-relaxed text-slate-300">{(mode === "judge" ? COPY.judgeIntro : COPY.callIntro)[lang]}</p>
+      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{(mode === "judge" ? COPY.judgeIntro : COPY.callIntro)[lang]}</p>
       {mode === "judge" ? <Judge /> : <CallDrill />}
     </>
   );
