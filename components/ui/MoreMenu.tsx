@@ -34,6 +34,7 @@ const COPY = {
   },
   install: { zh: "安裝成 App", en: "Install as an app" },
   resetProgress: { zh: "重設學習進度", en: "Reset progress" },
+  rules: { zh: "規則速查卡", en: "Rules cheat sheet" },
 } satisfies Record<string, Bilingual>;
 
 /** Jumps to the scoring chapter with its panel open and starts a whole simulated game from 0–0–2. */
@@ -284,6 +285,14 @@ export function MoreMenu() {
               </svg>
             </button>
           )}
+
+          {/* A page of its own, so it can be printed or opened on its own. */}
+          <a href={`/rules/${lang}`} role="menuitem" onClick={() => setOpen(false)} className={row}>
+            {COPY.rules[lang]}
+            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />
+            </svg>
+          </a>
 
           {hasProgress && (
             <button
