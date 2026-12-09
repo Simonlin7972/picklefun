@@ -6,6 +6,7 @@ import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "./layers";
 import type { CourtTheme } from "@/lib/scenes";
 import { chainLinkTexture, courtPaintTexture, grainTexture, plankTexture, wearTexture } from "./textures";
+import { Surface } from "./materials/Surface";
 
 const { halfW, halfL, nvz, line, width, length, surroundHalfW, surroundHalfL } = COURT;
 
@@ -192,14 +193,14 @@ function WoodSide({
       {posts.map((x) => (
         <mesh key={x} position={[x, RAIL_H / 2 + 0.05, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.13, RAIL_H + 0.1, 0.13]} />
-          <meshStandardMaterial color={color} map={wood} roughness={0.95} />
+          <Surface surface="wood" metres={[0.13, RAIL_H + 0.1]} color={color} map={wood} roughness={0.95} />
         </mesh>
       ))}
       {runs.flatMap((run) =>
         [RAIL_H - 0.08, RAIL_H * 0.5].map((y) => (
           <mesh key={`${run.x}-${y}`} position={[run.x, y, 0]} castShadow receiveShadow>
             <boxGeometry args={[run.len, 0.1, 0.06]} />
-            <meshStandardMaterial color={color} map={wood} roughness={0.95} />
+            <Surface surface="wood" metres={[run.len, 0.1]} turned color={color} map={wood} roughness={0.95} />
           </mesh>
         )),
       )}

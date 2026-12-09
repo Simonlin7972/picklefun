@@ -11,6 +11,7 @@ import { Plants, scatter, type Placement } from "../props/plants";
 import { Cyclist, Kite, Person, Stroll, toward, type Look } from "../props/people";
 import { mottledTexture, pavingTexture, rng } from "../textures";
 import { City } from "./City";
+import { Surface } from "../materials/Surface";
 
 const { surroundHalfW: SW, surroundHalfL: SL } = COURT;
 
@@ -696,15 +697,15 @@ export function ParkScene() {
   return (
     <group>
       <mesh geometry={lawn} receiveShadow>
-        <meshStandardMaterial map={grass} roughness={1} {...layerOffset(LAYER.ground)} />
+        <Surface surface="grass" metres={17} map={grass} roughness={1} {...layerOffset(LAYER.ground)} />
       </mesh>
       {/* The two levees that bound the floodway, with the town on the land behind each. */}
       <mesh geometry={levee}>
-        <meshStandardMaterial map={grass} roughness={1} />
+        <Surface surface="grass" metres={17} map={grass} roughness={1} />
       </mesh>
       <group rotation-y={Math.PI} position-z={FAR_LEVEE + LEVEE.toe}>
         <mesh geometry={levee}>
-          <meshStandardMaterial map={grass} roughness={1} />
+          <Surface surface="grass" metres={17} map={grass} roughness={1} />
         </mesh>
       </group>
       <mesh geometry={northTown}>
@@ -720,11 +721,11 @@ export function ParkScene() {
       {/* Around the court: a concrete kerb, a brick path to the gate, floodlight masts and a bench. */}
       <mesh position-y={-0.04} receiveShadow>
         <boxGeometry args={[SW * 2 + 0.5, 0.06, SL * 2 + 0.5]} />
-        <meshStandardMaterial color="#b9bbb6" roughness={0.9} />
+        <Surface surface="concrete" metres={[SW * 2 + 0.5, SL * 2 + 0.5]} detail={0.4} color="#b9bbb6" roughness={0.9} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[-SW - 8.2, 0.01, SL - 1.6]} receiveShadow>
         <planeGeometry args={[16, 2.6]} />
-        <meshStandardMaterial map={brick} roughness={0.9} />
+        <Surface surface="stone" metres={[16, 2.6]} detail={0.4} map={brick} roughness={0.9} />
       </mesh>
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
@@ -735,7 +736,7 @@ export function ParkScene() {
       <Bench position={[SW + 1.0, 0, 3.2]} rotationY={-Math.PI / 2} wood="#a9b0b5" back={false} />
 
       <mesh geometry={path.geo} receiveShadow>
-        <meshStandardMaterial map={asphalt} roughness={0.95} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
+        <Surface surface="asphalt" metres={3.8} map={asphalt} roughness={0.95} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
       </mesh>
       <Cyclist curve={path.curve} length={path.length} speed={5.2} offset={path.length * 0.5} shirt="#e9b93a" />
       <Cyclist curve={path.curve} length={path.length} speed={4.6} offset={path.length * 0.47} shirt="#3f8fd0" />

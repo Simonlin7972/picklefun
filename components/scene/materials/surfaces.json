@@ -1,0 +1,62 @@
+{
+  "grass": {
+    "id": "leafy_grass",
+    "author": "Charlotte Baglioni",
+    "metres": 2,
+    "mean": [
+      0.3128,
+      0.2303,
+      0.1018
+    ]
+  },
+  "asphalt": {
+    "id": "asphalt_floor",
+    "author": "eye-candy.xyz",
+    "metres": 2.35,
+    "mean": [
+      0.2856,
+      0.2119,
+      0.1575
+    ]
+  },
+  "gravel": {
+    "id": "gravel_floor",
+    "author": "Jenelle van Heerden, Matterfield",
+    "metres": 2.25,
+    "mean": [
+      0.3645,
+      0.2397,
+      0.1319
+    ]
+  },
+  "concrete": {
+    "id": "brushed_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "metres": 2.5,
+    "mean": [
+      0.1459,
+      0.1251,
+      0.0979
+    ]
+  },
+  "stone": {
+    "id": "concrete_floor_01",
+    "author": "Rob Tuytel",
+    "metres": 2,
+    "mean": [
+      0.1867,
+      0.1516,
+      0.1026
+    ]
+  },
+  "wood": {
+    "id": "fine_grained_wood",
+    "author": "Rob Tuytel",
+    "metres": 0.6,
+    "mean": [
+      0.0546,
+      0.0299,
+      0.0152
+    ]
+  }
+}

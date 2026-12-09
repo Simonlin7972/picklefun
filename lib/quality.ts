@@ -34,12 +34,16 @@ export type Quality = {
   contactShadows: number;
   /** Floodlights that light the court, rather than only glowing. */
   lamps: boolean;
+  /** Photographed grain, bumps and sheen on the ground, paths and timber (about 5 MB), over the painted colours. */
+  surfaces: boolean;
+  /** Size of the mirror open water draws the scene into each frame, or 0 for water that only reflects the sky. */
+  reflections: number;
 };
 
 export const QUALITY: Record<Tier, Quality> = {
-  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa", hdri: true, softShadows: 10, contactShadows: 1024, lamps: true },
-  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa", hdri: true, softShadows: 0, contactShadows: 512, lamps: true },
-  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa", hdri: false, softShadows: 0, contactShadows: 0, lamps: false },
+  high: { dpr: [1, 2], shadow: 4096, bloom: true, env: 256, post: true, ao: "full", aa: "msaa", hdri: true, softShadows: 10, contactShadows: 1024, lamps: true, surfaces: true, reflections: 512 },
+  medium: { dpr: [1, 1.5], shadow: 2048, bloom: true, env: 256, post: true, ao: "half", aa: "smaa", hdri: true, softShadows: 0, contactShadows: 512, lamps: true, surfaces: true, reflections: 256 },
+  low: { dpr: [1, 1], shadow: 1024, bloom: false, env: 128, post: false, ao: "off", aa: "smaa", hdri: false, softShadows: 0, contactShadows: 0, lamps: false, surfaces: false, reflections: 0 },
 };
 
 const isTier = (v: unknown): v is Tier => ORDER.includes(v as Tier);

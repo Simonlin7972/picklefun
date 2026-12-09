@@ -1,13 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useTexture } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { Water } from "three/examples/jsm/objects/Water.js";
+import { QUALITY, useQuality } from "@/lib/quality";
+import { SCENES } from "@/lib/scenes";
 import { LAYER, layerOffset } from "../layers";
 import { Bench, GlobeLamp, Lattice, type Beam, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/people";
 import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellTileTexture } from "../textures";
 import { City } from "./City";
+import { Surface } from "../materials/Surface";
 
 // The court stands on the forecourt at the south-west corner of the Opera House.
 // North, toward the harbour, is -z. The sea wall runs along x = QUAY.
@@ -402,7 +408,7 @@ function Balustrade({ from, to }: { from: number; to: number }) {
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[QUAY + 2.1, 0.012, mid]} receiveShadow>
         <planeGeometry args={[4.2, len]} />
-        <meshStandardMaterial map={boards} roughness={0.85} />
+        <Surface surface="wood" metres={[4.2, len]} turned map={boards} roughness={0.85} />
       </mesh>
       <mesh position={[QUAY + 0.25, 0.55, mid]}>
         <boxGeometry args={[0.02, 0.95, len]} />
@@ -534,6 +540,57 @@ function HarbourPeople() {
   );
 }
 
+/** The harbour. Where the tier allows, it mirrors the bridge, the city and the sky in moving water. */
+function Harbour({ sea }: { sea: THREE.Texture }) {
+  const mirror = QUALITY[useQuality((s) => s.tier)].reflections;
+  if (mirror) return <MirrorWater size={mirror} />;
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={WATER_Y}>
+      <circleGeometry args={[20000, 64]} />
+      <meshStandardMaterial color="#2c6187" bumpMap={sea} bumpScale={2.2} roughness={0.22} metalness={0.35} />
+    </mesh>
+  );
+}
+
+function MirrorWater({ size }: { size: number }) {
+  const normals = useTexture("/assets/shared/water/normals.webp");
+  const water = useMemo(() => {
+    const ripples = normals.clone();
+    ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
+    ripples.needsUpdate = true;
+    const { sun, light } = SCENES.sydney;
+    const w = new Water(new THREE.CircleGeometry(20000, 64), {
+      textureWidth: size,
+      textureHeight: size,
+      waterNormals: ripples,
+      sunDirection: new THREE.Vector3(...sun).normalize(),
+      sunColor: light.color,
+      waterColor: "#1b4660",
+      distortionScale: 2.2,
+      fog: true,
+    });
+    // The swell repeats every 103 m at size 1; this makes it a few metres, like a harbour chop.
+    w.material.uniforms.size.value = 9;
+    w.rotation.x = -Math.PI / 2;
+    w.position.y = WATER_Y;
+    return w;
+  }, [normals, size]);
+  useEffect(
+    () => () => {
+      water.geometry.dispose();
+      water.material.uniforms.mirrorSampler.value.dispose();
+      water.material.uniforms.normalSampler.value.dispose();
+      water.material.dispose();
+    },
+    [water],
+  );
+  const ref = useRef<Water>(null);
+  useFrame((_, dt) => {
+    if (ref.current) ref.current.material.uniforms.time.value += dt * 0.35;
+  });
+  return <primitive ref={ref} object={water} />;
+}
+
 /** Bennelong Point at golden hour: the forecourt, the sea wall, the Opera House beside it and the bridge across the cove. */
 export function SydneyScene() {
   const paving = useMemo(() => pavingTexture("#bfae9f", "#93857a", 60, 90, 2), []);
@@ -547,11 +604,7 @@ export function SydneyScene() {
 
   return (
     <group>
-      {/* Harbour water */}
-      <mesh rotation-x={-Math.PI / 2} position-y={WATER_Y}>
-        <circleGeometry args={[20000, 64]} />
-        <meshStandardMaterial color="#2c6187" bumpMap={sea} bumpScale={2.2} roughness={0.22} metalness={0.35} />
-      </mesh>
+      <Harbour sea={sea} />
 
       {/* The point: forecourt and broadwalk, paved in granite, dropping to the water at the sea wall. */}
       <mesh position={[(QUAY + 190) / 2, (WATER_Y - 0.02) / 2 - 0.2, -70]} receiveShadow>
@@ -561,7 +614,7 @@ export function SydneyScene() {
       {/* Only 5 mm above the block's top, so it also takes a place in the floor's stack. */}
       <mesh rotation-x={-Math.PI / 2} position={[(QUAY + 190) / 2, -0.015, -70]} receiveShadow>
         <planeGeometry args={[190 - QUAY, 300]} />
-        <meshStandardMaterial map={paving} roughness={0.72} {...layerOffset(LAYER.path)} />
+        <Surface surface="stone" metres={[190 - QUAY, 300]} detail={0.4} map={paving} roughness={0.72} {...layerOffset(LAYER.path)} />
       </mesh>
 
       <Balustrade from={78} to={-218} />

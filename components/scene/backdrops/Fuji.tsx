@@ -10,6 +10,7 @@ import { Bench } from "../props/furniture";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
 import { mottledTexture, plankTexture, rng } from "../textures";
+import { Surface } from "../materials/Surface";
 
 const { surroundHalfW, surroundHalfL } = COURT;
 
@@ -195,12 +196,12 @@ function Hut({ position, rotationY = 0 }: { position: [number, number, number]; 
     shape.closePath();
     return new THREE.ShapeGeometry(shape);
   }, [rise]);
-  const wood = <meshStandardMaterial map={boards} roughness={0.9} />;
+  const wood = <Surface surface="wood" metres={[w, wallH]} turned map={boards} roughness={0.9} />;
   return (
     <group position={position} rotation-y={rotationY}>
       <mesh position-y={0.1} receiveShadow castShadow>
         <boxGeometry args={[w + 1.4, 0.2, d + 2.2]} />
-        <meshStandardMaterial color="#8d6f4f" map={boards} roughness={0.9} />
+        <Surface surface="wood" metres={[w + 1.4, d + 2.2]} turned color="#8d6f4f" map={boards} roughness={0.9} />
       </mesh>
       <mesh position-y={0.2 + wallH / 2} castShadow receiveShadow>
         <boxGeometry args={[w, wallH, d]} />
@@ -208,7 +209,8 @@ function Hut({ position, rotationY = 0 }: { position: [number, number, number]; 
       </mesh>
       {[d / 2, -d / 2].map((z) => (
         <mesh key={z} geometry={gable} position={[0, 0.2 + wallH, z]} rotation-y={z < 0 ? Math.PI : 0}>
-          {wood}
+          {/* A shape's texture coordinates are its own, in metres. */}
+          <Surface surface="wood" metres={1} turned map={boards} roughness={0.9} />
         </mesh>
       ))}
       {[-1, 1].map((side) => (
@@ -250,7 +252,7 @@ function Jetty({ position, length }: { position: [number, number, number]; lengt
     <group position={position}>
       <mesh position={[0, 0.3, -length / 2]} castShadow receiveShadow>
         <boxGeometry args={[1.5, 0.08, length]} />
-        <meshStandardMaterial map={boards} roughness={0.9} />
+        <Surface surface="wood" metres={[1.5, length]} turned map={boards} roughness={0.9} />
       </mesh>
       {posts.flatMap((z) =>
         [-0.7, 0.7].map((x) => (
@@ -402,10 +404,10 @@ export function FujiScene() {
 
       {/* The shore: a strip of shingle at the waterline, and the grass terrace above it. */}
       <mesh geometry={beach} position-y={LAKE_Y + 0.12} receiveShadow>
-        <meshStandardMaterial map={shingle} roughness={1} />
+        <Surface surface="gravel" metres={14} map={shingle} roughness={1} />
       </mesh>
       <mesh geometry={lawn} position-y={-0.03} receiveShadow>
-        <meshStandardMaterial map={grass} roughness={1} {...layerOffset(LAYER.ground)} />
+        <Surface surface="grass" metres={14} map={grass} roughness={1} {...layerOffset(LAYER.ground)} />
       </mesh>
 
       {/* A gravel path from the gate to the hut and away through the trees. */}
@@ -419,7 +421,7 @@ export function FujiScene() {
         <mesh key={i} rotation-x={-Math.PI / 2} position={[x, -0.015 + i * 0.001, z]} receiveShadow>
           <planeGeometry args={[w, d]} />
           {/* Where two runs overlap, the later one stays on top. */}
-          <meshStandardMaterial map={gravel} roughness={1} {...layerOffset(LAYER.path + i * 0.3)} />
+          <Surface surface="gravel" metres={[w, d]} map={gravel} roughness={1} {...layerOffset(LAYER.path + i * 0.3)} />
         </mesh>
       ))}
       <Hut position={[11, 0, -9.4]} />

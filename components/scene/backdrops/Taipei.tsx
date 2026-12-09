@@ -9,6 +9,7 @@ import { Plants, type Placement } from "../props/plants";
 import { OnBench, Person, toward } from "../props/people";
 import { facadeTexture, mottledTexture, pavingTexture, rng } from "../textures";
 import { City } from "./City";
+import { Surface } from "../materials/Surface";
 
 const { surroundHalfW, surroundHalfL } = COURT;
 
@@ -471,7 +472,7 @@ export function TaipeiScene() {
       <Building position={[cx, GROUND, cz]} size={[w, -GROUND - 0.3, d]} style={DUSK_CITY} seed={5} />
       <mesh rotation-x={-Math.PI / 2} position={[cx, -0.02, cz]} receiveShadow>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial map={deck} roughness={0.85} />
+        <Surface surface="concrete" metres={[w, d]} detail={0.5} map={deck} roughness={0.85} />
       </mesh>
       {/* Parapet, with a line of light under its coping. */}
       {(

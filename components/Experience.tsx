@@ -9,6 +9,7 @@ import type { Bilingual, Lang } from "@/lib/zones";
 import { Hud } from "./ui/Hud";
 import { Labels } from "./ui/Labels";
 import { Loader } from "./ui/Loader";
+import { SceneCover } from "./ui/SceneCover";
 import { useAppState, useRestored } from "./useAppState";
 import { useKeyboard } from "./useKeyboard";
 import { useLessonProgress } from "./useLessonProgress";
@@ -72,6 +73,7 @@ export default function Experience() {
         <Scene />
       </div>
       <Labels />
+      <SceneCover />
       <Hud />
       <Loader />
       <ChapterAnalytics />

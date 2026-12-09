@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, Sky } from "@react-three/drei";
 import * as THREE from "three";
-import { useBoot } from "@/lib/boot";
+import { COVER_MS, useBoot } from "@/lib/boot";
 import { COURT } from "@/lib/court";
 import { QUALITY, useQuality } from "@/lib/quality";
-import { SCENES } from "@/lib/scenes";
+import { SCENES, type SceneId } from "@/lib/scenes";
 import { displayColor } from "@/lib/tonemap";
 import { useApp } from "@/lib/store";
 import { OVERVIEW } from "@/lib/zones";
@@ -20,7 +20,7 @@ import { Effects } from "./effects/Effects";
 import { usePostExposure } from "./effects/usePostExposure";
 import { GradientSky } from "./GradientSky";
 import { LabelProjector } from "./LabelProjector";
-import { CourtContactShadows, SkyLight, SoftSunShadows } from "./Lighting";
+import { CourtContactShadows, SkyLight, SoftSunShadows, SpareLamps } from "./Lighting";
 import { Net } from "./Net";
 import { RallyStage } from "./RallyStage";
 import { ScoreStage } from "./ScoreStage";
@@ -98,9 +98,9 @@ function KeyLight({ direction, intensity, color, extent, mapSize }: { direction:
   );
 }
 
-/** Sky, light and haze for the chosen location, plus the location itself. */
-function World() {
-  const scene = SCENES[useApp((s) => s.scene)];
+/** Sky, light and haze for a location, plus the location itself. */
+function World({ id }: { id: SceneId }) {
+  const scene = SCENES[id];
   const quality = QUALITY[useQuality((s) => s.tier)];
   const exposure = usePostExposure();
   // Fog fades distant things into the sky, so it gets the same treatment as the painted sky.
@@ -121,9 +121,11 @@ function World() {
       <SkyLight scene={scene} hdri={quality.hdri} dome={dome()} resolution={quality.env} />
       {quality.softShadows > 0 && <SoftSunShadows samples={quality.softShadows} />}
       {quality.contactShadows > 0 && <CourtContactShadows resolution={quality.contactShadows} />}
-      {scene.fill && <hemisphereLight args={[scene.fill.sky, scene.fill.ground, scene.fill.intensity]} />}
+      {/* Always there, dark where a location has no fill, so every location has the same lights (see SpareLamps). */}
+      <hemisphereLight args={scene.fill ? [scene.fill.sky, scene.fill.ground, scene.fill.intensity] : [0, 0, 0]} />
+      {quality.lamps && <SpareLamps />}
       <KeyLight
-        key={`light-${scene.id}-${quality.shadow}`}
+        key={`light-${quality.shadow}`}
         direction={scene.sun}
         intensity={scene.light.intensity}
         color={scene.light.color}
@@ -135,6 +137,130 @@ function World() {
       {quality.post && <Effects post={scene.post} quality={quality} />}
     </>
   );
+}
+
+/**
+ * Resolves once the GPU has worked through everything sent to it so far. Asking whether a
+ * shader has finished compiling waits on the GPU, and so freezes the page; a fence is
+ * checked without waiting.
+ */
+function gpuDone(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  if (!("fenceSync" in gl)) return Promise.resolve();
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return Promise.resolve();
+  gl.flush();
+  return new Promise<void>((resolve) => {
+    const check = () => {
+      if (gl.isContextLost() || gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED) {
+        gl.deleteSync(sync);
+        resolve();
+      } else setTimeout(check, 16);
+    };
+    check();
+  });
+}
+
+/**
+ * Sends every texture in the scene to the GPU, one per task so the page keeps responding,
+ * rather than all at once in the first frame that shows them.
+ */
+async function uploadTextures(gl: THREE.WebGLRenderer, scene: THREE.Scene, live: () => boolean) {
+  const textures = new Set<THREE.Texture>();
+  scene.traverse((o) => {
+    const material = (o as THREE.Mesh).material;
+    if (!material) return;
+    for (const m of Array.isArray(material) ? material : [material]) {
+      for (const value of [...Object.values(m), ...Object.values(m.userData)]) if ((value as THREE.Texture)?.isTexture) textures.add(value as THREE.Texture);
+    }
+  });
+  for (const t of textures) {
+    if (!live()) return;
+    if (!(t as THREE.CubeTexture).isCubeTexture && !(t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) gl.initTexture(t);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+}
+
+/**
+ * Gets a location ready to draw without freezing the page: compiles its shaders, waits for the
+ * GPU to finish them, and uploads its textures. With the finishing passes on, the scene is drawn
+ * into an offscreen buffer, which takes different shaders from drawing to the screen, so they are
+ * compiled against one.
+ */
+async function prepare(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, offscreen: THREE.WebGLRenderTarget | null, live: () => boolean) {
+  const target = gl.getRenderTarget();
+  gl.setRenderTarget(offscreen);
+  gl.compile(scene, camera);
+  gl.setRenderTarget(target);
+  await gpuDone(gl.getContext());
+  await uploadTextures(gl, scene, live);
+}
+
+/**
+ * Shows the chosen location, moving to a new one without freezing the page. The cover fades in
+ * first; the next location is then built in the background while the current one keeps running
+ * (its panorama downloads, its textures are painted), swapped in at once when it is complete,
+ * and nothing is drawn until its shaders and textures are on the GPU.
+ */
+function Locations() {
+  const wanted = useApp((s) => s.scene);
+  const [shown, setShown] = useState(wanted);
+  const post = QUALITY[useQuality((s) => s.tier)].post;
+  const get = useThree((s) => s.get);
+  const compiling = useRef(false);
+  const [offscreen] = useState(() => new THREE.WebGLRenderTarget(1, 1));
+  useEffect(() => () => offscreen.dispose(), [offscreen]);
+
+  useEffect(() => {
+    if (wanted === shown) {
+      // Picked the location already on screen before the move began: nothing to wait for.
+      if (!compiling.current) useBoot.setState({ switching: null });
+      return;
+    }
+    useBoot.setState({ switching: wanted });
+    const id = setTimeout(() => startTransition(() => setShown(wanted)), COVER_MS);
+    return () => clearTimeout(id);
+  }, [wanted, shown]);
+
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const { gl, scene, camera, internal, invalidate } = get();
+    let live = true;
+    // Nothing is drawn meanwhile. (Pausing the frame loop is not enough: the swap has already
+    // asked for a frame, and pausing would restart the clock.) The loop stops while nothing is
+    // active, so it is woken again after.
+    const resume = () => {
+      internal.active = true;
+      invalidate();
+    };
+    compiling.current = true;
+    internal.active = false;
+    prepare(gl, scene, camera, post ? offscreen : null, () => live)
+      .catch(() => {})
+      .then(() => {
+        if (!live) return;
+        compiling.current = false;
+        resume();
+        // Two frames, so the new location is on screen before the cover lifts.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (live && useApp.getState().scene === shown) useBoot.setState({ switching: null });
+          }),
+        );
+      });
+    return () => {
+      live = false;
+      compiling.current = false;
+      resume();
+    };
+    // Only a move to another location is prepared; a change of tier rebuilds as it always has.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, get]);
+
+  return <World id={shown} />;
 }
 
 /** Tells the page the court is on screen once a few frames have been drawn (the first ones compile every shader). */
@@ -176,7 +302,7 @@ export default function Scene() {
       camera={{ position: OVERVIEW.position, fov: 38, near: 0.1, far: FAR }}
       onCreated={() => useBoot.setState({ canvas: true })}
     >
-      <World />
+      <Locations />
       <Net />
       <Stage />
       <Dimensions />

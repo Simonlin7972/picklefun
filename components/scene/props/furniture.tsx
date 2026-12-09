@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { facadeTexture, glowTexture, plankTexture, vendingTexture } from "../textures";
+import { Surface } from "../materials/Surface";
 
 type Vec3 = [number, number, number];
 
@@ -50,7 +51,7 @@ export function LightPool({ position, size, color, opacity = 0.5 }: { position: 
 /** A park bench: timber slats on a dark metal frame. It faces +z before `rotationY`. */
 export function Bench({ position, rotationY = 0, wood = "#8a623c", back = true }: { position: Vec3; rotationY?: number; wood?: string; back?: boolean }) {
   const planks = useMemo(() => plankTexture(wood, 2, 0.5, 8), [wood]);
-  const timber = <meshStandardMaterial color={wood} map={planks} roughness={0.85} />;
+  const timber = <Surface surface="wood" metres={[1.7, 0.13]} turned color={wood} map={planks} roughness={0.85} />;
   const metal = <meshStandardMaterial color="#22262b" roughness={0.5} metalness={0.7} />;
   return (
     <group position={position} rotation-y={rotationY}>

@@ -9,6 +9,7 @@ import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, Stroll, toward, type Look } from "../props/people";
 import { mottledTexture, pavingTexture } from "../textures";
 import { City } from "./City";
+import { Surface } from "../materials/Surface";
 
 /** The tower stands this far from the court: close enough that you look up at it from the baseline. */
 const TOWER: [number, number, number] = [-64, 0, -182];
@@ -351,12 +352,12 @@ export function TokyoScene() {
       {/* Park lawn, out to where the city takes over. */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.04} receiveShadow>
         <circleGeometry args={[6000, 48]} />
-        <meshStandardMaterial map={lawn} roughness={1} {...layerOffset(LAYER.ground)} />
+        <Surface surface="grass" metres={12000} map={lawn} roughness={1} {...layerOffset(LAYER.ground)} />
       </mesh>
       {/* Paved apron around the court and the path leading to it. */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.015} receiveShadow>
         <planeGeometry args={[(SW + 2.2) * 2, (SL + 2.4) * 2]} />
-        <meshStandardMaterial map={path} roughness={0.75} {...layerOffset(LAYER.path)} />
+        <Surface surface="stone" metres={[(SW + 2.2) * 2, (SL + 2.4) * 2]} detail={0.4} map={path} roughness={0.75} {...layerOffset(LAYER.path)} />
       </mesh>
       {/* Runs under the apron's edge, so it sits just below it in the stack. */}
       <mesh rotation-x={-Math.PI / 2} position={[14, -0.02, 15]} receiveShadow>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, SoftShadows, useEnvironment } from "@react-three/drei";
 import * as THREE from "three";
 import { COURT } from "@/lib/court";
@@ -48,12 +48,17 @@ export function SkyLight({ scene, hdri, dome, resolution }: { scene: SceneConfig
   const photo = useRef<THREE.Texture | null>(null);
   const turn = useMemo(() => new THREE.Euler(0, panoramaTurn(scene.hdri.sunU, scene.sun), 0), [scene.hdri.sunU, scene.sun]);
 
-  useFrame(({ scene: target }) => {
+  const get = useThree((s) => s.get);
+  const apply = ({ scene: target }: { scene: THREE.Scene }) => {
     const shown = hdri ? photo.current : null;
     target.environment = shown ?? baked.environment;
     target.environmentIntensity = shown ? scene.hdri.intensity : scene.env;
     target.environmentRotation.copy(shown ? turn : UNTURNED);
-  });
+  };
+  // Set as soon as a location is in place, so its shaders are compiled for the sky they will
+  // use, and again every frame, after the panorama arrives or the painted sky is baked.
+  useLayoutEffect(() => apply(get()));
+  useFrame(apply);
 
   return (
     <>
@@ -67,6 +72,40 @@ export function SkyLight({ scene, hdri, dome, resolution }: { scene: SceneConfig
       )}
     </>
   );
+}
+
+/** Every location has this many spotlights on the tiers that light lamps: the most any location uses. */
+const LAMP_SLOTS = 4;
+
+/**
+ * Dark spotlights that make up every location's count to LAMP_SLOTS. Three builds the number
+ * of each kind of light into every shader, so a location with a different count recompiles
+ * every material on screen, which stalls the move for seconds. With the count fixed, only the
+ * new location's own materials are compiled.
+ */
+export function SpareLamps() {
+  const spares = useRef<(THREE.SpotLight | null)[]>([]);
+  const get = useThree((s) => s.get);
+  // Runs after each render of the location, once its own lamps are in the scene.
+  useLayoutEffect(() => {
+    const own = new Set(spares.current);
+    let lit = 0;
+    get().scene.traverse((o) => {
+      if ((o as THREE.SpotLight).isSpotLight && !own.has(o as THREE.SpotLight)) lit++;
+    });
+    spares.current.forEach((s, i) => {
+      if (s) s.visible = i < LAMP_SLOTS - lit;
+    });
+  });
+  return Array.from({ length: LAMP_SLOTS }, (_, i) => (
+    <spotLight
+      key={i}
+      ref={(s) => {
+        spares.current[i] = s;
+      }}
+      intensity={0}
+    />
+  ));
 }
 
 /** Shadows whose edges soften the further they fall from what casts them, as the sun's do. */
