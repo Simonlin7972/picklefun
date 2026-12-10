@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import { CHAPTERS, LESSONS } from "@/lib/chapters";
 import { useProgress } from "@/lib/progress";
 import { SCENE_LIST } from "@/lib/scenes";
@@ -40,7 +40,6 @@ const PANEL: Record<ChapterId, ComponentType> = {
 const COPY = {
   brandSub: { zh: "", en: "Pickleball starter simulator" },
   collapse: { zh: "收起", en: "Hide" },
-  expand: { zh: "展開", en: "Show" },
   collapseLong: { zh: "收起說明", en: "Hide the panel" },
   expandLong: { zh: "展開說明", en: "Show the panel" },
   progress: { zh: "學習進度", en: "Progress" },
@@ -58,10 +57,12 @@ const COPY = {
   pullDown: { zh: "收起說明", en: "Show less of the lesson" },
 } satisfies Record<string, Bilingual>;
 
-function TopBar({ menu }: { menu?: MenuSheet }) {
+function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
   const lang = useApp((s) => s.lang);
   return (
     <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-4 side:absolute side:inset-x-0 side:top-0 side:justify-end">
+      {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
+      <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
       {/* A phone keeps only the ball, so the court has the top of the screen to itself. On its side there is no room for a bar at all, and only the menu stays, in the corner. */}
       <div className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md md:h-auto md:w-auto md:px-4 md:py-2.5 side:hidden">
         <Logo className="h-7 w-7 shrink-0" />
@@ -72,6 +73,9 @@ function TopBar({ menu }: { menu?: MenuSheet }) {
           {/* In Chinese the name alone says it; English gets a line saying what the site is. */}
           {COPY.brandSub[lang] && <p className="whitespace-nowrap text-xs text-slate-300">{COPY.brandSub[lang]}</p>}
         </div>
+      </div>
+      {/* With a mouse the panel's edge handle folds it instead. */}
+      {fold && <div className="pointer-events-auto pointer-fine:hidden">{fold}</div>}
       </div>
       <div className="pointer-events-auto flex items-center justify-end gap-1.5 md:gap-2">
         {/* On a phone the locations are inside the ⋯ menu, and the menu opens in the sheet. */}
@@ -97,10 +101,39 @@ function PanelToggle({ onToggle, className = "" }: { onToggle: () => void; class
       aria-expanded={open}
       aria-label={(open ? COPY.collapseLong : COPY.expandLong)[lang]}
       title={(open ? COPY.collapseLong : COPY.expandLong)[lang]}
-      className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 ${className}`}
+      // Folded, the arrow alone says it opens; the label stays for screen readers and the tooltip.
+      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 text-sm font-medium text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 ${
+        open ? "pl-3 pr-2.5" : "w-9 pointer-coarse:w-11"
+      } ${className}`}
     >
-      {(open ? COPY.collapse : COPY.expand)[lang]}
+      {open && COPY.collapse[lang]}
       <ChevronDown className={`h-4 w-4 transition-transform ${arrow}`} />
+    </button>
+  );
+}
+
+/**
+ * With a mouse, the open panel folds from a handle on its right edge: a short faint bar that,
+ * under the pointer or the keyboard's focus, grows into a small pill with an arrow. The whole
+ * height of the edge, 16px wide, takes the click. A touch screen has no hover to find it with,
+ * so there the button in the top bar stays.
+ */
+function EdgeFold({ onToggle }: { onToggle: () => void }) {
+  const lang = useApp((s) => s.lang);
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded
+      aria-label={COPY.collapseLong[lang]}
+      title={COPY.collapseLong[lang]}
+      className="group/fold pointer-events-auto absolute inset-y-0 left-full hidden w-4 outline-none pointer-fine:block"
+    >
+      <span
+        className="absolute left-1.5 top-1/2 flex h-10 w-1 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-white/25 text-transparent transition-all duration-150 ease-out motion-reduce:transition-none group-hover/fold:h-8 group-hover/fold:w-6 group-hover/fold:bg-slate-950/85 group-hover/fold:text-slate-100 group-hover/fold:ring-1 group-hover/fold:ring-white/15 group-focus-visible/fold:h-8 group-focus-visible/fold:w-6 group-focus-visible/fold:bg-slate-950/85 group-focus-visible/fold:text-slate-100 group-focus-visible/fold:ring-2 group-focus-visible/fold:ring-lime-300/70"
+      >
+        <ChevronLeft className="h-4 w-4 shrink-0" />
+      </span>
     </button>
   );
 }
@@ -533,6 +566,7 @@ export function Hud() {
               }
             : undefined
         }
+        fold={!phone && open ? <PanelToggle onToggle={toggle} /> : undefined}
       />
       {/* On a phone the sheet shows the score itself, so the banner is for wide screens. */}
       <div className="hidden md:block">
@@ -548,6 +582,8 @@ export function Hud() {
       )}
       <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-edge">
         <Help className="hidden md:absolute md:bottom-4 md:right-4 md:block" />
+        {/* On a wide screen the panel and its edge handle share a box as tall as the panel, so the handle runs down its whole side. */}
+        <div className={phone ? "contents" : "relative flex max-h-full w-fit flex-col"}>
         <section
           ref={panel}
           data-sheet={phone ? sheet : undefined}
@@ -564,7 +600,7 @@ export function Hud() {
                       ? `w-[min(20rem,46vw)] ${COLUMN_SIZE[sheet]}`
                       : SHEET_SIZE[sheet]
                 }`
-              : `max-h-full overflow-y-auto ${open ? "w-[340px] gap-3 p-4" : "w-fit max-w-full gap-0 py-2 pl-4 pr-2"}`
+              : `max-h-full min-h-0 overflow-y-auto ${open ? "w-[340px] gap-3 p-4" : "w-fit max-w-full gap-0 py-2 pl-4 pr-2"}`
           }`}
         >
           {phone ? (
@@ -634,12 +670,9 @@ export function Hud() {
           )}
           {/* The ⋯ menu fills this in from the top bar, where its button is. */}
           {phone && <div ref={setMenuSlot} data-fade className={view === "menu" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 side:pb-1" : "hidden"} />}
-          {!phone && open && (
-            <div className="flex justify-end">
-              <PanelToggle onToggle={toggle} />
-            </div>
-          )}
         </section>
+        {!phone && open && <EdgeFold onToggle={toggle} />}
+        </div>
       </div>
     </div>
   );
