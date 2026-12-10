@@ -51,6 +51,13 @@ export const CHANGELOG: ChangelogDay[] = [
         es: "Finger Pickle en el ordenador: arrastra con el ratón para golpear, ajustado para que se sienta como deslizar el dedo en el móvil, y escanea el código QR de la esquina para seguir jugando en el móvil.",
       },
       {
+        zh: "手指匹克的鏡頭會跟著比賽動：從你肩膀後面跟著跑，球飛來時往前靠，連續完美擊球越多鏡頭越低；放大招時跟著球飛，得分時繞到你身邊轉一圈。",
+        en: "Finger Pickle's camera now moves with the play: it follows you from over your shoulder, leans in as the ball comes, and drops lower with every perfect hit in a row. A power shot rides along with the ball, and winning a point swings the view round you.",
+        ja: "フィンガーピックルのカメラが試合に合わせて動くようになりました。肩越しにあなたを追いかけ、ボールが飛んでくると前に寄り、パーフェクトが続くほど低くなります。必殺ショットではボールと一緒に飛び、得点するとあなたの周りをぐるっと回ります。",
+        vi: "Camera trong Finger Pickle giờ chuyển động theo trận đấu: theo sau bạn từ phía sau vai, tiến lại gần khi bóng bay tới, và hạ thấp dần với mỗi cú đánh hoàn hảo liên tiếp. Khi tung cú đánh đặc biệt, camera bay theo bóng, còn khi ghi điểm thì xoay một vòng quanh bạn.",
+        es: "La cámara de Finger Pickle ahora se mueve con el juego: te sigue por encima del hombro, se acerca cuando llega la pelota y baja un poco más con cada golpe perfecto seguido. Un golpe especial viaja junto a la pelota, y al ganar un punto la vista gira a tu alrededor.",
+      },
+      {
         zh: "新增即時計分器：打球時幫你記雙打比分，可以直接輸入最終比分，也有一個球場多人輪替的模式。",
         en: "A live scoreboard keeps the doubles score while you play. Type in a final score, or rotate a group through one court.",
         ja: "ライブスコアボードを追加：プレー中にダブルスのスコアを記録します。最終スコアを直接入力することもでき、1面のコートで大人数がローテーションするモードもあります。",
