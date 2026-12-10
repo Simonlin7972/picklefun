@@ -3,20 +3,21 @@ import { CARD_FOOTER, CARD_SUB, CARD_TITLE, cardText, RULE_SECTIONS } from "@/li
 import { ENABLED_LOCALES, langOfSlug, tr, type Lang } from "@/lib/i18n";
 
 const WIDTH = 1080;
-/** Chinese and Japanese are more compact than the rest, so their cards are a little shorter. */
-const HEIGHT: Record<Lang, number> = { zh: 1440, "zh-Hans": 1440, ja: 1440, en: 1600, vi: 1700, es: 1700 };
+/** Each language takes its own room: Chinese is the most compact, Japanese the longest. */
+const HEIGHT: Record<Lang, number> = { zh: 1440, "zh-Hans": 1440, en: 1600, vi: 1760, es: 1760, ja: 1800 };
 
 /**
- * The face each card is drawn in: the site's rounded one, which is drawn for Traditional
- * Chinese; for the other scripts, a face from Google Fonts that has their characters.
+ * The face each card is drawn in, as on the site: the rounded one, which also has the
+ * Vietnamese and Spanish letters; a rounded Japanese face for Japanese; and for
+ * Simplified Chinese a face drawn for it.
  */
 const FONT: Record<Lang, string> = {
   zh: "Chiron GoRound TC",
   en: "Chiron GoRound TC",
-  "zh-Hans": "Noto Sans SC",
+  vi: "Chiron GoRound TC",
+  es: "Chiron GoRound TC",
   ja: "M PLUS Rounded 1c",
-  vi: "Nunito",
-  es: "Nunito",
+  "zh-Hans": "Noto Sans SC",
 };
 
 // Every language's card is drawn at build time.

@@ -434,9 +434,15 @@ function IconSection() {
 /* Components                                                          */
 
 const DEMOS: Demo[] = [
-  { id: "in", label: { zh: "對角發球", en: "Cross-court" }, tone: "ok", build: () => null as never },
-  { id: "short", label: { zh: "落在廚房", en: "In the kitchen" }, tone: "fault", build: () => null as never },
-  { id: "long", label: { zh: "出界", en: "Out" }, tone: "fault", build: () => null as never },
+  { id: "in", label: { zh: "對角發球", en: "Cross-court", ja: "対角へのサーブ", vi: "Giao chéo sân", es: "Saque cruzado" }, tone: "ok", build: () => null as never },
+  { id: "short", label: {
+    zh: "落在廚房",
+    en: "In the kitchen",
+    ja: "キッチンに落ちる",
+    vi: "Rơi vào bếp",
+    es: "En la cocina",
+  }, tone: "fault", build: () => null as never },
+  { id: "long", label: { zh: "出界", en: "Out", ja: "アウト", vi: "Ra ngoài", es: "Fuera" }, tone: "fault", build: () => null as never },
 ];
 
 function ControlsSection() {

@@ -11,8 +11,11 @@ const COPY = {
   intro: {
     zh: "點場地上的任何區域，或從清單選一個，看它叫什麼、有什麼規則。",
     en: "Click any part of the court, or pick one from the list, to see what it is called and which rules apply.",
+    ja: "コートのどこかをクリックするか、リストから選ぶと、その名前とルールがわかります。",
+    vi: "Nhấp vào bất kỳ vùng nào trên sân, hoặc chọn từ danh sách, để xem tên gọi và luật liên quan.",
+    es: "Haz clic en cualquier zona de la pista, o elige una de la lista, para ver cómo se llama y qué reglas tiene.",
   },
-  overview: { zh: "回到全景", en: "Back to overview" },
+  overview: { zh: "回到全景", en: "Back to overview", ja: "全体表示に戻る", vi: "Về toàn cảnh", es: "Volver a la vista general" },
 } satisfies Record<string, Bilingual>;
 
 function ZoneDetail() {

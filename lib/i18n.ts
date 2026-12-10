@@ -39,9 +39,9 @@ export const LOCALES: Locale[] = [
   { id: "zh", slug: "zh-hant", html: "zh-Hant", og: "zh_TW", name: "繁體中文", enabled: true },
   { id: "zh-Hans", slug: "zh-hans", html: "zh-Hans", og: "zh_CN", name: "简体中文", enabled: true },
   { id: "en", slug: "en", html: "en", og: "en_US", name: "English", enabled: true },
-  { id: "ja", slug: "ja", html: "ja", og: "ja_JP", name: "日本語", enabled: false },
-  { id: "vi", slug: "vi", html: "vi", og: "vi_VN", name: "Tiếng Việt", enabled: false },
-  { id: "es", slug: "es", html: "es", og: "es_ES", name: "Español", enabled: false },
+  { id: "ja", slug: "ja", html: "ja", og: "ja_JP", name: "日本語", enabled: true },
+  { id: "vi", slug: "vi", html: "vi", og: "vi_VN", name: "Tiếng Việt", enabled: true },
+  { id: "es", slug: "es", html: "es", og: "es_ES", name: "Español", enabled: true },
 ];
 
 /** Traditional Chinese lives at the plain address (/, /rules); the others under their slug. */
@@ -84,6 +84,10 @@ export function tr(text: Text, lang: Lang): string {
   return text[lang] ?? text.en;
 }
 
+/** Puts values into a text's {placeholders}; a placeholder with no value is left as it is. */
+export const fill = (text: string, vars: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole));
+
 /** True for both kinds of Chinese, which share wording, grammar and number formats. */
 export const isChinese = (lang: Lang) => lang === "zh" || lang === "zh-Hans";
 
@@ -91,11 +95,11 @@ export const isChinese = (lang: Lang) => lang === "zh" || lang === "zh-Hans";
 export const zhText = (lang: Lang, s: string) => (lang === "zh-Hans" ? toHans(s) : s);
 
 /**
- * English to show beside a term, as the sport's terms come from English: in every
- * language but English, unless the term is already showing in English for want of a translation.
+ * English to show beside a term, as the sport's terms come from English. Only Traditional
+ * Chinese shows it: the other languages' text runs longer, and the extra line crowds the panel.
  */
 export const englishBeside = (text: Text, lang: Lang): string | null =>
-  lang === "en" || tr(text, lang) === text.en ? null : text.en;
+  lang !== "zh" || text.zh === text.en ? null : text.en;
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];

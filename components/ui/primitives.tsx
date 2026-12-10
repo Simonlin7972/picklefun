@@ -10,6 +10,31 @@ import { X } from "./icons";
  */
 
 /*
+ * Whether the last thing the person did was press a key, rather than touch or click. Focus
+ * follows a popup in and back out only for them: on a touch screen, a focused button just
+ * lights up for nothing.
+ */
+let usingKeys = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (usingKeys = true), true);
+  window.addEventListener("pointerdown", () => (usingKeys = false), true);
+}
+
+/** Moves focus to an element, but only for someone using the keyboard. */
+export function focusForKeys(el: HTMLElement | null | undefined) {
+  if (usingKeys) el?.focus({ preventScroll: true });
+}
+
+/**
+ * Opens a native dialog. The browser puts focus on its first button, which on a touch screen
+ * lights up the close button as the dialog appears, so for touch and clicks the focus is let go.
+ */
+export function showDialog(d: HTMLDialogElement) {
+  d.showModal();
+  if (!usingKeys) (document.activeElement as HTMLElement | null)?.blur();
+}
+
+/*
  * The button recipes, as class lists: give them a height, padding and text size where they are used.
  * Lime is the one primary action on a screen; its text is always slate-950.
  */
@@ -53,7 +78,7 @@ export function Modal({
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) showDialog(d);
     if (!open && d.open) d.close();
   }, [open]);
 
@@ -115,7 +140,7 @@ export function BottomSheet({
     if (open && !d.open) {
       // A sheet that was pulled away last time starts back in its place.
       d.style.transform = d.style.transition = "";
-      d.showModal();
+      showDialog(d);
     }
     if (!open && d.open) d.close();
   }, [open]);

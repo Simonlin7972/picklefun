@@ -14,26 +14,65 @@ const feet = (stand: V3): V3 => [stand[0], 0, stand[2]];
 export const KITCHEN_INTRO: Bilingual = {
   zh: "廚房是球網兩側各 2.13 公尺的區域。規則只有一條：碰到廚房（包含廚房線）的時候，不能截擊。",
   en: "The kitchen is the 7 ft zone on each side of the net. It has one rule: you may not volley while touching it, and the kitchen line counts as part of it.",
+  ja: "キッチンは、ネットの両側それぞれ2.13 mのエリアです。ルールはひとつだけです。キッチン（キッチンラインを含む）に触れているときは、ボレーできません。",
+  vi: "Bếp là khu vực rộng 2.13 m ở mỗi bên lưới. Chỉ có một luật: khi đang chạm vào bếp (kể cả vạch bếp), bạn không được vô-lê.",
+  es: "La cocina es la zona de 2.13 m a cada lado de la red. Tiene una sola regla: mientras la estés tocando (línea de cocina incluida), no puedes volear.",
 };
 
 export const KITCHEN_RULES: Bilingual[] = [
-  { zh: "截擊（Volley）是指球落地前直接打。", en: "A volley is a ball hit out of the air, before it bounces." },
-  { zh: "廚房線算廚房的一部分，踩線截擊也犯規。", en: "The kitchen line is part of the kitchen, so volleying with a foot on the line is a fault." },
+  {
+    zh: "截擊（Volley）是指球落地前直接打。",
+    en: "A volley is a ball hit out of the air, before it bounces.",
+    ja: "ボレーとは、ボールがバウンドする前に直接打つことです。",
+    vi: "Vô-lê là đánh bóng trực tiếp trước khi bóng chạm đất.",
+    es: "Una volea es golpear la pelota antes de que bote.",
+  },
+  {
+    zh: "廚房線算廚房的一部分，踩線截擊也犯規。",
+    en: "The kitchen line is part of the kitchen, so volleying with a foot on the line is a fault.",
+    ja: "キッチンラインはキッチンの一部なので、ラインを踏んでボレーするのもフォルトです。",
+    vi: "Vạch bếp là một phần của bếp, nên giẫm vạch mà vô-lê cũng là lỗi.",
+    es: "La línea de cocina forma parte de la cocina, así que volear pisando la línea también es falta.",
+  },
   {
     zh: "截擊後被慣性帶進廚房也犯規，就算球已經死了也一樣。",
     en: "It is also a fault if your momentum carries you into the kitchen after a volley, even once the ball is dead.",
+    ja: "ボレーの後、勢いでキッチンに入ってしまうのもフォルトです。ボールがすでにデッドになっていても同じです。",
+    vi: "Vô-lê xong mà bị quán tính kéo vào bếp cũng là lỗi, kể cả khi bóng đã chết.",
+    es: "También es falta si la inercia te lleva a la cocina después de volear, aunque la pelota ya esté muerta.",
   },
-  { zh: "球拍、帽子、任何身上的東西掉進廚房，也算碰到。", en: "Your paddle, hat or anything else you carry counts too if it lands in the kitchen." },
-  { zh: "球落地之後，隨時可以進廚房打。", en: "Once the ball has bounced, you may step in and hit it." },
+  {
+    zh: "球拍、帽子、任何身上的東西掉進廚房，也算碰到。",
+    en: "Your paddle, hat or anything else you carry counts too if it lands in the kitchen.",
+    ja: "パドルや帽子など、身につけているものがキッチンに落ちても、触れたことになります。",
+    vi: "Vợt, mũ hay bất cứ thứ gì trên người rơi vào bếp cũng tính là chạm.",
+    es: "Si la pala, la gorra o cualquier cosa que lleves cae en la cocina, también cuenta como tocarla.",
+  },
+  {
+    zh: "球落地之後，隨時可以進廚房打。",
+    en: "Once the ball has bounced, you may step in and hit it.",
+    ja: "ボールがバウンドした後なら、いつでもキッチンに入って打てます。",
+    vi: "Sau khi bóng đã nảy, bạn có thể vào bếp đánh bất cứ lúc nào.",
+    es: "Cuando la pelota ya ha botado, puedes entrar en la cocina a golpearla cuando quieras.",
+  },
   {
     zh: "沒在截擊時，可以隨意站在廚房裡。要截擊之前，雙腳要先回到線後。",
     en: "When you are not volleying you may stand in the kitchen freely. Before you volley, both feet must be back behind the line.",
+    ja: "ボレーをしていないときは、キッチンの中に自由に立てます。ボレーする前に、両足をラインの後ろに戻しましょう。",
+    vi: "Khi không vô-lê, bạn có thể đứng trong bếp thoải mái. Trước khi vô-lê, cả hai chân phải lùi về sau vạch.",
+    es: "Si no estás voleando, puedes quedarte dentro de la cocina sin problema. Antes de volear, los dos pies tienen que volver detrás de la línea.",
   },
 ];
 
 const FEED: Text = {
-  title: { zh: "對手擊球", en: "Opponent hits" },
-  desc: { zh: "球直接飛向你，還沒落地。", en: "The ball comes straight at you and has not bounced." },
+  title: { zh: "對手擊球", en: "Opponent hits", ja: "相手が打つ", vi: "Đối thủ đánh", es: "El rival golpea" },
+  desc: {
+    zh: "球直接飛向你，還沒落地。",
+    en: "The ball comes straight at you and has not bounced.",
+    ja: "ボールがバウンドせずに、まっすぐあなたに飛んできます。",
+    vi: "Bóng bay thẳng về phía bạn, chưa chạm đất.",
+    es: "La pelota viene directa hacia ti y todavía no ha botado.",
+  },
 };
 
 /** The opponent's shot from mid-court, the same in every volley example. */
@@ -93,21 +132,36 @@ function bouncedDemo(): Rally {
     hold: from,
     steps: [
       step(0, tLand, {
-        title: { zh: "對手放小球", en: "Opponent plays it short" },
-        desc: { zh: "球輕輕過網，落進你的廚房。", en: "The ball drops softly over the net into your kitchen." },
+        title: { zh: "對手放小球", en: "Opponent plays it short", ja: "相手がドロップ", vi: "Đối thủ đánh drop", es: "El rival hace una dejada" },
+        desc: {
+          zh: "球輕輕過網，落進你的廚房。",
+          en: "The ball drops softly over the net into your kitchen.",
+          ja: "ボールがふわりとネットを越えて、あなたのキッチンに落ちます。",
+          vi: "Bóng nhẹ nhàng qua lưới, rơi vào bếp của bạn.",
+          es: "La pelota pasa suave por encima de la red y cae en tu cocina.",
+        },
       }),
       step(tLand, tHit, {
-        title: { zh: "球在廚房落地", en: "The ball bounces in the kitchen" },
-        desc: { zh: "球一落地，你就可以進廚房。", en: "As soon as it bounces, you may step in." },
+        title: { zh: "球在廚房落地", en: "The ball bounces in the kitchen", ja: "キッチンでバウンド", vi: "Bóng nảy trong bếp", es: "La pelota bota en la cocina" },
+        desc: {
+          zh: "球一落地，你就可以進廚房。",
+          en: "As soon as it bounces, you may step in.",
+          ja: "ボールがバウンドしたら、すぐにキッチンに入ってかまいません。",
+          vi: "Bóng vừa chạm đất là bạn có thể vào bếp.",
+          es: "En cuanto bota, puedes entrar en la cocina.",
+        },
       }),
       step(
         tHit,
         tBack,
         {
-          title: { zh: "進廚房打，合法", en: "Step in and hit: legal" },
+          title: { zh: "進廚房打，合法", en: "Step in and hit: legal", ja: "キッチンに入って打つ：OK", vi: "Vào bếp đánh: hợp lệ", es: "Entrar y golpear: válido" },
           desc: {
             zh: "這不是截擊，所以站在廚房裡打完全沒問題。",
             en: "This is not a volley, so hitting it from inside the kitchen is fine.",
+            ja: "これはボレーではないので、キッチンの中に立って打っても問題ありません。",
+            vi: "Đây không phải vô-lê, nên đứng trong bếp đánh hoàn toàn không sao.",
+            es: "Esto no es una volea, así que golpear desde dentro de la cocina está permitido.",
           },
         },
         "ok",
@@ -116,18 +170,21 @@ function bouncedDemo(): Rally {
         tBack,
         duration,
         {
-          title: { zh: "退回線後", en: "Step back out" },
+          title: { zh: "退回線後", en: "Step back out", ja: "ラインの後ろへ戻る", vi: "Lùi về sau vạch", es: "Vuelve detrás de la línea" },
           desc: {
             zh: "打完馬上退出廚房。留在裡面的話，下一球就不能截擊。",
             en: "Get back behind the line right away. If you stay in, you cannot volley the next ball.",
+            ja: "打ったらすぐキッチンから出ましょう。中に残っていると、次の球をボレーできません。",
+            vi: "Đánh xong hãy ra khỏi bếp ngay. Nếu còn ở trong, bạn không được vô-lê quả tiếp theo.",
+            es: "Sal de la cocina justo después de golpear. Si te quedas dentro, no puedes volear la siguiente.",
           },
         },
         "ok",
       ),
     ],
     markers: [
-      { step: 1, pos: [land[0], 0, land[2]], kind: "bounce", label: { zh: "落地", en: "Bounce" } },
-      { step: 2, pos: feet(hit.stand), kind: "ok", label: { zh: "合法", en: "Legal" } },
+      { step: 1, pos: [land[0], 0, land[2]], kind: "bounce", label: { zh: "落地", en: "Bounce", ja: "バウンド", vi: "Nảy", es: "Bote" } },
+      { step: 2, pos: feet(hit.stand), kind: "ok", label: { zh: "合法", en: "Legal", ja: "OK", vi: "Hợp lệ", es: "Válido" } },
     ],
     players: {
       near: [{ t: tDink, stand: ready }, hit, { t: tHit + 1.1, stand: ready }],
@@ -142,16 +199,25 @@ function bouncedDemo(): Rally {
 export const KITCHEN_DEMOS: Demo[] = [
   {
     id: "behind",
-    label: { zh: "線後截擊", en: "Volley behind the line" },
+    label: { zh: "線後截擊", en: "Volley behind the line", ja: "ラインの後ろでボレー", vi: "Vô-lê sau vạch", es: "Volea tras la línea" },
     tone: "ok",
     build: () =>
       volleyDemo(
         1.75,
         {
-          title: { zh: "線後截擊，合法", en: "Volley from behind the line: legal" },
+          title: {
+            zh: "線後截擊，合法",
+            en: "Volley from behind the line: legal",
+            ja: "ラインの後ろでボレー：OK",
+            vi: "Vô-lê sau vạch: hợp lệ",
+            es: "Volea tras la línea: válida",
+          },
           desc: {
             zh: "雙腳都在廚房線後面，可以截擊。球拍伸到廚房上空沒關係，重點是腳。",
             en: "Both feet are behind the kitchen line, so the volley is legal. Reaching over the kitchen with your paddle is fine: it is your feet that matter.",
+            ja: "両足がキッチンラインの後ろにあるので、ボレーできます。パドルがキッチンの上に出ても問題ありません。大事なのは足です。",
+            vi: "Cả hai chân đều ở sau vạch bếp nên được vô-lê. Vợt vươn ra phía trên bếp cũng không sao, quan trọng là chân.",
+            es: "Tienes los dos pies detrás de la línea de cocina, así que puedes volear. Que la pala pase por encima de la cocina no importa: lo que cuenta son los pies.",
           },
         },
         "ok",
@@ -159,16 +225,25 @@ export const KITCHEN_DEMOS: Demo[] = [
   },
   {
     id: "inside",
-    label: { zh: "站在廚房截擊", en: "Volley in the kitchen" },
+    label: { zh: "站在廚房截擊", en: "Volley in the kitchen", ja: "キッチン内でボレー", vi: "Vô-lê khi đứng trong bếp", es: "Volea dentro de la cocina" },
     tone: "fault",
     build: () =>
       volleyDemo(
         0.6,
         {
-          title: { zh: "犯規：在廚房裡截擊", en: "Fault: volleyed in the kitchen" },
+          title: {
+            zh: "犯規：在廚房裡截擊",
+            en: "Fault: volleyed in the kitchen",
+            ja: "フォルト：キッチン内でボレー",
+            vi: "Lỗi: vô-lê trong bếp",
+            es: "Falta: volea dentro de la cocina",
+          },
           desc: {
             zh: "腳踩在廚房裡（或廚房線上）時，球沒落地就打，這一分輸掉。",
             en: "You hit the ball out of the air with a foot in the kitchen or on its line, so you lose the rally.",
+            ja: "足がキッチンの中（またはキッチンライン上）にあるときに、ボールがバウンドする前に打ったので、このラリーは失点です。",
+            vi: "Chân đang ở trong bếp (hoặc trên vạch bếp) mà đánh bóng khi bóng chưa chạm đất, nên bạn mất pha này.",
+            es: "Golpeaste la pelota sin que botara con un pie dentro de la cocina (o sobre su línea), así que pierdes el punto.",
           },
         },
         "fault",
@@ -176,28 +251,43 @@ export const KITCHEN_DEMOS: Demo[] = [
   },
   {
     id: "momentum",
-    label: { zh: "慣性衝進廚房", en: "Carried in by momentum" },
+    label: { zh: "慣性衝進廚房", en: "Carried in by momentum", ja: "勢いでキッチンへ", vi: "Quán tính lao vào bếp", es: "Llevado por la inercia" },
     tone: "fault",
     build: () =>
       volleyDemo(
         1.75,
         {
-          title: { zh: "線後截擊", en: "Volley from behind the line" },
-          desc: { zh: "擊球當下腳在線後，到這裡還沒問題。", en: "At contact both feet are behind the line. So far, so good." },
+          title: { zh: "線後截擊", en: "Volley from behind the line", ja: "ラインの後ろでボレー", vi: "Vô-lê sau vạch", es: "Volea tras la línea" },
+          desc: {
+            zh: "擊球當下腳在線後，到這裡還沒問題。",
+            en: "At contact both feet are behind the line. So far, so good.",
+            ja: "打つ瞬間は、足がラインの後ろにあります。ここまでは問題ありません。",
+            vi: "Lúc chạm bóng, chân ở sau vạch. Đến đây vẫn ổn.",
+            es: "En el momento del golpe, los pies están detrás de la línea. Hasta aquí, todo bien.",
+          },
         },
         "fault",
         {
-          title: { zh: "犯規：慣性帶進廚房", en: "Fault: momentum into the kitchen" },
+          title: {
+            zh: "犯規：慣性帶進廚房",
+            en: "Fault: momentum into the kitchen",
+            ja: "フォルト：勢いでキッチンへ",
+            vi: "Lỗi: quán tính kéo vào bếp",
+            es: "Falta: la inercia te mete en la cocina",
+          },
           desc: {
             zh: "截擊之後煞不住，踩進了廚房。就算球已經落地、這一球已經結束，還是犯規。",
             en: "You could not stop after the volley and stepped into the kitchen. It is a fault even if the ball has already landed and the rally is over.",
+            ja: "ボレーの後に止まりきれず、キッチンに踏み込んでしまいました。ボールがすでに落ちてラリーが終わっていても、フォルトです。",
+            vi: "Vô-lê xong không dừng kịp nên giẫm vào bếp. Dù bóng đã chạm đất và pha bóng đã kết thúc, vẫn là lỗi.",
+            es: "No pudiste frenar después de la volea y pisaste la cocina. Aunque la pelota ya haya caído y el punto haya terminado, es falta.",
           },
         },
       ),
   },
   {
     id: "bounced",
-    label: { zh: "球落地後進廚房", en: "Step in after the bounce" },
+    label: { zh: "球落地後進廚房", en: "Step in after the bounce", ja: "バウンド後にキッチンへ", vi: "Vào bếp sau khi bóng nảy", es: "Entrar tras el bote" },
     tone: "ok",
     build: bouncedDemo,
   },

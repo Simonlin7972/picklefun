@@ -9,12 +9,15 @@ import { alternatesFor, ENABLED_LOCALES, langOfSlug, localeOf, pathFor, switchPa
 import type { Bilingual } from "@/lib/zones";
 
 const COPY = {
-  print: { zh: "列印／存成 PDF", en: "Print / save as PDF" },
-  image: { zh: "下載圖片", en: "Download image" },
-  back: { zh: "回到 3D 球場", en: "Back to the 3D court" },
+  print: { zh: "列印／存成 PDF", en: "Print / save as PDF", ja: "印刷／PDFで保存", vi: "In / lưu PDF", es: "Imprimir / guardar PDF" },
+  image: { zh: "下載圖片", en: "Download image", ja: "画像をダウンロード", vi: "Tải ảnh", es: "Descargar imagen" },
+  back: { zh: "回到 3D 球場", en: "Back to the 3D court", ja: "3Dコートに戻る", vi: "Về sân 3D", es: "Volver a la pista 3D" },
   description: {
     zh: "一頁看懂匹克球雙打規則：發球、雙彈跳、廚房、計分、界線，加上常用術語。可以列印或存成圖片。",
     en: "Pickleball doubles rules on one page (serve, two-bounce rule, kitchen, scoring and lines) plus the common terms. Print it or save it as an image.",
+    ja: "ピックルボールのダブルスのルールが1ページでわかります。サーブ、ツーバウンドルール、キッチン、スコア、ライン、そしてよく使う用語。印刷したり、画像で保存したりできます。",
+    vi: "Hiểu luật pickleball đánh đôi trong một trang: giao bóng, luật hai lần nảy, bếp, tính điểm, các vạch sân, cùng các thuật ngữ thường dùng. Bạn có thể in hoặc lưu thành ảnh.",
+    es: "Las reglas de dobles de pickleball en una página: saque, regla del doble bote, cocina, puntuación y líneas, más los términos más comunes. Puedes imprimirla o guardarla como imagen.",
   },
 } satisfies Record<string, Bilingual>;
 

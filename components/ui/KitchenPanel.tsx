@@ -9,7 +9,7 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  rules: { zh: "廚房規則重點", en: "Kitchen rules at a glance" },
+  rules: { zh: "廚房規則重點", en: "Kitchen rules at a glance", ja: "キッチンのルールの要点", vi: "Tóm tắt luật bếp", es: "Reglas de la cocina en resumen" },
 } satisfies Record<string, Bilingual>;
 
 export function KitchenPanel() {

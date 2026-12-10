@@ -9,7 +9,7 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  tips: { zh: "{stroke}重點", en: "{stroke}: key points" },
+  tips: { zh: "{stroke}重點", en: "{stroke}: key points", ja: "{stroke}のポイント", vi: "{stroke}: điểm chính", es: "{stroke}: claves" },
 } satisfies Record<string, Bilingual>;
 
 export function StrokesPanel() {

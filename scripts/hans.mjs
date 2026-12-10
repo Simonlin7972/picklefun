@@ -52,6 +52,15 @@ function files(dir) {
   });
 }
 
+/** A translation's own text (`ja: "…"` and the like), which is not Chinese to convert. */
+const inTranslation = (node) => {
+  for (let n = node.parent; n; n = n.parent) {
+    if (ts.isPropertyAssignment(n)) return ["ja", "vi", "es"].includes(n.name.getText());
+    if (ts.isObjectLiteralExpression(n) || ts.isStatement(n)) return false;
+  }
+  return false;
+};
+
 /** Every piece of text written in the source that has Chinese in it. */
 function strings(path) {
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
@@ -65,7 +74,7 @@ function strings(path) {
       ts.isTemplateTail(node) ||
       ts.isJsxText(node)
     ) {
-      if (CJK.test(node.text)) found.push(node.text);
+      if (CJK.test(node.text) && !inTranslation(node)) found.push(node.text);
     }
     ts.forEachChild(node, visit);
   };

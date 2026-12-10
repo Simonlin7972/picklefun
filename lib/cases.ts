@@ -14,6 +14,9 @@ const onCourt = (p: V3): V3 => [p[0], 0, p[2]];
 export const CASES_INTRO: Bilingual = {
   zh: "比賽裡最常遇到的幾種情況。選一個看示範。",
   en: "The situations you will meet most often in a game. Pick one to watch it.",
+  ja: "試合でよく出会う場面です。ひとつ選んでお手本を見てみましょう。",
+  vi: "Những tình huống bạn sẽ gặp nhiều nhất trong trận. Chọn một tình huống để xem minh họa.",
+  es: "Las situaciones que más vas a encontrar en un partido. Elige una para ver la demostración.",
 };
 
 /** Serve, deep return, then a soft third shot into the kitchen so the serving side can come forward. */
@@ -37,37 +40,58 @@ function thirdShotDrop(): Rally {
     hold: c1,
     steps: [
       step(0, tLand1, {
-        title: { zh: "發球", en: "Serve" },
-        desc: { zh: "發球方兩個人都留在底線，因為接發球一定要等它落地。", en: "Both players on the serving side stay back, because the return must bounce." },
+        title: { zh: "發球", en: "Serve", ja: "サーブ", vi: "Giao bóng", es: "Saque" },
+        desc: {
+          zh: "發球方兩個人都留在底線，因為接發球一定要等它落地。",
+          en: "Both players on the serving side stay back, because the return must bounce.",
+          ja: "サーブ側は2人ともベースラインに残ります。リターンは必ずバウンドさせてから打たなければならないからです。",
+          vi: "Cả hai người bên giao bóng đều ở lại vạch cuối sân, vì phải để cú trả giao bóng nảy rồi mới được đánh.",
+          es: "Los dos jugadores del equipo que saca se quedan en la línea de fondo, porque tienen que dejar botar el resto.",
+        },
       }),
       step(tLand1, tThird, {
-        title: { zh: "接發球打深，然後上網", en: "Deep return, then come to the net" },
+        title: { zh: "接發球打深，然後上網", en: "Deep return, then come to the net", ja: "深くリターンして前へ", vi: "Trả sâu rồi lên lưới", es: "Resto profundo y a la red" },
         desc: {
           zh: "接球方把球回到對方底線附近，自己趁機走到廚房線。",
           en: "The receiver sends the ball deep and uses the time to walk up to the kitchen line.",
+          ja: "レシーバー側はボールを相手のベースライン近くまで深く返し、その間にキッチンラインまで前に出ます。",
+          vi: "Bên đỡ giao bóng đánh bóng sâu về gần vạch cuối sân đối phương, rồi tranh thủ tiến lên vạch bếp.",
+          es: "El equipo restador manda la pelota cerca de la línea de fondo rival y aprovecha para subir a la línea de cocina.",
         },
       }),
       step(tThird, tLand3, {
-        title: { zh: "第三拍放小球", en: "Third shot drop" },
+        title: { zh: "第三拍放小球", en: "Third shot drop", ja: "サードショットドロップ", vi: "Cú drop thứ ba", es: "Tercer golpe de dejada" },
         desc: {
           zh: "發球方不硬拚，把球輕輕吊高，讓它落進對方的廚房。",
           en: "Instead of hitting hard, the serving side lifts the ball softly so it lands in the opponents' kitchen.",
+          ja: "サーブ側は強打せず、ボールをふんわり浮かせて相手のキッチンに落とします。",
+          vi: "Bên giao bóng không đánh mạnh mà nâng bóng nhẹ nhàng để bóng rơi vào bếp của đối thủ.",
+          es: "En lugar de pegar fuerte, el equipo que saca levanta la pelota suavemente para que caiga en la cocina rival.",
         },
       }),
       step(
         tLand3,
         duration,
         {
-          title: { zh: "球落在廚房，發球方上網", en: "It lands in the kitchen: move up" },
+          title: {
+            zh: "球落在廚房，發球方上網",
+            en: "It lands in the kitchen: move up",
+            ja: "キッチンに落ちたら前へ",
+            vi: "Bóng rơi vào bếp: lên lưới",
+            es: "Cae en la cocina: a subir",
+          },
           desc: {
             zh: "球又低又短，對手沒辦法殺球。發球方趁這個空檔走到廚房線，雙方站成平手。",
             en: "The ball is low and short, so the opponents cannot attack it. The serving side uses that moment to reach the kitchen line, and the teams are level.",
+            ja: "ボールは低くて短いので、相手はスマッシュできません。サーブ側はこのすきにキッチンラインまで出て、両チームが対等な位置に並びます。",
+            vi: "Bóng vừa thấp vừa ngắn nên đối thủ không thể đập bóng. Bên giao bóng tranh thủ lúc này tiến lên vạch bếp, và hai đội đứng ngang nhau.",
+            es: "La pelota va baja y corta, así que el rival no puede rematarla. El equipo que saca aprovecha ese momento para llegar a la línea de cocina y los dos equipos quedan igualados.",
           },
         },
         "ok",
       ),
     ],
-    markers: [{ step: 3, pos: onCourt(land3), kind: "ok", label: { zh: "落在廚房", en: "In the kitchen" } }],
+    markers: [{ step: 3, pos: onCourt(land3), kind: "ok", label: { zh: "落在廚房", en: "In the kitchen", ja: "キッチンに落下", vi: "Rơi vào bếp", es: "En la cocina" } }],
     players: {
       near: [hitKey("near", tServe, c1, "serve"), hitKey("near", tThird, c3, "dink"), { t: tThird + 1.9, stand: [0.6, 0, nvz + 0.4] }],
       far: [hitKey("far", tReturn, c2), { t: tReturn + 1.9, stand: [-0.6, 0, -(nvz + 0.4)] }],
@@ -103,34 +127,64 @@ function dinkRally(): Rally {
     hold: a,
     steps: [
       step(0, t[1], {
-        title: { zh: "丁克", en: "Dink" },
+        title: { zh: "丁克", en: "Dink", ja: "ディンク", vi: "Dink", es: "Dink" },
         desc: {
           zh: "在廚房線附近輕輕把球推過網，讓它落在對方廚房。",
           en: "A soft shot from near the kitchen line that drops over the net into the opponents' kitchen.",
+          ja: "キッチンライン付近から軽くネットを越えさせ、相手のキッチンに落とします。",
+          vi: "Từ gần vạch bếp, đẩy bóng nhẹ qua lưới để bóng rơi vào bếp của đối thủ.",
+          es: "Desde cerca de la línea de cocina, empujas la pelota suavemente por encima de la red para que caiga en la cocina rival.",
         },
       }),
       step(t[1], t[3], {
-        title: { zh: "進廚房打彈起來的球", en: "Step in for the bounced ball" },
-        desc: { zh: "球落地了，所以可以踩進廚房打，一樣輕輕放回去。", en: "The ball has bounced, so you may step into the kitchen and dink it back." },
+        title: {
+          zh: "進廚房打彈起來的球",
+          en: "Step in for the bounced ball",
+          ja: "キッチンに入ってバウンドした球を打つ",
+          vi: "Vào bếp đánh bóng đã nảy",
+          es: "Entra a por la bola que ya botó",
+        },
+        desc: {
+          zh: "球落地了，所以可以踩進廚房打，一樣輕輕放回去。",
+          en: "The ball has bounced, so you may step into the kitchen and dink it back.",
+          ja: "ボールがバウンドしたので、キッチンに入って打ってかまいません。同じように軽く返します。",
+          vi: "Bóng đã nảy, nên bạn được bước vào bếp để đánh, và vẫn đẩy nhẹ trả lại.",
+          es: "La pelota ya botó, así que puedes entrar en la cocina para golpearla y devolverla igual de suave.",
+        },
       }),
       step(t[3], t[5], {
-        title: { zh: "打完退回線後", en: "Back behind the line" },
-        desc: { zh: "每打完一球就退出廚房，才來得及截擊下一球。", en: "After each shot, step back out so you are ready to volley the next one." },
+        title: { zh: "打完退回線後", en: "Back behind the line", ja: "打ったらラインの後ろへ戻る", vi: "Đánh xong lùi về sau vạch", es: "Después, vuelve detrás de la línea" },
+        desc: {
+          zh: "每打完一球就退出廚房，才來得及截擊下一球。",
+          en: "After each shot, step back out so you are ready to volley the next one.",
+          ja: "1球打つごとにキッチンから出ましょう。そうすれば次の球のボレーに間に合います。",
+          vi: "Mỗi lần đánh xong hãy lùi ra khỏi bếp, như vậy mới kịp vô-lê quả tiếp theo.",
+          es: "Después de cada golpe, sal de la cocina para llegar a tiempo de volear la siguiente.",
+        },
       }),
       step(
         t[5],
         duration,
         {
-          title: { zh: "比耐心", en: "A test of patience" },
+          title: { zh: "比耐心", en: "A test of patience", ja: "我慢比べ", vi: "Thi kiên nhẫn", es: "Cuestión de paciencia" },
           desc: {
             zh: "丁克打低，對方就殺不了。誰先把球打高，誰就會被攻擊。",
             en: "A low dink cannot be attacked. Whoever pops the ball up first gives the other side the attack.",
+            ja: "ディンクを低く打てば、相手はスマッシュできません。先にボールを浮かせたほうが攻撃されます。",
+            vi: "Dink thấp thì đối thủ không đập được. Ai đánh bóng bổng lên trước, người đó sẽ bị tấn công.",
+            es: "Si el dink va bajo, el rival no puede rematar. Quien levante la pelota primero recibe el ataque.",
           },
         },
         "ok",
       ),
     ],
-    markers: [{ step: 1, pos: onCourt(land1), kind: "bounce", label: { zh: "落在廚房", en: "In the kitchen" } }],
+    markers: [{ step: 1, pos: onCourt(land1), kind: "bounce", label: {
+      zh: "落在廚房",
+      en: "In the kitchen",
+      ja: "キッチンに落下",
+      vi: "Rơi vào bếp",
+      es: "En la cocina",
+    } }],
     players: {
       near: [
         { t: t[0], stand: nearReady },
@@ -162,26 +216,32 @@ function letItGo(): Rally {
     hold: from,
     steps: [
       step(0, tLand, {
-        title: { zh: "對手大力抽球", en: "Opponent drives hard" },
+        title: { zh: "對手大力抽球", en: "Opponent drives hard", ja: "相手が強いドライブ", vi: "Đối thủ drive mạnh", es: "El rival pega un drive fuerte" },
         desc: {
           zh: "球又高又快，朝你肩膀飛來。這種球多半會出界，讓開，不要碰。",
           en: "The ball is fast and shoulder-high. Balls like this usually sail long, so step aside and do not touch it.",
+          ja: "ボールが高く速く、肩のあたりに飛んできます。こういう球はたいていアウトになるので、よけて触らないようにしましょう。",
+          vi: "Bóng vừa cao vừa nhanh, bay về phía vai bạn. Những quả như vậy thường ra ngoài, nên hãy tránh ra, đừng chạm vào.",
+          es: "La pelota viene alta y rápida, a la altura del hombro. Estas bolas suelen irse fuera, así que apártate y no la toques.",
         },
       }),
       step(
         tLand,
         duration,
         {
-          title: { zh: "出界，這一分你贏", en: "Out: you win the rally" },
+          title: { zh: "出界，這一分你贏", en: "Out: you win the rally", ja: "アウト：このラリーはあなたの勝ち", vi: "Ra ngoài: bạn thắng pha này", es: "Fuera: ganas el punto" },
           desc: {
             zh: "球落在界外才算出界。落地前只要被你打到，或打到你的身體，就還是活球，甚至算你失誤。",
             en: "A ball is only out once it lands out. If you hit it first, or it hits your body, it is still live, and if it hits you, you lose the rally.",
+            ja: "ボールはコートの外に落ちて初めてアウトになります。落ちる前にあなたが打ったり、体に当たったりしたら、まだインプレーで、あなたのフォルトになることもあります。",
+            vi: "Bóng chỉ tính là ra ngoài khi rơi xuống ngoài sân. Trước khi bóng chạm đất, chỉ cần bạn đánh trúng hoặc bóng chạm vào người bạn, bóng vẫn còn sống, thậm chí còn tính là lỗi của bạn.",
+            es: "Una pelota solo está fuera cuando cae fuera. Si la golpeas antes de que bote, o te da en el cuerpo, sigue en juego, e incluso puede ser falta tuya.",
           },
         },
         "ok",
       ),
     ],
-    markers: [{ step: 1, pos: onCourt(land), kind: "ok", label: { zh: "出界", en: "Out" } }],
+    markers: [{ step: 1, pos: onCourt(land), kind: "ok", label: { zh: "出界", en: "Out", ja: "アウト", vi: "Ra ngoài", es: "Fuera" } }],
     players: {
       near: [
         { t: WIND_UP, stand: [1.2, 0, 5.0] },
@@ -213,30 +273,48 @@ function onTheLine(): Rally {
     hold: from,
     steps: [
       step(0, tLand, {
-        title: { zh: "球飛向邊線", en: "The ball heads for the sideline" },
-        desc: { zh: "看起來快要出界了。", en: "It looks as if it might go out." },
+        title: {
+          zh: "球飛向邊線",
+          en: "The ball heads for the sideline",
+          ja: "ボールがサイドラインへ",
+          vi: "Bóng bay về phía vạch biên",
+          es: "La pelota va hacia la línea lateral",
+        },
+        desc: {
+          zh: "看起來快要出界了。",
+          en: "It looks as if it might go out.",
+          ja: "アウトになりそうに見えます。",
+          vi: "Trông như sắp ra ngoài.",
+          es: "Parece que se va a ir fuera.",
+        },
       }),
       step(
         tLand,
         tHit,
         {
-          title: { zh: "壓線，算界內", en: "On the line: in" },
+          title: { zh: "壓線，算界內", en: "On the line: in", ja: "ライン上ならイン", vi: "Chạm vạch: trong sân", es: "Sobre la línea: dentro" },
           desc: {
             zh: "球只要碰到線就是界內。唯一的例外是發球：發球壓到廚房線算失誤。",
             en: "A ball that touches any part of a line is in. The one exception is the serve, which is a fault if it touches the kitchen line.",
+            ja: "ボールが少しでもラインに触れればインです。唯一の例外はサーブで、サーブがキッチンラインに触れるとフォルトです。",
+            vi: "Bóng chỉ cần chạm vạch là tính trong sân. Ngoại lệ duy nhất là giao bóng: giao bóng chạm vạch bếp là lỗi.",
+            es: "Si la pelota toca la línea, está dentro. La única excepción es el saque: si toca la línea de cocina, es falta.",
           },
         },
         "ok",
       ),
       step(tHit, duration, {
-        title: { zh: "繼續打", en: "Play on" },
+        title: { zh: "繼續打", en: "Play on", ja: "プレー続行", vi: "Đánh tiếp", es: "Sigue el juego" },
         desc: {
           zh: "自己這一邊的球由自己判。看不清楚的球，要判對方好球。",
           en: "You call the lines on your own side. If you are not sure, the ball is in.",
+          ja: "自分側のコートの判定は自分でします。よく見えなかった球は、相手に有利になるようインと判定しましょう。",
+          vi: "Bóng bên phần sân của mình thì tự mình bắt. Quả nào nhìn không rõ thì phải xử có lợi cho đối thủ: tính là trong sân.",
+          es: "Las bolas de tu lado las cantas tú. Si no la viste bien, dásela buena al rival.",
         },
       }),
     ],
-    markers: [{ step: 1, pos: onCourt(land), kind: "ok", label: { zh: "界內", en: "In" } }],
+    markers: [{ step: 1, pos: onCourt(land), kind: "ok", label: { zh: "界內", en: "In", ja: "イン", vi: "Trong sân", es: "Dentro" } }],
     players: {
       near: [{ t: WIND_UP, stand: [1.8, 0, 5.6] }, hitKey("near", tHit, c)],
       far: [hitKey("far", WIND_UP, from)],
@@ -264,29 +342,50 @@ function doubleBounce(): Rally {
     hold: from,
     steps: [
       step(0, tLand1, {
-        title: { zh: "對手放短球", en: "Opponent drops it short" },
-        desc: { zh: "你站在後場，球落在網前。", en: "You are deep in the court and the ball lands near the net." },
+        title: { zh: "對手放短球", en: "Opponent drops it short", ja: "相手が短く落とす", vi: "Đối thủ thả bóng ngắn", es: "El rival la deja corta" },
+        desc: {
+          zh: "你站在後場，球落在網前。",
+          en: "You are deep in the court and the ball lands near the net.",
+          ja: "あなたは後方にいて、ボールはネット際に落ちます。",
+          vi: "Bạn đứng ở cuối sân, bóng rơi sát lưới.",
+          es: "Estás al fondo de la pista y la pelota cae junto a la red.",
+        },
       }),
       step(tLand1, tLand2, {
-        title: { zh: "第一跳", en: "First bounce" },
-        desc: { zh: "球落地一次沒關係，要在它第二次落地之前打回去。", en: "One bounce is fine. You must hit the ball before it bounces again." },
+        title: { zh: "第一跳", en: "First bounce", ja: "1回目のバウンド", vi: "Lần nảy thứ nhất", es: "Primer bote" },
+        desc: {
+          zh: "球落地一次沒關係，要在它第二次落地之前打回去。",
+          en: "One bounce is fine. You must hit the ball before it bounces again.",
+          ja: "1回バウンドするのは問題ありません。2回目のバウンドの前に打ち返しましょう。",
+          vi: "Bóng nảy một lần không sao, bạn phải đánh trả trước khi bóng nảy lần thứ hai.",
+          es: "Que bote una vez no pasa nada; tienes que devolverla antes de que bote por segunda vez.",
+        },
       }),
       step(
         tLand2,
         duration,
         {
-          title: { zh: "第二跳：這一分輸掉", en: "Second bounce: you lose the rally" },
+          title: {
+            zh: "第二跳：這一分輸掉",
+            en: "Second bounce: you lose the rally",
+            ja: "2回目のバウンド：このラリーは失点",
+            vi: "Lần nảy thứ hai: bạn mất pha này",
+            es: "Segundo bote: pierdes el punto",
+          },
           desc: {
             zh: "球在同一邊落地兩次就是失誤。所以打完球要盡量往廚房線靠，短球才救得到。",
             en: "A ball that bounces twice on one side is a fault. This is why you move up toward the kitchen line whenever you can: short balls stay in reach.",
+            ja: "同じ側でボールが2回バウンドするとフォルトです。だから打ったらできるだけキッチンラインに近づきましょう。そうすれば短い球にも届きます。",
+            vi: "Bóng nảy hai lần ở cùng một bên là lỗi. Vì vậy đánh xong hãy cố tiến sát vạch bếp, như thế mới cứu được bóng ngắn.",
+            es: "Si la pelota bota dos veces en el mismo lado, es falta. Por eso, después de golpear, acércate todo lo que puedas a la línea de cocina: así llegas a las bolas cortas.",
           },
         },
         "fault",
       ),
     ],
     markers: [
-      { step: 1, pos: onCourt(land1), kind: "bounce", label: { zh: "第一跳", en: "First bounce" } },
-      { step: 2, pos: onCourt(land2), kind: "fault", label: { zh: "第二跳", en: "Second bounce" } },
+      { step: 1, pos: onCourt(land1), kind: "bounce", label: { zh: "第一跳", en: "First bounce", ja: "1回目のバウンド", vi: "Lần nảy thứ nhất", es: "Primer bote" } },
+      { step: 2, pos: onCourt(land2), kind: "fault", label: { zh: "第二跳", en: "Second bounce", ja: "2回目のバウンド", vi: "Lần nảy thứ hai", es: "Segundo bote" } },
     ],
     players: {
       near: [
@@ -302,9 +401,21 @@ function doubleBounce(): Rally {
 }
 
 export const CASES: Demo[] = [
-  { id: "thirdDrop", label: { zh: "第三拍放小球", en: "Third shot drop" }, tone: "ok", build: thirdShotDrop },
-  { id: "dink", label: { zh: "丁克對打", en: "Dink rally" }, tone: "ok", build: dinkRally },
-  { id: "letItGo", label: { zh: "出界球別碰", en: "Let it go out" }, tone: "ok", build: letItGo },
-  { id: "line", label: { zh: "壓線球", en: "On the line" }, tone: "ok", build: onTheLine },
-  { id: "double", label: { zh: "球跳兩次", en: "Double bounce" }, tone: "fault", build: doubleBounce },
+  { id: "thirdDrop", label: {
+    zh: "第三拍放小球",
+    en: "Third shot drop",
+    ja: "サードショットドロップ",
+    vi: "Cú drop thứ ba",
+    es: "Tercer golpe de dejada",
+  }, tone: "ok", build: thirdShotDrop },
+  { id: "dink", label: { zh: "丁克對打", en: "Dink rally", ja: "ディンクの打ち合い", vi: "Đôi công dink", es: "Peloteo de dinks" }, tone: "ok", build: dinkRally },
+  { id: "letItGo", label: {
+    zh: "出界球別碰",
+    en: "Let it go out",
+    ja: "アウトの球は触らない",
+    vi: "Bóng ra ngoài thì đừng chạm",
+    es: "Déjala ir fuera",
+  }, tone: "ok", build: letItGo },
+  { id: "line", label: { zh: "壓線球", en: "On the line", ja: "ライン上の球", vi: "Bóng chạm vạch", es: "Bola en la línea" }, tone: "ok", build: onTheLine },
+  { id: "double", label: { zh: "球跳兩次", en: "Double bounce", ja: "ツーバウンド", vi: "Bóng nảy hai lần", es: "Doble bote" }, tone: "fault", build: doubleBounce },
 ];

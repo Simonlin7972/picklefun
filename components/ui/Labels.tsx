@@ -60,13 +60,13 @@ function DimensionLabels() {
 }
 
 const ROLE = {
-  near: { zh: "發球員", en: "Server" },
-  far: { zh: "接球員", en: "Receiver" },
+  near: { zh: "發球員", en: "Server", ja: "サーバー", vi: "Người giao bóng", es: "Sacador" },
+  far: { zh: "接球員", en: "Receiver", ja: "レシーバー", vi: "Người đỡ giao bóng", es: "Restador" },
 } as const;
 
 const PARTNER_ROLE = {
-  near: { zh: "發球員隊友", en: "Server's partner" },
-  far: { zh: "接球員隊友", en: "Receiver's partner" },
+  near: { zh: "發球員隊友", en: "Server's partner", ja: "サーバーのパートナー", vi: "Đồng đội người giao bóng", es: "Compañero del sacador" },
+  far: { zh: "接球員隊友", en: "Receiver's partner", ja: "レシーバーのパートナー", vi: "Đồng đội người đỡ giao bóng", es: "Compañero del restador" },
 } as const;
 
 const MARKER_STYLE: Record<Marker["kind"], string> = {
@@ -128,8 +128,8 @@ function RallyLabels() {
 }
 
 const SCORE_ROLE: Record<Role, Bilingual | null> = {
-  server: { zh: "發球員", en: "Server" },
-  receiver: { zh: "接球員", en: "Receiver" },
+  server: { zh: "發球員", en: "Server", ja: "サーバー", vi: "Người giao bóng", es: "Sacador" },
+  receiver: { zh: "接球員", en: "Receiver", ja: "レシーバー", vi: "Người đỡ giao bóng", es: "Restador" },
   serverPartner: null,
   receiverPartner: null,
 };
@@ -142,15 +142,15 @@ const SCORE_STYLE: Record<Role, string> = {
 };
 
 const ENDING: Record<Ending, Bilingual> = {
-  net: { zh: "掛網", en: "Into the net" },
-  out: { zh: "出界", en: "Out" },
-  winner: { zh: "致勝球", en: "Winner" },
+  net: { zh: "掛網", en: "Into the net", ja: "ネット", vi: "Vào lưới", es: "A la red" },
+  out: { zh: "出界", en: "Out", ja: "アウト", vi: "Ra ngoài", es: "Fuera" },
+  winner: { zh: "致勝球", en: "Winner", ja: "ウィナー", vi: "Cú ghi điểm", es: "Golpe ganador" },
 };
 
 /** The scoring chapter and the score-calling practice both show the four-player game. */
 const showsGame = (s: AppState) => s.chapter === "score" || (s.chapter === "quiz" && s.quizMode === "call");
 
-const SMASH: Bilingual = { zh: "殺球得分", en: "Smash winner" };
+const SMASH: Bilingual = { zh: "殺球得分", en: "Smash winner", ja: "スマッシュで得点", vi: "Đập bóng ghi điểm", es: "Remate ganador" };
 
 /** A callout where the rally was decided, naming who hit the deciding shot. */
 function EndingLabel() {

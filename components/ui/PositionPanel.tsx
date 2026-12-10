@@ -9,7 +9,7 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  rules: { zh: "站位重點", en: "Positioning at a glance" },
+  rules: { zh: "站位重點", en: "Positioning at a glance", ja: "ポジショニングの要点", vi: "Tóm tắt vị trí đứng", es: "Posicionamiento en resumen" },
 } satisfies Record<string, Bilingual>;
 
 export function PositionPanel() {

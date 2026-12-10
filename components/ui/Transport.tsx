@@ -7,11 +7,11 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  prev: { zh: "上一步", en: "Previous step" },
-  next: { zh: "下一步", en: "Next step" },
-  play: { zh: "播放", en: "Play" },
-  pause: { zh: "暫停", en: "Pause" },
-  slow: { zh: "慢動作", en: "Slow motion" },
+  prev: { zh: "上一步", en: "Previous step", ja: "前のステップ", vi: "Bước trước", es: "Paso anterior" },
+  next: { zh: "下一步", en: "Next step", ja: "次のステップ", vi: "Bước tiếp", es: "Paso siguiente" },
+  play: { zh: "播放", en: "Play", ja: "再生", vi: "Phát", es: "Reproducir" },
+  pause: { zh: "暫停", en: "Pause", ja: "一時停止", vi: "Tạm dừng", es: "Pausa" },
+  slow: { zh: "慢動作", en: "Slow motion", ja: "スロー再生", vi: "Quay chậm", es: "Cámara lenta" },
 } satisfies Record<string, Bilingual>;
 
 export const ICON = {

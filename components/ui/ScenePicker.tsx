@@ -5,10 +5,11 @@ import { SCENE_LIST, SCENES, type SceneId } from "@/lib/scenes";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ChevronDown, Check } from "./icons";
+import { focusForKeys } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
-const LABEL: Bilingual = { zh: "場景", en: "Location" };
+const LABEL: Bilingual = { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" };
 
 function Chevron({ open }: { open: boolean }) {
   return <ChevronDown className={`h-4 w-4 shrink-0 text-slate-300 transition-transform ${open ? "rotate-180" : ""}`} />;
@@ -27,12 +28,10 @@ export function ScenePicker() {
 
   const options = () => Array.from(list.current?.querySelectorAll<HTMLButtonElement>("[role=option]") ?? []);
 
-  // Open on the current location; close on a click anywhere else.
+  // Open on the current location for the keyboard; close on a click anywhere else.
   useEffect(() => {
     if (!open) return;
-    options()
-      .find((o) => o.getAttribute("aria-selected") === "true")
-      ?.focus();
+    focusForKeys(options().find((o) => o.getAttribute("aria-selected") === "true"));
     const away = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -42,7 +41,7 @@ export function ScenePicker() {
 
   const close = () => {
     setOpen(false);
-    trigger.current?.focus();
+    focusForKeys(trigger.current);
   };
 
   const pick = (next: SceneId) => {

@@ -1,4 +1,4 @@
-import { Baloo_2, Chiron_GoRound_TC, Geist, Geist_Mono } from "next/font/google";
+import { Baloo_2, Chiron_GoRound_TC, Geist, Geist_Mono, M_PLUS_Rounded_1c } from "next/font/google";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -8,8 +8,9 @@ const geistSans = Geist({
 /**
  * The site's typeface, Chinese and Latin alike: a rounded sans that goes with the wordmark.
  * Only the Latin slice is preloaded; the Chinese comes in small pieces, each fetched only
- * when the page uses a character from it. It is drawn for Traditional Chinese, so
- * Simplified Chinese pages use the system's Chinese face instead (see globals.css).
+ * when the page uses a character from it. It has Vietnamese and Spanish letters too.
+ * It is drawn for Traditional Chinese, so Simplified Chinese pages use the system's
+ * Chinese face instead, and Japanese pages the face below (see globals.css).
  */
 const goRound = Chiron_GoRound_TC({
   variable: "--font-goround",
@@ -17,6 +18,17 @@ const goRound = Chiron_GoRound_TC({
   subsets: ["latin"],
   // Next.js has no metrics for this face to size a stand-in by, so it uses the plain fallbacks.
   adjustFontFallback: false,
+});
+
+/**
+ * Japanese pages' face: rounded like the site's, with Japanese forms of the kanji, which
+ * differ from Traditional Chinese ones. Only Japanese pages fetch it, so nothing is preloaded.
+ */
+const mPlusRounded = M_PLUS_Rounded_1c({
+  variable: "--font-rounded-ja",
+  weight: ["400", "500", "700", "800"],
+  subsets: ["latin"],
+  preload: false,
 });
 
 /** The PickleFun wordmark's face. */
@@ -32,4 +44,4 @@ const geistMono = Geist_Mono({
 });
 
 /** The classes for <html> that make every face available to the stylesheet. */
-export const FONT_CLASSES = `${goRound.variable} ${geistSans.variable} ${geistMono.variable} ${baloo.variable}`;
+export const FONT_CLASSES = `${goRound.variable} ${mPlusRounded.variable} ${geistSans.variable} ${geistMono.variable} ${baloo.variable}`;

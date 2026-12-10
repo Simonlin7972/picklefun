@@ -14,7 +14,7 @@ const CACHE = `picklefun-${VERSION}`;
  * The pages that open offline. Each is stored once, whatever its query (?ch=…). Add a
  * language's home page here when it is turned on in lib/i18n.ts.
  */
-const PAGES = ["/", "/zh-hans", "/en", "/score", "/game"];
+const PAGES = ["/", "/zh-hans", "/en", "/ja", "/vi", "/es", "/score", "/game"];
 const SHELL = [...PAGES, "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {

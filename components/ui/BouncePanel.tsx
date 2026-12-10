@@ -9,8 +9,8 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  legal: { zh: "正確示範", en: "Done right" },
-  fault: { zh: "犯規示範", en: "The fault" },
+  legal: { zh: "正確示範", en: "Done right", ja: "正しい例", vi: "Ví dụ đúng", es: "Correcto" },
+  fault: { zh: "犯規示範", en: "The fault", ja: "フォルトの例", vi: "Ví dụ lỗi", es: "La falta" },
 } satisfies Record<string, Bilingual>;
 
 export function BouncePanel() {

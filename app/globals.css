@@ -85,6 +85,11 @@ html:lang(zh-Hans) body {
   font-family: var(--font-geist-sans), "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
+/* Japanese takes a rounded Japanese face, with the system's as the stand-in while it loads. */
+html:lang(ja) body {
+  font-family: var(--font-rounded-ja), "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+}
+
 /*
  * Every control shows the same lime ring when reached by keyboard. It is zero-specificity, so a
  * control that draws its own focus (a ring class, or the light rules page's darker outline) keeps it.

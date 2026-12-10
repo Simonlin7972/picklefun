@@ -14,6 +14,7 @@ import { KitchenPanel } from "./KitchenPanel";
 import { PositionPanel } from "./PositionPanel";
 import { StrokesPanel } from "./StrokesPanel";
 import { Logo } from "./Logo";
+import { LanguagePicker } from "./LanguagePicker";
 import { MoreMenu, type MenuSheet } from "./MoreMenu";
 import { QuizPanel } from "./QuizPanel";
 import { ScenePicker } from "./ScenePicker";
@@ -23,7 +24,7 @@ import { ServePanel } from "./ServePanel";
 import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
-import { CloseButton } from "./primitives";
+import { CloseButton, focusForKeys } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -40,23 +41,35 @@ const PANEL: Record<ChapterId, ComponentType> = {
 };
 
 const COPY = {
-  brandSub: { zh: "", en: "Pickleball starter simulator" },
-  collapse: { zh: "收起", en: "Hide" },
-  collapseLong: { zh: "收起說明", en: "Hide the panel" },
-  expandLong: { zh: "展開說明", en: "Show the panel" },
-  progress: { zh: "學習進度", en: "Progress" },
-  allDone: { zh: "{n} 章都看完了，去「練習」試試身手！", en: "All lessons done. Try the practice!" },
-  doneMark: { zh: "已看完", en: "done" },
-  chapters: { zh: "章節", en: "Chapters" },
-  more: { zh: "更多選項", en: "More options" },
-  chapterList: { zh: "選擇章節", en: "Choose a chapter" },
-  prevChapter: { zh: "上一章", en: "Previous chapter" },
-  nextChapter: { zh: "下一章", en: "Next chapter" },
-  close: { zh: "關閉", en: "Close" },
-  back: { zh: "返回", en: "Back" },
-  scenes: { zh: "場景", en: "Location" },
-  pullUp: { zh: "展開說明", en: "Show more of the lesson" },
-  pullDown: { zh: "收起說明", en: "Show less of the lesson" },
+  brandSub: {
+    zh: "",
+    en: "Pickleball starter simulator",
+    ja: "ピックルボール入門シミュレーター",
+    vi: "Mô phỏng nhập môn pickleball",
+    es: "Simulador de pickleball para principiantes",
+  },
+  collapse: { zh: "收起", en: "Hide", ja: "たたむ", vi: "Thu gọn", es: "Ocultar" },
+  collapseLong: { zh: "收起說明", en: "Hide the panel", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ocultar el panel" },
+  expandLong: { zh: "展開說明", en: "Show the panel", ja: "説明を開く", vi: "Mở phần giải thích", es: "Mostrar el panel" },
+  progress: { zh: "學習進度", en: "Progress", ja: "学習の進捗", vi: "Tiến độ học", es: "Progreso" },
+  allDone: {
+    zh: "{n} 章都看完了，去「練習」試試身手！",
+    en: "All lessons done. Try the practice!",
+    ja: "全{n}章を見終わりました。「練習」で腕試しをしましょう！",
+    vi: "Bạn đã xem hết {n} chương, sang phần “Luyện tập” thử sức nhé!",
+    es: "Ya viste los {n} capítulos. ¡Ponte a prueba en “Práctica”!",
+  },
+  doneMark: { zh: "已看完", en: "done", ja: "完了", vi: "đã xem", es: "visto" },
+  chapters: { zh: "章節", en: "Chapters", ja: "章", vi: "Chương", es: "Capítulos" },
+  more: { zh: "更多選項", en: "More options", ja: "その他のオプション", vi: "Thêm tùy chọn", es: "Más opciones" },
+  chapterList: { zh: "選擇章節", en: "Choose a chapter", ja: "章を選ぶ", vi: "Chọn chương", es: "Elige un capítulo" },
+  prevChapter: { zh: "上一章", en: "Previous chapter", ja: "前の章", vi: "Chương trước", es: "Capítulo anterior" },
+  nextChapter: { zh: "下一章", en: "Next chapter", ja: "次の章", vi: "Chương sau", es: "Capítulo siguiente" },
+  close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
+  back: { zh: "返回", en: "Back", ja: "戻る", vi: "Quay lại", es: "Volver" },
+  scenes: { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" },
+  pullUp: { zh: "展開說明", en: "Show more of the lesson", ja: "説明を広げる", vi: "Mở rộng phần giải thích", es: "Ver más de la lección" },
+  pullDown: { zh: "收起說明", en: "Show less of the lesson", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ver menos de la lección" },
 } satisfies Record<string, Bilingual>;
 
 function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
@@ -84,6 +97,7 @@ function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
         <div className="hidden md:block">
           <ScenePicker />
         </div>
+        <LanguagePicker />
         <MoreMenu sheet={menu} />
       </div>
     </header>
@@ -461,11 +475,11 @@ export function Hud() {
     lastView.current = view;
     if (!el) return;
     if (view === "lesson") {
-      if (was === "list") el.querySelector<HTMLElement>("h1 button")?.focus({ preventScroll: true });
+      if (was === "list") focusForKeys(el.querySelector<HTMLElement>("h1 button"));
       return;
     }
-    if (view === "list" || view === "scenes") el.querySelector<HTMLElement>("ol [aria-current]")?.focus({ preventScroll: true });
-    if (view === "menu" && was === "scenes") el.querySelector<HTMLElement>("[data-scenes]")?.focus({ preventScroll: true });
+    if (view === "list" || view === "scenes") focusForKeys(el.querySelector<HTMLElement>("ol [aria-current]"));
+    if (view === "menu" && was === "scenes") focusForKeys(el.querySelector<HTMLElement>("[data-scenes]"));
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onEscape();
     };

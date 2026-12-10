@@ -11,47 +11,58 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { CloseButton, PRIMARY, Switch } from "./primitives";
+import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, Check, ChevronDown, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle, Translate } from "./icons";
-import { ENABLED_LOCALES, formatDate, isChinese, localeOf, pathFor, tr } from "@/lib/i18n";
+import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
+import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  more: { zh: "更多選項", en: "More options" },
-  latest: { zh: "最新", en: "Latest" },
-  watchGame: { zh: "比賽模擬", en: "Simulated game" },
-  scoreboard: { zh: "即時計分器", en: "Live scoreboard" },
-  fingerPickle: { zh: "手指匹克遊戲", en: "Finger Pickle game" },
-  scene: { zh: "場景", en: "Location" },
-  guide: { zh: "操作說明", en: "How to get around" },
-  dims: { zh: "顯示尺寸", en: "Show sizes" },
-  sound: { zh: "擊球音效", en: "Ball sounds" },
-  lang: { zh: "語言", en: "Language" },
-  about: { zh: "關於這裡", en: "About this site" },
-  changelog: { zh: "更新日誌", en: "What's new" },
-  changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun" },
-  close: { zh: "關閉", en: "Close" },
-  aboutTitle: { zh: "關於匹克坊", en: "About PickleFun" },
+  more: { zh: "更多選項", en: "More options", ja: "その他のオプション", vi: "Thêm tùy chọn", es: "Más opciones" },
+  latest: { zh: "最新", en: "Latest", ja: "最新", vi: "Mới nhất", es: "Lo último" },
+  watchGame: { zh: "比賽模擬", en: "Simulated game", ja: "試合シミュレーション", vi: "Mô phỏng trận đấu", es: "Partido simulado" },
+  scoreboard: { zh: "即時計分器", en: "Live scoreboard", ja: "ライブスコアボード", vi: "Bảng điểm trực tiếp", es: "Marcador en vivo" },
+  fingerPickle: { zh: "手指匹克遊戲", en: "Finger Pickle game", ja: "「フィンガーピックル」ゲーム", vi: "Trò chơi Finger Pickle", es: "Juego Finger Pickle" },
+  scene: { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" },
+  guide: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte" },
+  dims: { zh: "顯示尺寸", en: "Show sizes", ja: "サイズを表示", vi: "Hiện kích thước", es: "Mostrar medidas" },
+  sound: { zh: "擊球音效", en: "Ball sounds", ja: "打球音", vi: "Âm thanh đánh bóng", es: "Sonido de golpes" },
+  about: { zh: "關於這裡", en: "About this site", ja: "このサイトについて", vi: "Giới thiệu", es: "Acerca del sitio" },
+  changelog: { zh: "更新日誌", en: "What's new", ja: "更新履歴", vi: "Có gì mới", es: "Novedades" },
+  changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun", ja: "PickleFunの最近の更新", vi: "Những gì PickleFun mới thêm", es: "Lo nuevo en PickleFun" },
+  close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
+  aboutTitle: { zh: "關於匹克坊", en: "About PickleFun", ja: "PickleFunについて", vi: "Về PickleFun", es: "Acerca de PickleFun" },
   aboutBody: {
     zh: "PickleFun 匹克坊是一個 3D 互動的匹克球入門模擬器。在照真實比例做的球場上，一步步認識場地、發球、雙彈跳、廚房規則和計分，再看一場模擬比賽，把規則串起來。",
     en: "PickleFun is an interactive 3D starter guide to pickleball. On a court built to real proportions, walk through the court, the serve, the two-bounce rule, the kitchen and scoring, then watch a simulated game to see the rules come together.",
+    ja: "PickleFunは、3Dで操作できるピックルボール入門シミュレーターです。実際の比率でつくったコートで、コート、サーブ、ツーバウンドルール、キッチンのルール、スコアを一つずつ学び、最後に試合のシミュレーションを見て、ルールのつながりを確かめられます。",
+    vi: "PickleFun là trình mô phỏng 3D tương tác giúp bạn làm quen với pickleball. Trên sân dựng đúng tỉ lệ thật, bạn sẽ lần lượt tìm hiểu sân, giao bóng, luật hai lần nảy, luật bếp và cách tính điểm, rồi xem một trận đấu mô phỏng để thấy các luật kết nối với nhau.",
+    es: "PickleFun es un simulador interactivo en 3D para empezar en el pickleball. En una pista hecha a escala real, conoce paso a paso la pista, el saque, la regla del doble bote, las reglas de la cocina y la puntuación, y luego mira un partido simulado para ver cómo encajan las reglas.",
   },
   aboutTip: {
     zh: "拖曳旋轉視角、滾輪縮放，右上角可以換場景。",
     en: "Drag to rotate the view, scroll to zoom, and switch locations at the top right.",
+    ja: "ドラッグで視点を回転、ホイールでズーム。右上で場所を切り替えられます。",
+    vi: "Kéo để xoay góc nhìn, cuộn chuột để phóng to/thu nhỏ, đổi địa điểm ở góc trên bên phải.",
+    es: "Arrastra para girar la vista, usa la rueda para hacer zoom y cambia de lugar arriba a la derecha.",
   },
   aboutKeys: {
     zh: "鍵盤：← → 換章，空白鍵播放／暫停。",
     en: "Keyboard: ← → changes chapter, Space plays or pauses.",
+    ja: "キーボード：← → で章を切り替え、スペースで再生／一時停止。",
+    vi: "Bàn phím: ← → để đổi chương, phím cách để phát / tạm dừng.",
+    es: "Teclado: ← → cambia de capítulo; Espacio reproduce o pausa.",
   },
   aboutIos: {
     zh: "想像 App 一樣用？在 Safari 按「分享」→「加入主畫面」，沒網路也能看。",
     en: "Want it as an app? In Safari, tap Share → Add to Home Screen. It works offline too.",
+    ja: "アプリのように使いたいですか？Safariで「共有」→「ホーム画面に追加」をタップしてください。オフラインでも見られます。",
+    vi: "Muốn dùng như một ứng dụng? Trong Safari, chạm “Chia sẻ” → “Thêm vào MH chính”. Không có mạng vẫn xem được.",
+    es: "¿Quieres usarlo como una app? En Safari, toca Compartir → Añadir a pantalla de inicio. También funciona sin conexión.",
   },
-  install: { zh: "安裝成 App", en: "Install as an app" },
-  resetProgress: { zh: "重設學習進度", en: "Reset progress" },
-  rules: { zh: "規則術語速查", en: "Rules and terms" },
+  install: { zh: "安裝成 App", en: "Install as an app", ja: "アプリとしてインストール", vi: "Cài như ứng dụng", es: "Instalar como app" },
+  resetProgress: { zh: "重設學習進度", en: "Reset progress", ja: "学習の進捗をリセット", vi: "Đặt lại tiến độ học", es: "Reiniciar progreso" },
+  rules: { zh: "規則術語速查", en: "Rules and terms", ja: "ルールと用語", vi: "Luật và thuật ngữ", es: "Reglas y términos" },
 } satisfies Record<string, Bilingual>;
 
 /** Jumps to the scoring chapter with its panel open and starts a whole simulated game from 0–0–2. */
@@ -81,7 +92,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) showDialog(d);
     if (!open && d.open) d.close();
   }, [open]);
 
@@ -201,14 +212,13 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
 export type MenuSheet = { open: boolean; slot: HTMLElement | null; show: (open: boolean) => void; scenes: () => void };
 
 /**
- * The ⋯ menu at the top right: sizes on the court, language, and the about popup.
+ * The ⋯ menu at the top right: sizes on the court, sounds, and the about popup.
  * A phone's menu also holds the locations and the guide, which have their own buttons on a wide screen.
  * A wide screen drops it down from the button. A phone has no room for that, so there the rows
  * go into the lesson's sheet, which the thumb can reach.
  */
 export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const lang = useLang();
-  const setLang = useApp((s) => s.setLang);
   const scene = useApp((s) => s.scene);
   const [guide, setGuide] = useState(false);
   const showDims = useApp((s) => s.showDims);
@@ -224,13 +234,6 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
   const [about, setAbout] = useState(false);
   const [changelog, setChangelog] = useState(false);
-  const [langs, setLangs] = useState(false);
-  // The language list starts folded each time the menu opens.
-  const [langsFor, setLangsFor] = useState(open);
-  if (langsFor !== open) {
-    setLangsFor(open);
-    if (!open) setLangs(false);
-  }
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -238,10 +241,10 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
 
   const items = () => Array.from(menu.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]") ?? []);
 
-  // Open on the first item; close on a click anywhere else.
+  // Open on the first item for the keyboard; close on a click anywhere else.
   useEffect(() => {
     if (!open) return;
-    items()[0]?.focus({ preventScroll: true });
+    focusForKeys(items()[0]);
     // In the sheet the rows are outside this element, and a tap on the dimmed court is what closes them.
     // The sheet keeps its scroller between visits, so each one starts from the top.
     if (inSheet) return void menu.current?.parentElement?.scrollTo({ top: 0 });
@@ -255,13 +258,13 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   // However the sheet's menu was closed, the keyboard goes back to the button that opened it.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (inSheet && wasOpen.current && !open) trigger.current?.focus({ preventScroll: true });
+    if (inSheet && wasOpen.current && !open) focusForKeys(trigger.current);
     wasOpen.current = open;
   }, [open, inSheet]);
 
   const close = () => {
     setOpen(false);
-    trigger.current?.focus();
+    focusForKeys(trigger.current);
   };
 
   const onMenuKey = (e: KeyboardEvent) => {
@@ -357,34 +360,6 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         <span className={label}>{tr(COPY.sound, lang)}</span>
         <Switch on={sound} />
       </button>
-
-      {/* The language row folds open to the list, which has room for every language the site speaks. */}
-      <button type="button" role="menuitem" aria-expanded={langs} onClick={() => setLangs(!langs)} className={row}>
-        <Translate className={icon} />
-        <span className={label}>{tr(COPY.lang, lang)}</span>
-        <span className="flex shrink-0 items-center gap-1 text-slate-400" lang={localeOf(lang).html}>
-          {localeOf(lang).name}
-          <ChevronDown className={`h-4 w-4 transition-transform ${langs ? "rotate-180" : ""}`} />
-        </span>
-      </button>
-      {langs &&
-        ENABLED_LOCALES.map((l) => (
-          <button
-            key={l.id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={lang === l.id}
-            lang={l.html}
-            onClick={() => {
-              setLang(l.id);
-              setLangs(false);
-            }}
-            className={`${row} pl-10`}
-          >
-            <span className={label}>{l.name}</span>
-            {lang === l.id && <Check className="h-4 w-4 shrink-0 text-lime-300" />}
-          </button>
-        ))}
 
       <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
 
@@ -497,7 +472,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         open={guide}
         onClose={() => {
           setGuide(false);
-          trigger.current?.focus();
+          focusForKeys(trigger.current);
         }}
       />
 
@@ -505,7 +480,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         open={changelog}
         onClose={() => {
           setChangelog(false);
-          trigger.current?.focus();
+          focusForKeys(trigger.current);
         }}
       />
 
@@ -513,7 +488,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         open={about}
         onClose={() => {
           setAbout(false);
-          trigger.current?.focus();
+          focusForKeys(trigger.current);
         }}
       />
     </div>

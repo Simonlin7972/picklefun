@@ -8,10 +8,10 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  serving: { zh: "發球方", en: "Serving" },
-  receiving: { zh: "接球方", en: "Receiving" },
-  server: { zh: "發球員", en: "Server" },
-  final: { zh: "最後比數", en: "Final score" },
+  serving: { zh: "發球方", en: "Serving", ja: "サーブ側", vi: "Đội giao", es: "Saque" },
+  receiving: { zh: "接球方", en: "Receiving", ja: "レシーブ側", vi: "Đội đỡ", es: "Resto" },
+  server: { zh: "發球員", en: "Server", ja: "サーバー", vi: "Người giao", es: "Sacador" },
+  final: { zh: "最後比數", en: "Final score", ja: "最終スコア", vi: "Tỉ số cuối", es: "Resultado final" },
 } satisfies Record<string, Bilingual>;
 
 function Digit({ n, caption, team, accent }: { n: number; caption: string; team?: Team; accent?: boolean }) {

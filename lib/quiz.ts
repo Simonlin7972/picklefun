@@ -15,9 +15,27 @@ export type QuizMode = "judge" | "call";
 export type Judgement = "ok" | "fault" | "let";
 
 export const JUDGEMENTS: { value: Judgement; label: Bilingual; hint: Bilingual }[] = [
-  { value: "ok", label: { zh: "好球", en: "Good" }, hint: { zh: "合法，繼續打", en: "Legal, play on" } },
-  { value: "fault", label: { zh: "失誤", en: "Fault" }, hint: { zh: "這一分結束", en: "The rally ends" } },
-  { value: "let", label: { zh: "重發", en: "Replay" }, hint: { zh: "重新再打一次", en: "Play it again" } },
+  { value: "ok", label: { zh: "好球", en: "Good", ja: "有効", vi: "Bóng tốt", es: "Buena" }, hint: {
+    zh: "合法，繼續打",
+    en: "Legal, play on",
+    ja: "ルールどおり、プレー続行",
+    vi: "Hợp lệ, đánh tiếp",
+    es: "Legal, se sigue jugando",
+  } },
+  { value: "fault", label: { zh: "失誤", en: "Fault", ja: "フォルト", vi: "Lỗi", es: "Falta" }, hint: {
+    zh: "這一分結束",
+    en: "The rally ends",
+    ja: "このラリーは終了",
+    vi: "Pha bóng kết thúc",
+    es: "El punto termina",
+  } },
+  { value: "let", label: { zh: "重發", en: "Replay", ja: "やり直し", vi: "Đánh lại", es: "Repetir" }, hint: {
+    zh: "重新再打一次",
+    en: "Play it again",
+    ja: "もう一度プレーし直す",
+    vi: "Chơi lại pha đó",
+    es: "Se vuelve a jugar",
+  } },
 ];
 
 export type Question = {
@@ -30,7 +48,13 @@ export type Question = {
 
 const { ballR, halfL } = COURT;
 
-const SERVE_PROMPT: Bilingual = { zh: "這顆發球算好球嗎？", en: "Is this serve good?" };
+const SERVE_PROMPT: Bilingual = {
+  zh: "這顆發球算好球嗎？",
+  en: "Is this serve good?",
+  ja: "このサーブは有効ですか？",
+  vi: "Cú giao bóng này có hợp lệ không?",
+  es: "¿Este saque es bueno?",
+};
 
 function serveQuestion(side: ServeSide, preset: string): Question {
   const target = presetsFor(side).find((p) => p.id === preset)!.target;
@@ -59,22 +83,43 @@ function netCordServe(): Rally {
     {
       t0: 0,
       t1: tClip,
-      title: { zh: "發球", en: "Serve" },
-      desc: { zh: "發得有點低，球朝網子飛去。", en: "The serve is a little low and heads for the top of the net." },
+      title: { zh: "發球", en: "Serve", ja: "サーブ", vi: "Giao bóng", es: "Saque" },
+      desc: {
+        zh: "發得有點低，球朝網子飛去。",
+        en: "The serve is a little low and heads for the top of the net.",
+        ja: "サーブが少し低く、ボールがネットに向かって飛んでいきます。",
+        vi: "Cú giao hơi thấp, bóng bay về phía mép lưới.",
+        es: "El saque sale un poco bajo y la pelota va hacia la parte de arriba de la red.",
+      },
     },
     {
       t0: tClip,
       t1: tLand,
-      title: { zh: "擦網", en: "It clips the net" },
-      desc: { zh: "球擦過網頂，翻過去往下掉。", en: "The ball brushes the tape and drops over." },
+      title: { zh: "擦網", en: "It clips the net", ja: "ネットをかすめる", vi: "Chạm mép lưới", es: "Toca la red" },
+      desc: {
+        zh: "球擦過網頂，翻過去往下掉。",
+        en: "The ball brushes the tape and drops over.",
+        ja: "ボールがネットの上をかすめ、向こう側へ落ちます。",
+        vi: "Bóng sượt qua mép lưới, lật qua và rơi xuống.",
+        es: "La pelota roza la parte de arriba de la red, pasa y cae.",
+      },
     },
     {
       t0: tLand,
       t1: duration,
-      title: { zh: "好球：擦網照打", en: "Good: a net serve is played" },
+      title: {
+        zh: "好球：擦網照打",
+        en: "Good: a net serve is played",
+        ja: "有効：ネットに触れてもそのままプレー",
+        vi: "Bóng tốt: chạm lưới vẫn đánh tiếp",
+        es: "Buena: si toca la red, se sigue jugando",
+      },
       desc: {
         zh: "以前發球擦網要重發，2021 年起取消了。只要過網、落在對角的發球區，就是好球，接球方要繼續打。",
         en: "A serve that touched the net used to be replayed; since 2021 it is not. If it goes over and lands in the diagonal service court, it is good and the receiver plays it.",
+        ja: "以前はサーブがネットに触れるとやり直しでしたが、2021年に廃止されました。ネットを越えて対角のサービスコートに入れば有効で、レシーバー側はそのままプレーを続けます。",
+        vi: "Trước đây giao bóng chạm lưới phải giao lại, nhưng từ năm 2021 quy định này đã bị bỏ. Chỉ cần bóng qua lưới và rơi vào ô giao bóng chéo bên kia là hợp lệ, bên đỡ giao bóng phải đánh tiếp.",
+        es: "Antes, un saque que tocaba la red se repetía; desde 2021 ya no. Si pasa la red y cae en el cuadro de saque en diagonal, es bueno y el equipo restador tiene que seguir jugando.",
       },
       tone: "ok",
     },
@@ -84,7 +129,7 @@ function netCordServe(): Rally {
     duration,
     hold: contact,
     steps,
-    markers: [{ step: 2, pos: [land[0], 0, land[2]], kind: "ok", label: { zh: "好球", en: "Good" } }],
+    markers: [{ step: 2, pos: [land[0], 0, land[2]], kind: "ok", label: { zh: "好球", en: "Good", ja: "有効", vi: "Bóng tốt", es: "Buena" } }],
     players: {
       near: [hitKey("near", windUp, contact, "serve")],
       far: [{ t: 0, stand: [-1.6, 0, -(halfL + 0.4)] }],
@@ -94,7 +139,13 @@ function netCordServe(): Rally {
   };
 }
 
-const KITCHEN_PROMPT: Bilingual = { zh: "這次擊球合法嗎？", en: "Is this shot legal?" };
+const KITCHEN_PROMPT: Bilingual = {
+  zh: "這次擊球合法嗎？",
+  en: "Is this shot legal?",
+  ja: "このショットは有効ですか？",
+  vi: "Cú đánh này có hợp lệ không?",
+  es: "¿Es legal este golpe?",
+};
 
 export const QUESTIONS: Question[] = [
   serveQuestion("right", "in"),
@@ -105,13 +156,25 @@ export const QUESTIONS: Question[] = [
   { id: "serve-net-cord", prompt: SERVE_PROMPT, answer: "ok", build: netCordServe },
   {
     id: "bounce-legal",
-    prompt: { zh: "第三拍截擊，這樣打合法嗎？", en: "The third shot is a volley. Is that legal?" },
+    prompt: {
+      zh: "第三拍截擊，這樣打合法嗎？",
+      en: "The third shot is a volley. Is that legal?",
+      ja: "3打目をボレーしました。これは有効ですか？",
+      vi: "Cú thứ ba đánh vô-lê, như vậy có hợp lệ không?",
+      es: "El tercer golpe es una volea. ¿Es legal?",
+    },
     answer: "ok",
     build: () => buildTwoBounce("legal"),
   },
   {
     id: "bounce-fault",
-    prompt: { zh: "發球方直接截擊接發球，合法嗎？", en: "The serving side volleys the return. Is that legal?" },
+    prompt: {
+      zh: "發球方直接截擊接發球，合法嗎？",
+      en: "The serving side volleys the return. Is that legal?",
+      ja: "サーブ側がリターンをそのままボレーしました。有効ですか？",
+      vi: "Bên giao bóng vô-lê luôn cú trả giao bóng, có hợp lệ không?",
+      es: "El equipo que saca volea el resto. ¿Es legal?",
+    },
     answer: "fault",
     build: () => buildTwoBounce("fault"),
   },
@@ -121,19 +184,37 @@ export const QUESTIONS: Question[] = [
   { id: "kitchen-behind", prompt: KITCHEN_PROMPT, answer: "ok", build: demo(KITCHEN_DEMOS, "behind") },
   {
     id: "case-line",
-    prompt: { zh: "球落在邊線上，這一球算？", en: "The ball lands on the sideline. What is it?" },
+    prompt: {
+      zh: "球落在邊線上，這一球算？",
+      en: "The ball lands on the sideline. What is it?",
+      ja: "ボールがサイドラインの上に落ちました。判定は？",
+      vi: "Bóng rơi trúng vạch biên, tính sao?",
+      es: "La pelota cae sobre la línea lateral. ¿Cómo se juzga?",
+    },
     answer: "ok",
     build: demo(CASES, "line"),
   },
   {
     id: "case-out",
-    prompt: { zh: "你讓開沒打，對手這一拍算？", en: "You let it go. What was the opponent's shot?" },
+    prompt: {
+      zh: "你讓開沒打，對手這一拍算？",
+      en: "You let it go. What was the opponent's shot?",
+      ja: "あなたは打たずに見送りました。相手のこのショットの判定は？",
+      vi: "Bạn né ra không đánh, cú đánh này của đối thủ tính sao?",
+      es: "La dejas pasar sin golpearla. ¿Cómo queda el golpe del rival?",
+    },
     answer: "fault",
     build: demo(CASES, "letItGo"),
   },
   {
     id: "case-double",
-    prompt: { zh: "對手放短球，你沒追到。結果？", en: "The opponent drops it short and you do not get there. What happens?" },
+    prompt: {
+      zh: "對手放短球，你沒追到。結果？",
+      en: "The opponent drops it short and you do not get there. What happens?",
+      ja: "相手が短いボールを落とし、あなたは追いつけませんでした。結果は？",
+      vi: "Đối thủ bỏ nhỏ bóng ngắn, bạn không đuổi kịp. Kết quả thế nào?",
+      es: "El rival hace una dejada corta y no llegas. ¿Qué pasa?",
+    },
     answer: "fault",
     build: demo(CASES, "double"),
   },
@@ -156,7 +237,7 @@ function shuffle<T>(items: T[]): T[] {
 /** A fresh round: a random selection of questions, in random order. */
 export const newRound = (): string[] => shuffle(QUESTIONS.map((q) => q.id)).slice(0, ROUND);
 
-const WATCH: Bilingual = { zh: "仔細看", en: "Watch closely" };
+const WATCH = { zh: "仔細看", en: "Watch closely", ja: "よく見て", vi: "Xem kỹ", es: "Mira bien" } satisfies Bilingual;
 
 /**
  * The play as a question: the same ball and players, without anything that gives the
@@ -166,7 +247,7 @@ export function asQuestion(rally: Rally): Rally {
   const steps = rally.beats.map((b, i) => ({
     t0: i === 0 ? 0 : b.t0,
     t1: rally.beats[i + 1]?.t0 ?? rally.duration,
-    title: { zh: `${WATCH.zh} ${i + 1}`, en: `${WATCH.en} ${i + 1}` },
+    title: { zh: `${WATCH.zh} ${i + 1}`, en: `${WATCH.en} ${i + 1}`, ja: `${WATCH.ja} ${i + 1}`, vi: `${WATCH.vi} ${i + 1}`, es: `${WATCH.es} ${i + 1}` },
     desc: WATCH,
   }));
   return { ...rally, steps, markers: [], pathColor: "#ffffff", fullPath: false };

@@ -4,23 +4,47 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ArrowsClockwise, HandTap, Keyboard, MagnifyingGlassPlus, type Icon } from "./icons";
-import { PRIMARY } from "./primitives";
+import { focusForKeys, PRIMARY } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const SEEN_KEY = "picklefun.hintSeen";
 
 const COPY = {
-  open: { zh: "操作說明", en: "How to get around" },
-  title: { zh: "怎麼看球場", en: "Getting around" },
-  dragMouse: { zh: "拖曳：轉視角", en: "Drag to turn the view" },
-  dragTouch: { zh: "單指拖曳：轉視角", en: "Drag with one finger to turn" },
-  zoomMouse: { zh: "滾輪：縮放", en: "Scroll to zoom" },
-  zoomTouch: { zh: "雙指開合：縮放", en: "Pinch to zoom" },
-  tapMouse: { zh: "點場地的區域：看說明", en: "Click a part of the court to learn about it" },
-  tapTouch: { zh: "點場地的區域：看說明", en: "Tap a part of the court to learn about it" },
-  keys: { zh: "← →：換章　空白鍵：播放／暫停", en: "← → change chapter · Space plays or pauses" },
-  ok: { zh: "知道了", en: "Got it" },
+  open: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte" },
+  title: { zh: "怎麼看球場", en: "Getting around", ja: "コートの見かた", vi: "Cách xem sân", es: "Cómo ver la pista" },
+  dragMouse: { zh: "拖曳：轉視角", en: "Drag to turn the view", ja: "ドラッグ：視点を回す", vi: "Kéo: xoay góc nhìn", es: "Arrastra: gira la vista" },
+  dragTouch: {
+    zh: "單指拖曳：轉視角",
+    en: "Drag with one finger to turn",
+    ja: "1本指でドラッグ：視点を回す",
+    vi: "Kéo một ngón: xoay góc nhìn",
+    es: "Arrastra con un dedo: gira la vista",
+  },
+  zoomMouse: { zh: "滾輪：縮放", en: "Scroll to zoom", ja: "ホイール：ズーム", vi: "Cuộn chuột: phóng to/thu nhỏ", es: "Rueda: zoom" },
+  zoomTouch: { zh: "雙指開合：縮放", en: "Pinch to zoom", ja: "2本指でピンチ：ズーム", vi: "Chụm hai ngón: phóng to/thu nhỏ", es: "Pellizca con dos dedos: zoom" },
+  tapMouse: {
+    zh: "點場地的區域：看說明",
+    en: "Click a part of the court to learn about it",
+    ja: "コートのエリアをクリック：説明を見る",
+    vi: "Nhấp vào một vùng trên sân: xem giải thích",
+    es: "Haz clic en una zona de la pista: ver la explicación",
+  },
+  tapTouch: {
+    zh: "點場地的區域：看說明",
+    en: "Tap a part of the court to learn about it",
+    ja: "コートのエリアをタップ：説明を見る",
+    vi: "Chạm vào một vùng trên sân: xem giải thích",
+    es: "Toca una zona de la pista: ver la explicación",
+  },
+  keys: {
+    zh: "← →：換章　空白鍵：播放／暫停",
+    en: "← → change chapter · Space plays or pauses",
+    ja: "← →：章を切り替え　スペース：再生／一時停止",
+    vi: "← →: đổi chương · Phím cách: phát / tạm dừng",
+    es: "← →: cambiar capítulo · Espacio: reproducir / pausar",
+  },
+  ok: { zh: "知道了", en: "Got it", ja: "わかりました", vi: "Đã hiểu", es: "Entendido" },
 } satisfies Record<string, Bilingual>;
 
 const ICONS = {
@@ -134,7 +158,7 @@ export function Help({ className = "" }: { className?: string }) {
               type="button"
               onClick={() => {
                 setOpen(false);
-                button.current?.focus();
+                focusForKeys(button.current);
               }}
               className={`${PRIMARY} h-9 px-4 text-sm pointer-coarse:h-11 pointer-coarse:px-5`}
             >
