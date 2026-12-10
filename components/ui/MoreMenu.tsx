@@ -11,9 +11,9 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { Switch } from "./primitives";
+import { CloseButton, PRIMARY, Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle, Translate, X } from "./icons";
+import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle, Translate } from "./icons";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
@@ -106,14 +106,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
               {COPY.aboutTitle[lang]}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={COPY.close[lang]}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 pointer-coarse:w-11"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <CloseButton label={COPY.close[lang]} onClick={onClose} className="-mt-2.5 -mr-2.5" />
         </div>
         <p className="text-sm leading-relaxed text-slate-200">{COPY.aboutBody[lang]}</p>
         <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-slate-400">
@@ -143,7 +136,7 @@ function Guide({ open, onClose }: { open: boolean; onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="h-11 self-end rounded-full bg-lime-300 px-5 text-sm font-semibold text-slate-950 transition hover:bg-lime-200"
+          className={`${PRIMARY} h-11 self-end px-5 text-sm`}
         >
           {HELP_OK[lang]}
         </button>
@@ -178,14 +171,7 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
           </h2>
           <p className="mt-1 text-sm text-slate-400">{COPY.changelogSub[lang]}</p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={COPY.close[lang]}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 pointer-coarse:w-11"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <CloseButton label={COPY.close[lang]} onClick={onClose} className="-mt-2.5 -mr-2.5" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
         {CHANGELOG.map((day, i) => (

@@ -66,6 +66,15 @@ body {
   overscroll-behavior: none;
 }
 
+/*
+ * Every control shows the same lime ring when reached by keyboard. It is zero-specificity, so a
+ * control that draws its own focus (a ring class, or the light rules page's darker outline) keeps it.
+ */
+:where(button, a[href], [role="button"], [role^="menuitem"], [role="option"], [role="radio"], summary):focus-visible {
+  outline: 2px solid var(--color-lime-300);
+  outline-offset: 2px;
+}
+
 /* The loading screen's ball bounces on its shadow. */
 @keyframes loader-bounce {
   0%, 100% { transform: translateY(0) scaleY(0.92); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }

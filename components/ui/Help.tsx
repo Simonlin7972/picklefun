@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ArrowsClockwise, HandTap, Keyboard, MagnifyingGlassPlus, type Icon } from "./icons";
+import { PRIMARY } from "./primitives";
 
 const SEEN_KEY = "picklefun.hintSeen";
 
@@ -133,7 +134,7 @@ export function Help({ className = "" }: { className?: string }) {
                 setOpen(false);
                 button.current?.focus();
               }}
-              className="h-9 rounded-full bg-lime-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-lime-200 pointer-coarse:h-11 pointer-coarse:px-5"
+              className={`${PRIMARY} h-9 px-4 text-sm pointer-coarse:h-11 pointer-coarse:px-5`}
             >
               {COPY.ok[lang]}
             </button>

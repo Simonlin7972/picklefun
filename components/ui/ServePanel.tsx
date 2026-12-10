@@ -3,6 +3,7 @@
 import { DROP_SERVE_NOTE, presetsFor, SERVE_RULES, type ServeSide } from "@/lib/serve";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
+import { PRIMARY } from "./primitives";
 import { altOf, MORE, More, Segmented, ToneCard } from "./shared";
 
 const COPY = {
@@ -61,7 +62,7 @@ export function ServePanel() {
       <button
         type="button"
         onClick={restart}
-        className="h-11 shrink-0 rounded-full bg-lime-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-lime-200"
+        className={`${PRIMARY} h-11 shrink-0 px-4 text-sm`}
       >
         {COPY.again[lang]}
       </button>

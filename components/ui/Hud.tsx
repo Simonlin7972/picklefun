@@ -22,7 +22,8 @@ import { ScorePanel } from "./ScorePanel";
 import { ServePanel } from "./ServePanel";
 import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, X } from "./icons";
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
+import { CloseButton } from "./primitives";
 
 const PANEL: Record<ChapterId, ComponentType> = {
   tour: TourPanel,
@@ -217,14 +218,7 @@ function SheetHead({ title, onClose, onBack }: { title: string; onClose: () => v
         </button>
       )}
       <h2 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight text-white">{title}</h2>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={COPY.close[lang]}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      <CloseButton label={COPY.close[lang]} onClick={onClose} />
     </div>
   );
 }

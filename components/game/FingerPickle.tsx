@@ -15,6 +15,7 @@ import { useApp } from "@/lib/store";
 import { useOffline } from "../score/hooks";
 import { ChevronLeft } from "../ui/icons";
 import { Logo } from "../ui/Logo";
+import { GLASS_BUTTON, PRIMARY, SECONDARY } from "../ui/primitives";
 import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
 
@@ -35,8 +36,8 @@ const GRADE: Record<Feedback["grade"], { text: string; tone: string }> = {
   good: { text: "不錯", tone: "text-white" },
   early: { text: "太早", tone: "text-amber-300" },
   late: { text: "太晚", tone: "text-amber-300" },
-  miss: { text: "沒接到", tone: "text-rose-300" },
-  whiff: { text: "揮空了", tone: "text-rose-300" },
+  miss: { text: "沒接到", tone: "text-red-300" },
+  whiff: { text: "揮空了", tone: "text-red-300" },
   winner: { text: "得分！", tone: "text-lime-300" },
 };
 
@@ -317,7 +318,7 @@ export default function FingerPickle() {
     <Link
       href="/"
       aria-label="回首頁"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-sm transition active:scale-95 ${size} ${place}`}
+      className={`${GLASS_BUTTON} ${size} ${place}`}
     >
       <ChevronLeft className="h-5 w-5" />
     </Link>
@@ -377,11 +378,11 @@ export default function FingerPickle() {
             <div className="text-xs tracking-widest text-white/70">分數</div>
             <div className="flex items-baseline gap-2">
               {/* Keyed on the score, so it bumps each time it goes up. */}
-              <div key={hud.score} className={`font-[family-name:var(--font-baloo)] text-5xl leading-none drop-shadow ${hud.score ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
+              <div key={hud.score} className={`font-brand text-5xl leading-none drop-shadow ${hud.score ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
                 {hud.score}
               </div>
               {hud.mult > 1 && (
-                <div key={hud.mult} className="animate-[fp-pop_0.35s_ease-out_both] rounded-full bg-lime-300 px-2 py-0.5 font-[family-name:var(--font-baloo)] text-lg leading-tight text-slate-900 shadow-[0_0_16px_rgba(217,255,58,0.6)]">
+                <div key={hud.mult} className="animate-[fp-pop_0.35s_ease-out_both] rounded-full bg-lime-300 px-2 py-0.5 font-brand text-lg leading-tight text-slate-950 shadow-[0_0_16px_color-mix(in_oklab,var(--color-lime-300)_60%,transparent)]">
                   ×{hud.mult}
                 </div>
               )}
@@ -391,13 +392,13 @@ export default function FingerPickle() {
         </div>
         <div className="flex flex-col items-end">
           <div className="text-xs tracking-widest text-white/70">最佳・{boardName(mode, level)}</div>
-          <div className="font-[family-name:var(--font-baloo)] text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
+          <div className="font-brand text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
           {/* The balls left, drawn as the site's logo ball: a lost one drains of colour. */}
           <div className="mt-2 flex gap-1" role="img" aria-label={`剩 ${hud.lives} 顆球`}>
             {Array.from({ length: LIVES }, (_, i) => (
               <Logo
                 key={i < hud.lives ? `on-${i}` : `off-${i}`}
-                className={`h-5 w-5 ${i < hud.lives ? "drop-shadow-[0_0_6px_rgba(217,255,58,0.6)]" : "animate-[fp-lose_0.5s_ease-out] opacity-35 grayscale"}`}
+                className={`h-5 w-5 ${i < hud.lives ? "drop-shadow-[0_0_6px_color-mix(in_oklab,var(--color-lime-300)_60%,transparent)]" : "animate-[fp-lose_0.5s_ease-out] opacity-35 grayscale"}`}
               />
             ))}
           </div>
@@ -409,13 +410,13 @@ export default function FingerPickle() {
         <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-1 animate-[fp-pop_0.45s_ease-out_both] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
           <div className={`text-3xl font-bold ${GRADE[fb.grade].tone}`}>{GRADE[fb.grade].text}</div>
           {fb.points > 0 && (
-            <div className={`font-[family-name:var(--font-baloo)] text-2xl ${fb.mult > 1 ? "text-lime-300" : "text-white"}`}>
+            <div className={`font-brand text-2xl ${fb.mult > 1 ? "text-lime-300" : "text-white"}`}>
               +{fb.points}
               {fb.mult > 1 && <span className="ml-1 text-base">（×{fb.mult}）</span>}
             </div>
           )}
           {fb.kind && fb.grade !== "whiff" && <div className="text-base text-white/90">{KIND[fb.kind]}</div>}
-          {outcome && <div className={`text-xl font-bold ${fb.grade === "winner" ? "text-white" : "text-rose-300"}`}>{outcome}</div>}
+          {outcome && <div className={`text-xl font-bold ${fb.grade === "winner" ? "text-white" : "text-red-300"}`}>{outcome}</div>}
         </div>
       )}
 
@@ -434,7 +435,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           type="button"
           onClick={pause}
           aria-label="暫停"
-          className="absolute bottom-[max(env(safe-area-inset-bottom),16px)] left-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-sm transition active:scale-95"
+          className={`${GLASS_BUTTON} absolute bottom-[max(env(safe-area-inset-bottom),16px)] left-4 z-10 h-11 w-11`}
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -443,7 +444,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
       {phase === "countdown" && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/30" aria-live="assertive">
           {/* Keyed on the number, so each one pops in. */}
-          <div key={count} className="animate-[fp-pop_0.4s_ease-out] font-[family-name:var(--font-baloo)] text-9xl leading-none text-white drop-shadow-lg">
+          <div key={count} className="animate-[fp-pop_0.4s_ease-out] font-brand text-9xl leading-none text-white drop-shadow-lg">
             {count}
           </div>
         </div>
@@ -452,10 +453,10 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
       {phase === "paused" && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-slate-950/60 px-6 backdrop-blur-sm">
           <h2 className="mb-2 text-3xl font-bold">暫停練習</h2>
-          <button onClick={resume} className="w-full max-w-xs rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+          <button onClick={resume} className={`${PRIMARY} w-full max-w-xs py-3 text-lg`}>
             繼續
           </button>
-          <button onClick={quit} className="w-full max-w-xs rounded-full bg-white/10 py-3 text-lg font-bold text-white ring-1 ring-white/20 active:scale-95">
+          <button onClick={quit} className={`${SECONDARY} w-full max-w-xs py-3 text-lg`}>
             結束這局
           </button>
           <button onClick={toMenu} className="mt-1 py-2 text-sm text-white/80 active:text-white">
@@ -468,9 +469,9 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-slate-950/95 via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
           <div className="text-sm tracking-widest text-white/70">這局結束・{boardName(result.mode, result.level)}</div>
           {result.record && (
-            <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-lime-300 px-3 py-1 text-sm font-bold text-slate-900 shadow-[0_0_20px_rgba(217,255,58,0.6)]">新紀錄！</div>
+            <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-lime-300 px-3 py-1 text-sm font-bold text-slate-950 shadow-[0_0_20px_color-mix(in_oklab,var(--color-lime-300)_60%,transparent)]">新紀錄！</div>
           )}
-          <div className="mt-2 font-[family-name:var(--font-baloo)] text-8xl leading-none drop-shadow">{result.score}</div>
+          <div className="mt-2 font-brand text-8xl leading-none drop-shadow">{result.score}</div>
           <div className="mt-1 text-sm text-white/70">最佳 {result.best}</div>
           <dl className="mt-6 grid w-full max-w-xs grid-cols-4 gap-2 text-center">
             {[
@@ -482,21 +483,21 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               // The number shows above its label, but the label comes first, as a list of terms wants.
               <div key={label} className="flex flex-col-reverse rounded-2xl bg-white/10 py-3 ring-1 ring-white/10">
                 <dt className="mt-1 text-xs text-white/70">{label}</dt>
-                <dd className="font-[family-name:var(--font-baloo)] text-2xl leading-none">{n}</dd>
+                <dd className="font-brand text-2xl leading-none">{n}</dd>
               </div>
             ))}
           </dl>
           <button
             onClick={() => setCardOpen(true)}
             disabled={card?.of !== result}
-            className="mt-6 w-full max-w-xs rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 transition active:scale-95 disabled:opacity-60"
+            className={`${PRIMARY} mt-6 w-full max-w-xs py-3 text-lg`}
           >
             {card?.of === result ? "分享成績卡" : "成績卡製作中…"}
           </button>
-          <button onClick={start} className="mt-3 w-full max-w-xs rounded-full bg-white py-3 text-lg font-bold text-slate-900 active:scale-95">
+          <button onClick={start} className="mt-3 w-full max-w-xs rounded-full bg-white py-3 text-lg font-semibold text-slate-950 transition hover:bg-slate-100 active:scale-[0.98]">
             再玩一次
           </button>
-          <button onClick={toMenu} className="mt-3 w-full max-w-xs rounded-full bg-white/10 py-3 text-base font-bold text-white ring-1 ring-white/20 active:scale-95">
+          <button onClick={toMenu} className={`${SECONDARY} mt-3 w-full max-w-xs py-3 text-base`}>
             回遊戲首頁・換場地
           </button>
         </div>
@@ -509,7 +510,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           <img src={card.url} alt={`成績卡：${card.of.score} 分`} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-white/10" />
           <div className="flex w-full max-w-xs gap-3">
             {card.shareable && (
-              <button onClick={shareCard} className="flex-1 rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+              <button onClick={shareCard} className={`${PRIMARY} flex-1 py-3 text-lg`}>
                 分享
               </button>
             )}
@@ -517,7 +518,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               href={card.url}
               download={`finger-pickle-${card.of.score}.png`}
               onClick={() => track("card_share", { method: "save", mode: card.of.mode, level: card.of.level, score: card.of.score })}
-              className={`flex-1 rounded-full py-3 text-center text-lg font-bold active:scale-95 ${card.shareable ? "bg-white/10 text-white ring-1 ring-white/20" : "bg-lime-300 text-slate-900"}`}
+              className={`${card.shareable ? SECONDARY : PRIMARY} flex-1 py-3 text-center text-lg`}
             >
               存圖
             </a>
@@ -558,7 +559,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                   aria-checked={venue === id}
                   onClick={() => pickVenue(id)}
                   className={`min-h-9 rounded-full px-3 text-sm transition active:scale-95 ${
-                    venue === id ? "bg-white font-semibold text-slate-900" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                    venue === id ? "bg-white font-semibold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
                   }`}
                 >
                   {SCENES[id].name.zh}
@@ -577,7 +578,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                   aria-checked={mode === id}
                   onClick={() => pickMode(id)}
                   className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                    mode === id ? "bg-white font-bold text-slate-900" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                    mode === id ? "bg-white font-bold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
                   }`}
                 >
                   {MODE_COPY[id]}
@@ -590,7 +591,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
             <div className="mb-2 flex justify-between text-xs tracking-widest text-white/60">
               <span>難度</span>
               <span>
-                最佳 <b className="font-[family-name:var(--font-baloo)] text-sm text-white">{best}</b>
+                最佳 <b className="font-brand text-sm text-white">{best}</b>
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="難度">
@@ -602,7 +603,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                   aria-checked={level === id}
                   onClick={() => pickLevel(id)}
                   className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                    level === id ? "bg-lime-300 font-bold text-slate-900" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                    level === id ? "bg-lime-300 font-bold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
                   }`}
                 >
                   {LEVEL_COPY[id].name}
@@ -613,7 +614,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           </div>
           <div className="mt-5 flex w-full max-w-xs items-center gap-3">
             {back("h-[52px] w-[52px]")}
-            <button onClick={start} className="flex-1 rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+            <button onClick={start} className={`${PRIMARY} flex-1 py-3 text-lg`}>
               開始練習
             </button>
           </div>

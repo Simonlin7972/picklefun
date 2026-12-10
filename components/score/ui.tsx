@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { Modal } from "@/components/ui/primitives";
+import { ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
 
 /** The page behind the scoreboard: the loading screen's dark glow, since there is no court behind it. */
 export const PAGE = "bg-[radial-gradient(ellipse_at_top,#1e293b_0%,#020617_70%)] text-white";
@@ -15,9 +15,8 @@ export const PANEL = "rounded-2xl bg-white/5 ring-1 ring-white/10";
 export const FIELD =
   "h-11 w-full min-w-0 rounded-xl bg-white/5 px-3 text-base text-white ring-1 ring-white/10 transition outline-none placeholder:text-slate-500 focus:bg-white/10 focus:ring-lime-300/60";
 
-export const PRIMARY = "rounded-full bg-lime-300 font-semibold text-slate-950 transition hover:bg-lime-200 active:scale-[0.98]";
-export const SECONDARY = "rounded-full bg-white/10 font-medium text-white transition hover:bg-white/20 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
-export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20";
+// The buttons are the site's own, shared with the 3D lessons and the game.
+export { ICON_BUTTON, PRIMARY, SECONDARY };
 
 /** The site's mark, as it sits in the corner of the 3D lessons, linking back to them. */
 export function Brand({ title }: { title?: string }) {

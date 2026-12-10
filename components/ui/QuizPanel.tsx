@@ -5,6 +5,7 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { explain, ScoreCall, TEAM } from "./ScorePanel";
 import { ArrowCounterClockwise } from "./icons";
+import { PRIMARY } from "./primitives";
 import { MORE, Segmented, StepList, ToneCard } from "./shared";
 import { Transport } from "./Transport";
 
@@ -43,7 +44,8 @@ const COPY = {
 
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k) => String(values[k]));
 
-const PRIMARY = "flex h-11 w-full items-center justify-center rounded-xl bg-lime-300 text-sm font-bold text-slate-950 transition hover:bg-lime-200";
+/** The quiz's one way forward, the full width of the panel. */
+const NEXT = `${PRIMARY} flex h-11 w-full items-center justify-center text-sm`;
 
 function RoundDone() {
   const lang = useApp((s) => s.lang);
@@ -56,7 +58,7 @@ function RoundDone() {
       <p className="text-sm font-medium text-slate-400">{COPY.roundDone[lang]}</p>
       <p className="text-3xl font-bold tabular-nums text-white">{fill(COPY.roundScore[lang], { n: judge.right, total })}</p>
       <p className="text-sm leading-relaxed text-slate-200">{(perfect ? COPY.perfect : COPY.good)[lang]}</p>
-      <button type="button" onClick={again} className={`${PRIMARY} mt-1`}>
+      <button type="button" onClick={again} className={`${NEXT} mt-1`}>
         {COPY.again[lang]}
       </button>
     </div>
@@ -118,7 +120,7 @@ function Judge() {
               </>
             )}
           </ToneCard>
-          <button type="button" onClick={next} className={PRIMARY}>
+          <button type="button" onClick={next} className={NEXT}>
             {(last ? COPY.results : COPY.next)[lang]}
           </button>
           <Transport />
@@ -151,7 +153,7 @@ function CallDrill() {
       )}
       <ScoreCall game={call.before} />
       {phase === "ready" && (
-        <button type="button" onClick={play} className={PRIMARY}>
+        <button type="button" onClick={play} className={NEXT}>
           {COPY.start[lang]}
         </button>
       )}
@@ -192,7 +194,7 @@ function CallDrill() {
               <ToneCard tone={correct ? "ok" : "fault"} title={(correct ? COPY.correct : COPY.wrong)[lang]} sub={said.title}>
                 {said.desc}
               </ToneCard>
-              <button type="button" onClick={next} className={PRIMARY}>
+              <button type="button" onClick={next} className={NEXT}>
                 {COPY.next[lang]}
               </button>
             </>

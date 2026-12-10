@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
 import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
+import { LIME } from "@/lib/brand";
 import { QUALITY, useQuality } from "@/lib/quality";
 import type { SceneId } from "@/lib/scenes";
 import { playBounce, playCrowd, playHit, playNet } from "@/lib/sound";
@@ -133,7 +134,7 @@ function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
     m.visible = h.length > 1;
     if (!m.visible) return;
 
-    mat.current.color.set(juice.hot ? "#d9ff3a" : "#fff1c4");
+    mat.current.color.set(juice.hot ? LIME : "#fff1c4");
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
     const col = geo.getAttribute("color") as THREE.BufferAttribute;
     for (let i = 0; i < TRAIL; i++) {
@@ -184,7 +185,7 @@ function TimingRing({ game, clock }: Props) {
     m.quaternion.copy(camera.quaternion);
     m.scale.setScalar(0.09 + Math.max(left, 0) * 0.55);
     const perfect = Math.abs(left) <= PERFECT;
-    mat.current.color.set(perfect ? "#d9ff3a" : "#ffffff");
+    mat.current.color.set(perfect ? LIME : "#ffffff");
     mat.current.opacity = perfect ? 1 : 0.85;
   });
   return (

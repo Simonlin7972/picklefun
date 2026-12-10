@@ -9,6 +9,31 @@ import { X } from "./icons";
  * them without loading the lessons' state.
  */
 
+/*
+ * The button recipes, as class lists: give them a height, padding and text size where they are used.
+ * Lime is the one primary action on a screen; its text is always slate-950.
+ */
+export const PRIMARY =
+  "rounded-full bg-lime-300 font-semibold text-slate-950 transition hover:bg-lime-200 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
+export const SECONDARY = "rounded-full bg-white/10 font-medium text-white transition hover:bg-white/20 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
+export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20";
+/** A round control floating over the court or the game: the dark glass of the top bar. */
+export const GLASS_BUTTON = "flex shrink-0 items-center justify-center rounded-full bg-slate-950/70 text-white ring-1 ring-white/10 backdrop-blur-md transition hover:bg-slate-900/80 active:scale-95";
+
+/** The ✕ at the top right of a dialog or sheet: a bare 44px circle that lights up under the pointer. */
+export function CloseButton({ label, onClick, className = "" }: { label: string; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white ${className}`}
+    >
+      <X className="h-4 w-4" />
+    </button>
+  );
+}
+
 /** A popup over the page: a native modal dialog, so focus and Escape are handled for free. */
 export function Modal({
   open,
@@ -148,14 +173,7 @@ export function BottomSheet({
           <h2 id={titleId} className="text-lg leading-tight font-bold">
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <CloseButton label={closeLabel} onClick={onClose} />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3">{children}</div>

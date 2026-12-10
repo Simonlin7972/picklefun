@@ -1,4 +1,5 @@
 import { encode } from "uqr";
+import { LIME } from "@/lib/brand";
 import { LOGO_HOLES } from "../ui/Logo";
 
 /**
@@ -14,7 +15,6 @@ export const CARD_H = 1350;
 const PHOTO_H = 860;
 const PAD = 64;
 const INK = "#0b1220";
-const LIME = "#d9ff3a";
 
 export type CardData = {
   score: number;
