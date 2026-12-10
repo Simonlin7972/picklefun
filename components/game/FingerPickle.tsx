@@ -10,12 +10,13 @@ import { readBest, saveBest, useBest } from "@/lib/game/record";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
 import { pickLevel, pickMode, pickVenue, useLevel, useMode, useVenue } from "@/lib/game/venue";
 import { SCENES, type SceneId } from "@/lib/scenes";
-import { unlockAudio } from "@/lib/sound";
+import { unlockAudio, useSound } from "@/lib/sound";
+import { MUSIC_CREDIT, TRACKS, useCourtMusic, useMusic } from "@/lib/game/music";
 import { useApp } from "@/lib/store";
 import { useOffline } from "../score/hooks";
-import { ChevronLeft } from "../ui/icons";
+import { ChevronRight, MusicNotes, Pause, SpeakerHigh } from "../ui/icons";
 import { Logo } from "../ui/Logo";
-import { GLASS_BUTTON, PRIMARY, SECONDARY } from "../ui/primitives";
+import { BottomSheet, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
 import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
 
@@ -95,6 +96,8 @@ export default function FingerPickle() {
   const stillsRef: StillsRef = useRef(null);
   const [card, setCard] = useState<{ of: Result; url: string; blob: Blob; shareable: boolean } | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
+  // The menu's settings sheet.
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // Opened here first, the game still sets up the site's offline copy, so it plays with no signal.
   useOffline();
   const level = useLevel("normal");
@@ -108,6 +111,7 @@ export default function FingerPickle() {
   const down = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
   // Until a location is picked here, the game is where the site was.
   const venue = useVenue(useApp((s) => s.scene));
+  useCourtMusic(venue, phase === "paused" || phase === "over");
 
   // The site's shared look (the finishing passes' exposure) follows the location, so it is kept
   // on the same one, and going back to the court lands there too.
@@ -313,17 +317,6 @@ export default function FingerPickle() {
     setTrail((t) => (t ? { ...t, live: false } : t));
   };
 
-  /** Back to the site's court: beside the start button, then in the bottom-left corner while playing. */
-  const back = (size: string, place = "") => (
-    <Link
-      href="/"
-      aria-label="回首頁"
-      className={`${GLASS_BUTTON} ${size} ${place}`}
-    >
-      <ChevronLeft className="h-5 w-5" />
-    </Link>
-  );
-
   const fb = hud.feedback;
   const outcome = fb?.outcome ? (fb.grade === "winner" ? THEIR_OUTCOME : OUTCOME)[fb.outcome] : null;
 
@@ -437,7 +430,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           aria-label="暫停"
           className={`${GLASS_BUTTON} absolute bottom-[max(env(safe-area-inset-bottom),16px)] left-4 z-10 h-11 w-11`}
         >
-          <ChevronLeft className="h-5 w-5" />
+          <Pause className="h-5 w-5" />
         </button>
       )}
 
@@ -462,6 +455,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           <button onClick={toMenu} className="mt-1 py-2 text-sm text-white/80 active:text-white">
             回遊戲首頁
           </button>
+          <SoundSwitches venue={venue} className="mt-4 max-w-xs" />
         </div>
       )}
 
@@ -548,77 +542,115 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               <b className="text-lime-300">往下甩</b>殺高球，<b className="text-lime-300">點一下</b>擋回去
             </li>
           </ul>
-          <div className="mt-5 w-full max-w-xs">
-            <div className="mb-2 text-xs tracking-widest text-white/60">場地</div>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="場地">
-              {VENUES.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={venue === id}
-                  onClick={() => pickVenue(id)}
-                  className={`min-h-9 rounded-full px-3 text-sm transition active:scale-95 ${
-                    venue === id ? "bg-white font-semibold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
-                  }`}
-                >
-                  {SCENES[id].name.zh}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-4 w-full max-w-xs">
-            <div className="mb-2 text-xs tracking-widest text-white/60">模式</div>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="模式">
-              {MODE_IDS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === id}
-                  onClick={() => pickMode(id)}
-                  className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                    mode === id ? "bg-white font-bold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
-                  }`}
-                >
-                  {MODE_COPY[id]}
-                </button>
-              ))}
-            </div>
-            {mode === "doubles" && <p className="mt-2 text-xs text-white/60">你顧右半邊和中間，左半邊交給隊友</p>}
-          </div>
-          <div className="mt-4 w-full max-w-xs">
-            <div className="mb-2 flex justify-between text-xs tracking-widest text-white/60">
-              <span>難度</span>
-              <span>
-                最佳 <b className="font-brand text-sm text-white">{best}</b>
+          {/* The settings fold into one line, so the court stays in view; a tap opens them in a sheet. */}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-haspopup="dialog"
+            className="mt-5 flex w-full max-w-xs items-center gap-3 rounded-2xl bg-white/10 py-2.5 pl-4 pr-3 text-left ring-1 ring-white/15 transition hover:bg-white/15 active:scale-[0.98]"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">
+                {SCENES[venue].name.zh}・{MODE_COPY[mode]}・{LEVEL_COPY[level].name}
               </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="難度">
-              {LEVEL_IDS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={level === id}
-                  onClick={() => pickLevel(id)}
-                  className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                    level === id ? "bg-lime-300 font-bold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
-                  }`}
-                >
-                  {LEVEL_COPY[id].name}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-white/60">{LEVEL_COPY[level].about}</p>
-          </div>
-          <div className="mt-5 flex w-full max-w-xs items-center gap-3">
-            {back("h-[52px] w-[52px]")}
-            <button onClick={start} className={`${PRIMARY} flex-1 py-3 text-lg`}>
-              開始練習
-            </button>
-          </div>
+              <span className="block text-xs text-white/60">
+                最佳 <b className="font-brand text-white">{best}</b>
+              </span>
+            </span>
+            <span className="shrink-0 text-xs text-white/60">更改</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
+          </button>
+          <button onClick={start} className={`${PRIMARY} mt-5 w-full max-w-xs py-3 text-lg`}>
+            開始練習
+          </button>
         </div>
+      )}
+
+      <BottomSheet open={phase === "menu" && settingsOpen} onClose={() => setSettingsOpen(false)} title="比賽設定" closeLabel="關閉">
+        <div className="px-1.5 pb-1 pt-2">
+            <div className="w-full">
+              <div className="mb-2 text-xs tracking-widest text-white/60">場地</div>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="場地">
+                {VENUES.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={venue === id}
+                    onClick={() => pickVenue(id)}
+                    className={`min-h-9 rounded-full px-3 text-sm transition active:scale-95 ${
+                      venue === id ? "bg-white font-semibold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                    }`}
+                  >
+                    {SCENES[id].name.zh}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5 w-full">
+              <div className="mb-2 text-xs tracking-widest text-white/60">模式</div>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="模式">
+                {MODE_IDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === id}
+                    onClick={() => pickMode(id)}
+                    className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
+                      mode === id ? "bg-white font-bold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                    }`}
+                  >
+                    {MODE_COPY[id]}
+                  </button>
+                ))}
+              </div>
+              {mode === "doubles" && <p className="mt-2 text-xs text-white/60">你顧右半邊和中間，左半邊交給隊友</p>}
+            </div>
+            <div className="mt-5 w-full">
+              <div className="mb-2 flex justify-between text-xs tracking-widest text-white/60">
+                <span>難度</span>
+                <span>
+                  最佳 <b className="font-brand text-sm text-white">{best}</b>
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="難度">
+                {LEVEL_IDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={level === id}
+                    onClick={() => pickLevel(id)}
+                    className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
+                      level === id ? "bg-lime-300 font-bold text-slate-950" : "bg-white/10 text-white/85 ring-1 ring-white/15"
+                    }`}
+                  >
+                    {LEVEL_COPY[id].name}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-white/60">{LEVEL_COPY[level].about}</p>
+            </div>
+            <div className="mt-5 w-full">
+              <div className="mb-2 text-xs tracking-widest text-white/60">聲音</div>
+              <SoundSwitches venue={venue} />
+            </div>
+          <button type="button" onClick={() => setSettingsOpen(false)} className={`${PRIMARY} mt-6 w-full py-3`}>
+            完成
+          </button>
+        </div>
+      </BottomSheet>
+
+      {/* The site's mark, as the court page shows it on a phone: back to the court. */}
+      {phase === "menu" && (
+        <Link
+          href="/"
+          aria-label="回 PickleFun 首頁"
+          className="absolute left-5 top-[max(env(safe-area-inset-top),16px)] z-10 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md active:scale-95"
+        >
+          <Logo className="h-7 w-7" />
+        </Link>
       )}
 
       {/* Held sideways the court does not fit: ask for the phone upright. The game pauses meanwhile. */}
@@ -626,6 +658,41 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         <div className="text-2xl font-bold">請把手機轉成直向</div>
         <div className="text-sm text-white/70">手指匹克要直著拿、單手玩</div>
       </div>
+    </div>
+  );
+}
+
+/** The music and the game's sounds, each on its own switch, and whose music is playing. */
+function SoundSwitches({ venue, className = "" }: { venue: SceneId; className?: string }) {
+  const music = useMusic((s) => s.on);
+  const toggleMusic = useMusic((s) => s.toggle);
+  const sound = useSound((s) => s.on);
+  const toggleSound = useSound((s) => s.toggle);
+  const rows = [
+    { label: "音樂", Icon: MusicNotes, on: music, toggle: toggleMusic },
+    { label: "音效", Icon: SpeakerHigh, on: sound, toggle: toggleSound },
+  ];
+  return (
+    <div className={`w-full ${className}`}>
+      <div className="grid grid-cols-2 gap-2">
+        {rows.map(({ label, Icon, on, toggle }) => (
+          <button
+            key={label}
+            type="button"
+            role="switch"
+            aria-checked={on}
+            onClick={toggle}
+            className="flex min-h-11 items-center gap-2 rounded-2xl bg-white/10 px-3 text-sm ring-1 ring-white/15 transition active:scale-95"
+          >
+            <Icon className={`h-5 w-5 shrink-0 ${on ? "text-lime-300" : "text-white/40"}`} />
+            <span className="flex-1 text-left">{label}</span>
+            <Switch on={on} />
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-balance text-[11px] leading-snug text-white/50">
+        ♪ {TRACKS[venue].title}・{MUSIC_CREDIT}
+      </p>
     </div>
   );
 }

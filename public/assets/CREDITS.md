@@ -28,3 +28,15 @@ Downloaded and converted to WebP by `scripts/fetch-materials.mjs`.
 | File | Source | Licence |
 |---|---|---|
 | `shared/water/normals.webp` | `waternormals.jpg` from the [three.js examples](https://github.com/mrdoob/three.js/tree/r187/examples/textures) | MIT |
+
+## Finger Pickle music (CC BY 4.0, by Kevin MacLeod, [incompetech.com](https://incompetech.com))
+
+Licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Each track is re-encoded at 96 kbps with its trailing silence cut, and the game names the one playing.
+
+| Court | File | Track |
+|---|---|---|
+| New Taipei Metropolitan Park | `/audio/game/park.mp3` | "Glitter Blast" |
+| Tokyo Tower | `/audio/game/tokyo.mp3` | "Laser Groove" |
+| Sydney Opera House | `/audio/game/sydney.mp3` | "Bummin on Tremelo" |
+| Taipei 101 | `/audio/game/taipei.mp3` | "Chillin Hard" |
+| Mount Fuji | `/audio/game/fuji.mp3` | "Ishikari Lore" |
