@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全球匹克球競品分析</title>
+<meta name="claude:search" content="台灣與全球匹克球網站、App 與球館系統的競品分析報告，重點拆解 PickleTown 匹克城的功能、版本節奏與商業模式。頁首用一座匹克球場當市場地圖，把揪團、內容、計分、訂場 SaaS 與零售業者放進球場各區。內含球館系統價格比較、對手一覽表、全球計分與教學 App 的比較，以及給 PickleFun 的建議，類似一份產業研究報告。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research write-up a founder shares with partners, calm and dense
+   IDEA the market drawn as a pickleball court: player side, kitchens, net, venue side
+   PICTURE a full-width court in sport-court blue with every product placed in its zone, the empty spot marked in ball yellow
+   COLOUR white ground, ink, court blue #1f5bc4 dominant, kitchen blue support, ball yellow #dff23d accent, claret for threats
+   TYPE Barlow Condensed for figures + Noto Sans TC for everything else
+   LAYOUT title and finding across the top, court full width, figures ruled row; phone: court turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c121c);--ink:light-dark(#111418,#e8edf4);--mut:light-dark(#555e6b,#9ba7b7);--rule:light-dark(#e2e6ec,#243041);--soft:light-dark(#f3f6fa,#131b28);--court:light-dark(#1f5bc4,#1b4596);--kit:light-dark(#3b82e6,#2a63c4);--ball:#dff23d;--threat:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--court)}
+:root[data-theme=dark] a{color:#8fb6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:#8fb6ff}}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.12;letter-spacing:-.01em;margin:0 0 14px;font-weight:900;text-wrap:balance;max-width:22em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 10px;font-weight:900;text-wrap:balance}
+h3{font-size:18px;margin:0 0 8px;font-weight:700}
+p{margin:0 0 12px}
+.lede{font-size:17px;max-width:46em;color:var(--ink)}
+.meta{font-size:14px;color:var(--mut)}
+.num{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.01em}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg);z-index:5}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+.court{background:var(--court);color:#fff;border-radius:6px;padding:clamp(10px,1.6vw,18px);margin-top:22px}
+.lines{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr) 14px minmax(0,.85fr) minmax(0,1.35fr);border:3px solid rgba(255,255,255,.92)}
+.zone{padding:14px 12px 16px;display:flex;flex-direction:column;gap:14px}
+.zone+.zone{border-left:3px solid rgba(255,255,255,.92)}
+.kit{background:var(--kit)}
+.net{background:repeating-linear-gradient(0deg,#0d1730 0 4px,#24324f 4px 8px);border-left:0!important}
+.net+.zone{border-left:0}
+.zt{font-size:15px;font-weight:900;margin:0}
+.zs{font-size:13px;opacity:.85;margin:-10px 0 0}
+.grp b{display:block;font-size:13px;font-weight:500;opacity:.88;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;line-height:1.3;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);white-space:nowrap}
+.chip.big{background:var(--ball);color:#111;font-weight:700}
+.gap{border:2px dashed var(--ball);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45}
+.gap strong{color:var(--ball);display:block;font-size:15px}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+@media(max-width:760px){.lines{grid-template-columns:minmax(0,1fr)}.zone+.zone{border-left:0;border-top:3px solid rgba(255,255,255,.92)}.net{height:14px;padding:0;background:repeating-linear-gradient(90deg,#0d1730 0 4px,#24324f 4px 8px)}.net+.zone{border-top:0}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:2px solid var(--ink);margin-top:26px}
+.figs div{padding:12px 14px 4px 0;border-bottom:1px solid var(--rule)}
+.figs .num{font-size:clamp(34px,4vw,44px);line-height:1;display:block;white-space:nowrap}
+.figs span{font-size:14px;color:var(--mut);display:block;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+dl.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0}
+dl.facts dt{color:var(--mut);font-size:14px;padding-top:2px}
+dl.facts dd{margin:0}
+.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px;position:relative}
+.loop div{background:var(--soft);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45;position:relative}
+.loop div:not(:last-child)::after{content:"→";position:absolute;right:-8px;top:50%;transform:translate(50%,-50%);color:var(--court);font-weight:700}
+.loopback{font-size:13px;color:var(--mut)}
+@media(max-width:560px){.loop{grid-template-columns:minmax(0,1fr)}.loop div:not(:last-child)::after{content:"↓";right:auto;left:50%;top:100%;transform:translate(-50%,-10%)}}
+ul.feat{margin:0;padding-left:1.1em}
+ul.feat li{margin-bottom:8px}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-top:3px solid var(--court);margin-top:18px}
+.tl>div{padding:10px 6px 0 0;border-left:1px solid var(--rule);padding-left:8px}
+.tl .m{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:18px;color:var(--court)}
+.tl p{font-size:13px;line-height:1.4;margin:6px 0 0}
+.tl p em{font-style:normal;color:var(--mut);display:block}
+.tl .hot .m{color:var(--threat)}
+@media(max-width:900px){.tl{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}}
+@media(max-width:520px){.tl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;font-weight:700;padding:10px 12px 8px 0;border-bottom:2px solid var(--ink);vertical-align:bottom}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:700;white-space:nowrap}
+.nw{white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:var(--soft);white-space:nowrap}
+.tag.hi{background:color-mix(in srgb,var(--threat) 14%,transparent);color:var(--threat);font-weight:700}
+.obs{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:18px 28px}
+.obs div{border-top:2px solid var(--court);padding-top:10px}
+.obs p{font-size:15px}
+.rec{background:var(--court);color:#fff}
+.rec h2,.rec h3{color:#fff}
+.rec a{color:var(--ball)}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:22px 32px;margin-top:18px}
+.recs div{border-top:2px solid var(--ball);padding-top:10px}
+.recs p,.recs li{font-size:15px}
+.recs ul{margin:0;padding-left:1.1em}
+.warn{margin-top:22px;background:var(--ball);color:#111;border-radius:6px;padding:12px 16px;font-size:15px}
+.src{columns:2 22em;column-gap:32px;font-size:14px;padding-left:1.1em}
+.src li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}td:first-child{white-space:normal}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:400}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>台灣匹克球產品都在搶揪團和訂場，教學和場邊計分還沒人做好</h1>
+<p class="lede">玩家端一律免費，錢都從球館收。最大的對手是 <strong>PickleTown 匹克城</strong>（一般說的「Pico Town」），它正從揪團往 DUPR 計分和訂場延伸。PickleFun 的機會在球場左下角那塊空地，而且這塊空地不只在台灣：全球都還沒有 3D、多語的規則教學。</p>
+<p class="meta">調查日期 2026 年 12 月 10 日。資料來自各產品官網、App Store 與公開文章；用戶數、場地數都是業者自報，未經第三方查證。</p>
+
+<div class="court" role="img" aria-label="市場地圖：把台灣匹克球產品依玩家端、雙邊平台、球館端放進一座球場">
+<div class="lines">
+<div class="zone">
+<p class="zt">玩家端</p>
+<div class="grp"><b>揪團社群</b><div class="chips"><span class="chip">台灣匹克聚會所</span><span class="chip">iPickleball</span><span class="chip">GRASS</span><span class="chip">Reclub</span></div></div>
+<div class="grp"><b>內容與教學</b><div class="chips"><span class="chip">PickleLand 匹克島</span><span class="chip">PaddleLab</span><span class="chip">PICKLEBALL.TW</span></div></div>
+<div class="grp"><b>計分</b><div class="chips"><span class="chip">DUPR 官方 App</span><span class="chip">PICKLEBALL.TW 計分器</span></div></div>
+<div class="gap"><strong>空地：PickleFun 的位置</strong>3D 規則教學、原生場邊計分（Live Activity、Apple Watch、離線）。目前只有文字文章和網頁工具。</div>
+</div>
+<div class="zone kit">
+<p class="zt">雙邊平台</p>
+<p class="zs">玩家這一側</p>
+<div class="chips"><span class="chip big">PickleTown App</span><span class="chip big">PickleGO</span></div>
+<p class="zs" style="margin:0">揪團、DUPR、排賽程、自助計分</p>
+</div>
+<div class="zone net" aria-hidden="true"></div>
+<div class="zone kit">
+<p class="zt">雙邊平台</p>
+<p class="zs">球館這一側</p>
+<div class="chips"><span class="chip big">PickleBook</span><span class="chip big">PickleGO 場館</span></div>
+<p class="zs" style="margin:0">訂場、儲值、無人場館</p>
+</div>
+<div class="zone">
+<p class="zt">球館端</p>
+<div class="grp"><b>訂場 SaaS</b><div class="chips"><span class="chip">LinkCourt 連連場</span><span class="chip">Gobooking</span><span class="chip">BookNow</span><span class="chip">tinybot</span></div></div>
+<div class="grp"><b>零售與品牌</b><div class="chips"><span class="chip">PicklePickle</span><span class="chip">HEAD／INFIN</span><span class="chip">JOOLA</span><span class="chip">Wika</span><span class="chip">JNICE</span><span class="chip">Selkirk</span></div></div>
+<div class="grp"><b>球館連鎖</b><div class="chips"><span class="chip">樂活</span><span class="chip">瘋匹克</span><span class="chip">PICKZONE</span><span class="chip">Pickle Day</span><span class="chip">Ahhh</span></div></div>
+</div>
+</div>
+</div>
+<p class="cap">黃色是同時經營玩家和球館兩邊的平台，也是最直接的對手。</p>
+
+<div class="figs">
+<div><b class="num">22,000+</b><span>PickleTown 自報球友數，上線約 11 個月</span></div>
+<div><b class="num">15+</b><span>使用 PickleBook 的球館</span></div>
+<div><b class="num">NT$0</b><span>所有對手的玩家端收費</span></div>
+<div><b class="num">NT$33,600</b><span>LinkCourt 年費，球館系統裡唯一公開的價格</span></div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="章節">
+<a href="#pickletown">PickleTown 匹克城</a>
+<a href="#rivals">其他對手</a>
+<a href="#saas">球館系統價格</a>
+<a href="#trends">市場觀察</a>
+<a href="#global">全球市場</a>
+<a href="#picklefun">對 PickleFun 的建議</a>
+<a href="#sources">來源</a>
+</nav>
+
+<section class="band" id="pickletown">
+<div class="wrap">
+<h2>PickleTown 用免費揪團 App 換球館生意，11 個月出了 20 多版</h2>
+<div class="two">
+<div>
+<dl class="facts">
+<dt>營運方</dt><dd>火種科技有限公司（統編 62063964）。App Store 上的賣家是 Geekaz LLC，兩者關係不明；創辦人未公開</dd>
+<dt>平台</dt><dd>iOS、Android、Web（pickletown.app）</dd>
+<dt>上線</dt><dd>最早版本 1.1.1 在 2026 年 1 月</dd>
+<dt>評價</dt><dd>App Store 台灣區 <span class="nw">4.7 分</span>（29 則），運動類免費榜第 7</dd>
+<dt>自報規模</dt><dd>球友 22,000+、揪團 6,000+ 場、球場 900+ 座（台灣 391 座）、90+ 城市。網站不同頁的球場數對不起來：391、479、900+</dd>
+<dt>收費</dt><dd>App 免費，沒有內購、沒有廣告</dd>
+</dl>
+<h3 style="margin-top:24px">商業模式：雙邊飛輪</h3>
+<div class="loop">
+<div>免費 App 靠高頻的揪團把玩家拉進來</div>
+<div>App 裡出現「訂場」分頁，球館想被看見</div>
+<div>球館導入 PickleBook，目前免年費</div>
+<div>可訂的場越多，玩家越離不開</div>
+</div>
+<p class="loopback">轉回第一步。PickleBook 官網沒寫抽成或月費，推測之後靠金流手續費、加值模組、客製專案或轉年費收錢。另有部落格 SEO 和品牌聯名（Franklin 球折扣碼、aeball 球拍租借）。</p>
+</div>
+<div>
+<h3>玩家端功能</h3>
+<ul class="feat">
+<li><strong>找球場</strong>：地圖，標示室內外、收費、場數，有評論，可補登</li>
+<li><strong>揪團</strong>：等級、人數上限、公開或限俱樂部，審核、候補自動遞補、攜伴、報到、加入行事曆</li>
+<li><strong>排賽程</strong>：Round Robin 和 DUPR Round Robin，場數平均、避開重複搭檔，支援單打和固定搭檔</li>
+<li><strong>DUPR</strong>：自稱台灣唯一官方合作（未查證）。綁帳號、依分數篩選、<strong>把比分送進 DUPR</strong>、分數歷史</li>
+<li><strong>社交</strong>：俱樂部、動態牆、私訊、群聊 @、好評率、成就徽章、匿名互評</li>
+<li><strong>訂場</strong>：12 月剛上線，付款要跳到球館網站</li>
+</ul>
+<h3 style="margin-top:20px">球館端：PickleBook</h3>
+<p>球館官網（用自己的網域）、訂場、Open Play 和課程報名、點數儲值、線上商城、教練課、會員分級、藍新金流與電子發票、營運報表、代客訂場。加購門禁、燈控、冷氣。合作球館有 DOPE 水獺綠洲、Pickle Park、沐洲、Antler、Elton 等。規劃中：與 App 同步 Open Play、依 DUPR 自動分級、AI 客服。</p>
+</div>
+</div>
+
+<h3 style="margin-top:34px">2026 年版本節奏，紅色是與 PickleFun 計分板重疊的功能</h3>
+<div class="tl">
+<div><span class="m">1 月</span><p>1.1.1 上線<em>天氣預覽</em></p></div>
+<div><span class="m">2 月</span><p>1.2 動態牆</p></div>
+<div><span class="m">3 月</span><p><em>無紀錄</em></p></div>
+<div class="hot"><span class="m">4 月</span><p>1.4 快速配對、俱樂部、<strong>DUPR 對戰紀錄</strong></p></div>
+<div><span class="m">5 月</span><p>1.4.5 切換國家、海外球場</p></div>
+<div><span class="m">6 月</span><p><em>無紀錄</em></p></div>
+<div><span class="m">7 月</span><p>1.5 審核加入、候補自動遞補、Email 登入</p></div>
+<div class="hot"><span class="m">8 月</span><p>1.6.1 <strong>DUPR Round Robin 產生器</strong></p></div>
+<div><span class="m">9 月</span><p>1.6.3 LINE 分享</p></div>
+<div class="hot"><span class="m">10 月</span><p>1.6.4 <strong>DUPR 分數歷史</strong>、1.6.5 匿名互評</p></div>
+<div class="hot"><span class="m">11 月</span><p>1.7 成就徽章、<strong>單打和固定搭檔賽程</strong>、1.8.1 @提及</p></div>
+<div><span class="m">12 月</span><p>1.8.3 訂場分頁</p></div>
+</div>
+
+<h3 style="margin-top:34px">強項與弱點</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>強項</th><th>弱點與空隙</th></tr></thead>
+<tbody>
+<tr><td>揪團功能最完整：候補、審核、排賽程都有</td><td>計分是附在 DUPR 上的功能，沒有場邊即時計分的體驗</td></tr>
+<tr><td>DUPR 官方合作（自稱），是信任背書</td><td>沒有新手教學：不教規則、站位、發球輪替</td></tr>
+<tr><td>球館系統免費搶市佔，雙邊同時在長</td><td>服務條款和隱私權政策是通用範本，營運主體資訊不一致</td></tr>
+<tr><td>迭代極快，平均 1 到 2 週一版</td><td>對外數字前後不一</td></tr>
+<tr><td>iOS、Android、Web 全平台</td><td>訂場要跳外部網站付款，體驗斷掉</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="rivals" style="background:var(--soft)">
+<div class="wrap">
+<h2>PickleGO 是和計分板最直接重疊的對手，其他多半是內容站或佈告欄</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>產品</th><th>類型</th><th>重點功能</th><th>怎麼賺錢</th><th>和 PickleFun 重疊</th></tr></thead>
+<tbody>
+<tr><td>PickleGO</td><td>揪團、賽事、球館（Web、PWA、LINE Bot）</td><td>報名候補、排賽程、<strong>比賽模式自助計分並匯出 CSV 給 DUPR</strong>、自家 PickleGO 分數、教練預約、無人場館</td><td>玩家免費；球館年約 PRO 加一次性串接費</td><td><span class="tag hi">計分</span></td></tr>
+<tr><td>台灣匹克聚會所</td><td>揪團佈告欄（Web）</td><td>免註冊發布約打資訊，留 LINE 聯絡；自稱涵蓋 16 縣市 160 個場地</td><td>無，個人經營、完全免費</td><td><span class="tag">低</span></td></tr>
+<tr><td>iPickleball</td><td>目錄與賽事（Web、LINE 登入）</td><td>250+ 球場、賽事、教練、球拍目錄，LINE 一鍵報名</td><td>未見收費；球拍聯名折扣</td><td><span class="tag">低</span></td></tr>
+<tr><td>PICKLEBALL.TW</td><td>規則資料站（Web）</td><td>規則大全、42 個名詞、110 座球場、計分器、輪替計時器等 7 個工具</td><td>未見收費，個人經營</td><td><span class="tag hi">教學、計分</span></td></tr>
+<tr><td>PickleLand 匹克島</td><td>教練品牌與內容</td><td>場地攻略、規則入門、一對一和團體課、訓練營</td><td>教練課、LINE 貼圖、聯盟連結</td><td><span class="tag hi">教學</span></td></tr>
+<tr><td>PaddleLab</td><td>球拍評測與場地目錄</td><td>12 支球拍比較、111 座場地目錄</td><td>蝦皮聯盟行銷</td><td><span class="tag">內容 SEO</span></td></tr>
+<tr><td>GRASS</td><td>戶外活動交友 App</td><td>揪團活動，匹克球只是其中一項</td><td>品牌合作、廣告</td><td><span class="tag">低</span></td></tr>
+<tr><td>Reclub</td><td>海外社團 App</td><td>台北匹克球社團 693 名成員在用</td><td>未揭露</td><td><span class="tag">低</span></td></tr>
+<tr><td>PicklePickle</td><td>內湖專賣店與球場</td><td>球拍代理、DUPR 指定球網、球場建置、訂場</td><td>商品銷售、建置工程</td><td><span class="tag">低</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="saas">
+<div class="wrap">
+<h2>三家球館系統正在打價格戰，入門方案都是零元</h2>
+<p class="lede">它們同時在搶全台大約一百多家民營球館。玩家付的場地費由各球館自己訂，例如台北市網球中心離峰每小時 NT$400、尖峰 NT$800，社區球敘每人 NT$150–300。</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>系統</th><th>入門</th><th>進階</th><th>無人場館與設備</th><th>金流</th></tr></thead>
+<tbody>
+<tr><td>LinkCourt 連連場</td><td>免費，最多 2 面場，不需信用卡</td><td><span class="nw">NT$2,800／月</span>，年繳 <span class="nw">NT$33,600</span>（未稅），場數不限</td><td>設備 <span class="nw">NT$5–10 萬</span>，現勘後報價</td><td>藍新</td></tr>
+<tr><td>PickleBook</td><td>上線方案不收年費（限時夥伴），含官網和五大功能</td><td>菁英球館方案，依需求報價</td><td>客製：門禁、燈控、冷氣</td><td>藍新、電子發票</td></tr>
+<tr><td>PickleGO 場館</td><td>玩家功能全免費</td><td>年約 PRO（價格未公開），才有線上金流和儲值</td><td>開通串接 <span class="nw">NT$6,000</span>、金流串接 <span class="nw">NT$1,500</span>，不含硬體</td><td>藍新、ezPay</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="trends" style="background:var(--soft)">
+<div class="wrap">
+<h2>沒人向玩家收錢，LINE 和 DUPR 是所有人的基礎建設</h2>
+<div class="obs">
+<div><h3>玩家端沒人收錢</h3><p>台灣玩家不習慣為工具付費，所有人都在補貼玩家、向球館收錢。</p></div>
+<div><h3>球館系統搶同一塊餅</h3><p>LinkCourt 免費版、PickleBook 免年費、PickleGO 一次性收費，對象都是同一批民營球館。</p></div>
+<div><h3>LINE 是基礎建設</h3><p>登入、聯絡、Bot、社群幾乎都靠 LINE，揪團佈告欄甚至直接留 LINE ID。</p></div>
+<div><h3>DUPR 是共同語言</h3><p>揪團要分級、賽事要信賴分數，誰能把比分送進 DUPR，誰就有黏著度。</p></div>
+<div><h3>教學幾乎是空白</h3><p>只有部落格文章、靜態資料站和教練課，沒有互動式的規則教學。</p></div>
+<div><h3>場邊計分體驗很弱</h3><p>DUPR 官方 App 有廣告和付費牆；PickleGO 和資料站的計分器偏工具型，沒有原生體驗。</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="global">
+<div class="wrap">
+<h2>放眼全球：台灣對手出不了國，海外教學仍是空地，但計分板已經擠滿</h2>
+<div class="two">
+<div>
+<h3>台灣對手的護城河綁在本地</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>對手</th><th>綁在本地的東西</th></tr></thead>
+<tbody>
+<tr><td>PickleTown</td><td>價值來自台灣球友和球館；有海外球場資料和英文介面，但社群在台灣</td></tr>
+<tr><td>PickleGO、iPickleball、聚會所</td><td>LINE 登入、LINE Bot、中文介面</td></tr>
+<tr><td>LinkCourt、PickleBook</td><td>藍新金流、台灣電子發票、在地球館業務</td></tr>
+<tr><td>PickleLand、PaddleLab、資料站</td><td>中文內容、蝦皮聯盟</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div>
+<h3>PickleFun 不需要本地網路效應，可以直接賣到國外</h3>
+<ul class="feat">
+<li><strong>規則全球共通</strong>：3D 教學和計分邏輯做一次，每個市場都能用</li>
+<li><strong>網站已經中英雙語</strong>，場景有東京鐵塔、雪梨歌劇院、台北 101、富士山，本來就是國際化設計</li>
+<li><strong>計分板一個人下載就有價值</strong>，不靠球館或社群，可以直接在全球 App Store 上架</li>
+<li><strong>最大市場在美國</strong>，東南亞（越南、菲律賓）也正熱，台灣只是起點</li>
+</ul>
+</div>
+</div>
+
+<div class="two" style="margin-top:30px">
+<div>
+<h3>計分板：海外「原生、Apple Watch、Live Activity」已經是標配</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>App</th><th>特色</th></tr></thead>
+<tbody>
+<tr><td>Dropshot</td><td>Watch 和 iPhone，可接實體計分板、同步給其他球員</td></tr>
+<tr><td>Side Out</td><td>較早的 Watch 計分 App，附 iPhone 計分板模式</td></tr>
+<tr><td>DinkTally</td><td>Watch 經 iCloud 同步，統計勝率、發球效率；計分免費</td></tr>
+<tr><td>Rally</td><td>從手腕追蹤發球方和站位；歷史和統計要付費</td></tr>
+<tr><td>PickleBoard</td><td>主打 watchOS 26、Live Activity、動態島</td></tr>
+<tr><td>Score Keeper、Score Stacker</td><td>把比賽存進 Apple 健康當運動紀錄</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div>
+<h3>教學：全球都沒有 3D、多語、好入門的規則教學</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>產品</th><th>形式</th></tr></thead>
+<tbody>
+<tr><td>Pickleheads</td><td>網站上約 15 分鐘的免費新手課；App 是約球，不是互動教學</td></tr>
+<tr><td>All About Pickleball</td><td><span class="nw">US$2.99</span>。點球場學名稱、測驗、比賽模擬。<strong>概念最接近我們</strong>，但是 2D、只有英文</td></tr>
+<tr><td>Ruley</td><td>AI 裁判：描述情況，回答適用哪條規則</td></tr>
+<tr><td>Pickleball Rules Official</td><td><span class="nw">US$19.99</span>。依 2026 USA Pickleball 規則書回答是非題，偏查詢</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band rec" id="picklefun">
+<div class="wrap">
+<h2>不要正面打揪團和訂場，把教學和場邊計分做到別人追不上</h2>
+<p class="lede" style="color:#fff">揪團和訂場已經有 PickleTown、PickleGO 兩個迭代很快的玩家，加上三家球館系統。</p>
+<div class="recs">
+<div><h3>3D 規則教學是獨家</h3><p>對手只有文字和圖片。網站繼續做內容和 SEO，搶「匹克球規則」「怎麼計分」「廚房規則」這類新手關鍵字。</p></div>
+<div><h3>做全球，用教學打頭陣</h3><p>3D 教學網站做英文 SEO（pickleball rules、how to keep score、kitchen rule），帶人下載計分板。語言建議順序：英文、日文、越南文、西班牙文，進場前再查各國玩家數。</p></div>
+<div><h3>計分板在台灣靠原生，在海外要靠教學連動</h3><p>台灣對手都不是原生 App，但海外 Watch 計分 App 很多。第二個差異點：計分時看不懂就點一下，跳到那條規則的 3D 示範；自動提示誰發球、站哪邊；多語介面。</p></div>
+<div><h3>接上 DUPR</h3><p>先讓計分結果能匯出成 DUPR 可用的格式，之後再申請正式合作。PickleTown 和 PickleGO 都已經在做；DUPR 全球通用，每個市場都有用。</p></div>
+<div><h3>和 PickleTown 合作，不競爭</h3><p>它缺教學和好用的計分，我們缺玩家社群。可以談深連結，例如「揪團結束就用 PickleFun 計分」「新手先看 3D 教學」。</p></div>
+<div><h3>商業模式選項</h3><ul><li>計分板免費，歷史統計、Apple Watch、分享卡樣式做訂閱或買斷</li><li>把教學內容授權給球館和教練，當新手課教材</li><li>球館場邊大螢幕計分或直播模式，向球館收費</li></ul></div>
+</div>
+<p class="warn"><strong>先處理撞名。</strong>桃園龜山、林口已經有一家球館叫「瘋匹克 PickleFun」。上架 App、註冊商標、買關鍵字之前要先確認。</p>
+</div>
+</section>
+
+<section class="band" id="sources">
+<div class="wrap">
+<h2>來源</h2>
+<ul class="src">
+<li>PickleTown：<a href="https://pickletown.app/">官網</a>、<a href="https://pickletown.app/booking">PickleBook</a>、<a href="https://apps.apple.com/tw/app/id6756803356">App Store</a></li>
+<li>PickleGO：<a href="https://picklego.app/zh-TW">首頁</a>、<a href="https://picklego.app/zh-TW/faq">FAQ</a>、<a href="https://picklego.app/zh-TW/guide/unmanned-venue">無人場館</a></li>
+<li><a href="https://linkcourt.app/for-venues">LinkCourt 連連場</a></li>
+<li><a href="https://picklejo.tw/about">台灣匹克聚會所</a></li>
+<li><a href="https://ipickleball.com.tw/">iPickleball</a></li>
+<li><a href="https://p-ickleball.tw/about/">PICKLEBALL.TW</a></li>
+<li><a href="https://pickleland.tw/taipei-pickleball-courts/">PickleLand 匹克島</a></li>
+<li><a href="https://paddlelab.tw/courts/">PaddleLab 場地</a>、<a href="https://paddlelab.tw/where-to-buy-pickleball-paddle-taiwan/">球拍通路</a></li>
+<li><a href="https://grass.camp/about">GRASS</a></li>
+<li><a href="https://reclub.co/clubs/@taipei-pickleball-club">Reclub 台北社團</a></li>
+<li><a href="https://www.picklepickle.tw/">PicklePickle</a></li>
+<li><a href="https://www.ctpf.org.tw/blog/pickleball-where-to-play-taiwan/">中華民國匹克球總會</a></li>
+<li><a href="https://www.gvm.com.tw/article/120290">遠見：市場規模</a></li>
+<li><a href="https://www.ettoday.net/news/20260319/3135116.htm">ETtoday：Ahhh 酒吧球館</a></li>
+<li>全球計分：<a href="https://apps.apple.com/us/app/id6468658333">Dropshot</a>、<a href="https://apps.apple.com/us/app/side-out/id1671243214">Side Out</a>、<a href="https://apps.apple.com/app/id6790180166">DinkTally</a>、<a href="https://apps.apple.com/app/id6780994931">Rally</a></li>
+<li>全球教學：<a href="https://pickleheads.com/learn-to-play-pickleball">Pickleheads</a>、<a href="https://apps.apple.com/us/app/id6753720220">All About Pickleball</a>、<a href="https://apps.apple.com/us/app/id6670603189">Ruley</a>、<a href="https://apps.apple.com/us/app/id6761140517">Pickleball Rules Official</a></li>
+<li><a href="https://www.philstar.com/horoscope/2026/06/12/2534694/pickleball-boom-fuels-sports-tech-growth-philippines">Philstar：菲律賓匹克球熱潮</a></li>
+</ul>
+<p class="meta" style="margin-top:16px">沒查到的：台北匹克球訓練基地（要登入才看得到）、Gobooking（首頁沒有內容）、PicklePickle 訂場價格（網站限流）、PicoDaily LINE 社群（找不到網站）。</p>
+</div>
+</section>
+
+</body>
+</html>
