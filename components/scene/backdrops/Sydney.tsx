@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTexture } from "@react-three/drei";
+import { MeshReflectorMaterial, useTexture } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Water } from "three/examples/jsm/objects/Water.js";
@@ -895,6 +895,32 @@ function MirrorWater({ size }: { size: number }) {
 }
 
 /** Bennelong Point at golden hour: the forecourt, the sea wall, the Opera House beside it and the bridge across the cove. */
+/**
+ * The granite of the forecourt, worn smooth by forty years of feet: on the tiers that draw
+ * reflections it holds a soft, blurred mirror of the sails, the lamps and the low sun, as the
+ * real paving does in the evening. The mirror is half the size of the harbour's, since it is
+ * blurred anyway and is a second view of the scene drawn every frame.
+ */
+function Forecourt({ paving }: { paving: THREE.Texture }) {
+  const mirror = QUALITY[useQuality((s) => s.tier)].reflections;
+  if (!mirror) return <Surface surface="stone" metres={[190 - QUAY, 300]} detail={0.4} map={paving} roughness={0.72} {...layerOffset(LAYER.path)} />;
+  return (
+    <MeshReflectorMaterial
+      map={paving}
+      resolution={mirror / 2}
+      blur={[400, 120]}
+      mixBlur={1}
+      mixStrength={1.3}
+      mixContrast={1}
+      mirror={0.4}
+      depthScale={0}
+      roughness={0.5}
+      metalness={0}
+      {...layerOffset(LAYER.path)}
+    />
+  );
+}
+
 export function SydneyScene() {
   const paving = useMemo(() => pavingTexture("#bfae9f", "#93857a", 60, 90, 2), []);
   const sea = useMemo(() => rippleTexture(2600, 2600), []);
@@ -924,7 +950,7 @@ export function SydneyScene() {
       {/* Only 5 mm above the block's top, so it also takes a place in the floor's stack. */}
       <mesh rotation-x={-Math.PI / 2} position={[(QUAY + 190) / 2, -0.015, -70]} receiveShadow>
         <planeGeometry args={[190 - QUAY, 300]} />
-        <Surface surface="stone" metres={[190 - QUAY, 300]} detail={0.4} map={paving} roughness={0.72} {...layerOffset(LAYER.path)} />
+        <Forecourt paving={paving} />
       </mesh>
 
       <Balustrade from={78} to={-218} />
