@@ -120,6 +120,20 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Trên máy tính, bạn có thể thu gọn bảng bằng tay nắm ở cạnh phải; màn hình chuyển cảnh không còn bị bảng che nữa.",
         es: "En la versión de escritorio, puedes plegar el panel con el tirador de su borde derecho; la pantalla de transición al cambiar de escenario ya no queda tapada por los paneles.",
       },
+      {
+        zh: "新的載入動畫：球像真的匹克球一樣彈幾下，最後被球拍一打，衝過畫面、從球洞穿進球場。",
+        en: "A new loading animation: the ball bounces like a real pickleball, then a paddle hits it straight at you and you fly through one of its holes onto the court.",
+        ja: "新しい読み込みアニメーション：ボールが本物のピックルボールのように弾み、最後にパドルで打たれてこちらへ飛んできます。そのままボールの穴をくぐってコートに入ります。",
+        vi: "Hiệu ứng tải trang mới: quả bóng nảy như bóng pickleball thật, rồi bị vợt đánh lao thẳng về phía bạn, và bạn bay xuyên qua một lỗ trên bóng để vào sân.",
+        es: "Nueva animación de carga: la pelota bota como una pelota de pickleball de verdad, una pala la golpea hacia ti y entras en la pista a través de uno de sus agujeros.",
+      },
+      {
+        zh: "第一次來的時候，會先讓你看清楚整座球場，再問你想做什麼；點一下球場，說明面板就會打開。",
+        en: "On a first visit you now see the whole court before being asked what you came for, and the lesson panel opens as soon as you tap the court.",
+        ja: "初めて訪れたときは、まずコート全体を見てから、何をしたいか聞かれるようになりました。コートをタップすると説明パネルが開きます。",
+        vi: "Lần đầu ghé thăm, bạn sẽ được xem toàn bộ sân trước khi được hỏi muốn làm gì; chạm vào sân là bảng hướng dẫn sẽ mở ra.",
+        es: "En tu primera visita ves primero toda la pista antes de que te preguntemos qué quieres hacer, y el panel de la lección se abre en cuanto tocas la pista.",
+      },
     ],
   },
   {
