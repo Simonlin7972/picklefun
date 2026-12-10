@@ -16,6 +16,8 @@ import { Plants, scatter, type Placement } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
 import { glowTexture, mottledTexture, plankTexture, rng } from "../textures";
 import { Surface } from "../materials/Surface";
+import { Airliner, Cloudscape } from "../props/sky";
+import { SCENES } from "@/lib/scenes";
 
 const { surroundHalfW, surroundHalfL } = COURT;
 
@@ -115,6 +117,21 @@ function MountFuji() {
       <mesh geometry={geo} position={FUJI.at}>
         <meshStandardMaterial vertexColors roughness={0.95} />
       </mesh>
+      {/* A soft morning sky: cumulus resting along the ranges, high cirrus, and a jet far up. */}
+      <Cloudscape
+        sun={SCENES.fuji.sun}
+        seed={58}
+        banks={12}
+        lit="#ffffff"
+        shade="#e8edf5"
+        rim="#fff3e0"
+        wisps="#fbf1e6"
+        flecks={16}
+        fleck="#f3ece6"
+        band="#f6e2d0"
+        opacity={0.7}
+      />
+      <Airliner from={[-12000, 6200, -16000]} to={[12000, 6600, -13000]} period={180} offset={30} contrail={3000} />
       <DiamondFuji />
     </>
   );

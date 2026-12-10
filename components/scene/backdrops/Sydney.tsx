@@ -274,7 +274,8 @@ function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; 
       <mesh geometry={roof} material={vividMaterial()} renderOrder={1} onClick={tap} {...hover} />
       {/* The tiled outside, its panel joints catching the light. */}
       <mesh geometry={roof} castShadow receiveShadow>
-        <meshStandardMaterial map={tiles} bumpMap={joints} bumpScale={0.5} color="#fbf6ea" roughness={0.3} metalness={0.02} />
+        {/* Glazed ceramic tiles: a hard glassy glaze over the body, mirroring the sky and harbour. */}
+        <meshPhysicalMaterial map={tiles} bumpMap={joints} bumpScale={0.5} color="#fbf6ea" roughness={0.38} metalness={0.02} clearcoat={0.85} clearcoatRoughness={0.12} />
       </mesh>
       {/* The ribbed concrete underneath, seen above the glass. */}
       <mesh geometry={roof}>

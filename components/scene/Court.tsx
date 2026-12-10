@@ -35,13 +35,16 @@ function Slab({
   return (
     <mesh rotation-x={-Math.PI / 2} position-y={y} receiveShadow>
       <planeGeometry args={[w, d]} />
-      <meshStandardMaterial
+      {/* Acrylic court paint: a matt pigment under a thin satin coat that catches the sun and lamps. */}
+      <meshPhysicalMaterial
         color={color}
         map={wear}
         bumpMap={bump}
         bumpScale={0.6}
         roughness={roughness}
         metalness={0}
+        clearcoat={0.35}
+        clearcoatRoughness={0.42}
         {...layerOffset(layer)}
       />
     </mesh>

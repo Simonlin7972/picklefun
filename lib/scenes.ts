@@ -21,7 +21,8 @@ export type SkyConfig =
       horizon: string;
       /** How far up the sky the middle colour sits, from 0 (horizon) to 1 (straight up). */
       midAt: number;
-      glow?: { dir: Vec3; color: string; tightness: number; strength: number };
+      /** `disc`: the sun itself drawn at the glow's centre, as its angular radius in radians. */
+      glow?: { dir: Vec3; color: string; tightness: number; strength: number; disc?: number };
       /** Brightness of the stars, or 0 for none. */
       stars?: number;
     };
@@ -205,7 +206,7 @@ export const SCENES: Record<SceneId, SceneConfig> = {
       mid: "#f3d9b0",
       horizon: "#f6b862",
       midAt: 0.14,
-      glow: { dir: [-0.56, 0.2, -0.8], color: "#ffd690", tightness: 14, strength: 0.45 },
+      glow: { dir: [-0.56, 0.2, -0.8], color: "#ffd690", tightness: 14, strength: 0.45, disc: 0.014 },
     },
     fog: { color: "#f0cfa2", near: 350, far: 9000 },
     light: { intensity: 3.7, color: "#ffc98f" },
@@ -286,7 +287,7 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     sun: [68, 34, 26],
     sky: {
       kind: "gradient",
-      top: "#86b0e4",
+      top: "#6c9ddc",
       mid: "#cfe0f2",
       horizon: "#f8dcc0",
       midAt: 0.28,

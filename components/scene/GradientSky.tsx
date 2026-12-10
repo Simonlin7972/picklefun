@@ -28,6 +28,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uGlowColor;
   uniform float uGlowTightness;
   uniform float uGlowStrength;
+  uniform float uDisc;
   uniform float uStars;
   uniform float uTime;
   /** Exposure of the finishing passes' tone mapping, or 0 when the frame is drawn straight to the screen. */
@@ -52,6 +53,13 @@ const FRAGMENT = /* glsl */ `
     // A soft glow around one direction: the low sun, or a city's light.
     float g = max(dot(d, uGlowDir), 0.0);
     c += uGlowColor * (pow(g, uGlowTightness) * uGlowStrength);
+    if (uDisc > 0.0) {
+      // The low sun: a white-gold disc with a tight bright aureole, the glare that makes you squint.
+      float ang = acos(clamp(dot(d, uGlowDir), -1.0, 1.0));
+      float aureole = exp(-ang / (uDisc * 2.2));
+      c += uGlowColor * aureole * 0.55;
+      c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(uDisc, uDisc * 0.82, ang));
+    }
 
     if (uStars > 0.0) {
       // Two fields of stars, a sparse bright one and a dense faint one, each star off-centre in its
@@ -104,6 +112,7 @@ export function GradientSky({ sky, exposure = null }: { sky: Gradient; exposure?
       uGlowColor: { value: new THREE.Color(glow?.color ?? "#000000") },
       uGlowTightness: { value: glow?.tightness ?? 1 },
       uGlowStrength: { value: glow?.strength ?? 0 },
+      uDisc: { value: glow?.disc ?? 0 },
       uStars: { value: sky.stars ?? 0 },
       uTime: { value: 0 },
       uExposure: { value: exposure ?? 0 },

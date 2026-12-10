@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import * as THREE from "three";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { QUALITY, useQuality } from "@/lib/quality";
 import { COURT } from "@/lib/court";
 import { Bench, Building, FloodLight, Glow, Lantern, LightPool, type FacadeStyle } from "../props/furniture";
 import { Plants, type Placement } from "../props/plants";
@@ -212,6 +214,7 @@ export function TaipeiScene() {
     setFullMoon((f) => !f);
     playChime();
   });
+  const mirror = QUALITY[useQuality((s) => s.tier)].reflections;
   const { west, east, north, south } = ROOF;
   const deck = useMemo(() => pavingTexture("#6a6d72", "#4c4f54", 14, 18, 5), []);
   const streets = useMemo(() => mottledTexture("#2b2a33", "#3a3640", "#1f1e27", 260, 8), []);
@@ -255,7 +258,23 @@ export function TaipeiScene() {
       <Building position={[cx, GROUND, cz]} size={[w, -GROUND - 0.3, d]} style={DUSK_CITY} seed={5} />
       <mesh rotation-x={-Math.PI / 2} position={[cx, -0.02, cz]} receiveShadow>
         <planeGeometry args={[w, d]} />
-        <Surface surface="concrete" metres={[w, d]} detail={0.5} map={deck} roughness={0.85} />
+        {mirror ? (
+          // Just after a shower: the deck holds a film of water that mirrors 101 and the lamps, blurred by its grain.
+          <MeshReflectorMaterial
+            map={deck}
+            resolution={mirror}
+            blur={[140, 50]}
+            mixBlur={0.6}
+            mixStrength={3}
+            mixContrast={1.1}
+            mirror={0.8}
+            depthScale={0}
+            roughness={0.35}
+            metalness={0}
+          />
+        ) : (
+          <Surface surface="concrete" metres={[w, d]} detail={0.5} map={deck} roughness={0.85} />
+        )}
       </mesh>
       {/* Parapet, with a line of light under its coping. */}
       {(

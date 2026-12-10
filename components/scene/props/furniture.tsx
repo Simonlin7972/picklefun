@@ -90,6 +90,70 @@ export function Bench({ position, rotationY = 0, wood = "#8a623c", back = true }
   );
 }
 
+const BEAM_VERTEX = /* glsl */ `
+  varying float vAlong;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    vAlong = uv.y;
+    vec4 view = modelViewMatrix * vec4(position, 1.0);
+    vView = -view.xyz;
+    vNormal = normalMatrix * normal;
+    gl_Position = projectionMatrix * view;
+  }
+`;
+
+const BEAM_FRAGMENT = /* glsl */ `
+  uniform vec3 color;
+  uniform float strength;
+  varying float vAlong;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    // Thickest through the middle of the cone, where the eye looks through the most lit air;
+    // thin at its silhouette, and fading from the lamp to the ground.
+    // pow() of a value a hair below zero is NaN, which the bloom would smear across the frame.
+    float along = clamp(vAlong, 0.0, 1.0);
+    float facing = clamp(abs(dot(normalize(vNormal), normalize(vView))), 0.0, 1.0);
+    float core = facing * facing * facing * facing;
+    float fade = along * along * smoothstep(0.0, 0.25, along);
+    // A shaft the camera stands inside would wash over everything, so it thins out up close.
+    float near = smoothstep(6.0, 22.0, length(vView));
+    float a = max(strength * core * fade * near, 0.0);
+    gl_FragColor = vec4(color * a, 1.0);
+  }
+`;
+
+/**
+ * The shaft of light a lamp throws through hazy night air: a cone of additive glow from the
+ * lamp to where it is aimed, brightest at its core and at the lamp.
+ */
+export function LightBeam({ from, to, spread = 0.22, color = "#fff2dc", strength = 0.08 }: { from: Vec3; to: Vec3; spread?: number; color?: string; strength?: number }) {
+  const { geometry, quaternion } = useMemo(() => {
+    const dir = new THREE.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const len = dir.length();
+    const g = new THREE.CylinderGeometry(0.22, 0.22 + len * spread, len, 40, 1, true);
+    g.translate(0, -len / 2, 0);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
+    return { geometry: g, quaternion: q };
+  }, [from, to, spread]);
+  const uniforms = useMemo(() => ({ color: { value: new THREE.Color(color) }, strength: { value: strength } }), [color, strength]);
+  return (
+    <mesh position={from} quaternion={quaternion} geometry={geometry} renderOrder={5} raycast={() => null}>
+      <shaderMaterial
+        vertexShader={BEAM_VERTEX}
+        fragmentShader={BEAM_FRAGMENT}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        side={THREE.DoubleSide}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
 /**
  * A sports floodlight: a tall pole with a bank of LED panels aimed at `aim`.
  * The panels glow. Given a `beam` (in candela) on the better tiers, it also throws a pool of
@@ -110,8 +174,12 @@ export function FloodLight({
 }) {
   const turn = Math.atan2(aim[0] - position[0], aim[2] - position[2]);
   const reach = Math.hypot(aim[0] - position[0], aim[2] - position[2]);
-  const lamps = QUALITY[useQuality((s) => s.tier)].lamps;
+  const quality = QUALITY[useQuality((s) => s.tier)];
+  const lamps = quality.lamps;
   const target = useMemo(() => new THREE.Object3D(), []);
+  const head = useMemo<Vec3>(() => [0, height - 0.12, 0.32], [height]);
+  const drop = aim[1] - position[1];
+  const spot = useMemo<Vec3>(() => [0, drop + 0.05, reach], [drop, reach]);
   return (
     <group position={position} rotation-y={turn}>
       {beam && lamps && (
@@ -153,6 +221,7 @@ export function FloodLight({
         </group>
       ))}
       <Glow position={[0, height - 0.15, 0.4]} size={2.4} color={color} opacity={0.45} />
+      {beam && quality.ambient && <LightBeam from={head} to={spot} color={color} />}
     </group>
   );
 }

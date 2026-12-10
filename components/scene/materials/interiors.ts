@@ -39,12 +39,28 @@ export function withInteriors(
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${ROOM_PARS}`)
       .replace("#include <map_fragment>", `#include <map_fragment>\n${ROOM_MAP}`)
-      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.08, roomMask * ( 1.0 - roomLit ) );`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.08, max( roomMask * ( 1.0 - roomLit ), paneGlass ) );`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${PANE_TILT}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix( 1.0, roomShade, roomMask * roomLit );`);
   };
   material.customProgramCacheKey = () => "interiors";
   return material;
 }
+
+/**
+ * Real curtain-wall panes are never quite flat or quite in line: each is held a hair off true,
+ * so the sky they mirror breaks into a patchwork of slightly different tones from pane to pane.
+ * A small random tilt per pane, on the glass only, does the same.
+ */
+const PANE_TILT = /* glsl */ `
+#ifdef USE_MAP
+{
+  vec2 paneCell = floor( vMapUv * roomCells );
+  vec2 tilt = vec2( roomHash( paneCell + 3.1 ), roomHash( paneCell + 7.7 ) ) - 0.5;
+  normal = normalize( normal + vec3( tilt * 0.12, 0.0 ) * paneGlass * ( 1.0 - paneFar ) );
+}
+#endif
+`;
 
 const ROOM_PARS = /* glsl */ `
 varying vec3 vRoomWorld;
@@ -153,6 +169,21 @@ float roomLit = 0.0;
 #ifdef USE_EMISSIVEMAP
   vec3 roomGlow = texture2D( emissiveMap, vEmissiveMapUv ).rgb;
   roomLit = step( 0.04, max( max( roomGlow.r, roomGlow.g ), roomGlow.b ) );
+#endif
+// The glass of an unlit pane, near or far: far off, where no room shows, it is still glossy glass.
+float paneGlass = 0.0;
+float paneFar = 1.0;
+#ifdef USE_MAP
+{
+  vec2 paneGrid = vMapUv * roomCells;
+  vec2 paneIn = fract( paneGrid );
+  float sharp = step( roomFrame, min( paneIn.x, paneIn.y ) ) * step( max( paneIn.x, paneIn.y ), 1.0 - roomFrame );
+  // Where a pane is only a pixel or so, the share of the cell that is glass, so the grid does not shimmer.
+  vec2 paneFoot = fwidth( paneGrid );
+  float span = 1.0 - 2.0 * roomFrame;
+  paneFar = smoothstep( 0.2, 0.6, max( paneFoot.x, paneFoot.y ) );
+  paneGlass = mix( sharp, span * span, paneFar ) * ( 1.0 - roomLit );
+}
 #endif
 // A lit room shows its walls in its own light; a dark one shows dimly through the glass.
 diffuseColor.rgb *= mix( 1.0, mix( 0.45 + 0.4 * roomShade, roomShade, roomLit ), roomMask );
