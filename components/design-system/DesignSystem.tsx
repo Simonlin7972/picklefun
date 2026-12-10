@@ -1271,7 +1271,7 @@ function CharacterSection() {
   const [wing, setWing] = useState<"fore" | "back">("fore");
   const ids = ["A", "B", "C", "D"] as const;
   return (
-    <Section id="characters" kicker="World" title="人物" intro="四位球員共用一副積木身體（BlockRig），只換配色。動作由 lib/motion.ts 依擊球種類生成；下方是真的 3D rig，可拖曳轉動。">
+    <Section id="characters" kicker="World" title="人物" intro="四位球員共用一副積木身體（BlockRig），只換配色、背號和配件（帽子、頭帶、包頭）；球衣、短褲、拍面的花紋在 components/scene/rig/kit.ts 畫出來。動作由 lib/motion.ts 依擊球種類生成；下方是真的 3D rig，可拖曳轉動。">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {ids.map((id) => {
           const l = LOOKS[id];
