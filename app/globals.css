@@ -86,19 +86,36 @@ html:lang(ja) body {
   outline-offset: 2px;
 }
 
-/* The loading screen's ball bounces on its shadow. */
+/*
+ * The loading screen's ball bounces on its shadow the way a pickleball does: a hard, dead ball.
+ * Dropped from high, it comes back up to only about four tenths of the height each time, with
+ * hardly any squash, settles, then pops up and drops again. Falls speed up and rises slow down,
+ * as under gravity. The contacts (18.3%, 41.9%, 56.9%, 66.4%) and the rest after the last one
+ * (to 81.7%) are where the exit may take off from: LOADER_CONTACTS in components/ui/Loader.tsx.
+ */
 @keyframes loader-bounce {
-  0%, 100% { transform: translateY(0) scaleY(0.92); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
-  10% { transform: translateY(-2px) scaleY(1); }
-  50% { transform: translateY(-22px); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
+  0%, 100% { transform: translateY(-34px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  18.32% { transform: translateY(0) scale(1.03, 0.95); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  30.09% { transform: translateY(-14px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  41.87% { transform: translateY(0) scale(1.02, 0.97); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  49.37% { transform: translateY(-5.7px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  56.87% { transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  61.64% { transform: translateY(-2.3px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  66.42%, 81.68% { transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
 }
 /* Only scales: the shadow is centred by Tailwind's `translate`, which a translate in here would add to. */
 @keyframes loader-shadow {
-  0%, 100% { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
-  50% { transform: scaleX(0.55); opacity: 0.4; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
+  0%, 100% { transform: scaleX(0.55); opacity: 0.4; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  18.32% { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  30.09% { transform: scaleX(0.815); opacity: 0.69; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  41.87% { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  49.37% { transform: scaleX(0.925); opacity: 0.82; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  56.87% { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  61.64% { transform: scaleX(0.97); opacity: 0.87; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  66.42%, 81.68% { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
 }
-.loader-ball { transform-origin: 50% 100%; animation: loader-bounce 0.9s infinite; }
-.loader-shadow { animation: loader-shadow 0.9s infinite; }
+.loader-ball { transform-origin: 50% 100%; animation: loader-bounce 2.3s infinite; }
+.loader-shadow { animation: loader-shadow 2.3s infinite; }
 @media (prefers-reduced-motion: reduce) {
   .loader-ball, .loader-shadow { animation: none; }
 }
