@@ -13,6 +13,47 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-10",
+    items: [
+      {
+        zh: "新遊戲「手指匹克」：手指一滑把球打回去，滑越長打越深、滑越快打越平。有單打和雙打、簡單到困難三種難度，五個場地都能打，沒網路也能玩。",
+        en: "New game, Finger Pickle: swipe to hit the ball back, longer for deeper and faster for flatter. Singles or doubles, three difficulties, all five courts, and it plays offline.",
+      },
+      {
+        zh: "手指匹克打完一局可以分享成績卡：球場照片、大比分、數據和 QR code，一鍵傳到 LINE、IG 或存圖。",
+        en: "After a Finger Pickle game, share a score card with a photo of the court, your score, stats and a QR code, straight to a chat or story, or save it.",
+      },
+      {
+        zh: "手指匹克每個場地都有自己的背景音樂，音樂和音效可以分開開關。",
+        en: "Each Finger Pickle court has its own music, and the music and sounds each have their own switch.",
+      },
+      {
+        zh: "新增即時計分器：打球時幫你記雙打比分，可以直接輸入最終比分，也有一個球場多人輪替的模式。",
+        en: "A live scoreboard keeps the doubles score while you play. Type in a final score, or rotate a group through one court.",
+      },
+      {
+        zh: "場景加入地標彩蛋：101 與雪梨港灣大橋的跨年煙火、東京鐵塔點燈、雪梨燈光節、滿月、鑽石富士、渡輪與電車鳴笛等。",
+        en: "Landmark easter eggs: New Year fireworks at Taipei 101 and the Harbour Bridge, Tokyo Tower lighting, Vivid Sydney, a full moon, Diamond Fuji, ferry and train horns, and more.",
+      },
+      {
+        zh: "台北 101 與信義區天際線依照實景重建，夜晚會點燈，天空有星星和月亮。",
+        en: "Taipei 101 and the Xinyi skyline are rebuilt from real references, lit at night under stars and a moon.",
+      },
+      {
+        zh: "場景更生動：草地和樹隨風擺動、球網會被球打動、擊球揚起灰塵，地面與水面細節更真實。",
+        en: "Livelier courts: grass and trees sway in the wind, the net moves when the ball hits it, hits kick up dust, and floors and water look more real.",
+      },
+      {
+        zh: "手機上的選單和章節列表改成從底部滑出，右上選單每一項都有圖示。",
+        en: "On phones the menus and chapter list slide up from the bottom, and every item in the menu has an icon.",
+      },
+      {
+        zh: "電腦上可以從面板右側的把手收合面板；切換場景時的過場畫面不再被面板擋住。",
+        en: "On a computer, fold the panel from the handle on its right edge; the cover shown while switching courts now sits over the panels.",
+      },
+    ],
+  },
+  {
     date: "2026-12-09",
     items: [
       {
