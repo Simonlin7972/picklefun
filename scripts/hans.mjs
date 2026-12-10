@@ -13,35 +13,15 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import OpenCC from "opencc-js";
 import ts from "typescript";
+import { hansWording } from "../lib/hansWording.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = join(ROOT, "lib/hans.generated.ts");
 const DIRS = ["app", "components", "lib"];
 
-/** Wording OpenCC gets wrong for this site: Traditional on the left, what to write instead. */
-const OVERRIDES = {
-  // "On the line", not "online": 廚房線上, 邊線上.
-  線上: "线上",
-  // Mainland sites say 离线 for offline; 脱机 reads as dated.
-  離線: "离线",
-  觸控: "触控",
-  // Mainland units and place names.
-  公尺: "米",
-  公分: "厘米",
-  雪梨: "悉尼",
-};
-
-const CJK = /[㐀-鿿豈-﫿]/;
-const opencc = OpenCC.Converter({ from: "twp", to: "cn" });
-/** The whole-string conversion, with the overrides kept out of OpenCC's hands. */
-const phrase = (s, keys = Object.keys(OVERRIDES)) => {
-  if (!keys.length) return opencc(s);
-  const [key, ...rest] = keys;
-  return s
-    .split(key)
-    .map((part) => phrase(part, rest))
-    .join(OVERRIDES[key]);
-};
+const CJK = /[㐀-鿿豈-﫿]/;
+/** The whole-string conversion; its overrides for this site's wording live with it. */
+const phrase = (s) => hansWording(s);
 const char = OpenCC.Converter({ from: "tw", to: "cn" });
 
 function files(dir) {

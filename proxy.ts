@@ -16,6 +16,8 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl;
   const [, first = "", ...rest] = url.pathname.split("/");
   const tail = rest.length ? `/${rest.join("/")}` : "/";
+  // The articles' clips and stills (public/learn/media) are files, in no language.
+  if (first === "learn" && rest[0] === "media") return NextResponse.next();
 
   // An address that names its language.
   const named = langOfSlug(first);
@@ -42,7 +44,13 @@ export function proxy(request: NextRequest) {
   }
 
   const wanted = rememberedLang(request) ?? browserLang(request.headers.get("accept-language"));
-  if (wanted !== DEFAULT_LANG) {
+  // The articles (/learn) come in fewer languages than the rest of the site: Simplified
+  // Chinese always, as it is made from the Traditional, the others only once translated.
+  // Until a list of which article is in which language is small enough to live here, only
+  // Simplified Chinese readers are sent on from their plain addresses, and the rest read
+  // them in Traditional Chinese rather than land on a missing page.
+  const learn = first === "learn";
+  if (wanted !== DEFAULT_LANG && (!learn || wanted === "zh-Hans")) {
     return NextResponse.redirect(new URL(`${pathFor(wanted, url.pathname)}${url.search}`, url));
   }
   const inner = new URL(url);
@@ -97,6 +105,8 @@ export const config = {
     "/",
     "/rules",
     "/rules/:path*",
+    "/learn",
+    "/learn/:path*",
     // Every language's slug, turned on or not, so a slug whose language is off still reaches the 404.
     "/(zh-hant|zh-hans|en|ja|vi|es)",
     "/(zh-hant|zh-hans|en|ja|vi|es)/:path*",

@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LEARN_COPY } from "@/components/learn/copy";
+import { CLIP_SIZE, clipSrc } from "@/components/learn/clips";
+import { Logo } from "@/components/ui/Logo";
+import { langOfSlug, localeOf, pathFor, tr, type Lang } from "@/lib/i18n";
+import { articleAlternates, articlesIn, articleText, learnPath } from "@/lib/learn";
+import { ENABLED_LOCALES } from "@/lib/i18n";
+
+/** The languages /learn is built in: those with at least one article. */
+const indexLangs = (): Lang[] => ENABLED_LOCALES.map((l) => l.id).filter((l) => articlesIn(l).length > 0);
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/learn">): Promise<Metadata> {
+  const lang = langOfSlug((await params).lang);
+  if (!lang || !indexLangs().includes(lang)) return {};
+  const title = `${tr(LEARN_COPY.learn, lang)} | PickleFun`;
+  const description = tr(LEARN_COPY.learnDescription, lang);
+  return {
+    title,
+    description,
+    alternates: articleAlternates(indexLangs(), lang, learnPath()),
+    applicationName: "PickleFun",
+    openGraph: { title, description, locale: localeOf(lang).og },
+  };
+}
+
+export default async function LearnIndex({ params }: PageProps<"/[lang]/learn">) {
+  const lang = langOfSlug((await params).lang);
+  if (!lang || !indexLangs().includes(lang)) notFound();
+
+  return (
+    <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
+      <nav className="mx-auto mb-4 flex max-w-3xl items-center gap-2 text-sm">
+        <Link href={pathFor(lang)} className="flex items-center gap-2 font-brand font-extrabold text-slate-800">
+          <Logo className="h-7 w-7" />
+          Pickle<span className="-ml-2 text-lime-600">Fun</span>
+        </Link>
+      </nav>
+      <main className="mx-auto max-w-3xl">
+        <h1 className="text-3xl font-bold text-slate-950 md:text-4xl">{tr(LEARN_COPY.learn, lang)}</h1>
+        <p className="mt-3 text-[17px] leading-relaxed text-slate-600">{tr(LEARN_COPY.learnDescription, lang)}</p>
+        <ul className="mt-8 grid gap-4">
+          {articlesIn(lang).map((article) => {
+            const text = articleText(article, lang)!;
+            return (
+              <li key={article.slug}>
+                <Link
+                  href={pathFor(lang, learnPath(article.slug))}
+                  className="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 transition hover:ring-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 sm:flex-row"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a still from public/, already sized */}
+                  <img src={clipSrc(article.cover, "jpg")} alt="" width={CLIP_SIZE.width} height={CLIP_SIZE.height} className="aspect-video w-full object-cover sm:w-56 sm:shrink-0" />
+                  <span className="flex flex-col gap-2 p-5">
+                    <span className="text-lg font-bold leading-snug text-slate-950">{text.title}</span>
+                    <span className="text-[15px] leading-relaxed text-slate-600">{text.description}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
+    </div>
+  );
+}
