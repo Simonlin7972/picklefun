@@ -406,15 +406,33 @@ export function Plants({
     // Daylight also shines through thin leaves, so the shaded side glows faintly in its own colour.
     // At night (a lit scene passes `glow`) there is next to none.
     const through = { value: glowColor ? 0.03 : 0.22 };
+    // Looking towards the sun, the crown lights up from behind: sunlight passing through the leaves
+    // comes out warm yellow-green, strongest on the side of the crown away from the sun.
+    const backlit = { value: glowColor ? 0 : 0.42 };
     leaves.onBeforeCompile = (shader) => {
       shader.uniforms.leafThrough = through;
+      shader.uniforms.leafBacklit = backlit;
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float leafThrough;")
+        .replace("#include <common>", "#include <common>\nuniform float leafThrough;\nuniform float leafBacklit;")
         .replace(
           "#include <normal_fragment_begin>",
           THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"),
         )
-        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * leafThrough;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          totalEmissiveRadiance += diffuseColor.rgb * leafThrough;
+          #if NUM_DIR_LIGHTS > 0
+          {
+            vec3 toSun = directionalLights[ 0 ].direction;
+            vec3 toEye = normalize( vViewPosition );
+            float against = pow( clamp( dot( -toEye, toSun ), 0.0, 1.0 ), 3.0 );
+            float farSide = 0.35 + 0.65 * clamp( -dot( normal, toSun ), 0.0, 1.0 );
+            vec3 passed = diffuseColor.rgb * vec3( 1.15, 1.3, 0.55 );
+            totalEmissiveRadiance += passed * directionalLights[ 0 ].color * ( against * farSide * leafBacklit );
+          }
+          #endif`,
+        )
         // A card seen edge-on is a streak, not leaves: fade it out by its true facing, taken from the surface itself.
         .replace(
           "#include <alphatest_fragment>",

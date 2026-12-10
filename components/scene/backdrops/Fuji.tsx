@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { MeshReflectorMaterial } from "@react-three/drei";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MeshReflectorMaterial, useTexture } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { playChime } from "@/lib/sound";
@@ -503,6 +503,86 @@ const LAKE_LOOKS = {
 const SHORE_WALK: [number, number, number][] = [16, 30, 45, 62].map((x) => [x, 0, shoreAt(x) + 5]);
 
 /** A lakeside terrace on a clear spring morning: cherry trees in bloom, a timber hut, and Mount Fuji across the water. */
+/** Metres of lake one tile of the ripple pattern covers. */
+const RIPPLE_TILE = 16;
+const LAKE_R = 30000;
+
+/**
+ * The lake: a mirror of the mountain and sky, broken up by small wind ripples that drift across
+ * it. Near the shore the ripples wobble the reflection and catch the sun in glints; far off they
+ * are finer than a pixel and average out, so the mountain's reflection stays clean, as on a calm
+ * morning.
+ */
+function Lake() {
+  const normals = useTexture("/assets/shared/water/normals.webp");
+  const ripples = useMemo(() => {
+    const t = normals.clone();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    return t;
+  }, [normals]);
+  const geometry = useMemo(() => {
+    const g = new THREE.CircleGeometry(LAKE_R, 72);
+    // The reflector samples its ripples with the mesh's own uv, so the uv itself carries the repeat.
+    const uv = g.attributes.uv;
+    const k = (LAKE_R * 2) / RIPPLE_TILE;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k);
+    return g;
+  }, []);
+  const flow = useRef({ value: new THREE.Vector2() });
+  const material = useRef<THREE.MeshStandardMaterial>(null);
+
+  // Drift the ripples in two directions at once: in the reflection, through a uniform patched into
+  // the reflector's shader, and in the lighting, through the texture's own offset.
+  useLayoutEffect(() => {
+    const m = material.current;
+    if (!m) return;
+    // The reflector's own patch, from its class: an effect that runs twice must not wrap its own wrapper.
+    const base = (Object.getPrototypeOf(m) as THREE.Material).onBeforeCompile.bind(m);
+    m.onBeforeCompile = (shader, renderer) => {
+      base(shader, renderer);
+      shader.uniforms.rippleFlow = flow.current;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("uniform float mixContrast;", "uniform float mixContrast;\nuniform vec2 rippleFlow;")
+        .replace(
+          "vec4 normalColor = texture2D(normalMap, vUv * normalScale);",
+          `vec4 normalColor = 0.5 * ( texture2D(normalMap, vUv + rippleFlow) + texture2D(normalMap, vUv * 0.71 - rippleFlow.yx * 1.3) );`,
+        )
+        .replace("normal_uv = coord.xy + coord.z * my_normal.xz * 0.05;", "normal_uv = coord.xy + coord.z * my_normal.xz * 0.012;");
+    };
+    m.customProgramCacheKey = () => "lake-ripples";
+    m.needsUpdate = true;
+  }, []);
+  useFrame((_, dt) => {
+    const f = flow.current.value;
+    f.x += dt * 0.018;
+    f.y += dt * 0.011;
+    material.current?.normalMap?.offset.copy(f);
+  });
+
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={LAKE_Y} geometry={geometry}>
+      <MeshReflectorMaterial
+        // The reflector is a standard material underneath, which is all this needs of it.
+        ref={material as never}
+        color="#7397b8"
+        resolution={1024}
+        blur={[180, 50]}
+        mixBlur={0.5}
+        mixStrength={1.05}
+        mixContrast={1}
+        mirror={0.72}
+        depthScale={0}
+        roughness={0.12}
+        metalness={0.1}
+        normalMap={ripples}
+        normalScale={new THREE.Vector2(0.18, 0.18)}
+      />
+    </mesh>
+  );
+}
+
 export function FujiScene() {
   const grass = useMemo(() => mottledTexture("#6c9756", "#88ad63", "#557f47", 1, 61), []);
   const shingle = useMemo(() => mottledTexture("#a59c8c", "#c2bbac", "#877e70", 1, 63), []);
@@ -548,22 +628,8 @@ export function FujiScene() {
 
   return (
     <group>
-      {/* The lake, still enough to mirror the mountain. */}
-      <mesh rotation-x={-Math.PI / 2} position-y={LAKE_Y}>
-        <circleGeometry args={[30000, 72]} />
-        <MeshReflectorMaterial
-          color="#7397b8"
-          resolution={1024}
-          blur={[180, 50]}
-          mixBlur={0.5}
-          mixStrength={1.05}
-          mixContrast={1}
-          mirror={0.72}
-          depthScale={0}
-          roughness={0.12}
-          metalness={0.1}
-        />
-      </mesh>
+      {/* The lake, still enough to mirror the mountain, with a light breeze rippling it near the shore. */}
+      <Lake />
 
       {/* The shore: a strip of shingle at the waterline, and the grass terrace above it. */}
       <mesh geometry={beach} position-y={LAKE_Y + 0.12} receiveShadow>
