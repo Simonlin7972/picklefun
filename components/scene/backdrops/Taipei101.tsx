@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { TapTarget, useTaps } from "../props/eggs";
+import { Fireworks, SPARK, type Rgb, type Shell, type Show } from "../props/fireworks";
 import { Glow } from "../props/furniture";
 import { rng } from "../textures";
 import { GRID_TURN, TOWER } from "./xinyiMap";
@@ -267,9 +270,173 @@ function build() {
   return { base, shaft, crown, glowing };
 }
 
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const PALETTE: Rgb[] = [SPARK.red, SPARK.gold, SPARK.green, SPARK.blue, SPARK.purple, SPARK.cyan, SPARK.pink, SPARK.silver];
+const pick = () => PALETTE[Math.floor(Math.random() * PALETTE.length)];
+
+/** When the countdown on the tower reaches zero and the show begins, in seconds after the taps. */
+const ZERO = 3.1;
+/** How long the whole show lasts, countdown included. */
+const SHOW_LENGTH = 26;
+
+/**
+ * New Year's Eve at Taipei 101: after a countdown on the tower, fireworks shoot out of the
+ * sides of every module at once, climb the tower in waves, burst in the air either side of
+ * it, and end in a finale with gold willows pouring from the crown, as they do every year.
+ */
+function newYearShow(): Show {
+  const shells: Shell[] = [];
+  const faces: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  const fromSide = (module: number, [fx, fz]: [number, number], at: number, color: Rgb) => {
+    const y = BASE_TOP + module * MODULE + 5;
+    const half = MODULE_W[1] / 2;
+    const out = rand(45, 75);
+    const slide = rand(-18, 18);
+    shells.push({
+      at,
+      from: [fx * half, y, fz * half],
+      to: [fx * (half + out) + fz * slide, y + rand(12, 30), fz * (half + out) + fx * slide],
+      rise: 0.55,
+      kind: Math.random() < 0.25 ? "ring" : "peony",
+      color,
+      speed: rand(38, 50),
+      stars: 70,
+    });
+  };
+  // Zero: every module fires out of all four faces at once, from the bottom up.
+  for (let m = 0; m < MODULES; m++) {
+    const color = pick();
+    for (const f of faces) fromSide(m, f, ZERO - 0.55 + m * 0.06, color);
+  }
+  // Then waves running up the tower, three times over.
+  for (let lap = 0; lap < 3; lap++) {
+    for (let m = 0; m < MODULES; m++) {
+      const color = pick();
+      const at = ZERO + 1.6 + lap * 4.2 + m * 0.42;
+      fromSide(m, faces[(m + lap) % 4], at, color);
+      fromSide(m, faces[(m + lap + 2) % 4], at, color);
+    }
+  }
+  // Big shells in the air on either side of the tower.
+  for (let i = 0; i < 22; i++) {
+    const side = i % 2 ? 1 : -1;
+    const from: [number, number, number] = [side * rand(90, 190), 0, rand(-80, 80)];
+    const kinds: Shell["kind"][] = ["peony", "ring", "crackle", "peony"];
+    shells.push({
+      at: ZERO + 1.2 + i * 0.6,
+      from,
+      to: [from[0] + side * rand(0, 40), rand(240, 430), from[2] + rand(-30, 30)],
+      rise: 2.1,
+      kind: kinds[i % kinds.length],
+      color: pick(),
+      color2: Math.random() < 0.4 ? pick() : undefined,
+      speed: rand(55, 70),
+    });
+  }
+  // The finale: a barrage round the top half, and gold willows hanging from the crown.
+  for (let i = 0; i < 24; i++) {
+    const a = rand(0, Math.PI * 2);
+    const r = rand(60, 170);
+    shells.push({
+      at: ZERO + 15.5 + i * 0.16,
+      from: [Math.cos(a) * 30, rand(200, SHAFT_TOP), Math.sin(a) * 30],
+      to: [Math.cos(a) * r, rand(300, 470), Math.sin(a) * r],
+      rise: 1.1,
+      kind: i % 5 === 0 ? "crackle" : "peony",
+      color: pick(),
+      color2: pick(),
+      speed: rand(45, 62),
+    });
+  }
+  for (const [fx, fz] of faces) {
+    shells.push({
+      at: ZERO + 19.5,
+      from: [fx * 18, SHAFT_TOP + 20, fz * 18],
+      to: [fx * 40, SHAFT_TOP + 60, fz * 40],
+      rise: 0.8,
+      kind: "willow",
+      color: SPARK.gold,
+      speed: 26,
+    });
+  }
+  return { shells };
+}
+
+/**
+ * The countdown lit up on the tower's face toward the court: 3, 2, 1, then the new year,
+ * fading once the show is under way.
+ */
+function Countdown({ start, year, at, clock }: { start: number; year: number; at: [number, number, number]; clock: THREE.Clock }) {
+  const sprite = useRef<THREE.Sprite>(null);
+  const shown = useRef("");
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+
+  useFrame(() => {
+    const s = sprite.current;
+    if (!s) return;
+    const t = clock.elapsedTime - start;
+    const label = t < 0 ? "" : t < ZERO ? String(3 - Math.floor((t / ZERO) * 3)) : t < 17 ? String(year) : "";
+    const m = s.material;
+    m.opacity = t < ZERO ? 1 - (((t / ZERO) * 3) % 1) * 0.5 : THREE.MathUtils.clamp((17 - t) / 2, 0, 1);
+    if (label === shown.current || !m.map) return;
+    shown.current = label;
+    const canvas = m.map.image as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d")!;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `700 ${label.length > 1 ? 150 : 220}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "#7fe8ff";
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 8);
+    m.map.needsUpdate = true;
+  });
+
+  return (
+    <sprite ref={sprite} position={at} scale={[label3dWidth, label3dWidth / 2, 1]} renderOrder={6}>
+      <spriteMaterial map={map} color={[3, 3.4, 3.6]} transparent depthWrite={false} toneMapped={false} fog={false} />
+    </sprite>
+  );
+}
+
+const label3dWidth = 140;
+
 /** Taipei 101 at full scale, 508 m to the tip of the spire, lit for the evening. */
 export function Taipei101() {
   const geo = useMemo(() => build(), []);
+
+  // The New Year's Eve show, for anyone who taps the tower three times.
+  const clock = useThree((state) => state.clock);
+  const [party, setParty] = useState<{ show: Show; start: number; year: number } | null>(null);
+  const tap = useTaps(3, () => {
+    if (party && clock.elapsedTime - party.start < SHOW_LENGTH) return;
+    const now = new Date();
+    // Late in the year the countdown is to the year ahead.
+    const year = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
+    setParty({ show: newYearShow(), start: clock.elapsedTime, year });
+  });
+  // The face toward the court, in the tower's own frame, for the countdown.
+  const countdownAt = useMemo(() => {
+    const toCourt = new THREE.Vector3(-TOWER[0], 0, -TOWER[2]).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -GRID_TURN);
+    return toCourt
+      .multiplyScalar(34)
+      .setY(BASE_TOP + MODULE * 4.5)
+      .toArray() as [number, number, number];
+  }, []);
   const plume = useMemo(() => plumeTexture(), []);
   useEffect(() => () => plume.dispose(), [plume]);
   useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
@@ -389,6 +556,9 @@ export function Taipei101() {
         <meshBasicMaterial color={[4, 3.2, 1.6]} toneMapped={false} />
       </mesh>
       <Glow position={[0, SPIRE_TOP, 0]} size={30} color="#ffd9a0" opacity={0.7} />
+      <TapTarget position={[0, SPIRE_TOP / 2, 0]} size={[64, SPIRE_TOP, 64]} onClick={tap} />
+      <Fireworks show={party?.show ?? null} />
+      {party && <Countdown key={party.start} start={party.start} year={party.year} at={countdownAt} clock={clock} />}
       {/* The shopping mall at its foot, to the north and east of the tower. */}
       <mesh position={[62, 20, -48]}>
         <boxGeometry args={[110, 40, 120]} />
@@ -403,15 +573,42 @@ export function Taipei101() {
           beyond the silhouette shows. */}
       {Array.from({ length: MODULES }, (_, i) => (
         <sprite key={i} position={[0, BASE_TOP + i * MODULE + MODULE * 0.38, 0]} scale={[MODULE_W[1] * 2.1, MODULE * 1.7, 1]} renderOrder={2}>
-          <spriteMaterial map={plume} color="#8fe9ff" opacity={0.3} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+          <spriteMaterial
+            map={plume}
+            color="#8fe9ff"
+            opacity={0.3}
+            transparent
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            toneMapped={false}
+            fog={false}
+          />
         </sprite>
       ))}
       {/* The light the tower throws into the night air: a tall glow hugging it, a wider faint one, and the crown's blue. */}
       <sprite position={[0, BASE_TOP + 130, 0]} scale={[150, 460, 1]} renderOrder={3}>
-        <spriteMaterial map={plume} color="#7fe2ff" opacity={0.16} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+        <spriteMaterial
+          map={plume}
+          color="#7fe2ff"
+          opacity={0.16}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+          fog={false}
+        />
       </sprite>
       <sprite position={[0, BASE_TOP + 160, 0]} scale={[460, 680, 1]} renderOrder={3}>
-        <spriteMaterial map={plume} color="#5fb8ff" opacity={0.09} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+        <spriteMaterial
+          map={plume}
+          color="#5fb8ff"
+          opacity={0.09}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+          fog={false}
+        />
       </sprite>
       <Glow position={[0, SHAFT_TOP + 30, 0]} size={150} color="#6fa8ff" opacity={0.3} />
     </group>

@@ -208,3 +208,43 @@ export function playCrowd(mood: "ooh" | "cheer" | "aww") {
     }
   }
 }
+
+/** A long swell of noise through a filter, for sounds longer than the noise buffer. */
+function rumble(c: AudioContext, out: AudioNode, at: number, { type, freq, gain, decay }: { type: BiquadFilterType; freq: number; gain: number; decay: number }) {
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const filter = c.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = freq;
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+  src.connect(filter).connect(env).connect(out);
+  src.start(at, Math.random() * 0.4);
+  src.stop(at + decay + 0.05);
+}
+
+/**
+ * A firework shell bursting `distance` metres away: a deep boom that reaches you after the
+ * flash, at the speed of sound, softer and duller the farther off, and with `crackle` the
+ * glittering pops of the stars as they burn out.
+ */
+export function playFirework(distance: number, strength = 1, crackle = false) {
+  const c = ready();
+  if (!c) return;
+  const far = Math.max(0.15, Math.min(1, 300 / Math.max(distance, 1)));
+  const t = c.currentTime + distance / 343;
+  const out = bus(c, 0.55 * strength * far, (Math.random() - 0.5) * 0.4, 30);
+  rumble(c, out, t, { type: "lowpass", freq: 260 + 500 * far, gain: 1, decay: 1.4 * vary(0.2) });
+  ring(c, out, t, { freq: 70 * vary(0.15), drop: 0.5, gain: 0.9, decay: 0.7 });
+  // The echo off the city, a moment later.
+  rumble(c, out, t + 0.35 + Math.random() * 0.25, { type: "lowpass", freq: 220, gain: 0.25, decay: 1.2 });
+  if (crackle) {
+    for (let i = 0; i < 26; i++) {
+      const when = t + 0.6 + Math.pow(Math.random(), 0.7) * 1.4;
+      burst(c, out, when, { freq: 2600 * vary(0.4), q: 1.5, gain: 0.25 * far * vary(0.5), decay: 0.015 });
+    }
+  }
+}

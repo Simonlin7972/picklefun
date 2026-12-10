@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
 import { LampBugs } from "../props/ambient";
+import { TapTarget, useTaps } from "../props/eggs";
 import { Bench, Building, FloodLight, Glow, Lantern, VendingMachine, type FacadeStyle } from "../props/furniture";
 import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, Stroll, toward, type Look } from "../props/people";
@@ -199,21 +200,70 @@ const DECK_STYLE: FacadeStyle = {
 };
 
 /**
- * Tokyo Tower at full scale (333 m), lit for the night: a glowing orange lattice,
- * built member by member so it reads as steelwork from right underneath.
+ * The tower's lighting designs, which it changes for the season and for occasions:
+ * - landmark: the classic orange Landmark Light.
+ * - veil: the Diamond Veil, white steel ringed with seventeen levels of coloured light.
+ * - sakura: pink, as in spring.
+ * `lum` is how strongly the floodlights reach a beam, `y` its height.
+ */
+const LIGHTINGS = ["landmark", "veil", "sakura"] as const;
+type Lighting = (typeof LIGHTINGS)[number];
+
+const VEIL_LEVELS = 17;
+const hue = new THREE.Color();
+
+function beamColor(lighting: Lighting, lum: number, y: number, out: THREE.Color) {
+  if (lighting === "landmark") return out.setRGB(1.0 * lum, 0.27 * lum, 0.045 * lum);
+  if (lighting === "sakura") {
+    // Pink up to the main deck, paling toward white above it.
+    const pale = THREE.MathUtils.smoothstep(y, MAIN_DECK * 0.6, TOP_DECK);
+    return out.setRGB(1.0 * lum, (0.36 + 0.45 * pale) * lum, (0.62 + 0.25 * pale) * lum);
+  }
+  const level = Math.floor((Math.min(y, TOP_DECK) / TOP_DECK) * VEIL_LEVELS);
+  if (level % 2) return out.setRGB(0.78 * lum, 0.88 * lum, 1.0 * lum);
+  hue.setHSL(level / VEIL_LEVELS, 1, 0.5);
+  return out.setRGB(hue.r * lum * 1.25, hue.g * lum * 1.25, hue.b * lum * 1.25);
+}
+
+/** The colour of the haze each design lights around the tower. */
+const HAZE: Record<Lighting, [string, string]> = {
+  landmark: ["#ff4a12", "#ff9050"],
+  veil: ["#6f8cff", "#d8e4ff"],
+  sakura: ["#ff5aa8", "#ffc0dc"],
+};
+
+/**
+ * Tokyo Tower at full scale (333 m), lit for the night: a glowing lattice, built member by
+ * member so it reads as steelwork from right underneath. Tap it to change its lighting.
  */
 function TokyoTower() {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const beams = useMemo(() => buildTower(), []);
+  // How brightly the floodlights reach each beam, and how high it is.
+  const lit = useMemo(() => {
+    // The side facing the court, in the tower's own frame, catches a little more of the picture's light.
+    const toCourt = new THREE.Vector3(-TOWER[0], 0, -TOWER[2]).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -TOWER_TURN);
+    const mid = new THREE.Vector3();
+    return beams.map((beam) => {
+      mid.copy(beam.a).add(beam.b).multiplyScalar(0.5);
+      const facing = THREE.MathUtils.clamp(mid.dot(toCourt) / Math.max(frameHalf(mid.y), 1), -1, 1);
+      // Floodlights sit at each level and shine upward, so the glow is strongest low on the tower.
+      const fall = 1.15 - 0.3 * Math.min(mid.y / TOP_DECK, 1);
+      return { lum: beam.lum * fall * (0.72 + 0.28 * facing) * 1.05, y: mid.y };
+    });
+  }, [beams]);
+
+  const [lighting, setLighting] = useState<Lighting>("landmark");
+  const tap = useTaps(1, () => setLighting((l) => LIGHTINGS[(LIGHTINGS.indexOf(l) + 1) % LIGHTINGS.length]));
+  // The colours on the beams now, and the change under way: from what, and since when.
+  const fade = useRef<{ from: Float32Array; to: Float32Array; start: number } | null>(null);
+  const current = useRef<Float32Array | null>(null);
 
   useLayoutEffect(() => {
     const m = mesh.current;
     if (!m) return;
     const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
     const mid = new THREE.Vector3();
-    // The side facing the court, in the tower's own frame, catches a little more of the picture's light.
-    const toCourt = new THREE.Vector3(-TOWER[0], 0, -TOWER[2]).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -TOWER_TURN);
     beams.forEach((beam, i) => {
       mid.copy(beam.a).add(beam.b).multiplyScalar(0.5);
       dummy.position.copy(mid);
@@ -221,16 +271,49 @@ function TokyoTower() {
       dummy.scale.set(beam.thick, beam.thick, beam.a.distanceTo(beam.b));
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
-      const facing = THREE.MathUtils.clamp(mid.dot(toCourt) / Math.max(frameHalf(mid.y), 1), -1, 1);
-      // Floodlights sit at each level and shine upward, so the glow is strongest low on the tower.
-      const fall = 1.15 - 0.3 * Math.min(mid.y / TOP_DECK, 1);
-      const lum = beam.lum * fall * (0.72 + 0.28 * facing) * 1.05;
-      m.setColorAt(i, color.setRGB(1.0 * lum, 0.27 * lum, 0.045 * lum));
     });
     m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
   }, [beams]);
+
+  // Work out the new design's colours, and fade to them.
+  useLayoutEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const color = new THREE.Color();
+    const to = new Float32Array(lit.length * 3);
+    lit.forEach(({ lum, y }, i) => {
+      beamColor(lighting, lum, y, color);
+      to.set([color.r, color.g, color.b], i * 3);
+    });
+    if (!current.current) {
+      // The first time, straight on.
+      current.current = to.slice();
+      lit.forEach((_, i) => m.setColorAt(i, color.fromArray(to, i * 3)));
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      return;
+    }
+    fade.current = { from: current.current.slice(), to, start: performance.now() / 1000 };
+  }, [lighting, lit]);
+
+  useFrame(() => {
+    const m = mesh.current;
+    const f = fade.current;
+    const now = current.current;
+    if (!m || !f || !now) return;
+    // A sweep up the tower: low beams change first, the mast last.
+    const t = performance.now() / 1000 - f.start;
+    const color = new THREE.Color();
+    let done = true;
+    lit.forEach(({ y }, i) => {
+      const k = THREE.MathUtils.clamp((t - (y / HEIGHT) * 0.8) / 0.5, 0, 1);
+      if (k < 1) done = false;
+      for (let c = 0; c < 3; c++) now[i * 3 + c] = f.from[i * 3 + c] + (f.to[i * 3 + c] - f.from[i * 3 + c]) * k;
+      m.setColorAt(i, color.fromArray(now, i * 3));
+    });
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    if (done) fade.current = null;
+  });
 
   const deck = frameHalf(MAIN_DECK) * 2 + 9;
   return (
@@ -268,8 +351,11 @@ function TokyoTower() {
       <Building position={[0, 0, 0]} size={[46, 21, 46]} style={NIGHT_OFFICE} seed={8} />
 
       {/* Haze lit by the tower, which is what makes it seem to glow from a distance. */}
-      <Glow position={[0, 80, 0]} size={210} color="#ff4a12" opacity={0.07} />
-      <Glow position={[0, MAIN_DECK, 0]} size={90} color="#ff9050" opacity={0.08} />
+      <Glow position={[0, 80, 0]} size={210} color={HAZE[lighting][0]} opacity={0.07} />
+      <Glow position={[0, MAIN_DECK, 0]} size={90} color={HAZE[lighting][1]} opacity={0.08} />
+
+      {/* Tap anywhere on the tower to change its lighting. */}
+      <TapTarget position={[0, HEIGHT / 2, 0]} size={[70, HEIGHT, 70]} onClick={tap} />
     </group>
   );
 }

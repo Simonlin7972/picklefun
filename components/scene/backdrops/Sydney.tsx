@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTexture } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Water } from "three/examples/jsm/objects/Water.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -16,6 +16,8 @@ import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/peopl
 import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellJointTexture, shellRibTexture, shellTileTexture } from "../textures";
 import { City } from "./City";
 import { Airliner, Cloudscape } from "../props/sky";
+import { TapTarget, useTaps } from "../props/eggs";
+import { Fireworks, SPARK, type Rgb, type Shell, type Show } from "../props/fireworks";
 import { Surface } from "../materials/Surface";
 
 // The court stands on the forecourt at the south-west corner of the Opera House.
@@ -334,12 +336,123 @@ function bridgeBeams(): Beam[] {
   return beams;
 }
 
+/** Height of the top chord of the arch at `x` along the span, as in `bridgeBeams`. */
+function archTop(x: number) {
+  const k = (x / (BRIDGE.span / 2)) ** 2;
+  return 8 + (BRIDGE.crown - 18 - 8) * (1 - k) + 18 + 39 * k;
+}
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const PALETTE: Rgb[] = [SPARK.red, SPARK.gold, SPARK.green, SPARK.blue, SPARK.purple, SPARK.cyan, SPARK.pink, SPARK.silver];
+const pick = () => PALETTE[Math.floor(Math.random() * PALETTE.length)];
+const SHOW_LENGTH = 26;
+
+/**
+ * New Year's Eve on the harbour: shells from the arch and from barges up and down the water,
+ * the waterfall of sparks pouring off the deck, a chase along the arch, and the finale.
+ * In the bridge's own frame: x along the span, the water at y = 0.
+ */
+function harbourShow(): Show {
+  const shells: Shell[] = [];
+  const half = BRIDGE.span / 2;
+  // The opening: a line of white and gold along the top of the arch.
+  for (let i = 0; i <= 10; i++) {
+    const x = -half * 0.8 + (i / 10) * half * 1.6;
+    shells.push({ at: 0.2 + Math.abs(i - 5) * 0.12, from: [x, archTop(x), 0], to: [x, archTop(x) + rand(80, 120), 0], rise: 1.1, kind: "peony", color: i % 2 ? SPARK.gold : SPARK.white, speed: 40 });
+  }
+  // Barges on the water either side of the bridge.
+  for (let i = 0; i < 24; i++) {
+    const side = i % 2 ? 1 : -1;
+    const from: [number, number, number] = [rand(-420, 420), 2, side * rand(180, 320)];
+    const kinds: Shell["kind"][] = ["peony", "ring", "crackle", "peony", "willow"];
+    shells.push({
+      at: 2 + i * 0.55,
+      from,
+      to: [from[0] + rand(-30, 30), rand(160, 300), from[2] + rand(-30, 30)],
+      rise: 2,
+      kind: kinds[i % kinds.length],
+      color: pick(),
+      color2: Math.random() < 0.4 ? pick() : undefined,
+      speed: rand(50, 68),
+    });
+  }
+  // A chase along the arch, left to right and back.
+  for (let i = 0; i < 16; i++) {
+    const f = i < 8 ? i / 7 : (15 - i) / 7;
+    const x = -half * 0.85 + f * half * 1.7;
+    const color = pick();
+    shells.push({ at: 13 + i * 0.25, from: [x, archTop(x), 0], to: [x, archTop(x) + 50, 0], rise: 0.6, kind: "peony", color, speed: 30, stars: 60 });
+  }
+  // The finale over the whole span, with willows from the crown of the arch.
+  for (let i = 0; i < 28; i++) {
+    const x = rand(-half, half);
+    shells.push({
+      at: 18 + i * 0.15,
+      from: [x, archTop(x), rand(-10, 10)],
+      to: [x + rand(-60, 60), rand(220, 340), rand(-80, 80)],
+      rise: 1.4,
+      kind: i % 4 === 0 ? "crackle" : "peony",
+      color: pick(),
+      color2: pick(),
+      speed: rand(55, 72),
+    });
+  }
+  for (const x of [-60, 0, 60]) {
+    shells.push({ at: 22, from: [x, archTop(x), 0], to: [x, archTop(x) + 70, 0], rise: 0.9, kind: "willow", color: SPARK.gold, speed: 30 });
+  }
+  // The waterfall: sparks pouring off both edges of the deck into the harbour.
+  const deckY = BRIDGE.deck - 3;
+  const edge = BRIDGE.halfWidth + 9;
+  const cascades = [-1, 1].map((side) => ({
+    at: 3,
+    duration: 10,
+    a: [-half * 0.95, deckY, side * edge] as [number, number, number],
+    b: [half * 0.95, deckY, side * edge] as [number, number, number],
+    color: SPARK.gold,
+    density: 1.1,
+  }));
+  return { shells, cascades };
+}
+
+/**
+ * Fireworks are lost in a golden-hour sky, so for the show night falls: a dark veil over the sky
+ * and its clouds, behind everything solid in the scene, fading in at the start and away at the end.
+ */
+function NightFall({ start, clock }: { start: number; clock: THREE.Clock }) {
+  const material = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    const m = material.current;
+    if (!m) return;
+    const t = clock.elapsedTime - start;
+    const up = THREE.MathUtils.smoothstep(t, 0, 2.5);
+    const down = 1 - THREE.MathUtils.smoothstep(t, SHOW_LENGTH - 3, SHOW_LENGTH);
+    m.opacity = 0.8 * Math.min(up, down);
+  });
+  return (
+    // Drawn after the clouds, which write no depth, so it dims them with the sky; the fireworks come after it.
+    <mesh renderOrder={0} frustumCulled={false}>
+      <sphereGeometry args={[40000, 32, 16]} />
+      <meshBasicMaterial ref={material} color="#090d26" transparent opacity={0} side={THREE.BackSide} depthWrite={false} fog={false} />
+    </mesh>
+  );
+}
+
 /** The Sydney Harbour Bridge at full scale: the steel arch, the deck through it and the four granite pylons. */
 function HarbourBridge({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
   const beams = useMemo(() => bridgeBeams(), []);
   const stone = <meshStandardMaterial color="#b9ab95" roughness={0.9} />;
+  // New Year's Eve, for anyone who taps the bridge three times.
+  const clock = useThree((state) => state.clock);
+  const [party, setParty] = useState<{ show: Show; start: number } | null>(null);
+  const tap = useTaps(3, () => {
+    if (party && clock.elapsedTime - party.start < SHOW_LENGTH) return;
+    setParty({ show: harbourShow(), start: clock.elapsedTime });
+  });
   return (
     <group position={position} rotation-y={rotationY}>
+      <TapTarget position={[0, BRIDGE.crown / 2 + 4, 0]} size={[BRIDGE.span + 60, BRIDGE.crown + 8, 60]} onClick={tap} />
+      <Fireworks show={party?.show ?? null} />
+      {party && <NightFall key={party.start} start={party.start} clock={clock} />}
       <Lattice beams={beams} color="#4b525b" roughness={0.65} metalness={0.45} />
       <mesh position-y={BRIDGE.deck}>
         <boxGeometry args={[1180, 5, 46]} />
