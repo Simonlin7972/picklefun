@@ -13,6 +13,25 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-11",
+    items: [
+      {
+        zh: "電腦版左上角的 PickleFun 可以點開，在 3D 教學、計分器和手指匹克之間切換；計分器和手指匹克也有了自己的圖示。",
+        en: "On a computer, click PickleFun in the top-left corner to switch between the 3D lessons, the scoreboard and Finger Pickle. The scoreboard and Finger Pickle have their own icons now too.",
+        ja: "パソコンでは左上の PickleFun をクリックすると、3Dレッスン、スコアボード、フィンガーピックルを切り替えられます。スコアボードとフィンガーピックルにも専用のアイコンができました。",
+        vi: "Trên máy tính, nhấp vào PickleFun ở góc trên bên trái để chuyển giữa bài học 3D, bảng điểm và Finger Pickle. Bảng điểm và Finger Pickle giờ cũng có biểu tượng riêng.",
+        es: "En el ordenador, haz clic en PickleFun, en la esquina superior izquierda, para cambiar entre las lecciones en 3D, el marcador y Finger Pickle. El marcador y Finger Pickle ahora también tienen su propio icono.",
+      },
+      {
+        zh: "選單打開和收起都有展開動畫；清單旁的英文改成滑鼠移上去才出現，手機上不顯示，讓畫面更清爽。",
+        en: "Menus now unfold and fold away smoothly. The English beside list items appears when you point at them, and is left out on phones, so the lists read cleaner.",
+        ja: "メニューの開閉がなめらかなアニメーションになりました。リストの英語表記はマウスを乗せたときだけ表示され、スマホでは表示しないので、すっきり読めます。",
+        vi: "Các menu giờ mở ra và thu lại mượt mà. Phần tiếng Anh bên cạnh các mục trong danh sách chỉ hiện khi bạn rê chuột vào, và được ẩn trên điện thoại để danh sách gọn gàng hơn.",
+        es: "Los menús ahora se despliegan y se recogen con suavidad. El inglés junto a los elementos de las listas aparece al pasar el ratón y no se muestra en el móvil, para que las listas se lean mejor.",
+      },
+    ],
+  },
+  {
     date: "2026-12-10",
     items: [
       {
