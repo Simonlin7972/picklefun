@@ -4,7 +4,7 @@ const C = 24;
 const R = 22;
 
 /** Holes as [distance from centre, angle in degrees, radial radius, tangential radius]. */
-const HOLES: [number, number, number, number][] = [
+export const LOGO_HOLES: [number, number, number, number][] = [
   [0, 0, 3.3, 3.3],
   // Inner ring: nearly face-on, so almost round.
   ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => [10.6, i * 60 - 90, 2.7, 3.1]),
@@ -25,7 +25,7 @@ export function Logo({ className = "" }: { className?: string }) {
         </radialGradient>
         <mask id={`${id}-holes`}>
           <circle cx={C} cy={C} r={R} fill="white" />
-          {HOLES.map(([d, deg, rx, ry]) => {
+          {LOGO_HOLES.map(([d, deg, rx, ry]) => {
             const a = (deg * Math.PI) / 180;
             const x = +(C + d * Math.cos(a)).toFixed(2);
             const y = +(C + d * Math.sin(a)).toFixed(2);

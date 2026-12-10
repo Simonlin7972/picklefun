@@ -15,6 +15,8 @@ import { useApp } from "@/lib/store";
 import { useOffline } from "../score/hooks";
 import { ChevronLeft } from "../ui/icons";
 import { Logo } from "../ui/Logo";
+import { drawCard } from "./card";
+import type { StillsRef } from "./GameScene";
 
 // three.js needs WebGL and `document`, so the court only renders in the browser.
 const GameScene = dynamic(() => import("./GameScene"), { ssr: false });
@@ -70,7 +72,11 @@ const COUNT_FROM = 3;
 const BEAT = 800;
 
 /** How a finished game went, for the results. */
-type Result = { mode: Mode; level: Level; score: number; record: boolean; best: number; perfect: number; combo: number; rally: number; winners: number };
+type Result = { mode: Mode; level: Level; venue: SceneId; score: number; record: boolean; best: number; perfect: number; combo: number; rally: number; winners: number };
+
+/** Where the score card's code and message lead: the game, marked so its visits can be counted. */
+const cardLink = () => `${location.origin}/game?from=card`;
+const cardFile = (blob: Blob, score: number) => new File([blob], `finger-pickle-${score}.png`, { type: "image/png" });
 
 /** After the last ball is lost, a moment to see it land before the results come up. */
 const RESULTS_AFTER = 1100;
@@ -84,6 +90,10 @@ export default function FingerPickle() {
   const [phase, setPhase] = useState<Phase>("menu");
   const [result, setResult] = useState<Result | null>(null);
   const [count, setCount] = useState(0);
+  // The score card for the results on screen, drawn as they come up so sharing it is instant.
+  const stillsRef: StillsRef = useRef(null);
+  const [card, setCard] = useState<{ of: Result; url: string; blob: Blob; shareable: boolean } | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   // Opened here first, the game still sets up the site's offline copy, so it plays with no signal.
   useOffline();
   const level = useLevel("normal");
@@ -122,7 +132,7 @@ export default function FingerPickle() {
     track("game_finish", { mode, level, venue, how, score: game.score, rally: game.stats.rally, perfect: game.stats.perfect, winners: game.stats.winners });
     const before = readBest(mode, level);
     const record = saveBest(mode, level, game.score);
-    setResult({ mode, level, score: game.score, record, best: Math.max(before, game.score), ...game.stats });
+    setResult({ mode, level, venue, score: game.score, record, best: Math.max(before, game.score), ...game.stats });
     setPhase("over");
   };
 
@@ -159,6 +169,39 @@ export default function FingerPickle() {
     };
   }, [phase, game, clock]);
 
+  // The results are up: take a still of the court behind them and draw the card.
+  useEffect(() => {
+    if (phase !== "over" || !result) return;
+    let gone = false;
+    let url: string | null = null;
+    (async () => {
+      const photo = (await stillsRef.current?.()) ?? null;
+      const blob = await drawCard({
+        score: result.score,
+        record: result.record,
+        board: result.mode === "doubles" ? `雙打・${LEVEL_COPY[result.level].name}` : `單打・${LEVEL_COPY[result.level].name}`,
+        venue: SCENES[result.venue].name.zh,
+        stats: [
+          { label: "致勝球", value: result.winners },
+          { label: "完美擊球", value: result.perfect },
+          { label: "最長連擊", value: result.combo },
+          { label: "最長回合", value: result.rally },
+        ],
+        link: cardLink(),
+        shown: `${location.host}/game`,
+        photo,
+      });
+      if (gone) return;
+      url = URL.createObjectURL(blob);
+      const shareable = !!navigator.canShare?.({ files: [cardFile(blob, result.score)] });
+      setCard({ of: result, url, blob, shareable });
+    })().catch(() => {});
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [phase, result]);
+
   // Back from a pause: 3, 2, 1, and the ball moves again.
   useEffect(() => {
     if (phase !== "countdown") return;
@@ -183,6 +226,7 @@ export default function FingerPickle() {
     unlockAudio();
     clock.resume();
     setResult(null);
+    setCardOpen(false);
     setPhase("play");
     track("game_start", { mode, level, venue });
     game.setMode(mode);
@@ -192,6 +236,21 @@ export default function FingerPickle() {
   const pause = () => {
     clock.pause();
     setPhase("paused");
+  };
+
+  /** Hands the card to the phone's share sheet: to a chat, a story, the photos. */
+  const shareCard = async () => {
+    if (!card) return;
+    const r = card.of;
+    try {
+      await navigator.share({
+        files: [cardFile(card.blob, r.score)],
+        text: `我在手指匹克拿了 ${r.score} 分（${boardName(r.mode, r.level)}），來挑戰我！ ${cardLink()}`,
+      });
+      track("card_share", { method: "share", mode: r.mode, level: r.level, score: r.score });
+    } catch {
+      // Closed without sharing.
+    }
   };
 
   /** Back from the pause menu, after a countdown so the ball does not catch you out. */
@@ -214,6 +273,7 @@ export default function FingerPickle() {
       game.end();
     }
     clock.resume();
+    setCardOpen(false);
     setPhase("menu");
   };
 
@@ -272,7 +332,7 @@ export default function FingerPickle() {
 @keyframes fp-bump { from { transform: scale(1.25) } to { transform: scale(1) } }
 @keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }`}</style>
       <div className="absolute inset-0">
-        <GameScene game={game} clock={clock} venue={venue} mode={mode} />
+        <GameScene game={game} clock={clock} venue={venue} mode={mode} stillsRef={stillsRef} />
       </div>
 
       {/* Everything that is touched lands here, over the court. */}
@@ -426,14 +486,45 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               </div>
             ))}
           </dl>
-          <div className="mt-6 flex w-full max-w-xs items-center gap-3">
-            {back("h-[52px] w-[52px]")}
-            <button onClick={start} className="flex-1 rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
-              再玩一次
-            </button>
-          </div>
+          <button
+            onClick={() => setCardOpen(true)}
+            disabled={card?.of !== result}
+            className="mt-6 w-full max-w-xs rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 transition active:scale-95 disabled:opacity-60"
+          >
+            {card?.of === result ? "分享成績卡" : "成績卡製作中…"}
+          </button>
+          <button onClick={start} className="mt-3 w-full max-w-xs rounded-full bg-white py-3 text-lg font-bold text-slate-900 active:scale-95">
+            再玩一次
+          </button>
           <button onClick={toMenu} className="mt-3 w-full max-w-xs rounded-full bg-white/10 py-3 text-base font-bold text-white ring-1 ring-white/20 active:scale-95">
             回遊戲首頁・換場地
+          </button>
+        </div>
+      )}
+
+      {phase === "over" && cardOpen && card?.of === result && (
+        <div role="dialog" aria-modal="true" aria-label="成績卡" className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-slate-950/90 px-6 py-[max(env(safe-area-inset-top),24px)] backdrop-blur-sm">
+          {/* A picture drawn on the phone, shown as it is: there is nothing for the image optimiser to do. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.url} alt={`成績卡：${card.of.score} 分`} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-white/10" />
+          <div className="flex w-full max-w-xs gap-3">
+            {card.shareable && (
+              <button onClick={shareCard} className="flex-1 rounded-full bg-lime-300 py-3 text-lg font-bold text-slate-900 active:scale-95">
+                分享
+              </button>
+            )}
+            <a
+              href={card.url}
+              download={`finger-pickle-${card.of.score}.png`}
+              onClick={() => track("card_share", { method: "save", mode: card.of.mode, level: card.of.level, score: card.of.score })}
+              className={`flex-1 rounded-full py-3 text-center text-lg font-bold active:scale-95 ${card.shareable ? "bg-white/10 text-white ring-1 ring-white/20" : "bg-lime-300 text-slate-900"}`}
+            >
+              存圖
+            </a>
+          </div>
+          <p className="text-xs text-white/60">也可以長按圖片儲存</p>
+          <button onClick={() => setCardOpen(false)} className="py-1 text-sm text-white/80 active:text-white">
+            關閉
           </button>
         </div>
       )}

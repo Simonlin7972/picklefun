@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
 import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/practice";
@@ -286,6 +286,41 @@ function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
  * As on the rest of the site: when the frame rate stays low, the quality steps down. It waits a
  * few seconds after start-up and after each step, so the stall of rebuilding is not counted.
  */
+/** Takes a still of the court as drawn, for the score card. */
+export type StillsRef = { current: (() => Promise<HTMLCanvasElement | null>) | null };
+
+/**
+ * Hands out stills of the court. The picture is read just after a frame is drawn, before the
+ * browser clears it, so the canvas need not keep every frame. Nothing if no frame comes soon
+ * (a hidden page draws none).
+ */
+function Stills({ stillsRef }: { stillsRef: StillsRef }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    stillsRef.current = () =>
+      new Promise((resolve) => {
+        const give = (still: HTMLCanvasElement | null) => {
+          off();
+          clearTimeout(timer);
+          resolve(still);
+        };
+        const off = addAfterEffect(() => {
+          const src = gl.domElement;
+          const copy = document.createElement("canvas");
+          copy.width = src.width;
+          copy.height = src.height;
+          copy.getContext("2d")?.drawImage(src, 0, 0);
+          give(copy);
+        });
+        const timer = setTimeout(() => give(null), 1500);
+      });
+    return () => {
+      stillsRef.current = null;
+    };
+  }, [gl, stillsRef]);
+  return null;
+}
+
 function AutoQuality() {
   const tier = useQuality((s) => s.tier);
   const forced = useQuality((s) => s.forced);
@@ -299,7 +334,7 @@ function AutoQuality() {
   return <PerformanceMonitor key={tier} onDecline={() => useQuality.getState().lower()} />;
 }
 
-export default function GameScene({ game, clock, venue, mode }: Props & { venue: SceneId; mode: Mode }) {
+export default function GameScene({ game, clock, venue, mode, stillsRef }: Props & { venue: SceneId; mode: Mode; stillsRef: StillsRef }) {
   const quality = QUALITY[useQuality((s) => s.tier)];
   const [juice] = useState(() => new Juice());
   // As on the rest of the site: edges are smoothed in the finishing passes, so the canvas needs no multisampling.
@@ -320,6 +355,7 @@ export default function GameScene({ game, clock, venue, mode }: Props & { venue:
       <AimMark game={game} preview />
       <FollowCamera game={game} juice={juice} />
       <AutoQuality />
+      <Stills stillsRef={stillsRef} />
     </Canvas>
   );
 }
