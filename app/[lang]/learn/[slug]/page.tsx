@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBody, courseHref } from "@/components/learn/Article";
 import { LEARN_COPY } from "@/components/learn/copy";
-import { clipSrc } from "@/components/learn/clips";
+import { CLIP_SIZE, clipSrc } from "@/components/learn/clips";
 import { Logo } from "@/components/ui/Logo";
 import { fill, formatDate, langOfSlug, localeOf, pathFor, switchPathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type ArticleMeta as Article } from "@/lib/learn";
@@ -95,6 +95,11 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
   const { lang, article, text } = found;
   const others = articleLangs(article).filter((l) => l !== lang);
   const data = structuredData(article, lang, text.title, text.description, text.faq);
+  const related = article.related.flatMap((slug) => {
+    const other = articleBySlug(slug);
+    const otherText = other && articleLangs(other).includes(lang) ? articleText(other, lang) : undefined;
+    return other && otherText ? [{ article: other, text: otherText }] : [];
+  });
 
   return (
     <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
@@ -141,6 +146,28 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
               ))}
             </dl>
           </section>
+
+          {related.length > 0 && (
+            <section aria-labelledby="related" className="mt-12 border-t border-slate-200 pt-8">
+              <h2 id="related" className="text-2xl font-bold text-slate-950">
+                {tr(LEARN_COPY.related, lang)}
+              </h2>
+              <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+                {related.map(({ article: other, text: otherText }) => (
+                  <li key={other.slug}>
+                    <Link
+                      href={pathFor(lang, learnPath(other.slug))}
+                      className="group flex h-full flex-col overflow-hidden rounded-2xl ring-1 ring-slate-200 transition hover:ring-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a still from public/, already sized */}
+                      <img src={clipSrc(other.cover, "jpg")} alt="" width={CLIP_SIZE.width} height={CLIP_SIZE.height} loading="lazy" className="aspect-video w-full object-cover" />
+                      <span className="p-4 font-bold leading-snug text-slate-950 group-hover:text-lime-800">{otherText.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </article>
       </main>
       <footer className="mx-auto mt-6 max-w-3xl px-2 text-xs text-slate-400">picklefun.app</footer>

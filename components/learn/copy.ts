@@ -18,6 +18,7 @@ export const LEARN_COPY = {
     vi: "Theo luật {rules}",
     es: "Según el reglamento de {rules}",
   },
+  related: { zh: "延伸閱讀", en: "Keep reading", ja: "あわせて読みたい", vi: "Đọc tiếp", es: "Sigue leyendo" },
   faq: { zh: "常見問題", en: "Questions", ja: "よくある質問", vi: "Câu hỏi thường gặp", es: "Preguntas frecuentes" },
   open3d: {
     zh: "在 3D 球場自己轉角度看",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ARTICLES } from "../content/learn";
 import { TEXTS } from "../content/learn/texts";
+import { CLIPS } from "../content/media";
 import { articleFor, articleLangs, articlesIn } from "./learnMeta";
 
 describe("articles", () => {
@@ -21,5 +22,18 @@ describe("articles", () => {
     expect(articlesIn("en")).toEqual([]);
     expect(articleFor("bounce", "zh-Hans")?.slug).toBe("two-bounce-rule");
     expect(articleFor("bounce", "en")).toBeUndefined();
+    expect(articleFor("lines", "zh")?.slug).toBe("faults");
+  });
+
+  it("uses only clips that are recorded and links only articles that exist", () => {
+    const clips = new Set(CLIPS.map((c) => c.id));
+    const slugs = new Set(ARTICLES.map((a) => a.slug));
+    for (const a of ARTICLES) {
+      expect(clips, a.slug).toContain(a.cover);
+      for (const text of Object.values(TEXTS[a.slug] ?? {})) {
+        for (const [, clip] of text.body.matchAll(/clip="([^"]+)"/g)) expect(clips, a.slug).toContain(clip);
+        for (const [, slug] of text.body.matchAll(/\]\(\/learn\/([^)]+)\)/g)) expect(slugs, a.slug).toContain(slug);
+      }
+    }
   });
 });

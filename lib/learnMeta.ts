@@ -19,6 +19,8 @@ export type ArticleMeta = {
   /** The 3D course's chapter the article teaches, and its demonstration to open. */
   chapter: ChapterId;
   demo?: string;
+  /** The rules card's section it explains, where that is not named after the chapter. */
+  card?: string;
   /** The clip whose still stands for the article in lists and link previews. */
   cover: string;
   related: string[];
@@ -45,6 +47,6 @@ export function articleLangs(article: ArticleMeta): Lang[] {
 export const articlesIn = (lang: Lang) =>
   ARTICLES.filter((a) => articleLangs(a).includes(lang)).sort((a, b) => b.published.localeCompare(a.published));
 
-/** The article that teaches a chapter of the 3D course (or a section of the rules card of the same name), if it is in the language. */
+/** The article that teaches a chapter of the 3D course or a section of the rules card, if it is in the language. */
 export const articleFor = (topic: string, lang: Lang) =>
-  ARTICLES.find((a) => a.chapter === topic && articleLangs(a).includes(lang));
+  ARTICLES.find((a) => (a.chapter === topic || a.card === topic) && articleLangs(a).includes(lang));

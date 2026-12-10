@@ -680,11 +680,8 @@ export function Hud() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <h1 className={`min-w-0 font-bold leading-tight text-white ${open ? "text-2xl" : "text-base"}`}>
+                  {/* The chapter's name in the reader's language only; the terms in English stay with the steps. */}
                   {tr(meta.title, lang)}
-                  {/* Folded, the other language goes on its own line under the title. */}
-                  {altOf(lang, meta.title) && (
-                    <span className={`text-sm font-normal text-slate-400 ${open ? "ml-2" : "block truncate text-xs leading-snug"}`}>{altOf(lang, meta.title)}</span>
-                  )}
                 </h1>
                 {!open && <PanelToggle onToggle={toggle} />}
               </div>

@@ -102,8 +102,8 @@ function RallyLabels() {
         return (
           <WorldLabel key={side} position={playerAnchor[side]}>
             <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15 max-md:text-[13px]">
+              {/* A name tag over a player: the reader's language only, so it stays small over the court. */}
               {tr(role, lang)}
-              {englishBeside(role, lang) && <span className="ml-1.5 text-slate-400">{role.en}</span>}
             </div>
           </WorldLabel>
         );
@@ -114,8 +114,8 @@ function RallyLabels() {
         return (
           <WorldLabel key={`partner-${side}`} position={partnerAnchor[side]}>
             <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15 max-md:text-[13px]">
+              {/* A name tag over a player: the reader's language only, so it stays small over the court. */}
               {tr(role, lang)}
-              {englishBeside(role, lang) && <span className="ml-1.5 text-slate-400">{role.en}</span>}
             </div>
           </WorldLabel>
         );

@@ -61,7 +61,7 @@ export function StepList() {
               type="button"
               onClick={() => playStep(i)}
               aria-current={active ? "step" : undefined}
-              className={`flex w-full gap-3 rounded-xl px-3 py-2 text-left transition pointer-coarse:min-h-11 pointer-coarse:py-2.5 ${
+              className={`group/step flex w-full gap-3 rounded-xl px-3 py-2 text-left transition pointer-coarse:min-h-11 pointer-coarse:py-2.5 ${
                 active ? (fault ? "bg-red-400/20 ring-1 ring-red-400/50" : "bg-lime-300/15 ring-1 ring-lime-300/50") : "bg-white/5 hover:bg-white/10"
               }`}
             >
@@ -73,9 +73,19 @@ export function StepList() {
                 {i + 1}
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-white">
-                  {tr(s.title, lang)}
-                  {altOf(lang, s.title) && <span className="ml-2 text-xs font-normal text-slate-400">{altOf(lang, s.title)}</span>}
+                <span className="flex items-baseline gap-2 text-sm font-semibold text-white">
+                  <span className="min-w-0">{tr(s.title, lang)}</span>
+                  {/* The English term waits for the pointer (or the keyboard), so the list reads clean. A touch screen, with no hover, shows it on the step being played. It stays on one line, cut short if need be, so the row's height never changes. */}
+                  {altOf(lang, s.title) && (
+                    <span
+                      title={altOf(lang, s.title) ?? undefined}
+                      className={`min-w-0 flex-1 truncate text-xs font-normal text-slate-400 opacity-0 transition-opacity group-hover/step:opacity-100 group-focus-visible/step:opacity-100 ${
+                        active ? "pointer-coarse:opacity-100" : ""
+                      }`}
+                    >
+                      {altOf(lang, s.title)}
+                    </span>
+                  )}
                 </span>
                 {active && <span className="mt-1 block text-sm leading-relaxed text-slate-200">{tr(s.desc, lang)}</span>}
               </span>

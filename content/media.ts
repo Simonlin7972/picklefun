@@ -33,4 +33,21 @@ export const CLIPS: Clip[] = [
   { id: "two-bounce-receiver-fault", chapter: "bounce", demo: "receiverFault", view: SIDE_ON },
   // Two-bounce rule: the serving side volleys the return before it bounces.
   { id: "two-bounce-fault", chapter: "bounce", demo: "fault", view: SIDE_ON },
+
+  // Serve rules: where a serve may land, from the right-hand court.
+  { id: "serve-in", chapter: "serve", demo: "in", view: SIDE_ON },
+  { id: "serve-kitchen", chapter: "serve", demo: "kitchen", view: SIDE_ON },
+  { id: "serve-kitchen-line", chapter: "serve", demo: "kitchenLine", view: SIDE_ON },
+  { id: "serve-baseline", chapter: "serve", demo: "line", view: SIDE_ON },
+  { id: "serve-wrong-court", chapter: "serve", demo: "wrongCourt", view: SIDE_ON },
+
+  // Kitchen rule: where the feet are when the ball is volleyed.
+  { id: "kitchen-behind", chapter: "kitchen", demo: "behind", view: SIDE_ON },
+  { id: "kitchen-inside", chapter: "kitchen", demo: "inside", view: SIDE_ON },
+  { id: "kitchen-momentum", chapter: "kitchen", demo: "momentum", view: SIDE_ON },
+  { id: "kitchen-bounced", chapter: "kitchen", demo: "bounced", view: SIDE_ON },
+
+  // Faults: a ball on the line is in; a ball that bounces twice is lost.
+  { id: "fault-on-the-line", chapter: "cases", demo: "line", view: SIDE_ON },
+  { id: "fault-double-bounce", chapter: "cases", demo: "double", view: SIDE_ON },
 ];
