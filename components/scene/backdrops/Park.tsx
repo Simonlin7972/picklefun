@@ -12,6 +12,8 @@ import { Plants, scatter, type Placement } from "../props/plants";
 import { Cyclist, Kite, Person, Stroll, toward, type Look } from "../props/people";
 import { mottledTexture, pavingTexture, rng } from "../textures";
 import { City } from "./City";
+import { SCENES } from "@/lib/scenes";
+import { Airliner, Cloudscape } from "../props/sky";
 import { Surface } from "../materials/Surface";
 import { TapTarget, useTaps } from "../props/eggs";
 import { playHorn } from "@/lib/sound";
@@ -447,102 +449,84 @@ function LightMast({ position, turn }: { position: P3; turn: number }) {
   );
 }
 
-/** One puff of cloud: solid in the middle, feathered at the edge. */
-function puffTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.45, "rgba(255,255,255,0.92)");
-  g.addColorStop(0.75, "rgba(255,255,255,0.35)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+/** A hill: a cone rounded into a dome, with flaring slopes and a few shoulders, at x, z with radius r and height h. */
+function hill(x: number, z: number, r: number, h: number, y = -20) {
+  const cone = new THREE.ConeGeometry(r, h, 32, 12);
+  const p = cone.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const out = 0.5 - p.getY(i) / h;
+    const angle = Math.atan2(p.getZ(i), p.getX(i));
+    const k = 1 + 0.16 * Math.sin(angle * 3 + x) * out + 0.07 * Math.sin(angle * 7 + z) * out + 0.5 * out * out;
+    const ny = h * (Math.pow(Math.max(0, Math.cos((Math.min(out, 1) * Math.PI) / 2)), 1.25) - 0.5);
+    p.setXYZ(i, p.getX(i) * k, ny, p.getZ(i) * k);
+  }
+  cone.translate(x, h / 2 + y, z);
+  return cone;
 }
 
-/** Fair-weather cumulus, as clusters of soft puffs high in the sky all around. */
-function Clouds() {
-  const map = useMemo(() => puffTexture(), []);
-  const puffs = useMemo(() => {
-    const rand = rng(404);
-    const out: { at: P3; size: number; tone: number }[] = [];
-    for (let c = 0; c < 11; c++) {
-      const angle = (c / 11) * Math.PI * 2 + rand() * 0.35;
-      const dist = 6500 + rand() * 4500;
-      const base = 1700 + rand() * 1500;
-      const spread = 450 + rand() * 650;
-      const count = 6 + Math.floor(rand() * 5);
-      for (let i = 0; i < count; i++) {
-        const along = (rand() - 0.5) * spread * 2;
-        // Billow up in the middle and stay flat underneath.
-        const rise = (1 - Math.abs(along) / spread) * (200 + rand() * 420);
-        const a = angle + along / dist;
-        out.push({
-          at: [Math.cos(a) * dist, base + rise * rand(), Math.sin(a) * dist],
-          size: 360 + rand() * 340 + rise * 0.5,
-          tone: 0.9 + rand() * 0.1,
-        });
-      }
+/**
+ * Colours a range of hills for distance: its own tone on the slopes, fading into the haze toward
+ * the foot, where the air in front is thickest, and a little toward the haze overall the farther it is.
+ */
+function tintRange(geo: THREE.BufferGeometry, tone: string, haze: string, top: number, foot: number) {
+  const p = geo.attributes.position;
+  const colors = new Float32Array(p.count * 3);
+  const a = new THREE.Color(tone);
+  const b = new THREE.Color(haze);
+  const c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const up = THREE.MathUtils.clamp(p.getY(i) / top, 0, 1);
+    c.copy(a).lerp(b, foot * (1 - up) ** 1.6);
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const HAZE = "#d3e2ee";
+
+/**
+ * The hills around the Taipei basin, in three ranges that pale with distance: Guanyin Mountain
+ * across the river, the lower hills around the rest of the horizon, and behind them the higher,
+ * fainter Datun range. They take no fog: each range is tinted for its own distance instead, so
+ * the ranges stay apart rather than all washing out to the same blue.
+ */
+function Mountains() {
+  const ranges = useMemo(() => {
+    const rand = rng(616);
+    // Guanyin Mountain: a main summit with a long lower ridge on each side, and a saddle between.
+    const guanyin = [hill(900, -6000, 1500, 1050), hill(-300, -6200, 1300, 520), hill(1900, -6300, 1400, 560), hill(2900, -6600, 1500, 380), hill(-1400, -6500, 1400, 340), hill(450, -6400, 900, 760)];
+    const ring: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 26; i++) {
+      const angle = 0.2 + (i / 26) * (Math.PI * 2 - 1.4) + rand() * 0.2;
+      const dist = 7800 + rand() * 2400;
+      ring.push(hill(900 + Math.cos(angle - Math.PI / 2 + 0.7) * dist, Math.sin(angle - Math.PI / 2 + 0.7) * dist, 1700 + rand() * 1400, 320 + rand() * 520));
     }
-    return out;
+    // The Datun range, far off in front and to the right: higher, broader and paler.
+    const far: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 14; i++) {
+      const az = -0.55 + (i / 13) * 1.5 + (rand() - 0.5) * 0.08;
+      const dist = 13500 + rand() * 3000;
+      far.push(hill(Math.sin(az) * dist, -Math.cos(az) * dist, 2600 + rand() * 1800, 900 + rand() * 700 + (Math.abs(az - 0.35) < 0.3 ? 500 : 0)));
+    }
+    return [
+      tintRange(mergeGeometries(guanyin), "#4f6f6e", HAZE, 1050, 0.6),
+      tintRange(mergeGeometries(ring), "#6f8c93", HAZE, 840, 0.7),
+      tintRange(mergeGeometries(far), "#98afbf", HAZE, 2000, 0.75),
+    ];
   }, []);
   return (
     <group>
-      {puffs.map((p, i) => (
-        <sprite key={i} position={p.at} scale={[p.size * 1.25, p.size * 0.8, 1]}>
-          <spriteMaterial map={map} color={[p.tone, p.tone, p.tone]} opacity={0.95} transparent depthWrite={false} fog={false} />
-        </sprite>
+      {ranges.map((geo, i) => (
+        <mesh key={i} geometry={geo}>
+          <meshStandardMaterial vertexColors roughness={1} fog={false} />
+        </mesh>
       ))}
     </group>
   );
 }
 
-/** Guanyin Mountain on the horizon, and the lower hills around the Taipei basin. */
-function Mountains() {
-  const geo = useMemo(() => {
-    const rand = rng(616);
-    const parts: THREE.BufferGeometry[] = [];
-    const peak = (x: number, z: number, r: number, h: number) => {
-      const cone = new THREE.ConeGeometry(r, h, 28, 10);
-      const p = cone.attributes.position;
-      // Round the cone into a hill: a domed summit, flaring slopes and a few shoulders.
-      for (let i = 0; i < p.count; i++) {
-        const out = 0.5 - p.getY(i) / h;
-        const angle = Math.atan2(p.getZ(i), p.getX(i));
-        const k = 1 + 0.16 * Math.sin(angle * 3 + x) * out + 0.5 * out * out;
-        const y = h * (Math.pow(Math.max(0, Math.cos((Math.min(out, 1) * Math.PI) / 2)), 1.25) - 0.5);
-        p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k);
-      }
-      cone.translate(x, h / 2 - 20, z);
-      cone.computeVertexNormals();
-      parts.push(cone);
-    };
-    // Guanyin Mountain: a main summit with a long lower ridge on each side.
-    peak(900, -6000, 1500, 1050);
-    peak(-300, -6200, 1300, 520);
-    peak(1900, -6300, 1400, 560);
-    peak(2900, -6600, 1500, 380);
-    peak(-1400, -6500, 1400, 340);
-    // Lower ranges around the rest of the horizon.
-    for (let i = 0; i < 22; i++) {
-      const angle = 0.2 + (i / 22) * (Math.PI * 2 - 1.4) + rand() * 0.2;
-      const dist = 7800 + rand() * 2400;
-      peak(900 + Math.cos(angle - Math.PI / 2 + 0.7) * dist, Math.sin(angle - Math.PI / 2 + 0.7) * dist, 1700 + rand() * 1400, 320 + rand() * 520);
-    }
-    return mergeGeometries(parts);
-  }, []);
-  return (
-    <mesh geometry={geo}>
-      <meshStandardMaterial color="#6a8a90" roughness={1} />
-    </mesh>
-  );
-}
-
-const DAY_TOWER: FacadeStyle = { wall: "#cfd1d0", glass: "#8da0ae", lit: ["#a9bac7", "#7d92a2"], litRatio: 0.1, glow: 0, roughness: 0.45, metalness: 0.3 };
 const DAY_DARK: FacadeStyle = { wall: "#56616c", glass: "#3b4b5a", lit: ["#4d6072", "#33414f"], litRatio: 0.1, glow: 0, roughness: 0.25, metalness: 0.6 };
 const DAY_TOWN: FacadeStyle = { wall: "#cbc9c2", glass: "#8a9aa6", lit: ["#a3b2bd", "#76879a"], litRatio: 0.1, glow: 0, roughness: 0.7, metalness: 0.1 };
 
@@ -561,6 +545,112 @@ const TOWERS: [number, number, number, number, number, boolean][] = [
   [40, -400, 30, 88, 26, false],
   [560, -340, 32, 108, 28, false],
 ];
+
+/** Tile colours of the residential towers: beige, blue-grey, warm white, salmon tile, taupe, pale grey. */
+const TOWER_WALLS = ["#e0d0b6", "#b4c0cc", "#ebe6dd", "#d9b9a4", "#c4b4a4", "#cfd2d0"];
+const towerStyle = (wall: string): FacadeStyle => ({ wall, glass: "#7e93a4", lit: ["#a3b5c3", "#71879a"], litRatio: 0.12, glow: 0, roughness: 0.55, metalness: 0.2 });
+
+/**
+ * The relief that makes a box read as a Taiwanese apartment tower: a stone podium, corner
+ * pilasters, balcony slabs every few floors on the faces toward the park, a parapet, and on the
+ * roof the lift and machine room, water tanks, and often a frame "crown" or a mast. The glass
+ * office towers get vertical fins and a setback glass crown instead. All of it, for every tower,
+ * is one mesh coloured per vertex.
+ */
+function towerTrim() {
+  const rand = rng(909);
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (geo: THREE.BufferGeometry, color: string, shade = 1) => {
+    const c = new THREE.Color(color).multiplyScalar(shade);
+    const n = geo.attributes.position.count;
+    const colors = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    // Cylinders and boxes differ in their attributes; keep only what every part has.
+    geo.deleteAttribute("uv");
+    parts.push(geo.index ? geo.toNonIndexed() : geo);
+  };
+  const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, shade = 1) =>
+    add(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z), color, shade);
+
+  TOWERS.forEach(([x, z, w, h, d, dark], i) => {
+    const y = TOWN_Y;
+    const top = y + h;
+    // The face turned toward the park, across x: towers to the right show their left side.
+    const side = x > 0 ? -1 : 1;
+    // Parapet around the roof.
+    box(x, top + 0.6, z + d / 2, w + 0.6, 1.2, 0.5, dark ? "#3c4853" : "#bfbab0");
+    box(x, top + 0.6, z - d / 2, w + 0.6, 1.2, 0.5, dark ? "#3c4853" : "#bfbab0");
+    box(x + w / 2, top + 0.6, z, 0.5, 1.2, d, dark ? "#3c4853" : "#bfbab0");
+    box(x - w / 2, top + 0.6, z, 0.5, 1.2, d, dark ? "#3c4853" : "#bfbab0");
+
+    if (dark) {
+      // Glass offices: slim vertical fins up the front and side, and a setback crown of glass.
+      for (let f = -w / 2 + 2; f <= w / 2 - 2; f += 3.2) box(x + f, y + h / 2, z + d / 2 + 0.35, 0.35, h, 0.7, "#7b8792");
+      for (let f = -d / 2 + 2; f <= d / 2 - 2; f += 3.2) box(x + side * (w / 2 + 0.35), y + h / 2, z + f, 0.7, h, 0.35, "#7b8792");
+      box(x, top + 5, z, w * 0.72, 10, d * 0.72, "#4b5d6e");
+      box(x, top + 10.4, z, w * 0.76, 0.8, d * 0.76, "#8a96a1");
+      box(x + w * 0.2, top + 18, z, 0.5, 16, 0.5, "#9aa3ab");
+      return;
+    }
+
+    const wall = TOWER_WALLS[i % TOWER_WALLS.length];
+    const trim = new THREE.Color(wall).multiplyScalar(1.06).getStyle();
+    // A podium of darker stone for the shops at street level.
+    box(x, y + 5, z, w + 7, 10, d + 7, "#a59d92");
+    box(x, y + 10.3, z, w + 8, 0.6, d + 8, "#cfcac2");
+    // Corner pilasters, standing a little proud of the walls.
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(x + sx * (w / 2), y + 10 + (h - 10) / 2, z + sz * (d / 2), 2, h - 10, 2, trim);
+    // A shallow spine down the middle of the front, splitting it into two flats a floor.
+    box(x, y + 10 + (h - 10) / 2, z + d / 2 + 0.4, 1.4, h - 10, 0.8, trim, 0.97);
+    // Balcony slabs every third floor, on the front and on the side toward the park.
+    for (let fy = y + 13; fy < top - 4; fy += 9.6) {
+      box(x, fy, z + d / 2 + 0.75, w * 0.88, 0.5, 1.5, "#f1ede6");
+      box(x, fy + 0.8, z + d / 2 + 1.45, w * 0.88, 1.1, 0.12, "#8796a3", 0.9);
+      box(x + side * (w / 2 + 0.75), fy, z, 1.5, 0.5, d * 0.86, "#f1ede6");
+    }
+    // On the roof: the lift and machine room, and the water tanks.
+    const room = 0.34 + rand() * 0.14;
+    box(x - w * 0.12, top + 3.2, z - d * 0.1, w * room, 6.4, d * 0.38, trim, 0.94);
+    for (const t of [-1, 1]) {
+      const tank = new THREE.CylinderGeometry(1.5, 1.5, 2.6, 12).translate(x + w * 0.28, top + 1.3, z + t * d * 0.22);
+      add(tank, "#d9dcdf");
+    }
+    // About half have a decorative frame crown: four posts and a beam ring above the roof.
+    if (rand() < 0.55) {
+      const fh = 6 + rand() * 4;
+      const iw = w * 0.92;
+      const id = d * 0.92;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(x + (sx * iw) / 2, top + fh / 2, z + (sz * id) / 2, 0.9, fh, 0.9, trim);
+      box(x, top + fh, z + id / 2, iw + 0.9, 0.9, 0.9, trim);
+      box(x, top + fh, z - id / 2, iw + 0.9, 0.9, 0.9, trim);
+      box(x + iw / 2, top + fh, z, 0.9, 0.9, id, trim);
+      box(x - iw / 2, top + fh, z, 0.9, 0.9, id, trim);
+    } else {
+      box(x - w * 0.12, top + 12, z - d * 0.1, 0.35, 11, 0.35, "#a8aeb3");
+    }
+  });
+  return mergeGeometries(parts);
+}
+
+/** The towers of Sanchong behind the levee: varied tiles, glass offices, and the relief of balconies and roofs. */
+function Towers() {
+  const trim = useMemo(() => towerTrim(), []);
+  const styles = useMemo(() => TOWER_WALLS.map(towerStyle), []);
+  return (
+    <group>
+      {TOWERS.map(([x, z, w, h, d, dark], i) => (
+        <Building key={i} position={[x, TOWN_Y, z]} size={[w, h, d]} style={dark ? DAY_DARK : styles[i % styles.length]} seed={60 + i} floor={3.2} bay={2.6} />
+      ))}
+      <mesh geometry={trim}>
+        <meshStandardMaterial vertexColors roughness={0.75} metalness={0.05} />
+      </mesh>
+    </group>
+  );
+}
+
+/** The far side of the town, beyond the first rows: taller, sparser, and paler in the haze. */
+const DAY_FAR: FacadeStyle = { wall: "#c3c9cf", glass: "#8b9cab", lit: ["#a0afbc"], litRatio: 0.1, glow: 0, roughness: 0.6, metalness: 0.15 };
 
 // ---- people out in the park ----
 
@@ -769,12 +859,14 @@ export function ParkScene() {
       <Train reach={1300} speed={-19} offset={300} z={2.2} />
       <ChenguangBridge />
 
-      {TOWERS.map(([x, z, w, h, d, dark], i) => (
-        <Building key={i} position={[x, TOWN_Y, z]} size={[w, h, d]} style={dark ? DAY_DARK : DAY_TOWER} seed={60 + i} floor={3.4} bay={2.6} />
-      ))}
+      <Towers />
       <City seed={47} count={620} inner={250} outer={3600} minHeight={14} maxHeight={96} style={DAY_TOWN} y={TOWN_Y} keep={beyondLevees} />
+      <City seed={53} count={240} inner={3600} outer={7000} minHeight={30} maxHeight={150} style={DAY_FAR} y={TOWN_Y} keep={beyondLevees} />
       <Mountains />
-      <Clouds />
+      <Cloudscape sun={SCENES.park.sun} seed={31} banks={26} lit="#ffffff" shade="#a7b6c9" rim="#ffffff" wisps="#f6f9ff" flecks={12} fleck="#dfe8f3" band="#e4ecf4" opacity={0.95} />
+      {/* Planes on the approach to Songshan pass low over Sanchong; a jet cruises high above with a trail. */}
+      <Airliner from={[-9000, 1500, -7000]} to={[9000, 700, -2500]} period={90} offset={20} scale={1.4} />
+      <Airliner from={[10000, 5200, -14000]} to={[-10000, 5600, -11000]} period={150} offset={60} contrail={2600} scale={1.3} />
     </group>
   );
 }

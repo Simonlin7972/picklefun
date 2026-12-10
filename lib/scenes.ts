@@ -124,13 +124,15 @@ export const SCENES: Record<SceneId, SceneConfig> = {
     sun: [16, 24, 12],
     sky: {
       kind: "gradient",
-      top: "#2a68c0",
-      mid: "#6fa9e6",
-      horizon: "#cfe3f4",
-      midAt: 0.26,
+      // A deep blue overhead paling to a hazy white along the horizon, where the city's air lies.
+      top: "#1c58b4",
+      mid: "#5e9ce0",
+      horizon: "#d6e5f1",
+      midAt: 0.3,
       glow: { dir: [0.51, 0.77, 0.38], color: "#fff3d2", tightness: 90, strength: 0.5 },
     },
-    fog: { color: "#d3e4f3", near: 500, far: 17000 },
+    // Thick enough that the far side of the town fades out, so the rows of buildings read apart.
+    fog: { color: "#d3e2ee", near: 350, far: 9000 },
     light: { intensity: 3.6, color: "#fff3df" },
     fill: null,
     env: 0.34,
