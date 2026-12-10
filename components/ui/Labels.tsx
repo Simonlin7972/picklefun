@@ -39,9 +39,9 @@ function ZoneLabel() {
   const alt = englishBeside(zone.name, lang);
   return (
     <WorldLabel key={id} position={zone.label}>
-      <div className="-translate-y-5 whitespace-nowrap rounded-full bg-slate-950/85 px-3.5 py-1.5 shadow-lg ring-1 ring-white/15 backdrop-blur">
-        <span className="text-sm font-semibold text-lime-200">{tr(zone.name, lang)}</span>
-        {alt && <span className="ml-2 text-xs text-slate-300">{alt}</span>}
+      <div className="-translate-y-5 whitespace-nowrap rounded-full bg-glass-popover px-3.5 py-1.5 shadow-lg ring-1 ring-hairline-strong backdrop-blur">
+        <span className="text-sm font-semibold text-accent-soft">{tr(zone.name, lang)}</span>
+        {alt && <span className="ml-2 text-xs text-ink-secondary">{alt}</span>}
       </div>
     </WorldLabel>
   );
@@ -71,8 +71,8 @@ const PARTNER_ROLE = {
 
 const MARKER_STYLE: Record<Marker["kind"], string> = {
   bounce: "bg-white/95 text-slate-900",
-  ok: "bg-lime-300 text-slate-950",
-  fault: "bg-red-500 text-white",
+  ok: "bg-accent text-on-accent",
+  fault: "bg-danger text-ink",
 };
 
 function MarkerLabel({ marker }: { marker: Marker }) {
@@ -101,7 +101,7 @@ function RallyLabels() {
         const role = rally.roles?.[side] ?? ROLE[side];
         return (
           <WorldLabel key={side} position={playerAnchor[side]}>
-            <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15 max-md:text-[13px]">
+            <div className="whitespace-nowrap rounded-full bg-glass-popover px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-hairline-strong max-md:text-[13px]">
               {/* A name tag over a player: the reader's language only, so it stays small over the court. */}
               {tr(role, lang)}
             </div>
@@ -113,7 +113,7 @@ function RallyLabels() {
         const role = PARTNER_ROLE[side];
         return (
           <WorldLabel key={`partner-${side}`} position={partnerAnchor[side]}>
-            <div className="whitespace-nowrap rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white ring-1 ring-white/15 max-md:text-[13px]">
+            <div className="whitespace-nowrap rounded-full bg-glass-popover px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-hairline-strong max-md:text-[13px]">
               {/* A name tag over a player: the reader's language only, so it stays small over the court. */}
               {tr(role, lang)}
             </div>
@@ -135,10 +135,10 @@ const SCORE_ROLE: Record<Role, Bilingual | null> = {
 };
 
 const SCORE_STYLE: Record<Role, string> = {
-  server: "bg-lime-300 text-slate-950",
-  receiver: "bg-white text-slate-950",
-  serverPartner: "bg-slate-950/80 text-white ring-1 ring-white/15",
-  receiverPartner: "bg-slate-950/80 text-white ring-1 ring-white/15",
+  server: "bg-accent text-on-accent",
+  receiver: "bg-white text-on-accent",
+  serverPartner: "bg-glass-popover text-ink ring-1 ring-hairline-strong",
+  receiverPartner: "bg-glass-popover text-ink ring-1 ring-hairline-strong",
 };
 
 const ENDING: Record<Ending, Bilingual> = {
@@ -162,7 +162,7 @@ function EndingLabel() {
     <WorldLabel key={rally.id} position={pos}>
       <div
         className={`-translate-y-7 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold shadow-lg max-md:text-[13px] ${
-          kind === "winner" ? "bg-lime-300 text-slate-950" : "bg-red-500 text-white"
+          kind === "winner" ? "bg-accent text-on-accent" : "bg-danger text-ink"
         }`}
       >
         {by} · {tr(smash ? SMASH : ENDING[kind], lang)}

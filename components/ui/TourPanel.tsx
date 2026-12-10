@@ -23,17 +23,17 @@ function ZoneDetail() {
   const lang = useLang();
   const select = useApp((s) => s.select);
   if (!selected) {
-    return <p className="text-sm leading-relaxed text-slate-300">{tr(COPY.intro, lang)}</p>;
+    return <p className="text-sm leading-relaxed text-ink-secondary">{tr(COPY.intro, lang)}</p>;
   }
   const zone = ZONE_BY_ID[selected];
   return (
     <div>
-      <h2 className="text-xl font-bold leading-snug text-white">{tr(zone.name, lang)}</h2>
-      {altOf(lang, zone.name) && <p className="text-sm text-lime-200">{altOf(lang, zone.name)}</p>}
-      <p className="mt-2.5 text-sm leading-relaxed text-slate-200">{tr(zone.desc, lang)}</p>
+      <h2 className="text-xl font-bold leading-snug text-ink">{tr(zone.name, lang)}</h2>
+      {altOf(lang, zone.name) && <p className="text-sm text-accent-soft">{altOf(lang, zone.name)}</p>}
+      <p className="mt-2.5 text-sm leading-relaxed text-ink-body">{tr(zone.desc, lang)}</p>
       <ul className="mt-3 flex flex-wrap gap-1.5">
         {zone.facts.map((f) => (
-          <li key={f.en} className="rounded-md bg-white/10 px-2 py-1 text-xs tabular-nums text-slate-100">
+          <li key={f.en} className="rounded-md bg-fill-strong px-2 py-1 text-xs tabular-nums text-ink-strong">
             {tr(f, lang)}
           </li>
         ))}
@@ -41,7 +41,7 @@ function ZoneDetail() {
       <button
         type="button"
         onClick={() => select(null)}
-        className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-slate-300 underline-offset-4 hover:text-white hover:underline pointer-coarse:mt-1 pointer-coarse:min-h-11"
+        className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-ink-secondary underline-offset-4 hover:text-ink hover:underline pointer-coarse:mt-1 pointer-coarse:min-h-11"
       >
         <ChevronLeft className="h-4 w-4" />
         {tr(COPY.overview, lang)}
@@ -69,12 +69,12 @@ function ZoneList() {
               onMouseLeave={() => hover(null)}
               aria-pressed={active}
               className={`flex w-full items-baseline gap-2 rounded-xl px-3 py-2 text-left transition pointer-coarse:py-3 ${
-                active ? "bg-lime-300 text-slate-950" : "bg-white/5 text-white hover:bg-white/15"
+                active ? "bg-accent text-on-accent" : "bg-fill text-ink hover:bg-white/15"
               }`}
             >
               <span className="whitespace-nowrap text-sm font-semibold">{tr(z.name, lang)}</span>
               {altOf(lang, z.name) && (
-                <span className={`hidden whitespace-nowrap text-xs md:inline ${active ? "text-slate-700" : "text-slate-400"}`}>
+                <span className={`hidden whitespace-nowrap text-xs md:inline ${active ? "text-slate-700" : "text-ink-caption"}`}>
                   {altOf(lang, z.name)}
                 </span>
               )}
@@ -91,7 +91,7 @@ export function TourPanel() {
     <>
       <ZoneList />
       {/* A phone leads with what the tapped part of the court is. */}
-      <div className="max-md:order-first md:border-t md:border-white/10 md:pt-3">
+      <div className="max-md:order-first md:border-t md:border-hairline md:pt-3">
         <ZoneDetail />
       </div>
     </>

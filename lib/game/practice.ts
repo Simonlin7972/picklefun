@@ -154,6 +154,20 @@ export const LEVELS: Record<Level, Tune> = {
   hard: { err: [0.015, 0.24], attack: 0.85, drive: 0.6, away: 0.75, float: -0.05, save: 0.25 },
 };
 
+/** The opponent while the start screen plays a rally by itself: an easy, long rally with the odd error. */
+export const DEMO: Tune = { err: [0.03, 0.18], attack: 0.3, drive: 0.4, away: 0.25, float: 0.1, save: 0.35 };
+/** On the start screen, how often your side's return is a power shot, to show them off. */
+export const DEMO_SPECIAL = 0.1;
+/** On the start screen, how loud the hits and bounces are against a real game. */
+const DEMO_VOLUME = 0.35;
+/** A swipe that makes each power shot, for the start screen's rally to play them. */
+const DEMO_SWIPES: Record<Special, Swipe> = {
+  thunder: { dx: 0, dy: 200, ms: 90, h: 800 },
+  rocket: { dx: 30, dy: -280, ms: 130, h: 800 },
+  ghost: { dx: 10, dy: -48, ms: 150, h: 800 },
+  post: { dx: 240, dy: -40, ms: 140, h: 800 },
+};
+
 /** Your partner in doubles: steady, puts away a ball that sits up, never misses. */
 const PARTNER: Tune = { err: [0, 0], attack: 0.5, drive: 0.4, away: 0, float: 0.05, save: 0 };
 
@@ -286,6 +300,8 @@ export class Practice {
   stats = { perfect: 0, combo: 0, rally: 0, winners: 0, specials: 0 };
   /** The power meter, 0 to POWER_MAX; full, your next hit is a power shot. */
   power = 0;
+  /** The start screen's rally: both sides play themselves, and nothing is scored. */
+  demo = false;
   /** The power shot in the air, and whether the opponent will get it back. */
   special: Special | null = null;
   private beaten = false;
@@ -338,7 +354,7 @@ export class Practice {
 
   /** The ball in play is coming to you, rather than to your partner or the other side. */
   get toYou(): boolean {
-    return !!this.contact && this.hitter === "far" && this.receiver === "near";
+    return !this.demo && !!this.contact && this.hitter === "far" && this.receiver === "near";
   }
 
   /** Singles or doubles. Everyone goes back to their starting spot. */
@@ -353,8 +369,18 @@ export class Practice {
     this.homed = {};
   }
 
+  /**
+   * The start screen's rally: from `now` both sides play by themselves, with the odd power shot,
+   * quietly and with nothing scored, until `begin` starts a real game.
+   */
+  attract(now: number, seed?: number) {
+    this.begin(now, seed, DEMO);
+    this.demo = true;
+  }
+
   /** The opponent puts the first ball in play shortly after `now`. A seed changes which balls come. */
   begin(now: number, seed?: number, tune?: Tune) {
+    this.demo = false;
     if (seed !== undefined) this.r = rng(seed);
     if (tune) this.tune = tune;
     this.winAt = null;
@@ -483,7 +509,7 @@ export class Practice {
 
   /** The rally is lost: the combo goes, and a ball with it. The score stays for the game. */
   private lose() {
-    if (this.over) return;
+    if (this.over || this.demo) return;
     if (this.streak >= 3) this.sounds.push({ type: "crowd", mood: "aww" });
     this.streak = 0;
     this.perfects = 0;
@@ -523,10 +549,10 @@ export class Practice {
       this.beaten = false;
       this.winAt = now + 0.35;
       this.restartAt = now + 0.35 + RESTART;
-    } else if (c && now >= c.at && this.receiver !== "near") {
-      // The opponents return it, or your partner does.
+    } else if (c && now >= c.at && (this.receiver !== "near" || this.demo)) {
+      // The opponents return it, or your partner does, or on the start screen you do.
       const side = sideOf(this.receiver);
-      const shot = side === "far" ? this.reply(c) : this.assist(c);
+      const shot = side === "far" ? this.reply(c) : this.demo ? this.show(c, now) : this.assist(c);
       this.sounds.push({ type: "hit", strength: shot.kind === "dink" ? 0.4 : 0.85, pan: c.pos[0] / COURT.halfW });
       this.aimMark = null;
       if (side === "near") {
@@ -551,6 +577,23 @@ export class Practice {
 
     for (const seat of this.seats) this.move(seat, now, dt);
     if (this.preview && (!this.toYou || this.swung)) this.preview = null;
+    // The start screen's rally plays quietly under the music, and the crowd keeps still.
+    if (this.demo)
+      this.sounds = this.sounds.flatMap((x) => (x.type === "crowd" ? [] : [{ ...x, strength: x.strength * DEMO_VOLUME }]));
+  }
+
+  /** Your side's return on the start screen: as your partner would play it, now and then a power shot. */
+  private show(c: Contact, now: number): Shot {
+    if (this.r() < DEMO_SPECIAL) {
+      const kinds: Special[] = c.pos[1] >= SMASH_HEIGHT ? ["thunder"] : ["rocket", "ghost", "post"];
+      const special = kinds[Math.floor(this.r() * kinds.length)];
+      const s = special === "post" && this.r() < 0.5 ? { ...DEMO_SWIPES.post, dx: -DEMO_SWIPES.post.dx } : DEMO_SWIPES[special];
+      const shot = specialShot(special, c.pos, s, this.pos.far);
+      this.special = special;
+      this.fx.push({ type: "hit", grade: "perfect", kind: shot.kind, combo: 0, landsAt: now + shot.landT, outcome: shot.outcome, special, land: shot.land });
+      return shot;
+    }
+    return this.assist(c);
   }
 
   /** Your partner's return: a ball that sits up is put away at an opponent's feet, otherwise a rally ball. */
@@ -589,6 +632,10 @@ export class Practice {
   /** You win the rally off the opponent's error. The rally count and the combo carry on. */
   private win() {
     if (this.over || !this.shot) return;
+    if (this.demo) {
+      this.special = null;
+      return;
+    }
     const special = this.special ?? undefined;
     const mult = multFor(this.perfects) * (special ? SPECIAL_MULT : 1);
     const points = WINNER * mult;

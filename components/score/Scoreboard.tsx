@@ -2,6 +2,7 @@
 
 import { use, useRef, useState } from "react";
 import { browser } from "react-dom";
+import { bucket, track } from "@/lib/analytics";
 import { begin, loadSession, record, saveSession, startSession, type Lineup, type Session } from "@/lib/rotation";
 import { callOf, type Slot, type Team } from "@/lib/scoring";
 import {
@@ -56,6 +57,23 @@ function freshSession(saved: Saved): Session | null {
   return started ? s : { ...s, playing: null };
 }
 
+/** Matches already reported as finished, so an undo and a winning rally again, or a corrected final score, count once. */
+const reported = new Set<string>();
+
+/** Reports a finished match: how it was scored and roughly how long it took, never names or the score. */
+function trackFinish(m: Match, how: "live" | "typed", rotation: boolean) {
+  if (reported.has(m.id)) return;
+  reported.add(m.id);
+  const minutes = m.endedAt ? (Date.parse(m.endedAt) - Date.parse(m.startedAt)) / 60_000 : 0;
+  track("score_finish", {
+    how,
+    win_at: m.setup.winAt,
+    mode: rotation ? "rotation" : "single",
+    rallies: how === "live" ? bucket(m.rallies.length, [10, 20, 30, 40]) : null,
+    minutes: how === "live" ? bucket(minutes, [5, 10, 15, 20, 30]) : null,
+  });
+}
+
 const newId = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 export default function Scoreboard() {
@@ -71,6 +89,7 @@ export default function Scoreboard() {
   const playing = view === "play" && match?.status === "running";
   useWakeLock(playing);
   useOffline();
+  const inRotation = (m: Match) => session?.playing?.matchId === m.id;
 
   /** Saves first and shows the change only once the phone has it. */
   const commit = (next: Saved): boolean => {
@@ -101,18 +120,19 @@ export default function Scoreboard() {
   };
 
   /** Starts a match and returns its id, or null when it could not be saved. */
-  const start = (setup: Setup): string | null => {
+  const start = (setup: Setup, mode: "single" | "rotation" = "single"): string | null => {
     const now = new Date().toISOString();
     const id = newId();
     const next = { ...archive(saved, now), current: startMatch(setup, now, id) };
     if (!commit(next)) return null;
+    track("score_start", { win_at: setup.winAt, mode });
     setView("play");
     lastTap.current = performance.now();
     return id;
   };
 
   const startRotation = (names: string[], winAt: WinAt) => {
-    commitSession(startSession(names, winAt, newId(), new Date().toISOString()));
+    if (commitSession(startSession(names, winAt, newId(), new Date().toISOString()))) track("rotation_start", { players: names.length, win_at: winAt });
   };
 
   const playRotation = (l: Lineup, right: Record<Team, Slot>, winAt: WinAt) => {
@@ -124,7 +144,7 @@ export default function Scoreboard() {
       firstServing: l.firstServing,
       right,
       winAt,
-    });
+    }, "rotation");
     if (id) commitSession(begin({ ...session, winAt }, id, l));
   };
 
@@ -133,6 +153,7 @@ export default function Scoreboard() {
     const updated = addRally(match, team, new Date().toISOString());
     if (updated === match || !commit({ ...saved, current: updated })) return;
     const game = replay(updated);
+    if (game.winner) trackFinish(updated, "live", inRotation(updated));
     if (game.winner) {
       if (voice) speak(`比賽結束，${updated.setup.teamNames[game.winner]}獲勝，${game.score[game.winner]}比${game.score[game.winner === "A" ? "B" : "A"]}`);
     } else if (voice) {
@@ -152,6 +173,7 @@ export default function Scoreboard() {
     const updated = enterScore(match, score, new Date().toISOString());
     if (updated === match || !commit({ ...saved, current: updated })) return;
     const w = replay(updated).winner;
+    if (w) trackFinish(updated, "typed", inRotation(updated));
     if (voice && w) speak(`比賽結束，${updated.setup.teamNames[w]}獲勝，${score[w]}比${score[w === "A" ? "B" : "A"]}`);
   };
 
@@ -163,7 +185,7 @@ export default function Scoreboard() {
 
   const abort = () => {
     if (!match) return;
-    commit({ ...saved, current: abortMatch(match, new Date().toISOString()) });
+    if (commit({ ...saved, current: abortMatch(match, new Date().toISOString()) })) track("score_abort", { rallies: bucket(match.rallies.length, [10, 20, 30, 40]) });
   };
 
   const next = () => {
@@ -171,6 +193,11 @@ export default function Scoreboard() {
     if (match && session?.playing?.matchId === match.id && !commitSession(record(session, replay(match).winner))) return;
     if (!commit(archive(saved, new Date().toISOString()))) return;
     setView("setup");
+  };
+
+  const toggleVoice = (on: boolean) => {
+    setVoice(on);
+    track("score_voice", { on });
   };
 
   const lastSetup: Setup | null = match?.setup ?? saved.history[0]?.setup ?? null;
@@ -190,7 +217,7 @@ export default function Scoreboard() {
         onAbort={abort}
         onNext={next}
         nextLabel={session?.playing?.matchId === match.id ? "排下一場" : "再打一場"}
-        onVoice={setVoice}
+        onVoice={toggleVoice}
         onEnterScore={typeScore}
         onFirstServing={firstServing}
         onRename={session?.playing?.matchId === match.id ? undefined : (names) => commit({ ...saved, current: rename(match, names) })}
@@ -222,17 +249,17 @@ function Resume({ match, onContinue, onStop }: { match: Match; onContinue: () =>
         </header>
         <div className="flex flex-1 flex-col justify-center gap-3">
           <div className={`${PANEL} flex flex-col items-center gap-2 px-4 py-6 text-center`}>
-            <p className="text-xs font-medium text-slate-400">上次的比賽還沒打完</p>
+            <p className="text-xs font-medium text-ink-caption">上次的比賽還沒打完</p>
             <div className="flex w-full items-center gap-3">
               {side("A")}
               <span className="shrink-0 text-5xl leading-none font-extrabold tabular-nums">
                 {g.score.A}
-                <span className="mx-1.5 text-slate-500">–</span>
+                <span className="mx-1.5 text-ink-hint">–</span>
                 {g.score.B}
               </span>
               {side("B")}
             </div>
-            <p className="text-xs text-slate-400">已記 {match.rallies.length} 球</p>
+            <p className="text-xs text-ink-caption">已記 {match.rallies.length} 球</p>
           </div>
           <button type="button" onClick={onContinue} className={`${PRIMARY} h-14 text-lg`}>
             繼續這場比賽

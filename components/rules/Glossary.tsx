@@ -21,18 +21,18 @@ const matches = (t: Term, q: string, lang: Lang) =>
   `${tr(t.term, lang)} ${t.term.zh} ${t.term.en} ${tr(t.def, lang)} ${t.def.zh} ${t.def.en}`.toLowerCase().includes(q);
 
 const LINK =
-  "inline-flex items-center gap-0.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-lime-200 hover:text-slate-950 pointer-coarse:min-h-10 pointer-coarse:px-3 pointer-coarse:text-sm print:hidden";
+  "inline-flex items-center gap-0.5 rounded-lg bg-paper px-2.5 py-1 text-xs font-medium text-paper-body transition hover:bg-accent-soft hover:text-on-accent pointer-coarse:min-h-10 pointer-coarse:px-3 pointer-coarse:text-sm print:hidden";
 
 function TermItem({ term, lang, shown }: { term: Term; lang: Lang; shown: boolean }) {
   const chapter = term.chapter && CHAPTERS.find((c) => c.id === term.chapter);
   return (
     // A term the filter hides still prints: the printed sheet is always the whole list.
     <li className={`break-inside-avoid ${shown ? "" : "hidden print:block"}`}>
-      <p className="font-bold text-slate-900">
+      <p className="font-bold text-paper-ink">
         {tr(term.term, lang)}
         {englishBeside(term.term, lang) && <span className="ml-2 text-xs font-medium text-slate-400">{term.term.en}</span>}
       </p>
-      <p className="mt-0.5 text-[15px] leading-relaxed text-slate-700">{tr(term.def, lang)}</p>
+      <p className="mt-0.5 text-[15px] leading-relaxed text-paper-body">{tr(term.def, lang)}</p>
       {(term.zone || chapter) && (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {term.zone && (
@@ -62,11 +62,11 @@ export function Glossary({ lang }: { lang: Lang }) {
   const any = TERMS.some(isShown);
   const chip = (active: boolean) =>
     `h-8 shrink-0 rounded-full px-3 text-sm font-medium transition pointer-coarse:h-10 pointer-coarse:px-4 ${
-      active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+      active ? "bg-slate-900 text-white" : "bg-paper text-paper-body hover:bg-slate-200"
     }`;
 
   return (
-    <section className="mt-10 border-t border-slate-200 pt-6 print:mt-0 print:break-before-page print:border-0 print:pt-0">
+    <section className="mt-10 border-t border-paper-line pt-6 print:mt-0 print:break-before-page print:border-0 print:pt-0">
       <h2 className="text-2xl font-bold">{tr(COPY.heading, lang)}</h2>
 
       <div className="mt-4 flex flex-col gap-2 print:hidden">
@@ -77,7 +77,7 @@ export function Glossary({ lang }: { lang: Lang }) {
           placeholder={tr(COPY.search, lang)}
           aria-label={tr(COPY.search, lang)}
           // 16px text keeps iOS from zooming the page when the field is focused.
-          className="h-10 w-full rounded-xl bg-slate-100 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500 md:max-w-sm"
+          className="h-10 w-full rounded-xl bg-paper px-3 text-base text-paper-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500 md:max-w-sm"
         />
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => setGroup("all")} aria-pressed={group === "all"} className={chip(group === "all")}>
@@ -91,7 +91,7 @@ export function Glossary({ lang }: { lang: Lang }) {
         </div>
       </div>
 
-      {!any && <p className="mt-4 text-sm text-slate-500 print:hidden">{tr(COPY.none, lang)}</p>}
+      {!any && <p className="mt-4 text-sm text-paper-muted print:hidden">{tr(COPY.none, lang)}</p>}
 
       {TERM_GROUPS.map((g) => {
         const terms = TERMS.filter((t) => t.group === g.id);

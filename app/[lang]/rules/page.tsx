@@ -40,38 +40,38 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/rules">): 
 }
 
 const BUTTON =
-  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600";
+  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-on-light";
 
 export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) {
   const lang = langOfSlug((await params).lang);
   if (!lang) notFound();
 
   return (
-    <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10 print:bg-white print:p-0">
+    <div className="min-h-dvh bg-paper px-4 py-6 text-paper-ink md:py-10 print:bg-paper-card print:p-0">
       <nav className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center gap-2 print:hidden">
         <Link href={pathFor(lang)} className={`${BUTTON} bg-slate-900 text-white hover:bg-slate-700`}>
           ← {tr(COPY.back, lang)}
         </Link>
         <span className="flex-1" />
-        <PrintButton label={tr(COPY.print, lang)} className={`${BUTTON} bg-white text-slate-900 ring-1 ring-slate-300 hover:bg-slate-50`} />
-        <a href={pathFor(lang, "/rules/card.png")} download={`picklefun-rules-${localeOf(lang).slug}.png`} className={`${BUTTON} bg-lime-300 text-slate-950 hover:bg-lime-200`}>
+        <PrintButton label={tr(COPY.print, lang)} className={`${BUTTON} bg-paper-card text-paper-ink ring-1 ring-slate-300 hover:bg-slate-50`} />
+        <a href={pathFor(lang, "/rules/card.png")} download={`picklefun-rules-${localeOf(lang).slug}.png`} className={`${BUTTON} bg-accent text-on-accent hover:bg-accent-soft`}>
           {tr(COPY.image, lang)}
         </a>
         {ENABLED_LOCALES.filter((l) => l.id !== lang).map((l) => (
-          <a key={l.id} href={switchPathFor(l.id, "/rules")} lang={l.html} className={`${BUTTON} px-3 text-slate-600 hover:text-slate-900`}>
+          <a key={l.id} href={switchPathFor(l.id, "/rules")} lang={l.html} className={`${BUTTON} px-3 text-slate-600 hover:text-paper-ink`}>
             {l.name}
           </a>
         ))}
       </nav>
 
-      <main className="mx-auto max-w-4xl rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 md:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none print:ring-0">
-        <header className="flex items-center gap-4 border-b border-slate-200 pb-5">
+      <main className="mx-auto max-w-4xl rounded-3xl bg-paper-card p-6 shadow-sm ring-1 ring-paper-line md:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none print:ring-0">
+        <header className="flex items-center gap-4 border-b border-paper-line pb-5">
           <Logo className="h-12 w-12 shrink-0" />
           <div>
             <h1 className="text-2xl font-bold leading-tight md:text-3xl">{tr(PAGE_TITLE, lang)}</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              <span className="font-brand font-extrabold text-slate-700">
-                Pickle<span className="text-lime-600">Fun</span>
+            <p className="mt-1 text-sm text-paper-muted">
+              <span className="font-brand font-extrabold text-paper-body">
+                Pickle<span className="text-accent-on-light">Fun</span>
               </span>{" "}
               · {tr(CARD_SUB, lang)}
             </p>
@@ -85,7 +85,7 @@ export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) 
                 <span aria-hidden className="h-5 w-1.5 rounded-full" style={{ background: section.color }} />
                 {tr(section.title, lang)}
               </h2>
-              <ul className="mt-2 flex flex-col gap-1.5 text-[15px] leading-relaxed text-slate-700">
+              <ul className="mt-2 flex flex-col gap-1.5 text-[15px] leading-relaxed text-paper-body">
                 {section.points.map((point) => (
                   <li key={point.en} className="flex gap-2">
                     <span aria-hidden className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: section.color }} />
@@ -113,7 +113,7 @@ export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) 
 
         <Glossary lang={lang} />
 
-        <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">picklefun.app</footer>
+        <footer className="mt-8 border-t border-paper-line pt-4 text-xs text-slate-400">picklefun.app</footer>
       </main>
     </div>
   );

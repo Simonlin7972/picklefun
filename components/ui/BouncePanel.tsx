@@ -20,7 +20,7 @@ export function BouncePanel() {
   const setVariant = useApp((s) => s.setVariant);
   return (
     <>
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(TWO_BOUNCE_INTRO, lang)}</p>
+      <p className={`text-sm leading-relaxed text-ink-secondary ${MORE}`}>{tr(TWO_BOUNCE_INTRO, lang)}</p>
       <More>
         <Segmented<Variant>
           value={variant}

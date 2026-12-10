@@ -8,6 +8,7 @@ import { SCENE_LIST } from "@/lib/scenes";
 import { DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, type Setup } from "@/lib/scoreboard";
 import { gameAt, newGame, rallyWon } from "@/lib/scoring";
 import { TEAM } from "@/lib/teams";
+import TOKENS from "@/design/tokens.json";
 import { CourtMini, COURT_RATIO } from "@/components/score/CourtMini";
 import { Brand, Confirm, FIELD, PAGE, PANEL } from "@/components/score/ui";
 import { LOOKS } from "@/components/scene/Player";
@@ -27,7 +28,7 @@ import { useLang } from "../useLang";
 
 const Characters3D = dynamic(() => import("./Characters3D"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-sm text-slate-500">載入 3D…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-sm text-ink-hint">載入 3D…</div>,
 });
 
 const NAV = [
@@ -53,20 +54,20 @@ export default function DesignSystem() {
   const layout = useLayout();
   return (
     <div className={`min-h-dvh ${PAGE}`}>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-hairline bg-glass-popover backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-edge py-3">
           <Logo className="h-8 w-8 shrink-0" />
           <div className="min-w-0">
             <p className="font-brand text-xl leading-none font-extrabold whitespace-nowrap">
-              Pickle<span className="text-lime-300">Fun</span> <span className="font-sans text-sm font-semibold text-slate-400">Design System</span>
+              Pickle<span className="text-accent">Fun</span> <span className="font-sans text-sm font-semibold text-ink-caption">Design System</span>
             </p>
-            <p className="hidden truncate text-xs text-slate-500 sm:block">內部用・所有元件直接從 codebase 渲染</p>
+            <p className="hidden truncate text-xs text-ink-hint sm:block">內部用・所有元件直接從 codebase 渲染</p>
           </div>
-          <span className="ml-auto hidden rounded-full bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-400 ring-1 ring-white/10 sm:inline">layout: {layout}</span>
+          <span className="ml-auto hidden rounded-full bg-fill px-2.5 py-1 font-mono text-2xs text-ink-caption ring-1 ring-hairline sm:inline">layout: {layout}</span>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-edge pb-2 lg:hidden">
           {NAV.map(([id, name]) => (
-            <a key={id} href={`#${id}`} className="shrink-0 rounded-full bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+            <a key={id} href={`#${id}`} className="shrink-0 rounded-full bg-fill px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-fill-strong hover:text-ink">
               {name}
             </a>
           ))}
@@ -78,8 +79,8 @@ export default function DesignSystem() {
           <ol className="flex flex-col gap-0.5">
             {NAV.map(([id, name], i) => (
               <li key={id}>
-                <a href={`#${id}`} className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">
-                  <span className="w-4 text-right text-[11px] text-slate-500 tabular-nums">{i + 1}</span>
+                <a href={`#${id}`} className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-ink-secondary transition hover:bg-fill-strong hover:text-ink">
+                  <span className="w-4 text-right text-2xs text-ink-hint tabular-nums">{i + 1}</span>
                   {name}
                 </a>
               </li>
@@ -115,70 +116,98 @@ function Grid({ children, cols = "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:g
   return <div className={`grid gap-4 ${cols}`}>{children}</div>;
 }
 
+type TokenLeaf = { $value: string; $description?: string; alpha?: number };
+type TokenGroup = Record<string, unknown>;
+
+/** A group's tokens, without its $type and $description. */
+const leaves = (group: TokenGroup) => Object.entries(group).filter(([k]) => !k.startsWith("$")) as [string, TokenLeaf][];
+
+/** How a colour token reads, as CSS: its palette shade or raw value, at its opacity. */
+function tokenCss({ $value, alpha }: TokenLeaf) {
+  const ref = $value.match(/^\{palette\.(\w+)(?:\.(\d+))?\}$/);
+  const base = ref ? `var(--color-${ref[1]}${ref[2] ? `-${ref[2]}` : ""})` : $value;
+  const code = ref ? `${ref[1]}${ref[2] ? `-${ref[2]}` : ""}` : $value;
+  return alpha === undefined
+    ? { css: base, code }
+    : { css: `color-mix(in oklab, ${base} ${alpha * 100}%, transparent)`, code: `${code} · ${Math.round(alpha * 100)}%` };
+}
+
+/** One group of colour tokens, each swatch named the way a class or Swift uses it. */
+function TokenSwatches({ group, prefix, only }: { group: TokenGroup; prefix: string; only?: (key: string) => boolean }) {
+  return (
+    <Grid>
+      {leaves(group)
+        .filter(([key]) => !only || only(key))
+        .map(([key, token]) => {
+          const { css, code } = tokenCss(token);
+          return <Swatch key={key} glass={token.alpha !== undefined} hex={css} code={code} name={`${prefix}${key}`} use={token.$description} />;
+        })}
+    </Grid>
+  );
+}
+
+/** The roles in tokens.json's `color` group, sorted into what they are for. */
+const ROLE_GROUPS: [string, string | undefined, (key: string) => boolean][] = [
+  ["強調 Accent", "品牌只用一個強調色 lime-300；lime 上的字一律 on-accent。", (k) => k.startsWith("accent") || k === "on-accent" || k === "focus"],
+  ["表面 Surfaces（深色玻璃層）", "從淡到濃：越重要、越需要可讀性的浮層越不透明。全部配 ring-1 ring-hairline＋backdrop-blur-md。", (k) => /^(page|body|fill|hairline|glass|scrim)/.test(k)],
+  ["文字 Ink", undefined, (k) => k.startsWith("ink")],
+  ["語意 Semantic", "ToneCard：底 15%、框 40%、標題用 -soft。", (k) => /^(ok|fault|danger|error|warning)/.test(k)],
+  ["淺色頁 Paper", "規則速查、文章等白底頁。", (k) => k.startsWith("paper")],
+];
+
 function ColorSection() {
   return (
-    <Section id="color" kicker="Tokens" title="色彩" intro="品牌只用一個強調色：lime-300。其餘都是 slate 的深色玻璃層，疊在 3D 球場上。半透明的色票墊了球場底色，看起來跟真實畫面一致。">
-      <Sub title="品牌 Brand" src="components/ui/Logo.tsx">
-        <Grid>
-          <Swatch cls="bg-lime-300" name="lime-300" use="主按鈕、選中、進度、強調數字" />
-          <Swatch cls="bg-lime-200" name="lime-200" use="主按鈕 hover、ok 標題文字" />
-          <Swatch cls="bg-lime-600" name="lime-600" use="白底上的勾（DemoPicker 選中）" />
-          <Swatch hex="#ecfccb" name="Logo 亮部" use="球的高光" />
-          <Swatch hex="#bef264" name="Logo 中段" use="球的主色" />
-          <Swatch hex="#84cc16" name="Logo 暗部" use="球的邊緣" />
-        </Grid>
-      </Sub>
-      <Sub title="表面 Surfaces（玻璃層）" note="從淡到濃：越重要、越需要可讀性的浮層越不透明。全部配 ring-1 ring-white/10＋backdrop-blur-md。">
-        <Grid>
-          <Swatch glass cls="bg-white/5" name="white/5" use="Panel、Segmented 軌道、清單底" />
-          <Swatch glass cls="bg-white/10" name="white/10" use="次要按鈕、未選 chip" />
-          <Swatch glass cls="bg-white/20" name="white/20" use="次要按鈕 hover" />
-          <Swatch glass cls="bg-slate-950/70" name="slate-950/70" use="頂列 pill、Brand、分數橫幅" />
-          <Swatch glass cls="bg-slate-950/75" name="slate-950/75" use="課程 sheet / 側欄" />
-          <Swatch glass cls="bg-slate-950/85" name="slate-950/85" use="下拉選單、3D 標籤" />
-          <Swatch glass cls="bg-slate-950/95" name="slate-950/95" use="Dialog" />
-          <Swatch cls="bg-slate-900" name="slate-900 #0f172a" use="body 底、--background" />
-          <Swatch hex="#020617" name="slate-950 #020617" use="themeColor、頁面光暈外圈" />
-          <Swatch hex="radial-gradient(ellipse at top,#1e293b 0%,#020617 70%)" name="PAGE 光暈" use="/score、本頁、Loader" />
-          <Swatch glass cls="bg-slate-950/50" name="slate-950/50" use="sheet 打開時球場變暗" />
-        </Grid>
+    <Section
+      id="color"
+      kicker="Tokens"
+      title="色彩"
+      intro="本節直接讀 design/tokens.json，改 JSON 後 npm run tokens，網頁 CSS、lib/tokens.ts 和 iOS 的 Tokens.swift 一起更新。名稱就是 class（bg-glass、text-ink-caption）和 Swift（.pfGlass）用的名字。半透明的色票墊了球場底色，看起來跟真實畫面一致。"
+    >
+      {ROLE_GROUPS.map(([title, note, only]) => (
+        <Sub key={title} title={title} note={note} src="design/tokens.json color">
+          <TokenSwatches group={TOKENS.color} prefix="" only={only} />
+        </Sub>
+      ))}
+      <Sub title="品牌 Brand" src="design/tokens.json brand · components/ui/Logo.tsx">
+        <TokenSwatches group={TOKENS.brand} prefix="brand-" />
       </Sub>
       <Sub title="文字 Text">
         <div className={`${PANEL} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3`}>
           {[
-            ["text-white", "標題、主要內容"],
-            ["text-slate-100", "ToneCard 內文"],
-            ["text-slate-200", "選單列、說明內文"],
-            ["text-slate-300", "未選 tab、副資訊"],
-            ["text-slate-400", "caption、英文對照、圖示"],
-            ["text-slate-500", "提示、分隔破折號"],
+            ["text-ink", "標題、主要內容"],
+            ["text-ink-strong", "ToneCard 內文"],
+            ["text-ink-body", "選單列、說明內文"],
+            ["text-ink-secondary", "未選 tab、副資訊"],
+            ["text-ink-caption", "caption、英文對照、圖示"],
+            ["text-ink-hint", "提示、分隔破折號"],
           ].map(([cls, use]) => (
             <p key={cls} className={`text-sm ${cls}`}>
               <span className="font-semibold">匹克坊 PickleFun 4–2–1</span>
-              <span className="ml-2 font-mono text-[10px] text-slate-500">
+              <span className="ml-2 font-mono text-3xs text-ink-hint">
                 {cls} · {use}
               </span>
             </p>
           ))}
-          <p className="rounded-lg bg-lime-300 px-2 py-1 text-sm font-semibold text-slate-950">
-            lime 上的字一律 slate-950 <span className="font-mono text-[10px] text-slate-700">text-slate-950</span>
+          <p className="rounded-lg bg-accent px-2 py-1 text-sm font-semibold text-on-accent">
+            lime 上的字一律 slate-950 <span className="font-mono text-3xs text-slate-700">text-on-accent</span>
           </p>
         </div>
       </Sub>
-      <Sub title="語意 Semantic" src="components/ui/shared.tsx ToneCard">
-        <Grid>
-          <Swatch glass cls="bg-lime-300/15" name="ok 底 lime-300/15" use="ring lime-300/40、字 lime-200" />
-          <Swatch glass cls="bg-red-400/15" name="fault 底 red-400/15" use="ring red-400/40、字 red-200" />
-          <Swatch cls="bg-red-500" name="danger red-500" use="Confirm 確認（中止、刪除）" />
-          <Swatch cls="bg-red-300" name="red-300" use="錯誤訊息、中止選單列" />
-          <Swatch hex="#ffd84a" name="kitchen tint" use="廚房章節的 3D 黃色覆蓋（28%）" />
-          <Swatch hex="#b7f24a" name="CourtMini target" use="迷你球場的發球目標區" />
-        </Grid>
+      <Sub title="隊伍 Teams" src="design/tokens.json team · lib/teams.ts">
+        <TokenSwatches group={TOKENS.team} prefix="team-" />
       </Sub>
-      <Sub title="隊伍 Teams" src="lib/teams.ts · components/scene/Player.tsx">
+      <Sub title="迷你球場 Court" src="design/tokens.json court · components/score/CourtMini.tsx">
+        <TokenSwatches group={TOKENS.court} prefix="court." />
+      </Sub>
+      <Sub title="手指匹克 Game" src="design/tokens.json game · components/game/GameScene.tsx">
+        <TokenSwatches group={TOKENS.game} prefix="game." />
+      </Sub>
+      <Sub title="成績卡・分享圖 Card" src="design/tokens.json card · components/game/card.ts · lib/shareCard.tsx">
+        <TokenSwatches group={TOKENS.card} prefix="card." />
+      </Sub>
+      <Sub title="3D 世界的顏色（不在 token）" src="lib/scenes.ts · components/scene/Player.tsx" note="場景、服裝是 3D 美術資料，iOS 第一版用不到，沒有放進 token。">
         <Grid>
-          <Swatch hex={TEAM.A.color} name={`A ${TEAM.A.name.zh}`} use="上衣、計分卡圓點、贏球按鈕" />
-          <Swatch hex={TEAM.B.color} name={`B ${TEAM.B.name.zh}`} use="上衣、計分卡圓點、贏球按鈕" />
+          <Swatch hex="#ffd84a" name="kitchen tint" use="廚房章節的 3D 黃色覆蓋（28%）" />
           <Swatch hex="#2b3140" name="A 短褲" />
           <Swatch hex="#1f2a30" name="B 短褲" />
           <Swatch hex="#24345e" name="A 球拍" />
@@ -190,8 +219,8 @@ function ColorSection() {
 }
 
 const TYPE_SCALE: [string, string, string][] = [
-  ["text-[10px] font-bold", "10", "徽章（發球、獲勝）"],
-  ["text-[11px]", "11", "數字下方 caption、changelog tag"],
+  ["text-3xs font-bold", "10", "徽章（發球、獲勝）"],
+  ["text-2xs", "11", "數字下方 caption、changelog tag"],
   ["text-xs", "12", "meta、英文對照、進度"],
   ["text-sm", "14", "內文、按鈕、選單列（桌機）"],
   ["text-base font-semibold", "16", "清單列、選單列（手機）、Dialog 標題"],
@@ -208,9 +237,9 @@ function TypeSection() {
     <Section id="type" kicker="Tokens" title="字體" intro="中英共用圓體 Chiron GoRound TC；品牌字 Baloo 2 只給 wordmark 與遊戲大數字；數字一律 tabular-nums。">
       <div className="grid gap-4 md:grid-cols-3">
         <div className={`${PANEL} p-4`}>
-          <p className="font-mono text-[11px] text-slate-500">font-sans · --font-goround</p>
+          <p className="font-mono text-2xs text-ink-hint">font-sans · --font-goround</p>
           <p className="mt-2 text-3xl font-bold">匹克坊 Aa 123</p>
-          <p className="mt-1 text-sm text-slate-300">一起匹克坊，打球沒煩惱！</p>
+          <p className="mt-1 text-sm text-ink-secondary">一起匹克坊，打球沒煩惱！</p>
           <div className="mt-3 flex gap-3 text-base">
             <span className="font-medium">500</span>
             <span className="font-semibold">600</span>
@@ -219,26 +248,26 @@ function TypeSection() {
           </div>
         </div>
         <div className={`${PANEL} p-4`}>
-          <p className="font-mono text-[11px] text-slate-500">font-brand · --font-baloo (800)</p>
+          <p className="font-mono text-2xs text-ink-hint">font-brand · --font-baloo (800)</p>
           <p className="mt-2 font-brand text-4xl leading-none font-extrabold">
-            Pickle<span className="text-lime-300">Fun</span>
+            Pickle<span className="text-accent">Fun</span>
           </p>
           <p className="mt-3 font-brand text-5xl leading-none font-extrabold tabular-nums">128</p>
         </div>
         <div className={`${PANEL} p-4`}>
-          <p className="font-mono text-[11px] text-slate-500">font-mono · --font-geist-mono</p>
+          <p className="font-mono text-2xs text-ink-hint">font-mono · --font-geist-mono</p>
           <p className="mt-2 font-mono text-lg">4-2-1 · 0.75rem</p>
-          <p className="mt-1 text-xs text-slate-400">只在除錯面板與本頁使用</p>
+          <p className="mt-1 text-xs text-ink-caption">只在除錯面板與本頁使用</p>
         </div>
       </div>
       <Sub title="字級 Scale（實際用到的）">
-        <div className={`${PANEL} divide-y divide-white/5`}>
+        <div className={`${PANEL} divide-y divide-fill`}>
           {TYPE_SCALE.map(([cls, px, use]) => (
             <div key={cls} className="flex items-baseline gap-4 px-4 py-2.5">
-              <span className="w-8 shrink-0 text-right font-mono text-[11px] text-slate-500">{px}</span>
+              <span className="w-8 shrink-0 text-right font-mono text-2xs text-ink-hint">{px}</span>
               <span className={`min-w-0 flex-1 truncate leading-tight ${cls}`}>發球 Serve 4–2–1</span>
-              <span className="hidden shrink-0 text-xs text-slate-400 md:block">{use}</span>
-              <span className="hidden shrink-0 font-mono text-[10px] text-slate-500 xl:block">{cls}</span>
+              <span className="hidden shrink-0 text-xs text-ink-caption md:block">{use}</span>
+              <span className="hidden shrink-0 font-mono text-3xs text-ink-hint xl:block">{cls}</span>
             </div>
           ))}
         </div>
@@ -246,10 +275,10 @@ function TypeSection() {
       <Sub title="雙語 pattern" src="altOf() in components/ui/shared.tsx" note="中文介面在中文旁附英文術語（slate-400、小一級）；英文介面只有英文。">
         <div className={`${PANEL} flex flex-col gap-2 p-4`}>
           <p className="text-2xl font-bold">
-            廚房規則<span className="ml-2 text-sm font-normal text-slate-400">Kitchen rules</span>
+            廚房規則<span className="ml-2 text-sm font-normal text-ink-caption">Kitchen rules</span>
           </p>
           <p className="text-base font-semibold">
-            雙彈跳規則<span className="ml-2 text-xs font-normal text-slate-400">Two-bounce rule</span>
+            雙彈跳規則<span className="ml-2 text-xs font-normal text-ink-caption">Two-bounce rule</span>
           </p>
         </div>
       </Sub>
@@ -279,9 +308,9 @@ function ShapeSection() {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {radii.map(([cls, use]) => (
             <div key={cls} className="flex flex-col gap-2">
-              <div className={`h-20 bg-white/10 ring-1 ring-white/15 ${cls}`} />
+              <div className={`h-20 bg-fill-strong ring-1 ring-hairline-strong ${cls}`} />
               <Code>{cls}</Code>
-              <p className="text-[11px] leading-snug text-slate-500">{use}</p>
+              <p className="text-2xs leading-snug text-ink-hint">{use}</p>
             </div>
           ))}
         </div>
@@ -290,40 +319,40 @@ function ShapeSection() {
         <div className="flex flex-wrap items-end gap-4">
           {heights.map(([cls, px, use]) => (
             <div key={cls} className="flex w-36 flex-col gap-2">
-              <div className="flex w-full items-center justify-center rounded-full bg-white/10 text-xs text-slate-300 ring-1 ring-white/10" style={{ height: px }}>
+              <div className="flex w-full items-center justify-center rounded-full bg-fill-strong text-xs text-ink-secondary ring-1 ring-hairline" style={{ height: px }}>
                 {px}px
               </div>
               <Code>{cls}</Code>
-              <p className="text-[11px] leading-snug text-slate-500">{use}</p>
+              <p className="text-2xs leading-snug text-ink-hint">{use}</p>
             </div>
           ))}
         </div>
       </Sub>
       <Sub title="邊距 --edge" src="app/globals.css" note="HUD 與螢幕邊緣的距離：0.75rem，寬螢幕 1rem；遇到瀏海、圓角、home bar 取較大者。utility：pt-edge / pb-edge / px-edge。">
         <div className={`relative h-40 max-w-md overflow-hidden rounded-2xl ${COURT_BACKDROP}`}>
-          <div className="absolute inset-3 rounded-xl border border-dashed border-lime-300/70" />
-          <div className="absolute top-3 left-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md">
+          <div className="absolute inset-3 rounded-xl border border-dashed border-accent/70" />
+          <div className="absolute top-3 left-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md">
             <Logo className="h-7 w-7" />
           </div>
-          <span className="absolute top-4 right-4 font-mono text-[11px] text-white">max(var(--edge), env(safe-area-inset-*))</span>
+          <span className="absolute top-4 right-4 font-mono text-2xs text-ink">max(var(--edge), env(safe-area-inset-*))</span>
         </div>
       </Sub>
       <Sub title="層次 Elevation">
         <div className={`grid gap-4 rounded-2xl p-6 sm:grid-cols-3 ${COURT_BACKDROP}`}>
-          <div className="rounded-2xl bg-slate-950/70 p-4 ring-1 ring-white/10 backdrop-blur-md">
+          <div className="rounded-2xl bg-glass p-4 ring-1 ring-hairline backdrop-blur-md">
             <p className="text-sm font-semibold">Glass</p>
-            <p className="mt-1 font-mono text-[10px] text-slate-300">bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md</p>
+            <p className="mt-1 font-mono text-3xs text-ink-secondary">bg-glass ring-1 ring-hairline backdrop-blur-md</p>
           </div>
-          <div className="rounded-2xl bg-slate-950/85 p-4 shadow-xl ring-1 shadow-black/30 ring-white/10 backdrop-blur-md">
+          <div className="rounded-2xl bg-glass-popover p-4 shadow-xl ring-1 shadow-black/30 ring-hairline backdrop-blur-md">
             <p className="text-sm font-semibold">Popover</p>
-            <p className="mt-1 font-mono text-[10px] text-slate-300">bg-slate-950/85 shadow-xl shadow-black/30</p>
+            <p className="mt-1 font-mono text-3xs text-ink-secondary">bg-glass-popover shadow-xl shadow-black/30</p>
           </div>
-          <div className="rounded-2xl bg-slate-950/95 p-4 shadow-2xl ring-1 shadow-black/40 ring-white/10">
+          <div className="rounded-2xl bg-glass-dialog p-4 shadow-2xl ring-1 shadow-black/40 ring-hairline">
             <p className="text-sm font-semibold">Dialog</p>
-            <p className="mt-1 font-mono text-[10px] text-slate-300">bg-slate-950/95 shadow-2xl shadow-black/40</p>
+            <p className="mt-1 font-mono text-3xs text-ink-secondary">bg-glass-dialog shadow-2xl shadow-black/40</p>
           </div>
         </div>
-        <p className="mt-3 text-xs text-slate-400">
+        <p className="mt-3 text-xs text-ink-caption">
           z 軸：3D canvas → 世界標籤 → HUD <Code>z-30</Code> → 下拉 <Code>z-40</Code> → SceneCover <Code>z-[45]</Code> → Loader <Code>z-50</Code> → 原生 dialog（top layer）
         </p>
       </Sub>
@@ -346,7 +375,7 @@ function Replay({ label, cls, spec, children }: { label: string; cls: string; sp
           {children}
         </div>
       </div>
-      <p className="font-mono text-[10px] leading-relaxed text-slate-400">{spec}</p>
+      <p className="font-mono text-3xs leading-relaxed text-ink-caption">{spec}</p>
     </div>
   );
 }
@@ -357,16 +386,16 @@ function MotionSection() {
     <Section id="motion" kicker="Tokens" title="動態" intro="一條共用曲線 cubic-bezier(0.22, 1, 0.36, 1)（快進、慢停）。進場 0.32–0.35s，淡出 110ms／淡入 200ms。全部尊重 prefers-reduced-motion。">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Replay label="dialog-in" cls="animate-[dialog-in_0.32s_cubic-bezier(0.22,1,0.36,1)]" spec="translateY(16px) scale(.98) → 0 · 0.32s">
-          <div className="rounded-2xl bg-slate-950/95 px-6 py-4 text-sm font-semibold ring-1 ring-white/10">Dialog</div>
+          <div className="rounded-2xl bg-glass-dialog px-6 py-4 text-sm font-semibold ring-1 ring-hairline">Dialog</div>
         </Replay>
         <Replay label="sheet-in" cls="absolute inset-x-3 bottom-0 animate-[sheet-in_0.34s_cubic-bezier(0.22,1,0.36,1)]" spec="translateY(100% + 2rem) → 0 · 0.34s">
-          <div className="rounded-t-2xl bg-slate-900 px-4 pt-2 pb-6 ring-1 ring-white/10">
+          <div className="rounded-t-2xl bg-slate-900 px-4 pt-2 pb-6 ring-1 ring-hairline">
             <div className="mx-auto h-1 w-9 rounded-full bg-white/30" />
             <p className="mt-2 text-sm font-bold">Bottom sheet</p>
           </div>
         </Replay>
         <Replay label="hint-in" cls="hint-in" spec="translateY(8px), opacity 0 → 1 · 0.35s">
-          <div className="rounded-2xl bg-slate-950/90 px-5 py-3 text-sm ring-1 ring-white/10">第一次造訪提示</div>
+          <div className="rounded-2xl bg-glass-dialog px-5 py-3 text-sm ring-1 ring-hairline">第一次造訪提示</div>
         </Replay>
         <Replay label="loader-bounce" cls="" spec="ball 0.9s 無限 · 影子 scaleX .55↔1">
           <div className="relative h-[52px] w-12">
@@ -398,21 +427,21 @@ function IconSection() {
     <Section id="icons" kicker="Tokens" title="圖示" intro="Phosphor duotone（細淡底色＋線條）；勾、叉、箭頭、點點、下載改用 regular 細線。吃 currentColor，尺寸 h-4（選單）／h-5（按鈕）。">
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-7 xl:grid-cols-9">
         {list.map(([name, Glyph]) => (
-          <div key={name} className="flex flex-col items-center gap-2 rounded-xl bg-white/5 px-1 py-3 ring-1 ring-white/10">
-            <Glyph className="h-6 w-6 text-white" />
-            <span className="max-w-full truncate text-[10px] text-slate-400">{name}</span>
+          <div key={name} className="flex flex-col items-center gap-2 rounded-xl bg-fill px-1 py-3 ring-1 ring-hairline">
+            <Glyph className="h-6 w-6 text-ink" />
+            <span className="max-w-full truncate text-3xs text-ink-caption">{name}</span>
           </div>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-6">
-        <span className="flex items-center gap-2 text-sm text-slate-300">
-          <Icons.Play className="h-4 w-4 text-slate-400" /> h-4 · 選單
+        <span className="flex items-center gap-2 text-sm text-ink-secondary">
+          <Icons.Play className="h-4 w-4 text-ink-caption" /> h-4 · 選單
         </span>
-        <span className="flex items-center gap-2 text-sm text-slate-300">
+        <span className="flex items-center gap-2 text-sm text-ink-secondary">
           <Icons.Play className="h-5 w-5" /> h-5 · 按鈕
         </span>
-        <span className="flex items-center gap-2 text-sm text-slate-300">
-          <Icons.HandTap className="h-5 w-5 text-lime-300" /> lime · 說明列
+        <span className="flex items-center gap-2 text-sm text-ink-secondary">
+          <Icons.HandTap className="h-5 w-5 text-accent" /> lime · 說明列
         </span>
       </div>
     </Section>
@@ -448,65 +477,65 @@ function ControlsSection() {
           <div className="grid min-w-[640px] grid-cols-[8rem_repeat(4,1fr)] items-center gap-x-4 gap-y-5">
             <span />
             {["default", "hover（模擬）", "pressed / on", "disabled"].map((s) => (
-              <span key={s} className="text-[11px] font-semibold text-slate-500">
+              <span key={s} className="text-2xs font-semibold text-ink-hint">
                 {s}
               </span>
             ))}
-            <span className="text-xs text-slate-300">Primary</span>
+            <span className="text-xs text-ink-secondary">Primary</span>
             <button type="button" className={`${PRIMARY} h-11 px-5 text-sm`}>開始比賽</button>
-            <span className={`${PRIMARY} inline-flex h-11 items-center justify-center bg-lime-200! px-5 text-sm`}>開始比賽</span>
+            <span className={`${PRIMARY} inline-flex h-11 items-center justify-center bg-accent-soft! px-5 text-sm`}>開始比賽</span>
             <span className={`${PRIMARY} inline-flex h-11 scale-[0.98] items-center justify-center px-5 text-sm`}>開始比賽</span>
             <button type="button" disabled className={`${PRIMARY} h-11 px-5 text-sm`}>開始比賽</button>
 
-            <span className="text-xs text-slate-300">Secondary</span>
+            <span className="text-xs text-ink-secondary">Secondary</span>
             <button type="button" className={`${SECONDARY} h-11 px-5 text-sm`}>取消</button>
-            <span className={`${SECONDARY} inline-flex h-11 items-center justify-center bg-white/20! px-5 text-sm`}>取消</span>
+            <span className={`${SECONDARY} inline-flex h-11 items-center justify-center bg-fill-hover! px-5 text-sm`}>取消</span>
             <span className={`${SECONDARY} inline-flex h-11 scale-[0.98] items-center justify-center px-5 text-sm`}>取消</span>
             <button type="button" disabled className={`${SECONDARY} h-11 px-5 text-sm`}>取消</button>
 
-            <span className="text-xs text-slate-300">Danger</span>
-            <button type="button" className="h-11 rounded-full bg-red-500 px-5 text-sm font-semibold text-white transition hover:bg-red-400">中止</button>
-            <span className="inline-flex h-11 items-center justify-center rounded-full bg-red-400 px-5 text-sm font-semibold text-white">中止</span>
-            <span className="text-[11px] text-slate-600">—</span>
-            <span className="text-[11px] text-slate-600">—</span>
+            <span className="text-xs text-ink-secondary">Danger</span>
+            <button type="button" className="h-11 rounded-full bg-danger px-5 text-sm font-semibold text-ink transition hover:bg-fault">中止</button>
+            <span className="inline-flex h-11 items-center justify-center rounded-full bg-fault px-5 text-sm font-semibold text-ink">中止</span>
+            <span className="text-2xs text-slate-600">—</span>
+            <span className="text-2xs text-slate-600">—</span>
 
-            <span className="text-xs text-slate-300">Icon</span>
+            <span className="text-xs text-ink-secondary">Icon</span>
             <div className="flex gap-2">
               <IconButton label="上一步" icon={Icons.SkipBack} onClick={() => {}} />
               <IconButton label="播放" icon={Icons.Play} onClick={() => {}} primary />
             </div>
             <div className="flex gap-2">
-              <span className={`${ICON_BUTTON} bg-white/20!`}>
+              <span className={`${ICON_BUTTON} bg-fill-hover!`}>
                 <Icons.SkipBack className="h-5 w-5" />
               </span>
-              <span className={`${ICON_BUTTON} bg-lime-200! text-slate-950`}>
+              <span className={`${ICON_BUTTON} bg-accent-soft! text-on-accent`}>
                 <Icons.Play className="h-5 w-5" />
               </span>
             </div>
-            <span className="text-[11px] text-slate-600">—</span>
-            <span className="text-[11px] text-slate-600">—</span>
+            <span className="text-2xs text-slate-600">—</span>
+            <span className="text-2xs text-slate-600">—</span>
 
-            <span className="text-xs text-slate-300">Toggle pill</span>
+            <span className="text-xs text-ink-secondary">Toggle pill</span>
             <button
               type="button"
               onClick={() => setSlow((v) => !v)}
               aria-pressed={slow}
-              className={`h-11 w-fit rounded-full px-4 text-sm font-medium transition ${slow ? "bg-lime-300 text-slate-950" : "bg-white/10 text-white hover:bg-white/20"}`}
+              className={`h-11 w-fit rounded-full px-4 text-sm font-medium transition ${slow ? "bg-accent text-on-accent" : "bg-fill-strong text-ink hover:bg-fill-hover"}`}
             >
               慢動作
             </button>
-            <span className="inline-flex h-11 w-fit items-center rounded-full bg-white/20 px-4 text-sm font-medium text-white">慢動作</span>
-            <span className="inline-flex h-11 w-fit items-center rounded-full bg-lime-300 px-4 text-sm font-medium text-slate-950">慢動作</span>
-            <span className="text-[11px] text-slate-600">—</span>
+            <span className="inline-flex h-11 w-fit items-center rounded-full bg-fill-hover px-4 text-sm font-medium text-ink">慢動作</span>
+            <span className="inline-flex h-11 w-fit items-center rounded-full bg-accent px-4 text-sm font-medium text-on-accent">慢動作</span>
+            <span className="text-2xs text-slate-600">—</span>
 
-            <span className="text-xs text-slate-300">Glass（浮在 3D 上）</span>
+            <span className="text-xs text-ink-secondary">Glass（浮在 3D 上）</span>
             <div className={`w-fit rounded-full p-1.5 ${COURT_BACKDROP}`}>
               <button type="button" aria-label="回首頁" className={`${GLASS_BUTTON} h-11 w-11`}>
                 <Icons.ChevronLeft className="h-5 w-5" />
               </button>
             </div>
             <div className={`w-fit rounded-full p-1.5 ${COURT_BACKDROP}`}>
-              <span className={`${GLASS_BUTTON} h-11 w-11 bg-slate-900/80!`}>
+              <span className={`${GLASS_BUTTON} h-11 w-11 bg-glass-hover!`}>
                 <Icons.ChevronLeft className="h-5 w-5" />
               </span>
             </div>
@@ -515,15 +544,15 @@ function ControlsSection() {
                 <Icons.ChevronLeft className="h-5 w-5" />
               </span>
             </div>
-            <span className="text-[11px] text-slate-600">—</span>
+            <span className="text-2xs text-slate-600">—</span>
 
-            <span className="text-xs text-slate-300">Close ✕</span>
+            <span className="text-xs text-ink-secondary">Close ✕</span>
             <CloseButton label="關閉" onClick={() => {}} />
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-fill-strong text-ink">
               <Icons.X className="h-4 w-4" />
             </span>
-            <span className="text-[11px] text-slate-600">—</span>
-            <span className="text-[11px] text-slate-600">—</span>
+            <span className="text-2xs text-slate-600">—</span>
+            <span className="text-2xs text-slate-600">—</span>
           </div>
         </div>
       </Sub>
@@ -537,7 +566,7 @@ function ControlsSection() {
         </Sub>
         <Sub title="Switch" src="primitives.tsx" note="只畫在選單列裡，整列是按鈕。">
           <div className="flex items-center gap-6">
-            <button type="button" onClick={() => setSw((v) => !v)} className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm text-slate-200 hover:bg-white/10">
+            <button type="button" onClick={() => setSw((v) => !v)} className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm text-ink-body hover:bg-fill-strong">
               擊球音效 <Switch on={sw} />
             </button>
             <Cell label="on">
@@ -557,10 +586,10 @@ function ControlsSection() {
               <input placeholder="隊名" className={FIELD} aria-label="隊名" />
             </Cell>
             <Cell label="focus（模擬）">
-              <input defaultValue="藍隊" className={`${FIELD} bg-white/10 ring-lime-300/60`} aria-label="隊名" />
+              <input defaultValue="藍隊" className={`${FIELD} bg-fill-strong ring-accent/60`} aria-label="隊名" />
             </Cell>
             <Cell label="錯誤訊息" className="col-span-2">
-              <p className="text-sm text-red-300">比分要贏 2 分才算結束</p>
+              <p className="text-sm text-error">比分要贏 2 分才算結束</p>
             </Cell>
           </div>
         </Sub>
@@ -583,16 +612,16 @@ function ControlsSection() {
 
       <Sub title="章節 Tabs／清單列（樣式快照）" src="components/ui/Hud.tsx ChapterTabs · ChapterListBody" note="Hud 內部元件未匯出，這裡照搬 class；改 Hud 時記得同步。">
         <div className="grid gap-6 lg:grid-cols-2">
-          <nav className="grid grid-cols-3 gap-1 rounded-xl bg-white/5 p-1">
+          <nav className="grid grid-cols-3 gap-1 rounded-xl bg-fill p-1">
             {CHAPTERS.slice(0, 6).map((c, i) => {
               const active = i === 1;
               const seen = i === 0;
               return (
                 <span
                   key={c.id}
-                  className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-1 text-sm font-medium ${active ? "bg-lime-300 text-slate-950" : "text-slate-300"} ${i === 2 ? "bg-white/10 text-white" : ""}`}
+                  className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-1 text-sm font-medium ${active ? "bg-accent text-on-accent" : "text-ink-secondary"} ${i === 2 ? "bg-fill-strong text-ink" : ""}`}
                 >
-                  {seen ? <Icons.Check className={`h-3.5 w-3.5 ${active ? "" : "text-lime-300"}`} /> : <span className="text-xs tabular-nums opacity-70">{i + 1}</span>}
+                  {seen ? <Icons.Check className={`h-3.5 w-3.5 ${active ? "" : "text-accent"}`} /> : <span className="text-xs tabular-nums opacity-70">{i + 1}</span>}
                   {tr(c.short, lang)}
                 </span>
               );
@@ -604,24 +633,24 @@ function ControlsSection() {
               ["seen", 1, true, false],
               ["active", 2, false, true],
             ].map(([state, n, seen, active]) => (
-              <li key={state as string} className={`flex h-12 items-center gap-3 rounded-xl px-3 ${active ? "bg-lime-300 text-slate-950" : "text-white"}`}>
+              <li key={state as string} className={`flex h-12 items-center gap-3 rounded-xl px-3 ${active ? "bg-accent text-on-accent" : "text-ink"}`}>
                 <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-slate-950/15" : seen ? "bg-lime-300/20 text-lime-300" : "bg-white/10 text-slate-300"}`}
+                  className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-slate-950/15" : seen ? "bg-accent/20 text-accent" : "bg-fill-strong text-ink-secondary"}`}
                 >
                   {seen ? <Icons.Check className="h-3.5 w-3.5" /> : (n as number)}
                 </span>
                 <span className="text-base font-semibold">{tr(CHAPTERS[(n as number) - 1].title, lang)}</span>
-                <span className={`ml-auto text-[11px] ${active ? "text-slate-700" : "text-slate-500"}`}>{state as string}</span>
+                <span className={`ml-auto text-2xs ${active ? "text-slate-700" : "text-ink-hint"}`}>{state as string}</span>
               </li>
             ))}
           </ol>
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">按 Tab 鍵可以看到全站統一的 lime focus ring（globals.css）。左：tabs 的第 1 格 seen、第 2 格 active、第 3 格 hover（模擬）。</p>
+        <p className="mt-2 text-2xs text-ink-hint">按 Tab 鍵可以看到全站統一的 lime focus ring（globals.css）。左：tabs 的第 1 格 seen、第 2 格 active、第 3 格 hover（模擬）。</p>
       </Sub>
 
       <Sub title="選單列 Menu rows（樣式快照）" src="components/ui/MoreMenu.tsx line / row / cell">
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-0.5 rounded-2xl bg-slate-950/85 p-1.5 ring-1 ring-white/10">
+          <div className="flex flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 ring-1 ring-hairline">
             {[
               [Icons.Play, "比賽模擬", null],
               [Icons.ClipboardText, "即時計分器", null],
@@ -629,39 +658,39 @@ function ControlsSection() {
             ].map(([Glyph, label, value], i) => {
               const G = Glyph as Icons.Icon;
               return (
-                <div key={i} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-200 ${i === 1 ? "bg-white/10 text-white" : ""}`}>
-                  <G className="h-4 w-4 shrink-0 text-slate-400" />
+                <div key={i} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink-body ${i === 1 ? "bg-fill-strong text-ink" : ""}`}>
+                  <G className="h-4 w-4 shrink-0 text-ink-caption" />
                   <span className="flex-1">{label as string}</span>
                   {value && (
-                    <span className="flex items-center gap-1.5 text-slate-400">
+                    <span className="flex items-center gap-1.5 text-ink-caption">
                       {value as string} <Icons.ChevronRight className="h-4 w-4" />
                     </span>
                   )}
-                  {i === 1 && <span className="text-[10px] text-slate-500">hover</span>}
+                  {i === 1 && <span className="text-3xs text-ink-hint">hover</span>}
                 </div>
               );
             })}
-            <div className="mx-2 my-1 h-px bg-white/10" />
-            <div className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-200">
-              <Icons.SpeakerHigh className="h-4 w-4 text-slate-400" />
+            <div className="mx-2 my-1 h-px bg-fill-strong" />
+            <div className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink-body">
+              <Icons.SpeakerHigh className="h-4 w-4 text-ink-caption" />
               <span className="flex-1">擊球音效</span>
               <Switch on />
             </div>
-            <div className="flex h-10 items-center gap-3 px-3 text-sm font-medium text-slate-200">
-              <Icons.Translate className="h-4 w-4 text-slate-400" />
+            <div className="flex h-10 items-center gap-3 px-3 text-sm font-medium text-ink-body">
+              <Icons.Translate className="h-4 w-4 text-ink-caption" />
               <span className="flex-1">語言</span>
-              <div className="flex items-center rounded-full bg-white/10 p-0.5">
-                <span className="flex h-7 items-center rounded-full bg-white px-3 text-xs font-semibold text-slate-950">中文</span>
-                <span className="flex h-7 items-center rounded-full px-3 text-xs font-semibold text-slate-300">EN</span>
+              <div className="flex items-center rounded-full bg-fill-strong p-0.5">
+                <span className="flex h-7 items-center rounded-full bg-white px-3 text-xs font-semibold text-on-accent">中文</span>
+                <span className="flex h-7 items-center rounded-full px-3 text-xs font-semibold text-ink-secondary">EN</span>
               </div>
             </div>
-            <div className="flex h-10 items-center rounded-xl px-3 text-sm font-medium text-red-300">中止這場（危險列）</div>
+            <div className="flex h-10 items-center rounded-xl px-3 text-sm font-medium text-error">中止這場（危險列）</div>
           </div>
           <div>
-            <p className="mb-2 text-xs text-slate-400">手機：最後幾列兩兩成 tile（max-md:grid-cols-2），沒有圖示、置中</p>
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900 p-3 ring-1 ring-white/10">
+            <p className="mb-2 text-xs text-ink-caption">手機：最後幾列兩兩成 tile（max-md:grid-cols-2），沒有圖示、置中</p>
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900 p-3 ring-1 ring-hairline">
               {["安裝成 App", "規則術語速查", "重設學習進度", "操作說明", "更新日誌"].map((t, i, all) => (
-                <span key={t} className={`flex h-11 items-center justify-center rounded-xl bg-white/5 text-base font-medium text-slate-200 ${i === all.length - 1 ? "col-span-2" : ""}`}>
+                <span key={t} className={`flex h-11 items-center justify-center rounded-xl bg-fill text-base font-medium text-ink-body ${i === all.length - 1 ? "col-span-2" : ""}`}>
                   {t}
                 </span>
               ))}
@@ -690,53 +719,53 @@ function FeedbackSection() {
         <Sub title="徽章 Badges・Chips">
           <div className="flex flex-wrap items-center gap-3">
             <Cell label="狀態徽章">
-              <span className="rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">發球</span>
+              <span className="rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">發球</span>
             </Cell>
             <Cell label="提示徽章（outline）">
-              <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium text-slate-300 ring-1 ring-white/20">點這裡改先發</span>
+              <span className="rounded-full px-1.5 py-0.5 text-3xs font-medium text-ink-secondary ring-1 ring-hairline-strong">點這裡改先發</span>
             </Cell>
             <Cell label="changelog tag">
-              <span className="rounded-full bg-lime-300/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-lime-200 uppercase">New</span>
+              <span className="rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-semibold tracking-wide text-accent-soft uppercase">New</span>
             </Cell>
             <Cell label="未讀點">
-              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/70 font-bold ring-1 ring-white/10">
+              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-glass font-bold ring-1 ring-hairline">
                 ?
-                <span className="absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-lime-300 ring-2 ring-slate-950" />
+                <span className="absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-slate-950" />
               </span>
             </Cell>
             <Cell label="遊戲：新紀錄">
-              <span className="rounded-full bg-lime-300 px-3 py-1 text-sm font-bold text-slate-950 shadow-[0_0_20px_color-mix(in_oklab,var(--color-lime-300)_60%,transparent)]">新紀錄！</span>
+              <span className="rounded-full bg-accent px-3 py-1 text-sm font-bold text-on-accent shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]">新紀錄！</span>
             </Cell>
             <Cell label="遊戲：倍數">
-              <span className="rounded-full bg-lime-300 px-2 py-0.5 font-brand text-lg leading-tight text-slate-950">×3</span>
+              <span className="rounded-full bg-accent px-2 py-0.5 font-brand text-lg leading-tight text-on-accent">×3</span>
             </Cell>
           </div>
         </Sub>
         <Sub title="進度 Progress" src="Hud.tsx ProgressBar · Loader.tsx">
           <div className="flex flex-col gap-4">
             {[0, 3, 8].map((done) => (
-              <div key={done} className="flex items-center gap-2 text-xs text-slate-400">
+              <div key={done} className="flex items-center gap-2 text-xs text-ink-caption">
                 <span>學習進度</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-lime-300" style={{ width: `${(done / 8) * 100}%` }} />
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-strong">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(done / 8) * 100}%` }} />
                 </div>
                 <span className="tabular-nums">{done}/8</span>
               </div>
             ))}
-            <p className="text-xs font-medium text-lime-300">8 章都看完了，去「練習」試試身手！（全部完成）</p>
+            <p className="text-xs font-medium text-accent">8 章都看完了，去「練習」試試身手！（全部完成）</p>
           </div>
         </Sub>
         <Sub title="3D 世界標籤（樣式快照）" src="components/ui/Labels.tsx · CourtMini TAG">
           <div className={`flex flex-wrap items-center gap-3 rounded-2xl p-5 ${COURT_BACKDROP}`}>
-            <div className="rounded-full bg-slate-950/85 px-3.5 py-1.5 shadow-lg ring-1 ring-white/15 backdrop-blur">
-              <span className="text-sm font-semibold text-lime-200">廚房</span>
-              <span className="ml-2 text-xs text-slate-300">Non-volley zone</span>
+            <div className="rounded-full bg-glass-popover px-3.5 py-1.5 shadow-lg ring-1 ring-hairline-strong backdrop-blur">
+              <span className="text-sm font-semibold text-accent-soft">廚房</span>
+              <span className="ml-2 text-xs text-ink-secondary">Non-volley zone</span>
             </div>
-            <span className="rounded-full bg-lime-300 px-2.5 py-1 text-xs font-bold text-slate-950">A 發球員</span>
-            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-950">C 接球員</span>
-            <span className="rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-white/15">B</span>
+            <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">A 發球員</span>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-on-accent">C 接球員</span>
+            <span className="rounded-full bg-glass-popover px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-hairline-strong">B</span>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">角色色：發球員 lime、接球員白、隊友深色玻璃。3D 與 /score 迷你球場一致。</p>
+          <p className="mt-2 text-2xs text-ink-hint">角色色：發球員 lime、接球員白、隊友深色玻璃。3D 與 /score 迷你球場一致。</p>
         </Sub>
       </div>
     </Section>
@@ -760,12 +789,12 @@ function OverlaySection() {
           開 BottomSheet
         </button>
       </div>
-      <Modal open={modal} onClose={() => setModal(false)} labelledBy="ds-modal" className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-slate-950/95 p-0">
+      <Modal open={modal} onClose={() => setModal(false)} labelledBy="ds-modal" className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-glass-dialog p-0">
         <div className="flex flex-col gap-4 p-5">
           <h2 id="ds-modal" className="text-base font-bold">
             操作說明
           </h2>
-          <p className="text-sm leading-relaxed text-slate-300">拖曳旋轉視角、滾輪縮放，右上角可以換場景。</p>
+          <p className="text-sm leading-relaxed text-ink-secondary">拖曳旋轉視角、滾輪縮放，右上角可以換場景。</p>
           <button type="button" onClick={() => setModal(false)} className={`${PRIMARY} h-11 self-end px-5 text-sm`}>
             知道了
           </button>
@@ -777,7 +806,7 @@ function OverlaySection() {
       <BottomSheet open={sheet} onClose={() => setSheet(false)} title="更多" closeLabel="關閉">
         <div className="flex flex-col gap-0.5">
           {["比賽模擬", "即時計分器", "手指匹克遊戲", "操作說明"].map((t) => (
-            <button key={t} type="button" onClick={() => setSheet(false)} className="flex h-11 items-center rounded-xl px-3 text-base font-medium text-slate-200 hover:bg-white/10">
+            <button key={t} type="button" onClick={() => setSheet(false)} className="flex h-11 items-center rounded-xl px-3 text-base font-medium text-ink-body hover:bg-fill-strong">
               {t}
             </button>
           ))}
@@ -788,30 +817,30 @@ function OverlaySection() {
         <Sub title="Dialog 寬度" note="Confirm／Guide 22rem・計分 Dialog 24rem・About 26rem・Changelog 30rem（都 min(92vw, …)）">
           <div className="flex flex-col gap-1.5">
             {[22, 24, 26, 30].map((r) => (
-              <div key={r} className="h-3 rounded-full bg-white/10" style={{ width: `${(r / 30) * 100}%` }} />
+              <div key={r} className="h-3 rounded-full bg-fill-strong" style={{ width: `${(r / 30) * 100}%` }} />
             ))}
           </div>
         </Sub>
         <Sub title="SceneCover（樣式快照）" src="SceneCover.tsx">
           <div className={`relative h-32 overflow-hidden rounded-xl ${COURT_BACKDROP}`}>
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/75 backdrop-blur-sm">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-glass-sheet backdrop-blur-sm">
               <div className="relative h-[52px] w-12">
                 <span className="loader-shadow absolute top-11 left-1/2 h-1.5 w-8 -translate-x-1/2 rounded-full bg-black/50 blur-[2px]" />
                 <Logo className="loader-ball absolute top-0 left-0 h-12 w-12" />
               </div>
-              <p className="text-sm font-medium text-white/90">前往 東京鐵塔…</p>
+              <p className="text-sm font-medium text-ink/90">前往 東京鐵塔…</p>
             </div>
           </div>
         </Sub>
         <Sub title="Loader（樣式快照）" src="Loader.tsx">
-          <div className="flex h-32 flex-col items-center justify-center gap-3 rounded-xl bg-[radial-gradient(ellipse_at_center,#1e293b_0%,#020617_75%)]">
+          <div className="flex h-32 flex-col items-center justify-center gap-3 rounded-xl bg-[radial-gradient(ellipse_at_center,var(--color-page-glow)_0%,var(--color-page)_75%)]">
             <p className="font-brand text-2xl leading-none font-extrabold">
-              Pickle<span className="text-lime-300">Fun</span>
+              Pickle<span className="text-accent">Fun</span>
             </p>
-            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-3/5 rounded-full bg-lime-300" />
+            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-fill-strong">
+              <div className="h-full w-3/5 rounded-full bg-accent" />
             </div>
-            <p className="text-xs text-slate-500">搭建球場中…</p>
+            <p className="text-xs text-ink-hint">搭建球場中…</p>
           </div>
         </Sub>
       </div>
@@ -868,25 +897,25 @@ function ScoreSection() {
             {(["A", "B"] as const).map((team) => {
               const lit = team === "A";
               return (
-                <div key={team} className={`rounded-2xl px-3 pt-2.5 pb-2 ring-1 ${lit ? "bg-white/10 ring-lime-300/60" : "bg-white/5 ring-white/10"}`}>
+                <div key={team} className={`rounded-2xl px-3 pt-2.5 pb-2 ring-1 ${lit ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"}`}>
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: TEAM[team].color }} />
                     <span className="text-sm font-semibold">{SETUP.teamNames[team]}</span>
-                    {lit && <span className="ml-auto rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">發球</span>}
+                    {lit && <span className="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">發球</span>}
                   </div>
                   <div className="mt-1 text-center text-7xl leading-none font-extrabold tabular-nums">{team === "A" ? 4 : 2}</div>
-                  <div className="mt-1 truncate text-center text-xs text-slate-400">{SETUP.players[team].join(" · ")}</div>
+                  <div className="mt-1 truncate text-center text-xs text-ink-caption">{SETUP.players[team].join(" · ")}</div>
                 </div>
               );
             })}
             {(["A", "B"] as const).map((team) => (
               <span
                 key={team}
-                className="flex h-28 flex-col items-center justify-center rounded-2xl text-white shadow-lg ring-1 shadow-black/20 ring-white/20"
+                className="flex h-28 flex-col items-center justify-center rounded-2xl text-ink shadow-lg ring-1 shadow-black/20 ring-hairline-strong"
                 style={{ background: TEAM[team].color }}
               >
                 <span className="text-xl font-bold">{SETUP.teamNames[team]}贏</span>
-                <span className="text-xs text-white/85">{team === "A" ? "發球方" : "接球方"}</span>
+                <span className="text-xs text-ink/85">{team === "A" ? "發球方" : "接球方"}</span>
               </span>
             ))}
             <span className={`${PRIMARY} col-span-2 flex h-14 items-center justify-center text-lg`}>下一場</span>
@@ -899,17 +928,17 @@ function ScoreSection() {
       </div>
       <Sub title="ScoreBanner（樣式快照）" src="components/ui/ScoreBanner.tsx" note="課程計分章收起 panel 時，浮在球場下方。">
         <div className={`flex justify-center rounded-2xl py-8 ${COURT_BACKDROP}`}>
-          <div className="flex items-start gap-3 rounded-3xl bg-slate-950/70 px-5 pt-4 pb-3 ring-1 ring-white/10 backdrop-blur-md md:gap-4 md:px-7 md:pt-5 md:pb-4">
+          <div className="flex items-start gap-3 rounded-3xl bg-glass px-5 pt-4 pb-3 ring-1 ring-hairline backdrop-blur-md md:gap-4 md:px-7 md:pt-5 md:pb-4">
             {[
               [4, "發球方", TEAM.A.color, false],
               [2, "接球方", TEAM.B.color, false],
               [1, "發球員", null, true],
             ].map(([n, cap, color, accent], i) => (
               <div key={i} className="flex items-start gap-3 md:gap-4">
-                {i > 0 && <span className="pt-1 text-4xl leading-none font-bold text-slate-500 md:pt-2 md:text-5xl">–</span>}
+                {i > 0 && <span className="pt-1 text-4xl leading-none font-bold text-ink-hint md:pt-2 md:text-5xl">–</span>}
                 <div className="flex min-w-14 flex-col items-center md:min-w-20">
-                  <span className={`text-5xl leading-none font-extrabold tabular-nums md:text-7xl ${accent ? "text-lime-300" : "text-white"}`}>{n as number}</span>
-                  <span className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-slate-300 md:text-xs">
+                  <span className={`text-5xl leading-none font-extrabold tabular-nums md:text-7xl ${accent ? "text-accent" : "text-ink"}`}>{n as number}</span>
+                  <span className="mt-1.5 flex items-center gap-1 text-2xs font-medium text-ink-secondary md:text-xs">
                     {color && <span className="h-2 w-2 rounded-full" style={{ background: color as string }} />}
                     {cap as string}
                   </span>
@@ -945,10 +974,10 @@ function FakeCourt() {
 function PhoneTop() {
   return (
     <div className="absolute inset-x-0 top-0 flex justify-between px-3 pt-12">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md">
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md">
         <Logo className="h-7 w-7" />
       </div>
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-950/70 text-white ring-1 ring-white/10 backdrop-blur-md">
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md">
         <Icons.DotsThree className="h-5 w-5" />
       </div>
     </div>
@@ -969,17 +998,17 @@ function LessonSheet({ stop }: { stop: "peek" | "half" | "full" }) {
     <div className="relative h-full">
       <FakeCourt />
       <PhoneTop />
-      <div className="absolute inset-x-3 bottom-[34px] flex flex-col overflow-hidden rounded-2xl bg-slate-950/75 text-white ring-1 ring-white/10 backdrop-blur-md" style={{ height }}>
+      <div className="absolute inset-x-3 bottom-[34px] flex flex-col overflow-hidden rounded-2xl bg-glass-sheet text-ink ring-1 ring-hairline backdrop-blur-md" style={{ height }}>
         <div className="px-1.5 pb-1">
           <Handle />
           <div className="flex items-center gap-1">
-            <span className="flex h-11 w-11 items-center justify-center text-slate-200">
+            <span className="flex h-11 w-11 items-center justify-center text-ink-body">
               <Icons.ChevronLeft className="h-5 w-5" />
             </span>
             <span className="flex flex-1 items-center justify-center gap-2 text-lg font-bold">
-              發球 <Icons.ChevronDown className="h-4 w-4 text-slate-400" />
+              發球 <Icons.ChevronDown className="h-4 w-4 text-ink-caption" />
             </span>
-            <span className="flex h-11 w-11 items-center justify-center text-slate-200">
+            <span className="flex h-11 w-11 items-center justify-center text-ink-body">
               <Icons.ChevronRight className="h-5 w-5" />
             </span>
           </div>
@@ -989,11 +1018,11 @@ function LessonSheet({ stop }: { stop: "peek" | "half" | "full" }) {
             <IconButton label="上一步" icon={Icons.SkipBack} onClick={() => {}} />
             <IconButton label="播放" icon={Icons.Play} onClick={() => {}} primary />
             <IconButton label="下一步" icon={Icons.SkipForward} onClick={() => {}} />
-            <span className="ml-auto flex h-11 items-center rounded-full bg-white/10 px-4 text-sm font-medium">慢動作</span>
+            <span className="ml-auto flex h-11 items-center rounded-full bg-fill-strong px-4 text-sm font-medium">慢動作</span>
           </div>
-          <div className="rounded-xl bg-lime-300/15 px-3 py-2 ring-1 ring-lime-300/50">
+          <div className="rounded-xl bg-accent/15 px-3 py-2 ring-1 ring-accent/50">
             <p className="text-sm font-semibold">1 · 發球員站在右區</p>
-            <p className="mt-1 text-sm text-slate-200">比分是偶數，從右邊發球。</p>
+            <p className="mt-1 text-sm text-ink-body">比分是偶數，從右邊發球。</p>
           </div>
           {stop !== "peek" && (
             <>
@@ -1001,8 +1030,8 @@ function LessonSheet({ stop }: { stop: "peek" | "half" | "full" }) {
               <ToneCard tone="ok" title="好球！" sub={null}>
                 發球落在對角的發球區。
               </ToneCard>
-              <div className="rounded-xl bg-white/5 px-3 py-2 text-sm">2 · 接球員回擊</div>
-              <div className="rounded-xl bg-white/5 px-3 py-2 text-sm">3 · 第三拍</div>
+              <div className="rounded-xl bg-fill px-3 py-2 text-sm">2 · 接球員回擊</div>
+              <div className="rounded-xl bg-fill px-3 py-2 text-sm">3 · 第三拍</div>
             </>
           )}
         </div>
@@ -1016,33 +1045,33 @@ function MenuSheetFrame() {
   return (
     <div className="relative h-full">
       <FakeCourt />
-      <div className="absolute inset-0 bg-slate-950/50" />
+      <div className="absolute inset-0 bg-scrim" />
       <PhoneTop />
-      <div className="absolute inset-x-3 bottom-[34px] overflow-hidden rounded-2xl bg-slate-950/75 text-white ring-1 ring-white/10 backdrop-blur-md">
+      <div className="absolute inset-x-3 bottom-[34px] overflow-hidden rounded-2xl bg-glass-sheet text-ink ring-1 ring-hairline backdrop-blur-md">
         <div className="px-1.5 pb-1">
           <Handle />
           <div className="flex items-center gap-1 pl-2.5">
             <span className="flex-1 text-lg font-bold">更多選項</span>
-            <span className="flex h-11 w-11 items-center justify-center text-slate-200">
+            <span className="flex h-11 w-11 items-center justify-center text-ink-body">
               <Icons.X className="h-4 w-4" />
             </span>
           </div>
         </div>
         <div className="flex flex-col gap-0.5 px-3 pb-3">
           {rows.map((r) => (
-            <span key={r} className="flex h-11 items-center gap-3 rounded-xl px-3 text-base font-medium text-slate-200">
-              <Icons.Play className="h-4 w-4 text-slate-400" />
+            <span key={r} className="flex h-11 items-center gap-3 rounded-xl px-3 text-base font-medium text-ink-body">
+              <Icons.Play className="h-4 w-4 text-ink-caption" />
               {r}
             </span>
           ))}
-          <div className="mx-2 my-1 h-px bg-white/10" />
-          <span className="flex h-11 items-center justify-between px-3 text-base text-slate-200">
+          <div className="mx-2 my-1 h-px bg-fill-strong" />
+          <span className="flex h-11 items-center justify-between px-3 text-base text-ink-body">
             擊球音效 <Switch on />
           </span>
-          <div className="mx-2 my-1 h-px bg-white/10" />
+          <div className="mx-2 my-1 h-px bg-fill-strong" />
           <div className="grid grid-cols-2 gap-1.5">
             {["規則術語速查", "重設學習進度", "操作說明", "更新日誌"].map((t) => (
-              <span key={t} className="flex h-11 items-center justify-center rounded-xl bg-white/5 text-base font-medium text-slate-200">
+              <span key={t} className="flex h-11 items-center justify-center rounded-xl bg-fill text-base font-medium text-ink-body">
                 {t}
               </span>
             ))}
@@ -1057,10 +1086,10 @@ function SideColumn() {
   return (
     <div className="relative h-full">
       <FakeCourt />
-      <div className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-950/70 text-white ring-1 ring-white/10">
+      <div className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline">
         <Icons.DotsThree className="h-5 w-5" />
       </div>
-      <div className="absolute top-3 bottom-3 left-11 flex w-[20rem] flex-col rounded-2xl bg-slate-950/75 text-white ring-1 ring-white/10 backdrop-blur-md">
+      <div className="absolute top-3 bottom-3 left-11 flex w-[20rem] flex-col rounded-2xl bg-glass-sheet text-ink ring-1 ring-hairline backdrop-blur-md">
         <div className="px-1.5">
           <Handle />
           <p className="pb-2 text-center text-lg font-bold">發球</p>
@@ -1097,10 +1126,10 @@ function MobileSection() {
             ["desk", "桌機・平板", "寬 ≥ 768 且高 > 500", "左側 340px 面板，可收成只剩標題；頂列有 ScenePicker、⋯ 下拉、右下 ? 說明。"],
           ].map(([id, name, rule, desc]) => (
             <div key={id} className={`${PANEL} p-4`}>
-              <p className="font-mono text-xs text-lime-300">{id}</p>
+              <p className="font-mono text-xs text-accent">{id}</p>
               <p className="mt-1 text-base font-semibold">{name}</p>
-              <p className="text-xs text-slate-400">{rule}</p>
-              <p className="mt-2 text-sm leading-relaxed text-slate-300">{desc}</p>
+              <p className="text-xs text-ink-caption">{rule}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{desc}</p>
             </div>
           ))}
         </div>
@@ -1129,7 +1158,7 @@ function MobileSection() {
         </div>
       </Sub>
       <Sub title="手機守則">
-        <ul className="grid gap-2 text-sm text-slate-300 md:grid-cols-2">
+        <ul className="grid gap-2 text-sm text-ink-secondary md:grid-cols-2">
           {[
             "觸控目標最小 44px（h-11），pointer-coarse: 自動放大桌機的 h-9 / h-10。",
             "常用動作放在下方拇指區：sheet、BottomSheet、計分器贏球按鈕。",
@@ -1139,7 +1168,7 @@ function MobileSection() {
             "觸控時關掉文字選取與長按選單（select-none、-webkit-touch-callout:none）。",
           ].map((t) => (
             <li key={t} className="flex gap-2.5">
-              <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-lime-300" />
+              <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
               {t}
             </li>
           ))}
@@ -1189,15 +1218,15 @@ function SceneSection() {
               >
                 {sky?.glow && <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 70% 85%, ${sky.glow.color}aa 0%, transparent 55%)` }} />}
                 <CourtTop theme={s.court} className="absolute bottom-3 left-1/2 w-44 -translate-x-1/2 drop-shadow-lg" />
-                <span className="absolute top-3 left-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-[11px] font-semibold ring-1 ring-white/10 backdrop-blur-md">{night ? "夜景" : "白天"}</span>
+                <span className="absolute top-3 left-3 rounded-full bg-glass px-2.5 py-1 text-2xs font-semibold ring-1 ring-hairline backdrop-blur-md">{night ? "夜景" : "白天"}</span>
               </div>
               <div className="flex flex-col gap-3 p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-lg font-bold">
                     {s.name.zh}
-                    <span className="ml-2 text-xs font-normal text-slate-400">{s.name.en}</span>
+                    <span className="ml-2 text-xs font-normal text-ink-caption">{s.name.en}</span>
                   </h3>
-                  <span className="font-mono text-[11px] text-slate-500">{s.id}</span>
+                  <span className="font-mono text-2xs text-ink-hint">{s.id}</span>
                 </div>
                 <Chips
                   label="天空"
@@ -1215,9 +1244,9 @@ function SceneSection() {
                     ["粗糙", s.court.roughness.toFixed(2)],
                     ["暗角", s.post.vignette.toFixed(2)],
                   ].map(([k, v]) => (
-                    <div key={k} className="rounded-lg bg-white/5 py-1.5">
-                      <dt className="text-[10px] text-slate-500">{k}</dt>
-                      <dd className="font-mono text-xs text-slate-200">{v}</dd>
+                    <div key={k} className="rounded-lg bg-fill py-1.5">
+                      <dt className="text-3xs text-ink-hint">{k}</dt>
+                      <dd className="font-mono text-xs text-ink-body">{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -1236,10 +1265,10 @@ function SceneSection() {
 function Chips({ label, colors }: { label: string; colors: string[] }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="w-8 shrink-0 text-[11px] text-slate-500">{label}</span>
+      <span className="w-8 shrink-0 text-2xs text-ink-hint">{label}</span>
       <div className="flex flex-1 gap-1">
         {colors.map((c, i) => (
-          <span key={i} title={c} className="h-6 flex-1 rounded-md ring-1 ring-white/10" style={{ background: c }} />
+          <span key={i} title={c} className="h-6 flex-1 rounded-md ring-1 ring-hairline" style={{ background: c }} />
         ))}
       </div>
     </div>
@@ -1289,8 +1318,8 @@ function CharacterSection() {
                 <div className="mt-2 grid grid-cols-3 gap-1">
                   {(["shirt", "shorts", "skin", "hair", "cap", "paddle"] as const).map((k) => (
                     <span key={k} className="flex flex-col items-center gap-0.5">
-                      <span className="h-5 w-full rounded ring-1 ring-white/10" style={{ background: l[k] ?? "transparent" }} />
-                      <span className="text-[9px] text-slate-500">{l[k] ? k : `${k}: —`}</span>
+                      <span className="h-5 w-full rounded ring-1 ring-hairline" style={{ background: l[k] ?? "transparent" }} />
+                      <span className="text-[9px] text-ink-hint">{l[k] ? k : `${k}: —`}</span>
                     </span>
                   ))}
                 </div>
@@ -1314,7 +1343,7 @@ function CharacterSection() {
           />
         </div>
       </div>
-      <div className="h-[420px] overflow-hidden rounded-2xl ring-1 ring-white/10">
+      <div className="h-[420px] overflow-hidden rounded-2xl ring-1 ring-hairline">
         <Characters3D pose={pose} wing={wing} />
       </div>
     </Section>
@@ -1328,8 +1357,8 @@ type Finding = { title: string; where: string; fix: string; demo: ReactNode };
 
 const FIXED = [
   "主按鈕統一用 primitives 的 PRIMARY（計分器、練習題、說明、發球、手指匹克）",
-  "lime 上的字一律 text-slate-950",
-  "光暈與 3D／成績卡的亮綠改用 lime-300（lib/brand.ts LIME）",
+  "lime 上的字一律 text-on-accent",
+  "光暈與 3D／成績卡的亮綠改用 lime-300（lib/tokens.ts COLOR.accent）",
   "品牌字一律 font-brand",
   "犯規色 rose → red-300",
   "浮在畫面上的圓鈕統一 GLASS_BUTTON",
@@ -1344,8 +1373,8 @@ const FINDINGS: Finding[] = [
     fix: "列印用途合理；螢幕版可考慮跟著深色主題，只在 print: 轉白。",
     demo: (
       <div className="flex gap-2 rounded-xl bg-slate-100 p-2">
-        <span className="flex h-10 items-center rounded-full bg-slate-900 px-4 text-sm font-semibold text-white">← 回到 3D 球場</span>
-        <span className="flex h-10 items-center rounded-full bg-lime-300 px-4 text-sm font-semibold text-slate-950">下載圖片</span>
+        <span className="flex h-10 items-center rounded-full bg-slate-900 px-4 text-sm font-semibold text-ink">← 回到 3D 球場</span>
+        <span className="flex h-10 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent">下載圖片</span>
       </div>
     ),
   },
@@ -1362,8 +1391,8 @@ function AuditSection() {
     <Section id="audit" kicker="Review" title="一致性檢查" intro={`已修正 ${FIXED.length} 處；剩 ${FINDINGS.length} 處待決定。「藍隊」維持現名（已決定）。`}>
       <ul className={`${PANEL} grid gap-2 p-4 md:grid-cols-2`}>
         {FIXED.map((t) => (
-          <li key={t} className="flex gap-2 text-sm text-slate-200">
-            <Icons.Check className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
+          <li key={t} className="flex gap-2 text-sm text-ink-body">
+            <Icons.Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             {t}
           </li>
         ))}
@@ -1372,21 +1401,21 @@ function AuditSection() {
         {FINDINGS.map((f, i) => (
           <article key={f.title} className={`${PANEL} flex flex-col gap-3 p-4`}>
             <div className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-400/15 text-xs font-bold text-red-200 ring-1 ring-red-400/40 tabular-nums">{i + 1}</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-fault/15 text-xs font-bold text-fault-soft ring-1 ring-fault/40 tabular-nums">{i + 1}</span>
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold">{f.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">{f.where}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-caption">{f.where}</p>
               </div>
             </div>
-            <div className="rounded-xl bg-slate-950/50 p-3 ring-1 ring-white/5">{f.demo}</div>
-            <p className="flex gap-1.5 text-xs text-lime-200">
+            <div className="rounded-xl bg-scrim p-3 ring-1 ring-fill">{f.demo}</div>
+            <p className="flex gap-1.5 text-xs text-accent-soft">
               <Icons.Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {f.fix}
             </p>
           </article>
         ))}
       </div>
-      <p className="text-xs text-slate-500">Logo 孔洞資料：{LOGO_HOLES.length} 個孔（1 中心＋6 內圈＋6 外圈）。</p>
+      <p className="text-xs text-ink-hint">Logo 孔洞資料：{LOGO_HOLES.length} 個孔（1 中心＋6 內圈＋6 外圈）。</p>
     </Section>
   );
 }

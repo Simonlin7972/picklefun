@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CARD_FOOTER, CARD_SUB, CARD_TITLE, cardText, RULE_SECTIONS } from "@/lib/rulesCard";
 import { ENABLED_LOCALES, langOfSlug, tr, type Lang } from "@/lib/i18n";
+import { BRAND, COLOR, PALETTE } from "@/lib/tokens";
 
 const WIDTH = 1080;
 /** Each language takes its own room: Chinese is the most compact, Japanese the longest. */
@@ -47,23 +48,23 @@ export async function GET(_request: Request, { params }: RouteContext<"/[lang]/r
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#f1f5f9", padding: 48, fontFamily: "GoRound" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: PALETTE.slate[100], padding: 48, fontFamily: "GoRound" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, background: "white", borderRadius: 40, padding: "52px 60px" }}>
-          <div style={{ display: "flex", alignItems: "center", paddingBottom: 30, borderBottom: "2px solid #e2e8f0" }}>
+          <div style={{ display: "flex", alignItems: "center", paddingBottom: 30, borderBottom: `2px solid ${PALETTE.slate[200]}` }}>
             <div
               style={{
                 width: 76,
                 height: 76,
                 borderRadius: 38,
-                backgroundImage: "radial-gradient(circle at 36% 30%, #ecfccb, #bef264 45%, #84cc16)",
+                backgroundImage: `radial-gradient(circle at 36% 30%, ${BRAND.logoLight}, ${BRAND.logoBase} 45%, ${BRAND.logoShade})`,
                 marginRight: 26,
               }}
             />
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 50, fontWeight: 800, color: "#0f172a", lineHeight: 1.15 }}>{tr(CARD_TITLE, lang)}</div>
-              <div style={{ display: "flex", fontSize: 24, color: "#64748b", marginTop: 6 }}>
-                <span style={{ fontWeight: 800, color: "#334155" }}>Pickle</span>
-                <span style={{ fontWeight: 800, color: "#65a30d" }}>Fun</span>
+              <div style={{ fontSize: 50, fontWeight: 800, color: PALETTE.slate[900], lineHeight: 1.15 }}>{tr(CARD_TITLE, lang)}</div>
+              <div style={{ display: "flex", fontSize: 24, color: PALETTE.slate[500], marginTop: 6 }}>
+                <span style={{ fontWeight: 800, color: PALETTE.slate[700] }}>Pickle</span>
+                <span style={{ fontWeight: 800, color: COLOR.accentOnLight }}>Fun</span>
                 <span style={{ marginLeft: 10 }}>· {tr(CARD_SUB, lang)}</span>
               </div>
             </div>
@@ -72,12 +73,12 @@ export async function GET(_request: Request, { params }: RouteContext<"/[lang]/r
           <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 30 }}>
             {RULE_SECTIONS.map((section) => (
               <div key={section.id} style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", alignItems: "center", fontSize: 32, fontWeight: 800, color: "#0f172a" }}>
+                <div style={{ display: "flex", alignItems: "center", fontSize: 32, fontWeight: 800, color: PALETTE.slate[900] }}>
                   <div style={{ width: 9, height: 32, borderRadius: 5, background: section.color, marginRight: 14 }} />
                   {tr(section.title, lang)}
                 </div>
                 {section.points.map((point) => (
-                  <div key={point.en} style={{ display: "flex", fontSize: 24, lineHeight: 1.45, color: "#334155", marginTop: 6 }}>
+                  <div key={point.en} style={{ display: "flex", fontSize: 24, lineHeight: 1.45, color: PALETTE.slate[700], marginTop: 6 }}>
                     <div style={{ width: 9, height: 9, borderRadius: 5, background: section.color, marginTop: 14, marginRight: 14, flexShrink: 0 }} />
                     <div style={{ display: "flex", flex: 1 }}>{tr(point, lang)}</div>
                   </div>
@@ -86,7 +87,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/[lang]/r
             ))}
           </div>
 
-          <div style={{ display: "flex", fontSize: 20, color: "#94a3b8", marginTop: 26, paddingTop: 18, borderTop: "2px solid #e2e8f0" }}>
+          <div style={{ display: "flex", fontSize: 20, color: PALETTE.slate[400], marginTop: 26, paddingTop: 18, borderTop: `2px solid ${PALETTE.slate[200]}` }}>
             {tr(CARD_FOOTER, lang)}
           </div>
         </div>

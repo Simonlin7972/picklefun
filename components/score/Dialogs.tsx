@@ -8,7 +8,7 @@ import { TEAM_COLOR } from "./CourtMini";
 import { FIELD, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
-const BOX = "m-auto w-[min(92vw,24rem)] rounded-2xl bg-slate-950/95 p-0";
+const BOX = "m-auto w-[min(92vw,24rem)] rounded-2xl bg-glass-dialog p-0";
 
 /** The final score of a game nobody had a free hand to keep, typed in once it is over. */
 export function ScoreDialog({
@@ -66,14 +66,14 @@ function ScoreForm({
         <h2 id={titleId} className="text-base font-bold">
           輸入比分
         </h2>
-        <p className="mt-1 text-sm text-slate-400">打 {setup.winAt} 分。存下後這場就結束了。</p>
+        <p className="mt-1 text-sm text-ink-caption">打 {setup.winAt} 分。存下後這場就結束了。</p>
       </div>
       {TEAMS.map((team) => (
         <div key={team} className="flex items-center gap-2">
           <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
           <label htmlFor={`${titleId}-${team}`} className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{setup.teamNames[team]}</span>
-            <span className="block truncate text-xs text-slate-400">{setup.players[team].join("・")}</span>
+            <span className="block truncate text-xs text-ink-caption">{setup.players[team].join("・")}</span>
           </label>
           <button type="button" aria-label={`${setup.teamNames[team]}減 1 分`} onClick={() => step(team, -1)} className={`${SECONDARY} h-11 w-11 shrink-0 text-xl`}>
             −
@@ -93,7 +93,7 @@ function ScoreForm({
           </button>
         </div>
       ))}
-      <p role="status" className={`min-h-5 text-sm ${problem?.block ? "text-red-300" : "text-amber-300"}`}>
+      <p role="status" className={`min-h-5 text-sm ${problem?.block ? "text-error" : "text-warning"}`}>
         {problem?.text}
       </p>
       <div className="flex justify-end gap-2">
@@ -188,7 +188,7 @@ function RenameForm({
             </div>
             {order.map((slot, i) => (
               <label key={slot} className="flex items-center gap-2 pl-5">
-                <span className="w-14 shrink-0 text-xs text-slate-400">{i === 0 ? "現在站右" : "現在站左"}</span>
+                <span className="w-14 shrink-0 text-xs text-ink-caption">{i === 0 ? "現在站右" : "現在站左"}</span>
                 <input
                   className={FIELD}
                   value={players[team][slot]}

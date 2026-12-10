@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { bucket, track } from "@/lib/analytics";
 import { useBoot } from "@/lib/boot";
 import type { Bilingual } from "@/lib/zones";
 import { useRestored } from "../useAppState";
@@ -47,6 +48,11 @@ export function Loader() {
     return () => clearInterval(id);
   }, [canvas, done]);
 
+  // How long people wait for the court, from the first byte of the page: slow phones give up here.
+  useEffect(() => {
+    if (ready) track("scene_ready", { ms: bucket(performance.now(), [2000, 4000, 6000, 10000, 20000]) });
+  }, [ready]);
+
   // Once the court is up, fade out, then leave the page.
   useEffect(() => {
     if (!done) return;
@@ -60,7 +66,7 @@ export function Loader() {
   const stage = canvas && progress > 0.5 ? COPY.build : COPY.code;
   return (
     <div
-      className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[radial-gradient(ellipse_at_center,#1e293b_0%,#020617_75%)] transition-opacity duration-500 ${
+      className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[radial-gradient(ellipse_at_center,var(--color-page-glow)_0%,var(--color-page)_75%)] transition-opacity duration-500 ${
         done ? "pointer-events-none opacity-0" : ""
       }`}
     >
@@ -70,10 +76,10 @@ export function Loader() {
           <span className="loader-shadow absolute left-1/2 top-[58px] h-2 w-11 -translate-x-1/2 rounded-full bg-black/50 blur-[2px]" aria-hidden />
           <Logo className="loader-ball absolute left-0 top-0 h-16 w-16" />
         </div>
-        <p className="font-brand text-4xl font-extrabold leading-none text-white">
-          Pickle<span className="text-lime-300">Fun</span>
+        <p className="font-brand text-4xl font-extrabold leading-none text-ink">
+          Pickle<span className="text-accent">Fun</span>
         </p>
-        <p className={`h-5 text-sm text-slate-400 transition-opacity ${restored ? "opacity-100" : "opacity-0"}`}>{tr(COPY.sub, lang)}</p>
+        <p className={`h-5 text-sm text-ink-caption transition-opacity ${restored ? "opacity-100" : "opacity-0"}`}>{tr(COPY.sub, lang)}</p>
       </div>
       <div className="flex w-56 flex-col items-center gap-2">
         <div
@@ -82,11 +88,11 @@ export function Loader() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(shown * 100)}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-fill-strong"
         >
-          <div className="h-full rounded-full bg-lime-300 transition-[width] duration-200 ease-out" style={{ width: `${shown * 100}%` }} />
+          <div className="h-full rounded-full bg-accent transition-[width] duration-200 ease-out" style={{ width: `${shown * 100}%` }} />
         </div>
-        <p className={`h-4 text-xs text-slate-500 transition-opacity ${restored ? "opacity-100" : "opacity-0"}`} aria-hidden>
+        <p className={`h-4 text-xs text-ink-hint transition-opacity ${restored ? "opacity-100" : "opacity-0"}`} aria-hidden>
           {tr(stage, lang)}
         </p>
       </div>

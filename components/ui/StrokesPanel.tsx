@@ -19,17 +19,17 @@ export function StrokesPanel() {
   const demo = STROKE_DEMOS.find((d) => d.id === strokeId) ?? STROKE_DEMOS[0];
   return (
     <>
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(STROKES_INTRO, lang)}</p>
+      <p className={`text-sm leading-relaxed text-ink-secondary ${MORE}`}>{tr(STROKES_INTRO, lang)}</p>
       <More>
         <DemoPicker demos={STROKE_DEMOS} value={strokeId} onChange={setStroke} />
       </More>
       <Transport />
       <StepList />
-      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">
+      <details className={`border-t border-hairline pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-ink pointer-coarse:py-3">
           {tr(COPY.tips, lang).replace("{stroke}", tr(demo.label, lang))}
         </summary>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-body">
           {(STROKE_TIPS[demo.id] ?? []).map((tip) => (
             <li key={tip.en}>{tr(tip, lang)}</li>
           ))}

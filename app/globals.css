@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Colours, radii, easing, durations and --edge come from design/tokens.json (npm run tokens). */
+@import "./tokens.css";
 
 /* Tailwind 4 leaves buttons with the arrow cursor; anything that can be clicked gets the hand again. In the base layer, so a cursor-* class still wins. */
 @layer base {
@@ -10,14 +12,7 @@
   }
 }
 
-:root {
-  --background: #0f172a;
-  --foreground: #f8fafc;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-goround), var(--font-geist-sans), "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   /* The PickleFun wordmark. */
@@ -25,17 +20,9 @@
 }
 
 /*
- * The HUD's gap from each edge of the screen: its usual margin, or the notch, rounded
- * corner or home bar where that is wider.
+ * The HUD's gap from each edge of the screen (--edge, from the tokens): its usual margin, or
+ * the notch, rounded corner or home bar where that is wider.
  */
-:root {
-  --edge: 0.75rem;
-}
-@media (min-width: 48rem) {
-  :root {
-    --edge: 1rem;
-  }
-}
 /*
  * A phone on its side is wide but very short, so width alone cannot pick the layout.
  * Here `md:` means a screen with room for the desktop layout, wide and tall enough, and
@@ -70,8 +57,8 @@
 }
 
 body {
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--color-body);
+  color: var(--color-slate-50);
   font-family: var(--font-sans);
   overscroll-behavior: none;
 }
@@ -95,7 +82,7 @@ html:lang(ja) body {
  * control that draws its own focus (a ring class, or the light rules page's darker outline) keeps it.
  */
 :where(button, a[href], [role="button"], [role^="menuitem"], [role="option"], [role="radio"], summary):focus-visible {
-  outline: 2px solid var(--color-lime-300);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -123,27 +110,27 @@ html:lang(ja) body {
 @keyframes backdrop-in {
   from { opacity: 0; }
 }
-.dialog-in[open] { animation: dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
-.dialog-in[open]::backdrop { animation: backdrop-in 0.25s ease-out; }
+.dialog-in[open] { animation: dialog-in var(--duration-dialog) var(--ease-glide); }
+.dialog-in[open]::backdrop { animation: backdrop-in var(--duration-backdrop) ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .dialog-in[open] { animation: backdrop-in 0.2s ease-out; }
+  .dialog-in[open] { animation: backdrop-in var(--duration-fade-in) ease-out; }
 }
 
 /* A sheet comes up from under the bottom edge of the screen. */
 @keyframes sheet-in {
   from { transform: translateY(calc(100% + 2rem)); }
 }
-.sheet-in[open] { animation: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
-.sheet-in[open]::backdrop { animation: backdrop-in 0.25s ease-out; }
+.sheet-in[open] { animation: sheet-in var(--duration-sheet) var(--ease-glide); }
+.sheet-in[open]::backdrop { animation: backdrop-in var(--duration-backdrop) ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet-in[open] { animation: backdrop-in 0.2s ease-out; }
+  .sheet-in[open] { animation: backdrop-in var(--duration-fade-in) ease-out; }
 }
 
 /* The first-visit hint rises into place. */
 @keyframes hint-in {
   from { opacity: 0; transform: translateY(8px); }
 }
-.hint-in { animation: hint-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.hint-in { animation: hint-in var(--duration-hint) var(--ease-glide); }
 @media (prefers-reduced-motion: reduce) {
   .hint-in { animation: none; }
 }
@@ -177,7 +164,7 @@ html:lang(ja) body {
   background-clip: padding-box;
   background-color: transparent;
 }
-[data-scrolling]::-webkit-scrollbar-thumb { background-color: rgb(148 163 184 / 0.55); }
+[data-scrolling]::-webkit-scrollbar-thumb { background-color: color-mix(in oklab, var(--color-slate-400) 55%, transparent); }
 ::-webkit-scrollbar-corner { background: transparent; }
 @supports not selector(::-webkit-scrollbar) {
   * {
@@ -185,6 +172,6 @@ html:lang(ja) body {
     scrollbar-color: transparent transparent;
   }
   [data-scrolling] {
-    scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+    scrollbar-color: color-mix(in oklab, var(--color-slate-400) 55%, transparent) transparent;
   }
 }

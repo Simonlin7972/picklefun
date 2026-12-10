@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/analytics";
 import { useBoot } from "@/lib/boot";
 import { arrivedWithTarget, useOnboarding, type Intent } from "@/lib/onboarding";
 import { useProgress } from "@/lib/progress";
@@ -75,20 +75,20 @@ const COPY = {
 const AFTER_LOADER_MS = 700;
 
 const ROW =
-  "group flex w-full items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 text-left ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-lime-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 active:scale-[0.99]";
+  "group flex w-full items-center gap-3 rounded-2xl bg-fill px-4 py-3 text-left ring-1 ring-hairline transition hover:bg-fill-strong hover:ring-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]";
 
 function Row({ icon: Glyph, title, sub }: { icon: Icon; title: Bilingual; sub: Bilingual }) {
   const lang = useLang();
   return (
     <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime-300/15">
-        <Glyph className="h-5 w-5 text-lime-300" />
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15">
+        <Glyph className="h-5 w-5 text-accent" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold text-white">{tr(title, lang)}</span>
-        <span className="block text-sm leading-snug text-slate-400">{tr(sub, lang)}</span>
+        <span className="block text-base font-semibold text-ink">{tr(title, lang)}</span>
+        <span className="block text-sm leading-snug text-ink-caption">{tr(sub, lang)}</span>
       </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-lime-300" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-ink-hint transition group-hover:translate-x-0.5 group-hover:text-accent" />
     </>
   );
 }
@@ -99,7 +99,7 @@ function Brand() {
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap align-[-0.2em]">
       <Logo className="h-6 w-6 shrink-0" />
       <span className="font-brand text-[1.35rem] font-extrabold leading-none">
-        Pickle<span className="text-lime-300">Fun</span>
+        Pickle<span className="text-accent">Fun</span>
       </span>
     </span>
   );
@@ -185,13 +185,13 @@ export function Welcome() {
         if (shownNow.current && !useOnboarding.getState().intent) pick("skip");
       }}
       labelledBy={`${id}-title`}
-      className="m-auto w-[min(26rem,calc(100vw-1.5rem))] rounded-3xl bg-slate-950/95 p-5 backdrop-blur-md md:p-6"
+      className="m-auto w-[min(26rem,calc(100vw-1.5rem))] rounded-3xl bg-glass-dialog p-5 backdrop-blur-md md:p-6"
     >
       <h2 id={`${id}-title`} className="text-xl font-bold leading-snug">
         <Greeting />
         <span className="block">{tr(COPY.question, lang)}</span>
       </h2>
-      <p className="mt-1 text-sm text-slate-400">{tr(COPY.sub, lang)}</p>
+      <p className="mt-1 text-sm text-ink-caption">{tr(COPY.sub, lang)}</p>
       <div className="mt-4 flex flex-col gap-2">
         <button type="button" autoFocus onClick={() => pick("new")} className={ROW}>
           <Row icon={Sparkle} title={COPY.newTitle} sub={COPY.newSub} />

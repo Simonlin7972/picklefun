@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { LOGO_HOLES } from "@/components/ui/Logo";
+import { alpha, BRAND, CARD, COLOR, PALETTE } from "@/lib/tokens";
 
 /**
  * The share picture of a page, in the look of the site's own: the 3D court on the right,
@@ -11,8 +12,8 @@ import { LOGO_HOLES } from "@/components/ui/Logo";
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
-const INK = "#0b1220";
-const LIME = "#bef264";
+const INK = CARD.ink;
+const LIME = COLOR.accent;
 
 /**
  * A Google font at one weight, cut down to just the characters the picture uses, so a
@@ -34,9 +35,9 @@ function Ball({ size }: { size: number }) {
     <svg width={size} height={size} viewBox="0 0 48 48">
       <defs>
         <radialGradient id="fill" cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#ecfccb" />
-          <stop offset="0.45" stopColor="#bef264" />
-          <stop offset="1" stopColor="#84cc16" />
+          <stop offset="0" stopColor={BRAND.logoLight} />
+          <stop offset="0.45" stopColor={BRAND.logoBase} />
+          <stop offset="1" stopColor={BRAND.logoShade} />
         </radialGradient>
       </defs>
       <circle cx={24} cy={24} r={22} fill="url(#fill)" />
@@ -85,17 +86,17 @@ function Phone({ screen }: { screen: string }) {
         flexDirection: "column",
         padding: BEZEL,
         borderRadius: r + BEZEL,
-        background: "#0a0a0a",
-        border: "3px solid #3f4654",
-        boxShadow: "0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06)",
+        background: CARD.phone,
+        border: `3px solid ${CARD.bezel}`,
+        boxShadow: `0 30px 80px ${alpha(PALETTE.black, 0.55)}, 0 0 0 1px ${alpha(PALETTE.white, 0.06)}`,
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column", width: PHONE_W, borderRadius: r, overflow: "hidden", background: "#0b1220" }}>
+      <div style={{ display: "flex", flexDirection: "column", width: PHONE_W, borderRadius: r, overflow: "hidden", background: INK }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: STATUS_H, padding: "0 26px 0 30px" }}>
           <span style={{ fontSize: 15, fontWeight: 800, color: "white" }}>9:41</span>
           <div style={{ width: 94, height: 27, borderRadius: 14, background: "black" }} />
           <div style={{ display: "flex", alignItems: "center" }}>
-            <div style={{ width: 22, height: 11, borderRadius: 3, border: "1.5px solid rgba(255,255,255,0.6)", padding: 1.5, display: "flex" }}>
+            <div style={{ width: 22, height: 11, borderRadius: 3, border: `1.5px solid ${alpha(PALETTE.white, 0.6)}`, padding: 1.5, display: "flex" }}>
               <div style={{ flex: 1, borderRadius: 1.5, background: "white" }} />
             </div>
           </div>
@@ -133,7 +134,7 @@ export async function shareCard({ photo, shift, title, line, note, phone }: Shar
             left: 0,
             width: "100%",
             height: "100%",
-            backgroundImage: `linear-gradient(90deg, ${INK} 0%, rgba(11,18,32,0.94) 30%, rgba(11,18,32,0.55) 50%, rgba(11,18,32,0) 66%)`,
+            backgroundImage: `linear-gradient(90deg, ${INK} 0%, ${alpha(INK, 0.94)} 30%, ${alpha(INK, 0.55)} 50%, ${alpha(INK, 0)} 66%)`,
           }}
         />
         <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 72px", width: 660 }}>
@@ -142,12 +143,12 @@ export async function shareCard({ photo, shift, title, line, note, phone }: Shar
             <div style={{ display: "flex", alignItems: "center", marginLeft: 18 }}>
               <span style={{ fontFamily: "Baloo", fontSize: 44, color: "white" }}>Pickle</span>
               <span style={{ fontFamily: "Baloo", fontSize: 44, color: LIME }}>Fun</span>
-              <span style={{ fontSize: 30, fontWeight: 800, color: "#cbd5e1", marginLeft: 14, marginTop: 4 }}>匹克坊</span>
+              <span style={{ fontSize: 30, fontWeight: 800, color: PALETTE.slate[300], marginLeft: 14, marginTop: 4 }}>匹克坊</span>
             </div>
           </div>
           <div style={{ fontSize: 76, fontWeight: 800, color: "white", lineHeight: 1.1, marginTop: 40 }}>{title}</div>
           <div style={{ fontSize: 38, fontWeight: 800, color: LIME, marginTop: 22 }}>{line}</div>
-          <div style={{ fontSize: 24, fontWeight: 500, color: "#94a3b8", marginTop: 18 }}>{note}</div>
+          <div style={{ fontSize: 24, fontWeight: 500, color: PALETTE.slate[400], marginTop: 18 }}>{note}</div>
         </div>
         {screen && <Phone screen={screen} />}
       </div>

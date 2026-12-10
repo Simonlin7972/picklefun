@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { QuietScrollbars } from "@/components/QuietScrollbars";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { ENABLED_LOCALES, langOfSlug, localeOf } from "@/lib/i18n";
+import { COLOR } from "@/lib/tokens";
 import { FONT_CLASSES } from "../fonts";
 import "../globals.css";
 
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: COLOR.page,
   // The court runs to the edges of the screen; the HUD keeps itself clear of the notch and home bar.
   viewportFit: "cover",
 };
@@ -38,6 +40,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
       <body className="min-h-full flex flex-col">
         {children}
         <QuietScrollbars />
+        <SiteAnalytics skip={[null]} />
       </body>
     </html>
   );

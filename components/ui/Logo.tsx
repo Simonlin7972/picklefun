@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { BRAND } from "@/lib/tokens";
 
 const C = 24;
 const R = 22;
@@ -19,9 +20,9 @@ export function Logo({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
       <defs>
         <radialGradient id={`${id}-fill`} cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#ecfccb" />
-          <stop offset="0.45" stopColor="#bef264" />
-          <stop offset="1" stopColor="#84cc16" />
+          <stop offset="0" stopColor={BRAND.logoLight} />
+          <stop offset="0.45" stopColor={BRAND.logoBase} />
+          <stop offset="1" stopColor={BRAND.logoShade} />
         </radialGradient>
         <mask id={`${id}-holes`}>
           <circle cx={C} cy={C} r={R} fill="white" />

@@ -8,6 +8,7 @@
     "hans": "node scripts/hans.mjs",
     "i18n": "node scripts/i18n-coverage.mjs",
     "capture": "node scripts/capture.ts",
+    "tokens": "node scripts/tokens.ts",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run"

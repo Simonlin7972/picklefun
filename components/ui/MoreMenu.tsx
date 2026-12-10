@@ -18,7 +18,7 @@ import { ArrowCounterClockwise, BookOpenText, ChevronRight, ClipboardText, DotsT
 import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
 import { articlesIn, learnPath } from "@/lib/learnMeta";
 import { LEARN_COPY } from "../learn/copy";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/analytics";
 import { useLang } from "../useLang";
 
 const COPY = {
@@ -109,31 +109,31 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="dialog-in m-auto w-[min(92vw,26rem)] rounded-2xl bg-slate-950/95 p-0 text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm"
+      className="dialog-in m-auto w-[min(92vw,26rem)] rounded-2xl bg-glass-dialog p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-2xl font-bold leading-tight tracking-tight">
               <span className="font-brand text-[1.75rem] font-extrabold leading-none">
-                Pickle<span className="text-lime-300">Fun</span>
+                Pickle<span className="text-accent">Fun</span>
               </span>
-              {isChinese(lang) && <span className="ml-2 text-lg font-semibold text-slate-300">匹克坊</span>}
+              {isChinese(lang) && <span className="ml-2 text-lg font-semibold text-ink-secondary">匹克坊</span>}
             </p>
-            <h2 id={titleId} className="mt-1 text-sm text-slate-400">
+            <h2 id={titleId} className="mt-1 text-sm text-ink-caption">
               {tr(COPY.aboutTitle, lang)}
             </h2>
           </div>
           <CloseButton label={tr(COPY.close, lang)} onClick={onClose} className="-mt-2.5 -mr-2.5" />
         </div>
-        <p className="text-sm leading-relaxed text-slate-200">{tr(COPY.aboutBody, lang)}</p>
-        <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-slate-400">
+        <p className="text-sm leading-relaxed text-ink-body">{tr(COPY.aboutBody, lang)}</p>
+        <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-ink-caption">
           <p>{tr(COPY.aboutTip, lang)}</p>
           <p className="hidden pointer-fine:block">{tr(COPY.aboutKeys, lang)}</p>
           {ios && <p>{tr(COPY.aboutIos, lang)}</p>}
         </div>
-        <p className="border-t border-white/10 pt-4 text-sm text-slate-400">
-          Made by <span className="font-semibold text-lime-300">Simon Lin</span>
+        <p className="border-t border-hairline pt-4 text-sm text-ink-caption">
+          Made by <span className="font-semibold text-accent">Simon Lin</span>
         </p>
       </div>
     </dialog>
@@ -145,7 +145,7 @@ function Guide({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
   const titleId = useId();
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-slate-950/95 p-0">
+    <Modal open={open} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-glass-dialog p-0">
       <div className="flex flex-col gap-4 p-5">
         <h2 id={titleId} className="text-base font-bold">
           {tr(HELP_TITLE, lang)}
@@ -172,31 +172,31 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
       open={open}
       onClose={onClose}
       labelledBy={titleId}
-      className="m-auto w-[min(92vw,30rem)] rounded-2xl bg-slate-950/95 p-0 open:flex open:max-h-[min(85dvh,40rem)] open:flex-col"
+      className="m-auto w-[min(92vw,30rem)] rounded-2xl bg-glass-dialog p-0 open:flex open:max-h-[min(85dvh,40rem)] open:flex-col"
     >
-      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-6 pb-4 pt-6">
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-hairline px-6 pb-4 pt-6">
         <div>
           <h2 id={titleId} className="text-xl font-bold leading-tight tracking-tight">
             {tr(COPY.changelog, lang)}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">{tr(COPY.changelogSub, lang)}</p>
+          <p className="mt-1 text-sm text-ink-caption">{tr(COPY.changelogSub, lang)}</p>
         </div>
         <CloseButton label={tr(COPY.close, lang)} onClick={onClose} className="-mt-2.5 -mr-2.5" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
         {CHANGELOG.map((day, i) => (
           <section key={day.date} className="pt-5">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-lime-300">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-accent">
               <time dateTime={day.date}>{formatDate(day.date, lang)}</time>
               {i === 0 && (
-                <span className="rounded-full bg-lime-300/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-lime-200">
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-accent-soft">
                   {tr(COPY.latest, lang)}
                 </span>
               )}
             </h3>
             <ul className="mt-2.5 flex flex-col gap-2.5">
               {day.items.map((item) => (
-                <li key={item.en} className="flex gap-2.5 text-sm leading-relaxed text-slate-200">
+                <li key={item.en} className="flex gap-2.5 text-sm leading-relaxed text-ink-body">
                   <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500" aria-hidden />
                   <span>{tr(item, lang)}</span>
                 </li>
@@ -290,15 +290,15 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   };
 
   const line =
-    "flex h-10 w-full shrink-0 break-inside-avoid items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 max-md:h-11";
+    "flex h-10 w-full shrink-0 break-inside-avoid items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-ink-body outline-none transition hover:bg-fill-strong hover:text-ink focus-visible:bg-fill-strong focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11 max-md:h-11";
   const row = `${line} max-md:text-base`;
   // One of the rows that pair up on an upright phone, as small tiles with the name alone so the
   // English ones fit. An odd one out at the end takes the whole width. On its side a phone has them as rows again.
-  const cell = `${line} max-md:justify-center max-md:bg-white/5 max-md:last:odd:col-span-2 side:justify-between side:bg-transparent side:text-base`;
+  const cell = `${line} max-md:justify-center max-md:bg-fill max-md:last:odd:col-span-2 side:justify-between side:bg-transparent side:text-base`;
   // A paired tile has no room for its picture.
-  const cellIcon = "h-4 w-4 shrink-0 text-slate-400 max-md:hidden side:block";
+  const cellIcon = "h-4 w-4 shrink-0 text-ink-caption max-md:hidden side:block";
   // Every row leads with its picture; the name takes the rest of the row, so a switch or a value sits at the end.
-  const icon = "h-4 w-4 shrink-0 text-slate-400";
+  const icon = "h-4 w-4 shrink-0 text-ink-caption";
   const label = "min-w-0 flex-1 truncate";
   // A tile's name is centred, as its picture is hidden.
   const cellLabel = `${label} max-md:text-center side:text-left`;
@@ -314,7 +314,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         inSheet
           ? // The sheet scrolls and has the backing. On its side a phone has the width for two columns of rows.
             "flex flex-col gap-0.5 side:block side:columns-2 side:gap-x-3"
-          : "absolute right-0 top-full z-40 mt-2 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
+          : "absolute right-0 top-full z-40 mt-2 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md"
       }
     >
       <button
@@ -345,14 +345,14 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         <button type="button" role="menuitem" aria-haspopup="menu" data-scenes onClick={sheet.scenes} className={row}>
           <MapPin className={icon} />
           <span className={label}>{tr(COPY.scene, lang)}</span>
-          <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
+          <span className="flex min-w-0 items-center gap-1.5 text-ink-caption">
             <span className="truncate">{tr(SCENES[scene].name, lang)}</span>
             <ChevronRight className="h-4 w-4 shrink-0" />
           </span>
         </button>
       )}
 
-      <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
+      <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong side:hidden" role="separator" />
 
       <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
         <Ruler className={icon} />
@@ -366,7 +366,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         <Switch on={sound} />
       </button>
 
-      <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
+      <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong side:hidden" role="separator" />
 
       {/* Where to read more. An upright phone sets these two to a row, which keeps the sheet short; anywhere else they are rows like the rest. */}
       <div role="none" className="contents max-md:grid max-md:grid-cols-2 max-md:gap-1.5 side:contents">
@@ -486,8 +486,8 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         aria-expanded={open}
         aria-controls={`${id}-menu`}
         aria-label={tr(COPY.more, lang)}
-        className={`flex h-10 w-10 items-center justify-center rounded-full text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
-          open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
+        className={`flex h-10 w-10 items-center justify-center rounded-full text-ink ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
+          open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"
         }`}
       >
         <Dots />

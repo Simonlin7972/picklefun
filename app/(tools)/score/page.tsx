@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 export default function ScorePage() {
   return (
-    <main className="flex flex-1 flex-col bg-slate-950">
-      <Suspense fallback={<p className="m-auto text-sm text-slate-400">載入計分器…</p>}>
+    <main className="flex flex-1 flex-col bg-page">
+      <Suspense fallback={<p className="m-auto text-sm text-ink-caption">載入計分器…</p>}>
         <Scoreboard />
       </Suspense>
     </main>

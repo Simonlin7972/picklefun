@@ -79,7 +79,7 @@ export function SetupView({
           <Brand title="計分器" />
         </header>
         <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{mode === "single" ? "開一場比賽" : "今晚輪流打"}</h1>
-        <p className="mt-1 text-sm text-slate-400">{mode === "single" ? `${rulesLabel(form.winAt)}・名字都可以不填` : "人比場地多的時候，幫你排誰上場"}</p>
+        <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? `${rulesLabel(form.winAt)}・名字都可以不填` : "人比場地多的時候，幫你排誰上場"}</p>
         <div className="mt-4">
           <Segmented
             value={mode}
@@ -129,7 +129,7 @@ export function SetupView({
                   <div className="flex flex-1 flex-col gap-2">
                     {([rightSlot, leftSlot] as Slot[]).map((slot, i) => (
                       <label key={slot} className="flex items-center gap-2">
-                        <span className="w-[4.5rem] shrink-0 text-xs font-medium text-slate-400">{i === 0 ? "開局站右" : "站左"}</span>
+                        <span className="w-[4.5rem] shrink-0 text-xs font-medium text-ink-caption">{i === 0 ? "開局站右" : "站左"}</span>
                         <input
                           className={field}
                           value={form.players[team][slot]}
@@ -156,17 +156,17 @@ export function SetupView({
           })}
 
           <div className={`${PANEL} p-3`}>
-            <p className="mb-2 text-xs font-medium text-slate-400">打到幾分？</p>
+            <p className="mb-2 text-xs font-medium text-ink-caption">打到幾分？</p>
             <Segmented
               value={form.winAt}
               onChange={(winAt) => setForm((f) => ({ ...f, winAt }))}
               options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: `${n} 分` }))}
             />
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">都要領先 2 分才算贏。人多、想快點輪的時候打 7 分。</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-caption">都要領先 2 分才算贏。人多、想快點輪的時候打 7 分。</p>
           </div>
 
           <div className={`${PANEL} p-3`}>
-            <p className="mb-2 text-xs font-medium text-slate-400">哪一隊先發球？</p>
+            <p className="mb-2 text-xs font-medium text-ink-caption">哪一隊先發球？</p>
             <Segmented
               value={form.firstServing}
               onChange={(firstServing) => setForm((f) => ({ ...f, firstServing }))}
@@ -180,10 +180,10 @@ export function SetupView({
                 ),
               }))}
             />
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">「左右」以球員面向球網為準。先發隊由站右的人發第一球，報 0–0–2。</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-caption">「左右」以球員面向球網為準。先發隊由站右的人發第一球，報 0–0–2。</p>
           </div>
 
-          {error && <p className="rounded-xl bg-red-400/15 px-3 py-2 text-sm text-red-200 ring-1 ring-red-400/40">{error}</p>}
+          {error && <p className="rounded-xl bg-fault/15 px-3 py-2 text-sm text-fault-soft ring-1 ring-fault/40">{error}</p>}
 
           <button type="submit" className={`${PRIMARY} mt-1 h-14 text-lg`}>
             開始比賽
@@ -193,7 +193,7 @@ export function SetupView({
 
         {history.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-2 text-xs font-medium text-slate-400">最近的比賽・存在這台手機</h2>
+            <h2 className="mb-2 text-xs font-medium text-ink-caption">最近的比賽・存在這台手機</h2>
             <ul className="flex flex-col gap-1.5">
               {history.map((m) => (
                 <HistoryRow key={m.id} match={m} onDelete={() => setDeleting(m)} />
@@ -227,19 +227,19 @@ function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void })
   const side = (team: Team) => (
     <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${team === "B" ? "flex-row-reverse text-right" : ""}`}>
       <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-      <span className={`truncate ${g.winner === team ? "font-bold text-white" : "text-slate-300"}`}>{setup.players[team].join("・")}</span>
+      <span className={`truncate ${g.winner === team ? "font-bold text-ink" : "text-ink-secondary"}`}>{setup.players[team].join("・")}</span>
     </span>
   );
   return (
-    <li className="flex items-center gap-1 rounded-xl bg-white/5 py-2 pr-1 pl-3 text-sm">
+    <li className="flex items-center gap-1 rounded-xl bg-fill py-2 pr-1 pl-3 text-sm">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between text-xs text-ink-hint">
           <span>
             {dateLabel(match.startedAt)}
             {setup.winAt !== 11 && `・${setup.winAt} 分`}
             {match.final && "・打完輸入"}
           </span>
-          <span className={match.status === "completed" ? "text-lime-300" : undefined}>{match.status === "completed" ? "已完賽" : "未完賽"}</span>
+          <span className={match.status === "completed" ? "text-accent" : undefined}>{match.status === "completed" ? "已完賽" : "未完賽"}</span>
         </div>
         <div className="mt-1 flex items-center gap-3">
           {side("A")}
@@ -253,7 +253,7 @@ function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void })
         type="button"
         onClick={onDelete}
         aria-label={`刪除 ${dateLabel(match.startedAt)} 這場紀錄`}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-red-300"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-caption transition hover:bg-fill-strong hover:text-error"
       >
         <Trash className="h-5 w-5" />
       </button>

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { QuietScrollbars } from "@/components/QuietScrollbars";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { COLOR } from "@/lib/tokens";
 import { FONT_CLASSES } from "../fonts";
 import "../globals.css";
 
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: COLOR.page,
   viewportFit: "cover",
 };
 
@@ -28,6 +30,7 @@ export default function ToolsLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <QuietScrollbars />
+        <SiteAnalytics skip={["design-system"]} />
       </body>
     </html>
   );

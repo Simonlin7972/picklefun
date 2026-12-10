@@ -9,8 +9,10 @@ import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/prac
 import { PERFECT, WINDOW } from "@/lib/game/shot";
 import { CHARGED, SPECIALS } from "@/lib/game/special";
 import { LIME } from "@/lib/brand";
+import { GAME, PALETTE } from "@/lib/tokens";
 import { QUALITY, useQuality } from "@/lib/quality";
-import type { SceneId } from "@/lib/scenes";
+import { SCENES, type SceneId } from "@/lib/scenes";
+import { COURT } from "@/lib/court";
 import { playBounce, playCrowd, playHit, playNet } from "@/lib/sound";
 import type { V3 } from "@/lib/trajectory";
 import { Athlete, type AthleteFrame } from "../scene/Athlete";
@@ -164,7 +166,7 @@ function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
     m.visible = h.length > 1;
     if (!m.visible) return;
 
-    mat.current.color.set(juice.color ?? (juice.hot ? LIME : "#fff1c4"));
+    mat.current.color.set(juice.color ?? (juice.hot ? LIME : GAME.trail));
     const width = juice.color ? 0.11 : 0.045;
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
     const col = geo.getAttribute("color") as THREE.BufferAttribute;
@@ -217,7 +219,7 @@ function TimingRing({ game, clock }: Props) {
     m.scale.setScalar(0.09 + Math.max(left, 0) * 0.55);
     const perfect = Math.abs(left) <= PERFECT;
     // Gold while the meter is full: this one will be a power shot.
-    mat.current.color.set(game.charged ? CHARGED : perfect ? LIME : "#ffffff");
+    mat.current.color.set(game.charged ? CHARGED : perfect ? LIME : PALETTE.white);
     mat.current.opacity = perfect || game.charged ? 1 : 0.85;
   });
   return (
@@ -269,7 +271,7 @@ function AimMark({ game, preview = false }: { game: Practice; preview?: boolean 
     m.visible = !!a;
     if (!a) return;
     m.position.set(a.pos[0], 0.015, a.pos[2]);
-    mat.current.color.set(a.outcome === "in" ? (preview ? "#ffffff" : "#38e07b") : "#ff4d4d");
+    mat.current.color.set(a.outcome === "in" ? (preview ? PALETTE.white : GAME.landedIn) : GAME.landedOut);
   });
   // The preview is drawn over everything: a ball dropping just past the far kitchen lands behind the net.
   return (
@@ -309,8 +311,19 @@ const _look = new THREE.Vector3();
  * held upright. It slides with you along the baseline and moves up when you come to the net;
  * in doubles, with you and your partner together.
  */
+/**
+ * On the start screen the view stands higher and further back, so the whole court and the rally
+ * on it sit clear of the menu at the bottom.
+ */
+const OVERVIEW = {
+  portrait: { at: [0, 4.6, 16] as V3, look: [0, 0.6, 6] as V3, fov: 62 },
+  // A wide window has a short menu along the bottom: the court sits above it, the landmark behind.
+  landscape: { at: [0, 4.4, 13.5] as V3, look: [0, 0, 4.6] as V3, fov: 62 },
+};
+
 function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
   const smooth = useRef<V3 | null>(null);
+  const aim = useRef<V3 | null>(null);
   // Shaking the view can make some people feel sick; they asked their system for less motion.
   const [calm] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   useFrame(({ camera, size, clock: frameClock }, dt) => {
@@ -319,10 +332,19 @@ function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
     // In doubles it frames your side as a team: between the two of you, and behind the one further back.
     const m = game.mode === "doubles" ? game.pos.nearMate : p;
     const back = (portrait ? 5.6 : 4.4) + (m === p ? 0 : 0.5);
-    const want: V3 = [(p[0] + m[0]) * 0.5 * 0.55, portrait ? 4.1 : 3.1, Math.max(p[2], m[2], 2.6) + back];
-    const s = (smooth.current ??= want);
-    const k = 1 - Math.exp(-dt * 4);
-    for (let i = 0; i < 3; i++) s[i] += (want[i] - s[i]) * k;
+    const follow: V3 = [(p[0] + m[0]) * 0.5 * 0.55, portrait ? 4.1 : 3.1, Math.max(p[2], m[2], 2.6) + back];
+    const overview = OVERVIEW[portrait ? "portrait" : "landscape"];
+    const want = game.demo ? overview.at : follow;
+    // Aimed low enough that the far court sits in the upper half and little sky shows.
+    const wantLook: V3 = game.demo ? overview.look : [want[0] * 0.4, 0, -1.2];
+    const s = (smooth.current ??= [...want]);
+    const l = (aim.current ??= [...wantLook]);
+    // Into a game from the start screen the view swoops down behind you; back out, it rises again.
+    const k = 1 - Math.exp(-dt * (game.demo ? 2 : 4));
+    for (let i = 0; i < 3; i++) {
+      s[i] += (want[i] - s[i]) * k;
+      l[i] += (wantLook[i] - l[i]) * k;
+    }
     // A hit shakes the view a little, and the shake dies away fast.
     juice.settle(dt);
     const t = frameClock.elapsedTime;
@@ -330,12 +352,12 @@ function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
     const ox = j * Math.sin(t * 57);
     const oy = j * Math.sin(t * 71 + 1.3) * 0.7;
     camera.position.set(s[0] + ox, s[1] + oy, s[2]);
-    // Aimed low enough that the far court sits in the upper half and little sky shows.
-    camera.lookAt(_look.set(s[0] * 0.4 + ox * 0.5, oy * 0.5, -1.2));
+    camera.lookAt(_look.set(l[0] + ox * 0.5, l[1] + oy * 0.5, l[2]));
     const cam = camera as THREE.PerspectiveCamera;
-    const fov = portrait ? 62 : 48;
-    if (cam.fov !== fov) {
-      cam.fov = fov;
+    const fov = game.demo ? overview.fov : portrait ? 62 : 48;
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov += (fov - cam.fov) * k;
+      if (Math.abs(cam.fov - fov) < 0.05) cam.fov = fov;
       cam.updateProjectionMatrix();
     }
   });
@@ -394,7 +416,77 @@ function AutoQuality() {
   return <PerformanceMonitor key={tier} onDecline={() => useQuality.getState().lower()} />;
 }
 
-export default function GameScene({ game, clock, venue, mode, stillsRef }: Props & { venue: SceneId; mode: Mode; stillsRef: StillsRef }) {
+/** How wide the stand-in court's lines are drawn, wider than the real ones so they read from the low camera. */
+const STAND_IN_LINE = 0.06;
+
+/**
+ * Stands in while a location downloads and builds: its colours on a plain court under plain
+ * light, so the players have somewhere to stand and the screen is never empty.
+ */
+function StandIn({ id }: { id: SceneId }) {
+  const scene = SCENES[id];
+  const { halfW, halfL, nvz, surroundHalfW, surroundHalfL } = COURT;
+  const w = STAND_IN_LINE;
+  // Each line as [x, z, width, depth]: sidelines, baselines, kitchen lines, centre lines.
+  const lines: [number, number, number, number][] = [
+    [-halfW, 0, w, halfL * 2 + w],
+    [halfW, 0, w, halfL * 2 + w],
+    [0, -halfL, halfW * 2, w],
+    [0, halfL, halfW * 2, w],
+    [0, -nvz, halfW * 2, w],
+    [0, nvz, halfW * 2, w],
+    [0, -(nvz + halfL) / 2, w, halfL - nvz],
+    [0, (nvz + halfL) / 2, w, halfL - nvz],
+  ];
+  return (
+    <>
+      <color attach="background" args={[scene.fog.color]} />
+      <fog attach="fog" args={[scene.fog.color, scene.fog.near, scene.fog.far]} />
+      <hemisphereLight args={[scene.fill?.sky ?? PALETTE.white, scene.fill?.ground ?? "#3a3a3a", 1.1]} />
+      <directionalLight position={[4, 10, 6]} intensity={1.6} color={scene.light.color} />
+      <mesh rotation-x={-Math.PI / 2} position-y={-0.01}>
+        <planeGeometry args={[200, 200]} />
+        <meshStandardMaterial color={scene.ground ?? scene.court.surround} roughness={1} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0}>
+        <planeGeometry args={[surroundHalfW * 2, surroundHalfL * 2]} />
+        <meshStandardMaterial color={scene.court.surround} roughness={0.9} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.002}>
+        <planeGeometry args={[halfW * 2, halfL * 2]} />
+        <meshStandardMaterial color={scene.court.court} roughness={0.9} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.003}>
+        <planeGeometry args={[halfW * 2, nvz * 2]} />
+        <meshStandardMaterial color={scene.court.kitchen} roughness={0.9} />
+      </mesh>
+      {lines.map(([x, z, lw, ld], i) => (
+        <mesh key={i} rotation-x={-Math.PI / 2} position={[x, 0.005, z]}>
+          <planeGeometry args={[lw, ld]} />
+          <meshBasicMaterial color={scene.court.line} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+/** Tells the page a location is on screen, a few frames after it mounts (the first ones compile its shaders). */
+function Shown({ id, onShown }: { id: SceneId; onShown?: (id: SceneId) => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (++frames.current === 3) onShown?.(id);
+  });
+  return null;
+}
+
+export default function GameScene({
+  game,
+  clock,
+  venue,
+  mode,
+  stillsRef,
+  onShown,
+}: Props & { venue: SceneId; mode: Mode; stillsRef: StillsRef; onShown?: (id: SceneId) => void }) {
   const quality = QUALITY[useQuality((s) => s.tier)];
   const [juice] = useState(() => new Juice());
   // As on the rest of the site: edges are smoothed in the finishing passes, so the canvas needs no multisampling.
@@ -403,8 +495,9 @@ export default function GameScene({ game, clock, venue, mode, stillsRef }: Props
     <Canvas shadows dpr={quality.dpr} camera={{ position: [0, 3.4, 11], fov: 62, near: 0.1, far: FAR }} gl={gl}>
       <Driver game={game} clock={clock} juice={juice} />
       {/* The location as the rest of the site draws it: sky, light, haze, its court and its landmark. */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<StandIn id={venue} />}>
         <World key={venue} id={venue} contact={false} />
+        <Shown key={`shown-${venue}`} id={venue} onShown={onShown} />
       </Suspense>
       <Net />
       <Players game={game} clock={clock} mode={mode} />

@@ -18,15 +18,15 @@ export function PositionPanel() {
   const setPosition = useApp((s) => s.setPosition);
   return (
     <>
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(POSITION_INTRO, lang)}</p>
+      <p className={`text-sm leading-relaxed text-ink-secondary ${MORE}`}>{tr(POSITION_INTRO, lang)}</p>
       <More>
         <DemoPicker demos={POSITION_DEMOS} value={positionId} onChange={setPosition} />
       </More>
       <Transport />
       <StepList />
-      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
+      <details className={`border-t border-hairline pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-ink pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-body">
           {POSITION_RULES.map((r) => (
             <li key={r.en}>{tr(r, lang)}</li>
           ))}

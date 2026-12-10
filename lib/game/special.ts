@@ -1,6 +1,7 @@
 import { COURT } from "../court";
 import { arc, bounce, type Segment, type V3 } from "../trajectory";
 import { bouncesAfter, CENTRE_PULL, solveShot, TAP, type Intent, type Shot, type Swipe } from "./shot";
+import { GAME } from "../tokens";
 
 /**
  * Finger Pickle's power shots. Returns build a meter; once it is full the next ball you hit
@@ -139,4 +140,4 @@ export const SPECIALS: Record<Special, { name: string; color: string }> = {
 };
 
 /** The colour the timing ring and the meter glow once the meter is full. */
-export const CHARGED = "#ffd23f";
+export const CHARGED = GAME.charged;

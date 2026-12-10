@@ -13,7 +13,7 @@ export function CasesPanel() {
   const setCase = useApp((s) => s.setCase);
   return (
     <>
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(CASES_INTRO, lang)}</p>
+      <p className={`text-sm leading-relaxed text-ink-secondary ${MORE}`}>{tr(CASES_INTRO, lang)}</p>
       <More>
         <DemoPicker demos={CASES} value={caseId} onChange={setCase} />
       </More>

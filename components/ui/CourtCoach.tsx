@@ -85,11 +85,11 @@ function Pill({ icon: Glyph, text, motion }: { icon: Icon; text: string; motion:
   return (
     <div
       role="status"
-      className="hint-in flex items-center gap-2.5 rounded-full bg-slate-950/80 py-2 pl-2.5 pr-4 text-sm font-medium text-white shadow-lg shadow-black/30 ring-1 ring-lime-300/40 backdrop-blur-md"
+      className="hint-in flex items-center gap-2.5 rounded-full bg-glass-popover py-2 pl-2.5 pr-4 text-sm font-medium text-ink shadow-lg shadow-black/30 ring-1 ring-accent/40 backdrop-blur-md"
     >
-      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime-300/15">
-        <span className="absolute inset-0 animate-ping rounded-full bg-lime-300/25 motion-reduce:hidden" aria-hidden />
-        <Glyph className={`relative h-5 w-5 text-lime-300 ${motion}`} />
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15">
+        <span className="absolute inset-0 animate-ping rounded-full bg-accent/25 motion-reduce:hidden" aria-hidden />
+        <Glyph className={`relative h-5 w-5 text-accent ${motion}`} />
       </span>
       {text}
     </div>

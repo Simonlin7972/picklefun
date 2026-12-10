@@ -1,5 +1,5 @@
 import { encode } from "uqr";
-import { LIME } from "@/lib/brand";
+import { alpha, BRAND, CARD, COLOR, PALETTE } from "@/lib/tokens";
 import { LOGO_HOLES } from "../ui/Logo";
 
 /**
@@ -14,7 +14,9 @@ export const CARD_H = 1350;
 /** The photo fills this much of the top; the rest is the card's dark ground. */
 const PHOTO_H = 860;
 const PAD = 64;
-const INK = "#0b1220";
+const INK = CARD.ink;
+const LIME = COLOR.accent;
+const WHITE = PALETTE.white;
 
 export type CardData = {
   score: number;
@@ -52,9 +54,9 @@ function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   const l = layer.getContext("2d")!;
   l.scale(s, s);
   const g = l.createRadialGradient(17.3, 14.4, 0, 17.3, 14.4, 38.4);
-  g.addColorStop(0, "#ecfccb");
-  g.addColorStop(0.45, "#bef264");
-  g.addColorStop(1, "#84cc16");
+  g.addColorStop(0, BRAND.logoLight);
+  g.addColorStop(0.45, BRAND.logoBase);
+  g.addColorStop(1, BRAND.logoShade);
   l.fillStyle = g;
   l.beginPath();
   l.arc(24, 24, 22, 0, Math.PI * 2);
@@ -86,20 +88,20 @@ function drawPhoto(ctx: CanvasRenderingContext2D, photo: HTMLCanvasElement | nul
     ctx.drawImage(photo, sx, sy, sw, sh, 0, 0, CARD_W, PHOTO_H);
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, PHOTO_H);
-    g.addColorStop(0, "#1e3a5f");
-    g.addColorStop(1, "#2b5aa8");
+    g.addColorStop(0, CARD.skyTop);
+    g.addColorStop(1, CARD.skyBottom);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, CARD_W, PHOTO_H);
   }
   // Dark at the top for the title, and into the ground at the bottom for the score.
   const top = ctx.createLinearGradient(0, 0, 0, 260);
-  top.addColorStop(0, "rgba(11,18,32,0.7)");
-  top.addColorStop(1, "rgba(11,18,32,0)");
+  top.addColorStop(0, alpha(INK, 0.7));
+  top.addColorStop(1, alpha(INK, 0));
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, CARD_W, 260);
   const bottom = ctx.createLinearGradient(0, PHOTO_H - 420, 0, PHOTO_H);
-  bottom.addColorStop(0, "rgba(11,18,32,0)");
-  bottom.addColorStop(0.7, "rgba(11,18,32,0.85)");
+  bottom.addColorStop(0, alpha(INK, 0));
+  bottom.addColorStop(0.7, alpha(INK, 0.85));
   bottom.addColorStop(1, INK);
   ctx.fillStyle = bottom;
   ctx.fillRect(0, PHOTO_H - 420, CARD_W, 420);
@@ -108,7 +110,7 @@ function drawPhoto(ctx: CanvasRenderingContext2D, photo: HTMLCanvasElement | nul
 /** A QR code for `text`, dark on a white tile with its quiet zone. */
 function drawCode(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
   const { data, size: n } = encode(text, { ecc: "M", border: 2 });
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = WHITE;
   roundRect(ctx, x, y, size, size, 20);
   ctx.fill();
   const cell = size / n;
@@ -139,7 +141,7 @@ export async function drawCard(d: CardData): Promise<Blob> {
   // Title, top left; the location, top right.
   ctx.textBaseline = "alphabetic";
   drawLogo(ctx, PAD, 64, 84);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = WHITE;
   ctx.font = `800 58px ${round}`;
   ctx.textAlign = "left";
   ctx.fillText("手指匹克", PAD + 108, 120);
@@ -149,7 +151,7 @@ export async function drawCard(d: CardData): Promise<Blob> {
   ctx.fillStyle = LIME;
   ctx.fillText("Fun", PAD + 110 + pickle, 160);
   ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fillStyle = alpha(WHITE, 0.85);
   ctx.font = `500 30px ${round}`;
   ctx.fillText(d.venue, CARD_W - PAD, 116);
 
@@ -167,12 +169,12 @@ export async function drawCard(d: CardData): Promise<Blob> {
     ctx.fillText("新紀錄！", mid, 562);
     labelY = 636;
   }
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.fillStyle = alpha(WHITE, 0.8);
   ctx.font = `500 36px ${round}`;
   ctx.fillText(d.board, mid, labelY);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = WHITE;
   ctx.font = `800 300px ${numbers}`;
-  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowColor = alpha(PALETTE.black, 0.45);
   ctx.shadowBlur = 30;
   ctx.fillText(String(d.score), mid, labelY + 270);
   ctx.shadowBlur = 0;
@@ -183,13 +185,13 @@ export async function drawCard(d: CardData): Promise<Blob> {
   const tileY = 970;
   d.stats.forEach((s, i) => {
     const x = PAD + i * (tileW + gap);
-    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillStyle = alpha(WHITE, 0.08);
     roundRect(ctx, x, tileY, tileW, 134, 28);
     ctx.fill();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = WHITE;
     ctx.font = `800 72px ${numbers}`;
     ctx.fillText(String(s.value), x + tileW / 2, tileY + 74);
-    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillStyle = alpha(WHITE, 0.7);
     ctx.font = `500 28px ${round}`;
     ctx.fillText(s.label, x + tileW / 2, tileY + 114);
   });
@@ -199,10 +201,10 @@ export async function drawCard(d: CardData): Promise<Blob> {
   const footY = CARD_H - 56 - code;
   drawCode(ctx, d.link, CARD_W - PAD - code, footY, code);
   ctx.textAlign = "left";
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = WHITE;
   ctx.font = `800 44px ${round}`;
   ctx.fillText("來挑戰我！", PAD, footY + 64);
-  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillStyle = alpha(WHITE, 0.6);
   ctx.font = `500 30px ${round}`;
   ctx.fillText(d.shown, PAD, footY + 110);
 

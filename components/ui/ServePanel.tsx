@@ -32,7 +32,7 @@ export function ServePanel() {
   const restart = useApp((s) => s.restart);
   return (
     <>
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(COPY.hint, lang)}</p>
+      <p className={`text-sm leading-relaxed text-ink-secondary ${MORE}`}>{tr(COPY.hint, lang)}</p>
       <More>
         <Segmented<ServeSide>
           value={side}
@@ -49,14 +49,14 @@ export function ServePanel() {
         </ToneCard>
       )}
       <div className={MORE}>
-        <p className="mb-1.5 text-xs font-medium text-slate-400">{tr(COPY.tryThese, lang)}</p>
+        <p className="mb-1.5 text-xs font-medium text-ink-caption">{tr(COPY.tryThese, lang)}</p>
         <ul className="flex flex-wrap gap-1.5">
           {presetsFor(side).map((p) => (
             <li key={p.id}>
               <button
                 type="button"
                 onClick={() => aimServe(p.target, true)}
-                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-white transition hover:bg-white/20 pointer-coarse:min-h-11 pointer-coarse:px-3.5"
+                className="rounded-lg bg-fill-strong px-2.5 py-1.5 text-sm text-ink transition hover:bg-fill-hover pointer-coarse:min-h-11 pointer-coarse:px-3.5"
               >
                 {tr(p.label, lang)}
               </button>
@@ -71,14 +71,14 @@ export function ServePanel() {
       >
         {tr(COPY.again, lang)}
       </button>
-      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
+      <details className={`border-t border-hairline pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-ink pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
+        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-body">
           {SERVE_RULES.map((r) => (
             <li key={r.en}>{tr(r, lang)}</li>
           ))}
         </ol>
-        <p className="mt-2 text-sm leading-relaxed text-slate-300">{tr(DROP_SERVE_NOTE, lang)}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{tr(DROP_SERVE_NOTE, lang)}</p>
       </details>
     </>
   );

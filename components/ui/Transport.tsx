@@ -30,7 +30,7 @@ export function IconButton({ label, icon: Glyph, onClick, primary }: { label: st
       aria-label={label}
       title={label}
       className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
-        primary ? "bg-lime-300 text-slate-950 hover:bg-lime-200" : "bg-white/10 text-white hover:bg-white/20"
+        primary ? "bg-accent text-on-accent hover:bg-accent-soft" : "bg-fill-strong text-ink hover:bg-fill-hover"
       }`}
     >
       <Glyph className="h-5 w-5" />
@@ -62,7 +62,7 @@ export function Transport() {
         onClick={toggleSlow}
         aria-pressed={slow}
         className={`ml-auto h-11 rounded-full px-4 text-sm font-medium transition ${
-          slow ? "bg-lime-300 text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+          slow ? "bg-accent text-on-accent" : "bg-fill-strong text-ink hover:bg-fill-hover"
         }`}
       >
         {tr(COPY.slow, lang)}

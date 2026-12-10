@@ -83,8 +83,8 @@ export function HelpRows() {
   return (
     <ul className="flex flex-col gap-2.5">
       {rows.map(([Glyph, text]) => (
-        <li key={text.en} className="flex items-center gap-3 text-sm text-slate-200">
-          <Glyph className="h-5 w-5 shrink-0 text-lime-300" />
+        <li key={text.en} className="flex items-center gap-3 text-sm text-ink-body">
+          <Glyph className="h-5 w-5 shrink-0 text-accent" />
           {tr(text, lang)}
         </li>
       ))}
@@ -145,7 +145,7 @@ export function Help({ className = "" }: { className?: string }) {
           id={`${id}-card`}
           role="dialog"
           aria-labelledby={`${id}-title`}
-          className="hint-in absolute bottom-full right-0 mb-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl bg-slate-950/90 p-4 text-white shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
+          className="hint-in absolute bottom-full right-0 mb-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl bg-glass-dialog p-4 text-ink shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md"
         >
           <p id={`${id}-title`} className="text-base font-bold">
             {tr(COPY.title, lang)}
@@ -175,13 +175,13 @@ export function Help({ className = "" }: { className?: string }) {
         aria-controls={open ? `${id}-card` : undefined}
         aria-label={tr(COPY.open, lang)}
         title={tr(COPY.open, lang)}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
-          open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-ink ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
+          open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"
         }`}
       >
         ?
         {!storedSeen && !opened && (
-          <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-lime-300 ring-2 ring-slate-950" aria-hidden />
+          <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-slate-950" aria-hidden />
         )}
       </button>
     </div>

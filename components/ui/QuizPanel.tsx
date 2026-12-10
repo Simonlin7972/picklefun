@@ -86,10 +86,10 @@ function RoundDone() {
   const total = judge.round.length;
   const perfect = judge.right === total;
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl bg-white/5 p-4 text-center ring-1 ring-white/10">
-      <p className="text-sm font-medium text-slate-400">{tr(COPY.roundDone, lang)}</p>
-      <p className="text-3xl font-bold tabular-nums text-white">{fill(tr(COPY.roundScore, lang), { n: judge.right, total })}</p>
-      <p className="text-sm leading-relaxed text-slate-200">{tr(perfect ? COPY.perfect : COPY.good, lang)}</p>
+    <div className="flex flex-col items-center gap-2 rounded-xl bg-fill p-4 text-center ring-1 ring-hairline">
+      <p className="text-sm font-medium text-ink-caption">{tr(COPY.roundDone, lang)}</p>
+      <p className="text-3xl font-bold tabular-nums text-ink">{fill(tr(COPY.roundScore, lang), { n: judge.right, total })}</p>
+      <p className="text-sm leading-relaxed text-ink-body">{tr(perfect ? COPY.perfect : COPY.good, lang)}</p>
       <button type="button" onClick={again} className={`${NEXT} mt-1`}>
         {tr(COPY.again, lang)}
       </button>
@@ -117,11 +117,11 @@ function Judge() {
 
   return (
     <>
-      <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+      <div className="flex items-center justify-between text-xs font-medium text-ink-caption">
         <span>{fill(tr(COPY.question, lang), { n: judge.index + 1, total })}</span>
         <span className="tabular-nums">{fill(tr(COPY.right, lang), { n: judge.right })}</span>
       </div>
-      <p className="text-base font-semibold leading-snug text-white">{tr(q.prompt, lang)}</p>
+      <p className="text-base font-semibold leading-snug text-ink">{tr(q.prompt, lang)}</p>
       {!answered ? (
         <>
           <div className="grid grid-cols-3 gap-2">
@@ -130,14 +130,14 @@ function Judge() {
                 key={j.value}
                 type="button"
                 onClick={() => answer(j.value)}
-                className="flex flex-col items-center gap-0.5 rounded-xl bg-white/10 px-1 py-2.5 transition hover:bg-white/20"
+                className="flex flex-col items-center gap-0.5 rounded-xl bg-fill-strong px-1 py-2.5 transition hover:bg-fill-hover"
               >
-                <span className="text-base font-bold text-white">{tr(j.label, lang)}</span>
-                <span className="text-[11px] leading-tight text-slate-400">{tr(j.hint, lang)}</span>
+                <span className="text-base font-bold text-ink">{tr(j.label, lang)}</span>
+                <span className="text-2xs leading-tight text-ink-caption">{tr(j.hint, lang)}</span>
               </button>
             ))}
           </div>
-          <button type="button" onClick={restart} className="inline-flex items-center gap-1 self-start text-sm text-slate-300 underline-offset-4 transition hover:text-white hover:underline pointer-coarse:min-h-11">
+          <button type="button" onClick={restart} className="inline-flex items-center gap-1 self-start text-sm text-ink-secondary underline-offset-4 transition hover:text-ink hover:underline pointer-coarse:min-h-11">
             <ArrowCounterClockwise className="h-4 w-4" />
             {tr(COPY.replay, lang)}
           </button>
@@ -181,7 +181,7 @@ function CallDrill() {
   return (
     <>
       {call.asked > 0 && (
-        <p className="text-right text-xs font-medium tabular-nums text-slate-400">{fill(tr(COPY.tally, lang), { r: call.right, n: call.asked })}</p>
+        <p className="text-right text-xs font-medium tabular-nums text-ink-caption">{fill(tr(COPY.tally, lang), { r: call.right, n: call.asked })}</p>
       )}
       <ScoreCall game={call.before} />
       {phase === "ready" && (
@@ -189,14 +189,14 @@ function CallDrill() {
           {tr(COPY.start, lang)}
         </button>
       )}
-      {phase === "playing" && <p className="text-sm text-slate-300">{tr(COPY.watching, lang)}</p>}
+      {phase === "playing" && <p className="text-sm text-ink-secondary">{tr(COPY.watching, lang)}</p>}
       {phase === "result" && (
         <>
-          <p className="flex items-center gap-2 text-sm text-slate-200">
+          <p className="flex items-center gap-2 text-sm text-ink-body">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM[call.winner].color }} />
             {fill(tr(COPY.won, lang), { team: tr(TEAM[call.winner].name, lang), role: tr(role, lang) })}
           </p>
-          <p className="text-base font-semibold text-white">{tr(COPY.ask, lang)}</p>
+          <p className="text-base font-semibold text-ink">{tr(COPY.ask, lang)}</p>
           <div className="grid grid-cols-2 gap-2">
             {call.options.map((c, i) => {
               const state = !answered ? "open" : i === call.correct ? "right" : i === call.picked ? "wrong" : "other";
@@ -208,12 +208,12 @@ function CallDrill() {
                   onClick={() => answer(i)}
                   className={`h-12 rounded-xl text-xl font-bold tabular-nums transition ${
                     state === "open"
-                      ? "bg-white/10 text-white hover:bg-white/20"
+                      ? "bg-fill-strong text-ink hover:bg-fill-hover"
                       : state === "right"
-                        ? "bg-lime-300 text-slate-950"
+                        ? "bg-accent text-on-accent"
                         : state === "wrong"
-                          ? "bg-red-400/30 text-red-100 ring-1 ring-red-400/60"
-                          : "bg-white/5 text-slate-500"
+                          ? "bg-fault/30 text-red-100 ring-1 ring-fault/60"
+                          : "bg-fill text-ink-hint"
                   }`}
                 >
                   {callText(c)}
@@ -251,7 +251,7 @@ export function QuizPanel() {
           { value: "call", label: tr(COPY.call, lang) },
         ]}
       />
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(mode === "judge" ? COPY.judgeIntro : COPY.callIntro, lang)}</p>
+      <p className={`text-sm leading-relaxed text-ink-secondary ${MORE}`}>{tr(mode === "judge" ? COPY.judgeIntro : COPY.callIntro, lang)}</p>
       {mode === "judge" ? <Judge /> : <CallDrill />}
     </>
   );

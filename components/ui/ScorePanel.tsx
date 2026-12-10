@@ -298,9 +298,9 @@ function serveLine(g: Game, n: number, lang: Lang): Said {
 }
 
 const TONE_CLASS = {
-  ok: "bg-lime-300/15 ring-lime-300/40",
-  fault: "bg-amber-300/15 ring-amber-300/40",
-  plain: "bg-white/5 ring-white/10",
+  ok: "bg-accent/15 ring-accent/40",
+  fault: "bg-warning/15 ring-warning/40",
+  plain: "bg-fill ring-hairline",
 };
 
 export function ScoreCall({ game }: { game: Game }) {
@@ -311,15 +311,15 @@ export function ScoreCall({ game }: { game: Game }) {
     ? [TEAM[won].name, TEAM[otherTeam(won)].name]
     : [COPY.servingScore, COPY.receivingScore, COPY.serverNo];
   return (
-    <div className="rounded-xl bg-white/5 p-2 ring-1 ring-white/10 md:p-3">
-      <p className="text-xs font-medium text-slate-400">{tr(won ? COPY.final : COPY.call, lang)}</p>
+    <div className="rounded-xl bg-fill p-2 ring-1 ring-hairline md:p-3">
+      <p className="text-xs font-medium text-ink-caption">{tr(won ? COPY.final : COPY.call, lang)}</p>
       <div className="flex items-start justify-center gap-2 md:mt-1">
         {call.map((n, i) => (
           <div key={i} className="flex items-start gap-2">
-            {i > 0 && <span className="text-3xl font-bold text-slate-500 md:pt-1">–</span>}
+            {i > 0 && <span className="text-3xl font-bold text-ink-hint md:pt-1">–</span>}
             <div className="flex w-16 flex-col items-center">
-              <span className={`text-4xl font-bold leading-none tabular-nums md:text-5xl ${i === 2 ? "text-lime-300" : "text-white"}`}>{n}</span>
-              <span className="mt-1 text-center text-[11px] leading-tight text-slate-400">{tr(captions[i], lang)}</span>
+              <span className={`text-4xl font-bold leading-none tabular-nums md:text-5xl ${i === 2 ? "text-accent" : "text-ink"}`}>{n}</span>
+              <span className="mt-1 text-center text-2xs leading-tight text-ink-caption">{tr(captions[i], lang)}</span>
             </div>
           </div>
         ))}
@@ -335,21 +335,21 @@ function Scoreboard({ game }: { game: Game }) {
       {(["A", "B"] as const).map((team) => {
         const serving = game.serving === team && !game.winner;
         return (
-          <div key={team} className={`rounded-xl p-2.5 ring-1 ${serving ? "bg-white/10 ring-lime-300/60" : "bg-white/5 ring-white/10"}`}>
+          <div key={team} className={`rounded-xl p-2.5 ring-1 ${serving ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"}`}>
             <div className="flex items-center gap-1.5">
               <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: TEAM[team].color }} />
-              <span className="min-w-0 truncate text-sm font-semibold text-white">{tr(TEAM[team].name, lang)}</span>
+              <span className="min-w-0 truncate text-sm font-semibold text-ink">{tr(TEAM[team].name, lang)}</span>
               {serving && (
-                <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+                <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">
                   {tr(COPY.serving, lang)}
                 </span>
               )}
             </div>
             <div className="mt-0.5 flex items-baseline justify-between">
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-ink-caption">
                 {playerName(team, 0)} · {playerName(team, 1)}
               </span>
-              <span className="text-2xl font-bold tabular-nums text-white">{game.score[team]}</span>
+              <span className="text-2xl font-bold tabular-nums text-ink">{game.score[team]}</span>
             </div>
           </div>
         );
@@ -375,10 +375,10 @@ function Commentary() {
   } else said = explain(game, lang);
   return (
     <div className={`rounded-xl p-3 ring-1 ${TONE_CLASS[said.tone]}`} aria-live="polite">
-      <p className="text-base font-bold leading-snug text-white">{said.title}</p>
-      <p className="mt-1 text-sm leading-relaxed text-slate-100">{said.desc}</p>
-      {mode === "manual" && !last && phase !== "playing" && <p className="mt-1.5 text-sm text-slate-300">{tr(COPY.manualHint, lang)}</p>}
-      {mode === "sim" && finished && !game.winner && <p className="mt-1.5 text-sm text-slate-300">{tr(COPY.done, lang)}</p>}
+      <p className="text-base font-bold leading-snug text-ink">{said.title}</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-strong">{said.desc}</p>
+      {mode === "manual" && !last && phase !== "playing" && <p className="mt-1.5 text-sm text-ink-secondary">{tr(COPY.manualHint, lang)}</p>}
+      {mode === "sim" && finished && !game.winner && <p className="mt-1.5 text-sm text-ink-secondary">{tr(COPY.done, lang)}</p>}
     </div>
   );
 }
@@ -402,7 +402,7 @@ function SimControls() {
         onClick={toggleSlow}
         aria-pressed={slow}
         className={`ml-auto h-11 rounded-full px-4 text-sm font-medium transition ${
-          slow ? "bg-lime-300 text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+          slow ? "bg-accent text-on-accent" : "bg-fill-strong text-ink hover:bg-fill-hover"
         }`}
       >
         {tr(COPY.slow, lang)}
@@ -427,7 +427,7 @@ function ScenarioPicker() {
                 onClick={() => setScenario(sc.id)}
                 aria-pressed={active}
                 className={`h-9 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition pointer-coarse:h-11 pointer-coarse:px-3.5 ${
-                  active ? "bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+                  active ? "bg-white text-on-accent" : "bg-fill-strong text-ink hover:bg-fill-hover"
                 }`}
               >
                 {tr(sc.label, lang)}
@@ -436,7 +436,7 @@ function ScenarioPicker() {
           );
         })}
       </ul>
-      <p className="text-sm leading-relaxed text-slate-300">{tr(SCENARIO_BY_ID[scenarioId].blurb, lang)}</p>
+      <p className="text-sm leading-relaxed text-ink-secondary">{tr(SCENARIO_BY_ID[scenarioId].blurb, lang)}</p>
     </>
   );
 }
@@ -454,7 +454,7 @@ function ManualControls({ game }: { game: Game }) {
     <>
       {!game.winner && (
         <div>
-          <p className="mb-1.5 text-xs font-medium text-slate-400">{tr(COPY.who, lang)}</p>
+          <p className="mb-1.5 text-xs font-medium text-ink-caption">{tr(COPY.who, lang)}</p>
           <div className="grid grid-cols-2 gap-2">
             {(["A", "B"] as const).map((team) => (
               <button
@@ -462,11 +462,11 @@ function ManualControls({ game }: { game: Game }) {
                 type="button"
                 onClick={() => startRally(team)}
                 disabled={busy}
-                className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-white ring-1 ring-white/20 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-ink ring-1 ring-hairline-strong transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ background: TEAM[team].color }}
               >
                 <span className="text-base font-bold leading-tight">{tr(COPY.wins, lang).replace("{team}", tr(TEAM[team].name, lang))}</span>
-                <span className="text-xs text-white/85">{tr(game.serving === team ? COPY.asServing : COPY.asReceiving, lang)}</span>
+                <span className="text-xs text-ink/85">{tr(game.serving === team ? COPY.asServing : COPY.asReceiving, lang)}</span>
               </button>
             ))}
           </div>
@@ -474,19 +474,19 @@ function ManualControls({ game }: { game: Game }) {
       )}
       <div className="flex gap-2">
         {busy ? (
-          <button type="button" onClick={skipRally} className={`${small} inline-flex items-center justify-center gap-1.5 bg-white/10 text-white hover:bg-white/20`}>
+          <button type="button" onClick={skipRally} className={`${small} inline-flex items-center justify-center gap-1.5 bg-fill-strong text-ink hover:bg-fill-hover`}>
             {tr(COPY.next, lang)}
             <SkipForward className="h-4 w-4" />
           </button>
         ) : (
-          <button type="button" onClick={undoRally} disabled={!canUndo} className={`${small} bg-white/10 text-white hover:bg-white/20`}>
+          <button type="button" onClick={undoRally} disabled={!canUndo} className={`${small} bg-fill-strong text-ink hover:bg-fill-hover`}>
             {tr(COPY.undo, lang)}
           </button>
         )}
         <button
           type="button"
           onClick={restartMatch}
-          className={`${small} ${game.winner ? "bg-lime-300 font-semibold text-slate-950 hover:bg-lime-200" : "bg-white/10 text-white hover:bg-white/20"}`}
+          className={`${small} ${game.winner ? "bg-accent font-semibold text-on-accent hover:bg-accent-soft" : "bg-fill-strong text-ink hover:bg-fill-hover"}`}
         >
           {tr(COPY.newGame, lang)}
         </button>
@@ -501,20 +501,20 @@ function MatchLog() {
   const log = useApp((s) => s.matchLog);
   if (log.length === 0) return null;
   return (
-    <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-      <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">
-        {tr(COPY.log, lang)} <span className="font-normal text-slate-400">({log.length})</span>
+    <details className={`border-t border-hairline pt-3 pointer-coarse:pt-0 ${MORE}`}>
+      <summary className="cursor-pointer text-sm font-semibold text-ink pointer-coarse:py-3">
+        {tr(COPY.log, lang)} <span className="font-normal text-ink-caption">({log.length})</span>
       </summary>
       <ol className="mt-2 flex flex-col gap-1">
         {log
           .map((entry, i) => ({ entry, n: i + 1 }))
           .reverse()
           .map(({ entry, n }) => (
-            <li key={n} className="flex items-baseline gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-sm">
-              <span className="w-5 shrink-0 text-xs tabular-nums text-slate-500">{n}</span>
+            <li key={n} className="flex items-baseline gap-2 rounded-lg bg-fill px-2.5 py-1.5 text-sm">
+              <span className="w-5 shrink-0 text-xs tabular-nums text-ink-hint">{n}</span>
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: TEAM[entry.winner].color }} />
-              <span className="min-w-0 flex-1 text-slate-200">{explain(entry.after, lang).title}</span>
-              <span className="shrink-0 font-semibold tabular-nums text-white">
+              <span className="min-w-0 flex-1 text-ink-body">{explain(entry.after, lang).title}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-ink">
                 {entry.after.winner
                   ? `${entry.after.score[entry.after.winner]}–${entry.after.score[otherTeam(entry.after.winner)]}`
                   : callText(entry.after)}
@@ -550,9 +550,9 @@ export function ScorePanel() {
       <Commentary />
       <Scoreboard game={game} />
       <MatchLog />
-      <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
+      <details className={`border-t border-hairline pt-3 pointer-coarse:pt-0 ${MORE}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-ink pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-body">
           {RULES.map((r) => (
             <li key={r.en}>{tr(r, lang)}</li>
           ))}
@@ -561,9 +561,9 @@ export function ScorePanel() {
       {/* The lesson's call, on a real court: the scoreboard keeps it for you, rally by rally. */}
       <Link
         href="/score"
-        className={`flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20 active:scale-[0.98] ${MORE}`}
+        className={`flex min-h-11 items-center justify-center gap-2 rounded-full bg-fill-strong px-4 text-sm font-semibold text-ink transition hover:bg-fill-hover active:scale-[0.98] ${MORE}`}
       >
-        <ClipboardText className="h-5 w-5 shrink-0 text-lime-300" />
+        <ClipboardText className="h-5 w-5 shrink-0 text-accent" />
         {tr(COPY.scoreboard, lang)}
       </Link>
     </>

@@ -17,8 +17,8 @@ const COPY = {
 function Digit({ n, caption, team, accent }: { n: number; caption: string; team?: Team; accent?: boolean }) {
   return (
     <div className="flex min-w-14 flex-col items-center md:min-w-20">
-      <span className={`text-5xl font-extrabold leading-none tabular-nums md:text-7xl ${accent ? "text-lime-300" : "text-white"}`}>{n}</span>
-      <span className="mt-1.5 flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-slate-300 md:text-xs">
+      <span className={`text-5xl font-extrabold leading-none tabular-nums md:text-7xl ${accent ? "text-accent" : "text-ink"}`}>{n}</span>
+      <span className="mt-1.5 flex items-center gap-1 whitespace-nowrap text-2xs font-medium text-ink-secondary md:text-xs">
         {team && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: TEAM[team].color }} />}
         {caption}
       </span>
@@ -27,7 +27,7 @@ function Digit({ n, caption, team, accent }: { n: number; caption: string; team?
 }
 
 const Dash = () => (
-  <span className="pt-1 text-4xl font-bold leading-none text-slate-500 md:pt-2 md:text-5xl" aria-hidden>
+  <span className="pt-1 text-4xl font-bold leading-none text-ink-hint md:pt-2 md:text-5xl" aria-hidden>
     –
   </span>
 );
@@ -54,7 +54,7 @@ export function ScoreBanner() {
     <div
       role="status"
       aria-label={spoken}
-      className="hint-in pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-3xl bg-slate-950/70 px-5 pb-3 pt-4 ring-1 ring-white/10 backdrop-blur-md md:bottom-6 md:px-7 md:pb-4 md:pt-5"
+      className="hint-in pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-3xl bg-glass px-5 pb-3 pt-4 ring-1 ring-hairline backdrop-blur-md md:bottom-6 md:px-7 md:pb-4 md:pt-5"
     >
       {won ? (
         <div className="flex items-start gap-3 md:gap-4" aria-hidden>

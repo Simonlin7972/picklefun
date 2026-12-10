@@ -32,13 +32,13 @@ export function More({ children }: { children: ReactNode }) {
 export function ToneCard({ tone, title, sub, children }: { tone: "ok" | "fault"; title: string; sub: string | null; children: ReactNode }) {
   const ok = tone === "ok";
   return (
-    <div className={`rounded-xl p-3 ring-1 ${ok ? "bg-lime-300/15 ring-lime-300/40" : "bg-red-400/15 ring-red-400/40"}`}>
-      <p className={`text-base font-bold leading-snug ${ok ? "text-lime-200" : "text-red-200"}`}>
+    <div className={`rounded-xl p-3 ring-1 ${ok ? "bg-ok/15 ring-ok/40" : "bg-fault/15 ring-fault/40"}`}>
+      <p className={`text-base font-bold leading-snug ${ok ? "text-accent-soft" : "text-fault-soft"}`}>
         {ok ? <Check className="mr-1.5 inline h-[1.1em] w-[1.1em] -translate-y-px align-middle" /> : <X className="mr-1.5 inline h-[1.1em] w-[1.1em] -translate-y-px align-middle" />}
         {title}
       </p>
-      {sub && <p className="text-xs text-slate-300">{sub}</p>}
-      <p className="mt-1.5 text-sm leading-relaxed text-slate-100">{children}</p>
+      {sub && <p className="text-xs text-ink-secondary">{sub}</p>}
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-strong">{children}</p>
     </div>
   );
 }
@@ -62,24 +62,24 @@ export function StepList() {
               onClick={() => playStep(i)}
               aria-current={active ? "step" : undefined}
               className={`group/step flex w-full gap-3 rounded-xl px-3 py-2 text-left transition pointer-coarse:min-h-11 pointer-coarse:py-2.5 ${
-                active ? (fault ? "bg-red-400/20 ring-1 ring-red-400/50" : "bg-lime-300/15 ring-1 ring-lime-300/50") : "bg-white/5 hover:bg-white/10"
+                active ? (fault ? "bg-fault/20 ring-1 ring-fault/50" : "bg-accent/15 ring-1 ring-accent/50") : "bg-fill hover:bg-fill-strong"
               }`}
             >
               <span
                 className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
-                  active ? (fault ? "bg-red-300 text-slate-950" : "bg-lime-300 text-slate-950") : "bg-white/15 text-white"
+                  active ? (fault ? "bg-error text-on-accent" : "bg-accent text-on-accent") : "bg-white/15 text-ink"
                 }`}
               >
                 {i + 1}
               </span>
               <span className="min-w-0">
-                <span className="flex items-baseline gap-2 text-sm font-semibold text-white">
+                <span className="flex items-baseline gap-2 text-sm font-semibold text-ink">
                   <span className="min-w-0">{tr(s.title, lang)}</span>
                   {/* The English term waits for the pointer (or the keyboard), so the list reads clean. A touch screen, with no hover, shows it on the step being played. It stays on one line, cut short if need be, so the row's height never changes. */}
                   {altOf(lang, s.title) && (
                     <span
                       title={altOf(lang, s.title) ?? undefined}
-                      className={`min-w-0 flex-1 truncate text-xs font-normal text-slate-400 opacity-0 transition-opacity group-hover/step:opacity-100 group-focus-visible/step:opacity-100 ${
+                      className={`min-w-0 flex-1 truncate text-xs font-normal text-ink-caption opacity-0 transition-opacity group-hover/step:opacity-100 group-focus-visible/step:opacity-100 ${
                         active ? "pointer-coarse:opacity-100" : ""
                       }`}
                     >
@@ -87,7 +87,7 @@ export function StepList() {
                     </span>
                   )}
                 </span>
-                {active && <span className="mt-1 block text-sm leading-relaxed text-slate-200">{tr(s.desc, lang)}</span>}
+                {active && <span className="mt-1 block text-sm leading-relaxed text-ink-body">{tr(s.desc, lang)}</span>}
               </span>
             </button>
           </li>
@@ -111,13 +111,13 @@ export function DemoPicker({ demos, value, onChange }: { demos: Demo[]; value: s
               onClick={() => onChange(d.id)}
               aria-pressed={active}
               className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition pointer-coarse:h-11 pointer-coarse:px-3.5 ${
-                active ? "bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
+                active ? "bg-white text-on-accent" : "bg-fill-strong text-ink hover:bg-fill-hover"
               }`}
             >
               {d.tone === "ok" ? (
-                <Check className={`h-4 w-4 shrink-0 ${active ? "text-lime-600" : "text-lime-300"}`} />
+                <Check className={`h-4 w-4 shrink-0 ${active ? "text-accent-on-light" : "text-accent"}`} />
               ) : (
-                <X className={`h-4 w-4 shrink-0 ${active ? "text-red-600" : "text-red-300"}`} />
+                <X className={`h-4 w-4 shrink-0 ${active ? "text-red-600" : "text-error"}`} />
               )}
               {tr(d.label, lang)}
             </button>

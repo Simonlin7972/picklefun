@@ -1,6 +1,6 @@
 "use client";
 
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/analytics";
 import { CHAPTERS } from "@/lib/chapters";
 import { useProgress } from "@/lib/progress";
 import { useApp } from "@/lib/store";

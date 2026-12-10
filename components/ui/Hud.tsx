@@ -83,14 +83,14 @@ function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
       <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
       {/* A phone keeps only the ball, so the court has the top of the screen to itself. On its side there is no room for a bar at all, and only the menu stays, in the corner. */}
-      <div className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-slate-950/70 ring-1 ring-white/10 backdrop-blur-md md:h-auto md:w-auto md:px-4 md:py-2.5 side:hidden">
+      <div className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md md:h-auto md:w-auto md:px-4 md:py-2.5 side:hidden">
         <Logo className="h-7 w-7 shrink-0" />
         <div className="hidden md:block">
-          <p className="font-brand text-xl font-extrabold leading-none text-white">
-            Pickle<span className="text-lime-300">Fun</span>
+          <p className="font-brand text-xl font-extrabold leading-none text-ink">
+            Pickle<span className="text-accent">Fun</span>
           </p>
           {/* In Chinese the name alone says it; English gets a line saying what the site is. */}
-          {tr(COPY.brandSub, lang) && <p className="whitespace-nowrap text-xs text-slate-300">{tr(COPY.brandSub, lang)}</p>}
+          {tr(COPY.brandSub, lang) && <p className="whitespace-nowrap text-xs text-ink-secondary">{tr(COPY.brandSub, lang)}</p>}
         </div>
       </div>
       {/* With a mouse the panel's edge handle folds it instead. */}
@@ -122,7 +122,7 @@ function PanelToggle({ onToggle, className = "" }: { onToggle: () => void; class
       aria-label={tr(open ? COPY.collapseLong : COPY.expandLong, lang)}
       title={tr(open ? COPY.collapseLong : COPY.expandLong, lang)}
       // Folded, the arrow alone says it opens; the label stays for screen readers and the tooltip.
-      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 text-sm font-medium text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 ${
+      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-fill-strong text-sm font-medium text-ink-body transition hover:bg-fill-hover hover:text-ink pointer-coarse:h-11 ${
         open ? "pl-3 pr-2.5" : "w-9 pointer-coarse:w-11"
       } ${className}`}
     >
@@ -150,7 +150,7 @@ function EdgeFold({ onToggle }: { onToggle: () => void }) {
       className="group/fold pointer-events-auto absolute inset-y-0 left-full hidden w-4 outline-none pointer-fine:block"
     >
       <span
-        className="absolute left-1.5 top-1/2 flex h-10 w-1 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-white/25 text-transparent transition-all duration-150 ease-out motion-reduce:transition-none group-hover/fold:h-8 group-hover/fold:w-6 group-hover/fold:bg-slate-950/85 group-hover/fold:text-slate-100 group-hover/fold:ring-1 group-hover/fold:ring-white/15 group-focus-visible/fold:h-8 group-focus-visible/fold:w-6 group-focus-visible/fold:bg-slate-950/85 group-focus-visible/fold:text-slate-100 group-focus-visible/fold:ring-2 group-focus-visible/fold:ring-lime-300/70"
+        className="absolute left-1.5 top-1/2 flex h-10 w-1 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-white/25 text-transparent transition-all duration-150 ease-out motion-reduce:transition-none group-hover/fold:h-8 group-hover/fold:w-6 group-hover/fold:bg-glass-popover group-hover/fold:text-ink-strong group-hover/fold:ring-1 group-hover/fold:ring-hairline-strong group-focus-visible/fold:h-8 group-focus-visible/fold:w-6 group-focus-visible/fold:bg-glass-popover group-focus-visible/fold:text-ink-strong group-focus-visible/fold:ring-2 group-focus-visible/fold:ring-accent/70"
       >
         <ChevronLeft className="h-4 w-4 shrink-0" />
       </span>
@@ -165,7 +165,7 @@ function ChapterTabs() {
   const done = useProgress((s) => s.done);
 
   return (
-    <nav className="grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-white/5 p-1">
+    <nav className="grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-fill p-1">
       {CHAPTERS.map((c, i) => {
         const active = c.id === chapter;
         const seen = done.includes(c.id);
@@ -177,12 +177,12 @@ function ChapterTabs() {
             aria-current={active ? "page" : undefined}
             aria-label={seen ? `${tr(c.short, lang)} (${tr(COPY.doneMark, lang)})` : undefined}
             className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-sm font-medium transition pointer-coarse:h-11 ${
-              active ? "bg-lime-300 text-slate-950" : "text-slate-300 hover:bg-white/10 hover:text-white"
+              active ? "bg-accent text-on-accent" : "text-ink-secondary hover:bg-fill-strong hover:text-ink"
             }`}
           >
             {/* A finished chapter trades its number for a tick. */}
             {seen ? (
-              <Check className={`h-3.5 w-3.5 ${active ? "" : "text-lime-300"}`} />
+              <Check className={`h-3.5 w-3.5 ${active ? "" : "text-accent"}`} />
             ) : (
               <span className="text-xs tabular-nums opacity-70">{i + 1}</span>
             )}
@@ -199,12 +199,12 @@ function ProgressBar() {
   const lang = useLang();
   const done = useProgress((s) => s.done.length);
   const total = LESSONS.length;
-  if (done === total) return <p className="text-xs font-medium text-lime-300">{tr(COPY.allDone, lang).replace("{n}", String(total))}</p>;
+  if (done === total) return <p className="text-xs font-medium text-accent">{tr(COPY.allDone, lang).replace("{n}", String(total))}</p>;
   return (
-    <div className="flex items-center gap-2 text-xs text-slate-400">
+    <div className="flex items-center gap-2 text-xs text-ink-caption">
       <span className="shrink-0">{tr(COPY.progress, lang)}</span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={tr(COPY.progress, lang)}>
-        <div className="h-full rounded-full bg-lime-300 transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-strong" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={tr(COPY.progress, lang)}>
+        <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
       </div>
       <span className="shrink-0 tabular-nums">
         {done}/{total}
@@ -223,7 +223,7 @@ function ChapterNav({ onList }: { onList: () => void }) {
   const setChapter = useApp((s) => s.setChapter);
   const at = CHAPTERS.findIndex((c) => c.id === chapter);
   const arrow =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent";
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-body transition hover:bg-fill-strong hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent";
   const go = (step: number) => {
     const next = CHAPTERS[at + step];
     if (next) setChapter(next.id);
@@ -239,10 +239,10 @@ function ChapterNav({ onList }: { onList: () => void }) {
           onClick={onList}
           aria-expanded={false}
           aria-label={`${tr(CHAPTERS[at].title, lang)}, ${at + 1}/${CHAPTERS.length}. ${tr(COPY.chapterList, lang)}`}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl px-2 transition hover:bg-white/10"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl px-2 transition hover:bg-fill-strong"
         >
-          <span className="truncate text-lg font-bold leading-tight text-white">{tr(CHAPTERS[at].title, lang)}</span>
-          <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+          <span className="truncate text-lg font-bold leading-tight text-ink">{tr(CHAPTERS[at].title, lang)}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-ink-caption" />
         </button>
       </h1>
       <button type="button" onClick={() => go(1)} disabled={at === CHAPTERS.length - 1} aria-label={tr(COPY.nextChapter, lang)} className={arrow}>
@@ -259,14 +259,14 @@ function ProgressLine() {
   const total = LESSONS.length;
   return (
     <div
-      className="mx-3 mt-1 h-0.5 overflow-hidden rounded-full bg-white/10"
+      className="mx-3 mt-1 h-0.5 overflow-hidden rounded-full bg-fill-strong"
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}
       aria-label={tr(COPY.progress, lang)}
     >
-      <div className="h-full rounded-full bg-lime-300 transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
+      <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
     </div>
   );
 }
@@ -284,12 +284,12 @@ function SheetHead({ title, onClose, onBack }: { title: string; onClose: () => v
           type="button"
           onClick={onBack}
           aria-label={tr(COPY.back, lang)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-body transition hover:bg-fill-strong hover:text-ink"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
       )}
-      <h2 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight text-white">{title}</h2>
+      <h2 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight text-ink">{title}</h2>
       <CloseButton label={tr(COPY.close, lang)} onClick={onClose} />
     </div>
   );
@@ -315,18 +315,18 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
                 onClick={() => onPick(c.id)}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left transition ${
-                  active ? "bg-lime-300 text-slate-950" : "text-white hover:bg-white/10"
+                  active ? "bg-accent text-on-accent" : "text-ink hover:bg-fill-strong"
                 }`}
               >
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
-                    active ? "bg-slate-950/15" : seen ? "bg-lime-300/20 text-lime-300" : "bg-white/10 text-slate-300"
+                    active ? "bg-slate-950/15" : seen ? "bg-accent/20 text-accent" : "bg-fill-strong text-ink-secondary"
                   }`}
                 >
                   {seen ? <Check className="h-3.5 w-3.5" role="img" aria-label={tr(COPY.doneMark, lang)} /> : i + 1}
                 </span>
                 <span className="text-base font-semibold">{tr(c.title, lang)}</span>
-                {altOf(lang, c.title) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-slate-400"}`}>{altOf(lang, c.title)}</span>}
+                {altOf(lang, c.title) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, c.title)}</span>}
               </button>
             </li>
           );
@@ -351,12 +351,12 @@ function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]
               onClick={() => onPick(s.id)}
               aria-current={active ? "true" : undefined}
               className={`flex h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
-                active ? "bg-lime-300 text-slate-950" : "text-white hover:bg-white/10"
+                active ? "bg-accent text-on-accent" : "text-ink hover:bg-fill-strong"
               }`}
             >
               <span className="flex min-w-0 items-baseline gap-2">
                 <span className="text-base font-semibold whitespace-nowrap">{tr(s.name, lang)}</span>
-                {altOf(lang, s.name) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-slate-400"}`}>{altOf(lang, s.name)}</span>}
+                {altOf(lang, s.name) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, s.name)}</span>}
               </span>
               {active && <Check className="h-4 w-4 shrink-0" />}
             </button>
@@ -616,7 +616,7 @@ export function Hud() {
         <div
           aria-hidden
           onClick={() => showView("lesson")}
-          className={`absolute inset-0 bg-slate-950/50 transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-edge">
@@ -627,7 +627,7 @@ export function Hud() {
           ref={panel}
           data-sheet={phone ? sheet : undefined}
           data-view={away ? view : undefined}
-          className={`group/sheet pointer-events-auto relative flex flex-col rounded-2xl bg-slate-950/75 ring-1 ring-white/10 backdrop-blur-md ${
+          className={`group/sheet pointer-events-auto relative flex flex-col rounded-2xl bg-glass-sheet ring-1 ring-hairline backdrop-blur-md ${
             phone
               ? `overflow-hidden ${
                   away
@@ -679,7 +679,7 @@ export function Hud() {
                 <ProgressBar />
               </div>
               <div className="flex items-center justify-between gap-3">
-                <h1 className={`min-w-0 font-bold leading-tight text-white ${open ? "text-2xl" : "text-base"}`}>
+                <h1 className={`min-w-0 font-bold leading-tight text-ink ${open ? "text-2xl" : "text-base"}`}>
                   {/* The chapter's name in the reader's language only; the terms in English stay with the steps. */}
                   {tr(meta.title, lang)}
                 </h1>

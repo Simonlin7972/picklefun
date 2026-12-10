@@ -39,11 +39,11 @@ export function showDialog(d: HTMLDialogElement) {
  * Lime is the one primary action on a screen; its text is always slate-950.
  */
 export const PRIMARY =
-  "rounded-full bg-lime-300 font-semibold text-slate-950 transition hover:bg-lime-200 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
-export const SECONDARY = "rounded-full bg-white/10 font-medium text-white transition hover:bg-white/20 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
-export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20";
+  "rounded-full bg-accent font-semibold text-on-accent transition hover:bg-accent-soft active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
+export const SECONDARY = "rounded-full bg-fill-strong font-medium text-ink transition hover:bg-fill-hover active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
+export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fill-strong text-ink transition hover:bg-fill-hover";
 /** A round control floating over the court or the game: the dark glass of the top bar. */
-export const GLASS_BUTTON = "flex shrink-0 items-center justify-center rounded-full bg-slate-950/70 text-white ring-1 ring-white/10 backdrop-blur-md transition hover:bg-slate-900/80 active:scale-95";
+export const GLASS_BUTTON = "flex shrink-0 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover active:scale-95";
 
 /** The ✕ at the top right of a dialog or sheet: a bare 44px circle that lights up under the pointer. */
 export function CloseButton({ label, onClick, className = "" }: { label: string; onClick: () => void; className?: string }) {
@@ -52,7 +52,7 @@ export function CloseButton({ label, onClick, className = "" }: { label: string;
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white ${className}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-body transition hover:bg-fill-strong hover:text-ink ${className}`}
     >
       <X className="h-4 w-4" />
     </button>
@@ -93,7 +93,7 @@ export function Modal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className={`dialog-in pointer-events-auto text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm ${className}`}
+      className={`dialog-in pointer-events-auto text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim backdrop:backdrop-blur-sm ${className}`}
     >
       {children}
     </dialog>
@@ -187,7 +187,7 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-lg flex-col overflow-hidden rounded-2xl bg-slate-900 p-0 text-white shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop:bg-slate-950/50 open:flex"
+      className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-lg flex-col overflow-hidden rounded-2xl bg-slate-900 p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim open:flex"
     >
       <div className="shrink-0 touch-none px-1.5 pb-1" onPointerDown={onPull}>
         {/* The ✕ below is the button; the handle is the same thing for a finger. */}
@@ -218,7 +218,7 @@ export function Segmented<T extends string | number>({
 }) {
   const index = options.findIndex((o) => o.value === value);
   return (
-    <div className="relative flex rounded-xl bg-white/5 p-1">
+    <div className="relative flex rounded-xl bg-fill p-1">
       {/* The white block under the picked option slides across to the next one picked. All options are the same width, so it moves a whole width per step. */}
       {index >= 0 && (
         <span
@@ -234,7 +234,7 @@ export function Segmented<T extends string | number>({
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={`relative h-9 min-w-0 flex-1 basis-0 rounded-lg px-2 text-sm font-medium transition-colors duration-300 pointer-coarse:h-11 ${
-            value === o.value ? "text-slate-950" : "text-slate-300 hover:text-white"
+            value === o.value ? "text-on-accent" : "text-ink-secondary hover:text-ink"
           }`}
         >
           {o.label}
@@ -247,7 +247,7 @@ export function Segmented<T extends string | number>({
 /** An on/off switch drawn inside a menu row, so the state reads at a glance. */
 export function Switch({ on }: { on: boolean }) {
   return (
-    <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? "bg-lime-300" : "bg-white/20"}`} aria-hidden>
+    <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? "bg-accent" : "bg-fill-hover"}`} aria-hidden>
       <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
     </span>
   );

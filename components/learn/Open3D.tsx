@@ -1,6 +1,6 @@
 "use client";
 
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/analytics";
 import { CLIP_SIZE, clipSrc } from "./clips";
 
 type Props = {

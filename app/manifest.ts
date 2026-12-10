@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { COLOR } from "@/lib/tokens";
 
 /** Lets the site be added to a home screen and open full screen like an app. */
 export default function manifest(): MetadataRoute.Manifest {
@@ -11,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#020617",
-    theme_color: "#020617",
+    background_color: COLOR.page,
+    theme_color: COLOR.page,
     categories: ["education", "sports"],
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

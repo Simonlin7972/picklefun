@@ -1,6 +1,6 @@
 "use client";
 
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/analytics";
 import { LEARN_COPY } from "@/components/learn/copy";
 import { articleFor, learnPath } from "@/lib/learnMeta";
 import { useApp } from "@/lib/store";
