@@ -3,12 +3,14 @@ import type { SceneId } from "./scenes";
 
 /**
  * How far the 3D court has got in starting up: `canvas` once WebGL is running,
- * `ready` once the first frames are on screen and the loading screen can go.
+ * `ready` once the first frames are on screen and the loading screen can go,
+ * `revealed` once the loading screen has gone and the court is all there is to see.
  * `switching` names the location being moved to while it is built behind a cover.
  */
-export const useBoot = create<{ canvas: boolean; ready: boolean; switching: SceneId | null }>(() => ({
+export const useBoot = create<{ canvas: boolean; ready: boolean; revealed: boolean; switching: SceneId | null }>(() => ({
   canvas: false,
   ready: false,
+  revealed: false,
   switching: null,
 }));
 

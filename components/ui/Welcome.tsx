@@ -71,8 +71,8 @@ const COPY = {
   skip: { zh: "先隨便看看", en: "Just look around", ja: "とりあえず見てみる", vi: "Cứ xem thử trước", es: "Solo quiero mirar" },
 } satisfies Record<string, Bilingual>;
 
-/** The loading screen takes this long to fade once the court is up; the welcome waits for it to go. */
-const AFTER_LOADER_MS = 700;
+/** After the loading screen has gone, the court has the screen to itself this long before the welcome comes up. */
+const WELCOME_DELAY_MS = 2000;
 
 const ROW =
   "group flex w-full items-center gap-3 rounded-2xl bg-fill px-4 py-3 text-left ring-1 ring-hairline transition hover:bg-fill-strong hover:ring-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]";
@@ -119,18 +119,17 @@ function Greeting() {
 }
 
 /**
- * Whether the welcome is up: on a first visit to the plain address, once the court is on
- * screen. Anyone who arrived at a particular chapter, or has already finished one, is let be;
+ * Whether the welcome is up, or waiting its turn to come up: on a first visit to the plain
+ * address. Anyone who arrived at a particular chapter, or has already finished one, is let be;
  * someone who reset their progress is starting over, and is asked again wherever they are.
  */
 export function useWelcomeOpen() {
   const loaded = useOnboarding((s) => s.loaded);
   const intent = useOnboarding((s) => s.intent);
   const restored = useRestored();
-  const ready = useBoot((s) => s.ready);
   const restarted = useOnboarding((s) => s.restarted);
   const started = useProgress((s) => s.done.length > 0);
-  return loaded && restored && ready && !intent && (restarted || (!started && !arrivedWithTarget()));
+  return loaded && restored && !intent && (restarted || (!started && !arrivedWithTarget()));
 }
 
 /**
@@ -141,6 +140,7 @@ export function useWelcomeOpen() {
 export function Welcome() {
   const lang = useLang();
   const open = useWelcomeOpen();
+  const revealed = useBoot((s) => s.revealed);
   const choose = useOnboarding((s) => s.choose);
   const setChapter = useApp((s) => s.setChapter);
   const id = useId();
@@ -158,16 +158,44 @@ export function Welcome() {
     useOnboarding.getState().load();
   }, []);
 
+  // While the welcome is due, the lesson panel is folded away: the visitor first sees the whole
+  // court, then has only the question to answer. It stays folded until the visitor does
+  // something the panel explains, which opens it: a tap on a part of the court, or a move to
+  // another chapter (as the answer "I've played" makes, to the serve). Once the visitor opens
+  // or folds it themselves, it is theirs.
+  const autoFolded = useRef(false);
   useEffect(() => {
     if (!open) return;
+    autoFolded.current = true;
+    useApp.setState({ panelOpen: false });
+  }, [open]);
+  useEffect(
+    () =>
+      useApp.subscribe((s, prev) => {
+        if (!autoFolded.current) return;
+        if (s.panelOpen) {
+          autoFolded.current = false;
+          return;
+        }
+        if ((s.selected && s.selected !== prev.selected) || s.chapter !== prev.chapter) {
+          autoFolded.current = false;
+          useApp.setState({ panelOpen: true });
+        }
+      }),
+    [],
+  );
+
+  // It comes up a moment after the loading screen has gone, once the court has been seen whole.
+  useEffect(() => {
+    if (!open || !revealed) return;
     const id = setTimeout(() => {
       setSettled(true);
       if (reported.current) return;
       reported.current = true;
       track("welcome_shown");
-    }, AFTER_LOADER_MS);
+    }, WELCOME_DELAY_MS);
     return () => clearTimeout(id);
-  }, [open]);
+  }, [open, revealed]);
 
   const pick = (intent: Intent) => {
     track("welcome_pick", { intent });
