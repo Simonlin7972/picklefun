@@ -8,6 +8,7 @@ import { SHEETS, useSheet, type Sheet } from "@/lib/sheet";
 import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { BouncePanel } from "./BouncePanel";
+import { ChapterArticle } from "./ChapterArticle";
 import { CasesPanel } from "./CasesPanel";
 import { CourtCoach } from "./CourtCoach";
 import { Help } from "./Help";
@@ -698,6 +699,7 @@ export function Hud() {
             }
           >
             <Panel />
+            <ChapterArticle />
             <NextChapter />
           </div>
           {view === "list" && (

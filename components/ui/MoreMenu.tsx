@@ -14,8 +14,11 @@ import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
+import { ArrowCounterClockwise, BookOpenText, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
+import { articlesIn, learnPath } from "@/lib/learnMeta";
+import { LEARN_COPY } from "../learn/copy";
+import { track } from "@vercel/analytics";
 import { useLang } from "../useLang";
 
 const COPY = {
@@ -387,6 +390,24 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           <FileText className={cellIcon} />
           <span className={cellLabel}>{tr(COPY.rules, lang)}</span>
         </a>
+
+        {/* The articles, once there are any in the reader's language. A new tab, so the court keeps its place. */}
+        {articlesIn(lang).length > 0 && (
+          <a
+            href={pathFor(lang, learnPath())}
+            target="_blank"
+            rel="noopener"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              track("open_article", { from: "menu", slug: "" });
+            }}
+            className={cell}
+          >
+            <BookOpenText className={cellIcon} />
+            <span className={cellLabel}>{tr(LEARN_COPY.learn, lang)}</span>
+          </a>
+        )}
 
         {hasProgress && (
           <button

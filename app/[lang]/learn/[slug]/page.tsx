@@ -6,7 +6,7 @@ import { LEARN_COPY } from "@/components/learn/copy";
 import { clipSrc } from "@/components/learn/clips";
 import { Logo } from "@/components/ui/Logo";
 import { fill, formatDate, langOfSlug, localeOf, pathFor, switchPathFor, tr, type Lang } from "@/lib/i18n";
-import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type Article } from "@/lib/learn";
+import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type ArticleMeta as Article } from "@/lib/learn";
 import { ARTICLES } from "@/content/learn";
 
 const SITE = "https://picklefun.app";

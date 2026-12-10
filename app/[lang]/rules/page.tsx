@@ -5,6 +5,8 @@ import { Glossary } from "@/components/rules/Glossary";
 import { Logo } from "@/components/ui/Logo";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { CARD_SUB, PAGE_TITLE, RULE_SECTIONS } from "@/lib/rulesCard";
+import { LEARN_COPY } from "@/components/learn/copy";
+import { articleFor, learnPath } from "@/lib/learnMeta";
 import { alternatesFor, ENABLED_LOCALES, langOfSlug, localeOf, pathFor, switchPathFor, tr } from "@/lib/i18n";
 import type { Bilingual } from "@/lib/zones";
 
@@ -91,6 +93,20 @@ export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) 
                   </li>
                 ))}
               </ul>
+              {/* The section's article, where there is one. The card is a page to read, so it opens in place. */}
+              {(() => {
+                const article = articleFor(section.id, lang);
+                return (
+                  article && (
+                    <Link
+                      href={pathFor(lang, learnPath(article.slug))}
+                      className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-lime-700 underline decoration-lime-400 underline-offset-4 hover:text-lime-800 print:hidden"
+                    >
+                      {tr(LEARN_COPY.guide, lang)} →
+                    </Link>
+                  )
+                );
+              })()}
             </section>
           ))}
         </div>

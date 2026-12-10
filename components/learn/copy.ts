@@ -31,5 +31,6 @@ export const LEARN_COPY = {
   fault: { zh: "犯規", en: "Fault", ja: "フォルト", vi: "Lỗi", es: "Falta" },
   play: { zh: "播放", en: "Play", ja: "再生", vi: "Phát", es: "Reproducir" },
   pause: { zh: "暫停", en: "Pause", ja: "一時停止", vi: "Tạm dừng", es: "Pausar" },
+  guide: { zh: "看圖文說明", en: "Read the guide", ja: "解説記事を読む", vi: "Đọc bài hướng dẫn", es: "Leer la guía" },
   court: { zh: "3D 球場", en: "3D court", ja: "3Dコート", vi: "Sân 3D", es: "Pista 3D" },
 } satisfies Record<string, Text>;

@@ -1,13 +1,15 @@
-import { ARTICLES } from "@/content/learn";
+import { TEXTS } from "@/content/learn/texts";
 import { hansWording } from "./hansWording";
 import { DEFAULT_LANG, ENABLED_LOCALES, pathFor, type Lang } from "./i18n";
-import type { ChapterId } from "./store";
+import type { ArticleMeta } from "./learnMeta";
+
+export * from "./learnMeta";
 
 /**
- * The articles under /learn. Each is written in Traditional Chinese and translated one
- * language at a time; a language gets the page only once its text is written, and
- * Simplified Chinese is made from the Traditional on the server. Server code only: the
- * conversion carries OpenCC's dictionaries.
+ * The articles' text. Each is written in Traditional Chinese and translated one language
+ * at a time; Simplified Chinese is made from the Traditional here, on the server. Server
+ * code only: the conversion carries OpenCC's dictionaries. What there is, and in which
+ * languages, is in lib/learnMeta.ts, which the browser can have.
  */
 
 export type Faq = { q: string; a: string };
@@ -22,41 +24,11 @@ export type ArticleText = {
   faq: Faq[];
 };
 
-export type Cluster = "rules" | "start" | "skills" | "gear" | "places" | "tools";
-
-export type Article = {
-  slug: string;
-  cluster: Cluster;
-  /** The 3D course's chapter the article teaches, and its demonstration to open. */
-  chapter: ChapterId;
-  demo?: string;
-  /** The clip whose still stands for the article in lists and link previews. */
-  cover: string;
-  related: string[];
-  published: string;
-  updated: string;
-  /** The rule book the article was checked against, as "USA Pickleball 2026". */
-  rules?: string;
-  /** Simplified Chinese is never written here: it is made from zh. */
-  text: { zh: ArticleText } & Partial<Record<Exclude<Lang, "zh" | "zh-Hans">, ArticleText>>;
-};
-
-export const learnPath = (slug?: string) => (slug ? `/learn/${slug}` : "/learn");
-
-export const articleBySlug = (slug: string) => ARTICLES.find((a) => a.slug === slug);
-
-/** The languages an article is written in, Simplified Chinese included, among those the site has turned on. */
-export function articleLangs(article: Article): Lang[] {
-  return ENABLED_LOCALES.map((l) => l.id).filter((lang) => lang === "zh-Hans" || lang in article.text);
-}
-
-/** The articles there are in a language, newest first. */
-export const articlesIn = (lang: Lang) =>
-  ARTICLES.filter((a) => articleLangs(a).includes(lang)).sort((a, b) => b.published.localeCompare(a.published));
-
-export function articleText(article: Article, lang: Lang): ArticleText | undefined {
+export function articleText(article: ArticleMeta, lang: Lang): ArticleText | undefined {
+  const texts = TEXTS[article.slug] ?? {};
   if (lang === "zh-Hans") {
-    const { title, description, body, faq } = article.text.zh;
+    if (!texts.zh) return undefined;
+    const { title, description, body, faq } = texts.zh;
     return {
       title: hansWording(title),
       description: hansWording(description),
@@ -64,7 +36,7 @@ export function articleText(article: Article, lang: Lang): ArticleText | undefin
       faq: faq.map(({ q, a }) => ({ q: hansWording(q), a: hansWording(a) })),
     };
   }
-  return lang === "zh" ? article.text.zh : article.text[lang];
+  return texts[lang];
 }
 
 /**

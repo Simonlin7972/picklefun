@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 import { pathFor, tr, type Lang } from "@/lib/i18n";
-import type { Article } from "@/lib/learn";
+import type { ArticleMeta as Article } from "@/lib/learnMeta";
 import { LEARN_COPY } from "./copy";
 import { Loop, type Verdict } from "./Loop";
 import { Open3D } from "./Open3D";
