@@ -29,6 +29,13 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Các menu giờ mở ra và thu lại mượt mà. Phần tiếng Anh bên cạnh các mục trong danh sách chỉ hiện khi bạn rê chuột vào, và được ẩn trên điện thoại để danh sách gọn gàng hơn.",
         es: "Los menús ahora se despliegan y se recogen con suavidad. El inglés junto a los elementos de las listas aparece al pasar el ratón y no se muestra en el móvil, para que las listas se lean mejor.",
       },
+      {
+        zh: "手機上也能切換服務了：點左上角的圖示和名稱，從下方打開選單，在 3D 教學、計分器和手指匹克之間切換。語言選單在手機上也改從下方打開，拇指更好按。",
+        en: "You can switch services on a phone too: tap the icon and name in the top-left corner to open a menu from the bottom and move between the 3D lessons, the scoreboard and Finger Pickle. The language menu on a phone opens from the bottom as well, within easy reach of your thumb.",
+        ja: "スマホでもサービスを切り替えられるようになりました。左上のアイコンと名前をタップすると下からメニューが開き、3Dレッスン、スコアボード、フィンガーピックルを行き来できます。言語メニューもスマホでは下から開くので、親指で押しやすくなりました。",
+        vi: "Giờ bạn cũng có thể chuyển dịch vụ trên điện thoại: chạm vào biểu tượng và tên ở góc trên bên trái để mở menu từ phía dưới, chuyển giữa bài học 3D, bảng điểm và Finger Pickle. Menu ngôn ngữ trên điện thoại cũng mở từ phía dưới, dễ bấm bằng ngón cái hơn.",
+        es: "Ahora también puedes cambiar de servicio en el móvil: toca el icono y el nombre de la esquina superior izquierda para abrir un menú desde abajo y moverte entre las lecciones en 3D, el marcador y Finger Pickle. En el móvil, el menú de idiomas también se abre desde abajo, al alcance del pulgar.",
+      },
     ],
   },
   {
