@@ -143,6 +143,24 @@ html:lang(ja) body {
   .sheet-in[open] { animation: backdrop-in var(--duration-fade-in) ease-out; }
 }
 
+/* A dropdown menu unfolds from the corner of its button, and folds back into it: give it origin-top-left or origin-top-right. */
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.92); }
+}
+@keyframes menu-out {
+  to { opacity: 0; transform: translateY(-4px) scale(0.92); }
+}
+@keyframes fade-away {
+  to { opacity: 0; }
+}
+.menu-in { animation: menu-in var(--duration-menu) var(--ease-glide); }
+/* Held on screen by useFold until this ends, so it must always run, if only as a fade. */
+.menu-out { animation: menu-out var(--duration-menu-out) ease-in forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-in { animation: backdrop-in var(--duration-fade-in) ease-out; }
+  .menu-out { animation: fade-away var(--duration-menu-out) ease-in forwards; }
+}
+
 /* The first-visit hint rises into place. */
 @keyframes hint-in {
   from { opacity: 0; transform: translateY(8px); }

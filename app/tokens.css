@@ -109,6 +109,8 @@
   --duration-dialog: 320ms;
   --duration-sheet: 340ms;
   --duration-hint: 350ms;
+  --duration-menu: 220ms;
+  --duration-menu-out: 150ms;
   --duration-backdrop: 250ms;
   --duration-fade-out: 110ms;
   --duration-fade-in: 200ms;

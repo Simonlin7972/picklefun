@@ -75,13 +75,11 @@ export function StepList() {
               <span className="min-w-0">
                 <span className="flex items-baseline gap-2 text-sm font-semibold text-ink">
                   <span className="min-w-0">{tr(s.title, lang)}</span>
-                  {/* The English term waits for the pointer (or the keyboard), so the list reads clean. A touch screen, with no hover, shows it on the step being played. It stays on one line, cut short if need be, so the row's height never changes. */}
+                  {/* The English term waits for the pointer (or the keyboard), so the list reads clean; a touch screen, with no hover and no room, goes without. It stays on one line, cut short if need be, so the row's height never changes. */}
                   {altOf(lang, s.title) && (
                     <span
                       title={altOf(lang, s.title) ?? undefined}
-                      className={`min-w-0 flex-1 truncate text-xs font-normal text-ink-caption opacity-0 transition-opacity group-hover/step:opacity-100 group-focus-visible/step:opacity-100 ${
-                        active ? "pointer-coarse:opacity-100" : ""
-                      }`}
+                      className="min-w-0 flex-1 truncate text-xs font-normal text-ink-caption opacity-0 transition-opacity group-hover/step:opacity-100 group-focus-visible/step:opacity-100 pointer-coarse:hidden"
                     >
                       {altOf(lang, s.title)}
                     </span>

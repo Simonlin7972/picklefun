@@ -40,3 +40,81 @@ export function Logo({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** The ball's lit-from-top-left gradient, in the 48-unit box, so every mark is lit alike. */
+function MarkFill({ id, cx = 17.8, cy = 15.2, r = 35.2 }: { id: string; cx?: number; cy?: number; r?: number }) {
+  return (
+    <radialGradient id={id} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={r}>
+      <stop offset="0" stopColor={BRAND.logoLight} />
+      <stop offset="0.45" stopColor={BRAND.logoBase} />
+      <stop offset="1" stopColor={BRAND.logoShade} />
+    </radialGradient>
+  );
+}
+
+/**
+ * The Scoreboard's mark, drawn like the ball: two flip cards showing a score, the digits and the
+ * fold cut through so the background shows.
+ */
+export function LogoScore({ className = "" }: { className?: string }) {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
+      <defs>
+        <MarkFill id={`${id}-fill`} />
+        <mask id={`${id}-cut`}>
+          <rect x="2" y="7" width="21" height="34" rx="6" fill="white" />
+          <rect x="25" y="7" width="21" height="34" rx="6" fill="white" />
+          <g fill="black" fontWeight="800" fontSize="25" textAnchor="middle" style={{ fontFamily: "var(--font-brand)" }}>
+            <text x="12.5" y="31.6">5</text>
+            <text x="35.5" y="31.6">3</text>
+          </g>
+          <rect x="0" y="23.4" width="48" height="1.6" fill="black" />
+        </mask>
+      </defs>
+      <rect width="48" height="48" fill={`url(#${id}-fill)`} mask={`url(#${id}-cut)`} />
+    </svg>
+  );
+}
+
+/** Finger Pickle's mark: the ball, smaller, flying off a swipe, its holes and trail cut alike. */
+export function LogoGame({ className = "" }: { className?: string }) {
+  const id = useId();
+  const [bx, by, br] = [30, 18, 14];
+  const k = br / R;
+  // The swipe runs from the bottom left towards the ball: u along it, p across it.
+  const u = [Math.SQRT1_2, -Math.SQRT1_2];
+  const p = [Math.SQRT1_2, Math.SQRT1_2];
+  const streaks = [
+    { off: -7, len: 8 },
+    { off: 0, len: 15 },
+    { off: 7, len: 8 },
+  ].map(({ off, len }) => {
+    const back = Math.sqrt(br * br - off * off) + 4;
+    const x1 = bx + p[0] * off - u[0] * back;
+    const y1 = by + p[1] * off - u[1] * back;
+    return { x1, y1, x2: x1 - u[0] * len, y2: y1 - u[1] * len };
+  });
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
+      <defs>
+        <MarkFill id={`${id}-fill`} cx={25} cy={11} r={40} />
+        <mask id={`${id}-holes`}>
+          <circle cx={bx} cy={by} r={br} fill="white" />
+          {LOGO_HOLES.map(([d, deg, rx, ry]) => {
+            const a = (deg * Math.PI) / 180;
+            const x = +(bx + d * k * Math.cos(a)).toFixed(2);
+            const y = +(by + d * k * Math.sin(a)).toFixed(2);
+            return (
+              <ellipse key={`${d}-${deg}`} cx={x} cy={y} rx={rx * k} ry={ry * k} fill="black" transform={`rotate(${deg} ${x} ${y})`} />
+            );
+          })}
+        </mask>
+      </defs>
+      <circle cx={bx} cy={by} r={br} fill={`url(#${id}-fill)`} mask={`url(#${id}-holes)`} />
+      {streaks.map((s, i) => (
+        <line key={i} {...s} stroke={`url(#${id}-fill)`} strokeWidth={4.5} strokeLinecap="round" />
+      ))}
+    </svg>
+  );
+}

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { Check, Translate } from "./icons";
-import { focusForKeys } from "./primitives";
+import { focusForKeys, useFold } from "./primitives";
 import { ENABLED_LOCALES, localeOf, tr, type Lang } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -18,6 +18,7 @@ export function LanguagePicker() {
   const lang = useLang();
   const setLang = useApp((s) => s.setLang);
   const [open, setOpen] = useState(false);
+  const fold = useFold(open);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -84,14 +85,16 @@ export function LanguagePicker() {
         <Translate className="h-5 w-5" />
       </button>
 
-      {open && (
+      {fold.shown && (
         <ul
           ref={list}
+          inert={fold.closing}
+          onAnimationEnd={fold.onAnimationEnd}
           id={`${id}-list`}
           role="listbox"
           aria-label={tr(LABEL, lang)}
           onKeyDown={onListKey}
-          className="absolute right-0 top-full z-40 mt-2 flex min-w-44 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md"
+          className={`${fold.fold} absolute right-0 top-full z-40 mt-2 origin-top-right flex min-w-44 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md`}
         >
           <li className="px-3 pb-1 pt-1.5 text-xs font-medium text-ink-caption" aria-hidden>
             {tr(LABEL, lang)}

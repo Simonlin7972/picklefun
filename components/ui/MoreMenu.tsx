@@ -12,7 +12,7 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch } from "./primitives";
+import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch, useFold } from "./primitives";
 import { Modal } from "./shared";
 import { ArrowCounterClockwise, BookOpenText, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
@@ -237,6 +237,8 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const inSheet = sheet !== undefined;
   const open = sheet ? sheet.open : dropped;
   const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
+  // The dropdown folds back into the button; in the sheet the rows simply go.
+  const fold = useFold(dropped);
   const [about, setAbout] = useState(false);
   const [changelog, setChangelog] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -303,9 +305,11 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   // A tile's name is centred, as its picture is hidden.
   const cellLabel = `${label} max-md:text-center side:text-left`;
 
-  const list = open && (
+  const list = (inSheet ? open : fold.shown) && (
     <div
       ref={menu}
+      inert={!inSheet && fold.closing}
+      onAnimationEnd={inSheet ? undefined : fold.onAnimationEnd}
       id={`${id}-menu`}
       role="menu"
       aria-label={tr(COPY.more, lang)}
@@ -314,7 +318,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         inSheet
           ? // The sheet scrolls and has the backing. On its side a phone has the width for two columns of rows.
             "flex flex-col gap-0.5 side:block side:columns-2 side:gap-x-3"
-          : "absolute right-0 top-full z-40 mt-2 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md"
+          : `${fold.fold} absolute right-0 top-full z-40 mt-2 origin-top-right flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md`
       }
     >
       <button

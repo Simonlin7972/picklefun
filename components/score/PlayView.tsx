@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowCounterClockwise, DotsThree, Question } from "@/components/ui/icons";
-import { BottomSheet, Switch, useLayout } from "@/components/ui/primitives";
+import { BottomSheet, Switch, useFold, useLayout } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
@@ -42,6 +42,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
   const [menu, setMenu] = useState(false);
+  const fold = useFold(menu);
   const phone = useLayout() !== "desk";
   const [asking, setAsking] = useState(false);
   const running = match.status === "running";
@@ -142,13 +143,15 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             <DotsThree className="h-5 w-5" />
           </button>
           {/* A wide screen drops the menu down from its button. */}
-          {menu && !phone && (
+          {fold.shown && !phone && (
             <>
-              <button type="button" aria-label="關閉選單" tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMenu(false)} />
+              {menu && <button type="button" aria-label="關閉選單" tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMenu(false)} />}
               <div
                 role="menu"
                 aria-label="更多"
-                className="absolute top-full right-0 z-40 mt-2 flex min-w-60 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl ring-1 shadow-black/30 ring-hairline backdrop-blur-md"
+                inert={fold.closing}
+                onAnimationEnd={fold.onAnimationEnd}
+                className={`${fold.fold} absolute top-full right-0 z-40 mt-2 origin-top-right flex min-w-60 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl ring-1 shadow-black/30 ring-hairline backdrop-blur-md`}
               >
                 {rows}
               </div>

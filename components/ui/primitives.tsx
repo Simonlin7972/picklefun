@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type AnimationEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { layoutOf, type Layout } from "@/lib/sheet";
 import { X } from "./icons";
 
@@ -21,6 +21,25 @@ if (typeof window !== "undefined") {
 }
 
 /** Moves focus to an element, but only for someone using the keyboard. */
+/**
+ * Keeps a dropdown on screen after it closes, while it folds back into its button. Render the
+ * menu while `shown`, and give it `fold` among its classes and `onAnimationEnd`; `closing` makes
+ * it inert, so nothing in it can be reached on its way out.
+ */
+export function useFold(open: boolean) {
+  const [held, setHeld] = useState(open);
+  if (open && !held) setHeld(true);
+  const closing = held && !open;
+  return {
+    shown: open || held,
+    closing,
+    fold: closing ? "menu-out pointer-events-none" : "menu-in",
+    onAnimationEnd: (e: AnimationEvent) => {
+      if (closing && e.target === e.currentTarget) setHeld(false);
+    },
+  };
+}
+
 export function focusForKeys(el: HTMLElement | null | undefined) {
   if (usingKeys) el?.focus({ preventScroll: true });
 }

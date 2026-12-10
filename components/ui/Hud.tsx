@@ -16,6 +16,7 @@ import { KitchenPanel } from "./KitchenPanel";
 import { PositionPanel } from "./PositionPanel";
 import { StrokesPanel } from "./StrokesPanel";
 import { Logo } from "./Logo";
+import { ServiceSwitcher } from "./ServiceSwitcher";
 import { LanguagePicker } from "./LanguagePicker";
 import { MoreMenu, type MenuSheet } from "./MoreMenu";
 import { NextChapter } from "./NextChapter";
@@ -45,13 +46,6 @@ const PANEL: Record<ChapterId, ComponentType> = {
 };
 
 const COPY = {
-  brandSub: {
-    zh: "",
-    en: "Pickleball starter simulator",
-    ja: "ピックルボール入門シミュレーター",
-    vi: "Mô phỏng nhập môn pickleball",
-    es: "Simulador de pickleball para principiantes",
-  },
   collapse: { zh: "收起", en: "Hide", ja: "たたむ", vi: "Thu gọn", es: "Ocultar" },
   collapseLong: { zh: "收起說明", en: "Hide the panel", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ocultar el panel" },
   expandLong: { zh: "展開說明", en: "Show the panel", ja: "説明を開く", vi: "Mở phần giải thích", es: "Mostrar el panel" },
@@ -76,23 +70,17 @@ const COPY = {
   pullDown: { zh: "收起說明", en: "Show less of the lesson", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ver menos de la lección" },
 } satisfies Record<string, Bilingual>;
 
-function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
-  const lang = useLang();
+function TopBar({ menu, fold, onSwitcher }: { menu?: MenuSheet; fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {
   return (
-    <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-4 side:absolute side:inset-x-0 side:top-0 side:justify-end">
+    <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0 side:justify-end">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
       <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
       {/* A phone keeps only the ball, so the court has the top of the screen to itself. On its side there is no room for a bar at all, and only the menu stays, in the corner. */}
-      <div className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md md:h-auto md:w-auto md:px-4 md:py-2.5 side:hidden">
+      <div className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md md:hidden side:hidden">
         <Logo className="h-7 w-7 shrink-0" />
-        <div className="hidden md:block">
-          <p className="font-brand text-xl font-extrabold leading-none text-ink">
-            Pickle<span className="text-accent">Fun</span>
-          </p>
-          {/* In Chinese the name alone says it; English gets a line saying what the site is. */}
-          {tr(COPY.brandSub, lang) && <p className="whitespace-nowrap text-xs text-ink-secondary">{tr(COPY.brandSub, lang)}</p>}
-        </div>
       </div>
+      {/* A wider screen has the brand in full, which also switches between PickleFun's services. */}
+      <ServiceSwitcher current="learn" onOpenChange={onSwitcher} className="pointer-events-auto relative hidden md:block side:hidden" />
       {/* With a mouse the panel's edge handle folds it instead. */}
       {fold && <div className="pointer-events-auto pointer-fine:hidden">{fold}</div>}
       </div>
@@ -326,7 +314,7 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
                   {seen ? <Check className="h-3.5 w-3.5" role="img" aria-label={tr(COPY.doneMark, lang)} /> : i + 1}
                 </span>
                 <span className="text-base font-semibold">{tr(c.title, lang)}</span>
-                {altOf(lang, c.title) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, c.title)}</span>}
+                {altOf(lang, c.title) && <span className={`truncate text-xs pointer-coarse:hidden ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, c.title)}</span>}
               </button>
             </li>
           );
@@ -356,7 +344,7 @@ function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]
             >
               <span className="flex min-w-0 items-baseline gap-2">
                 <span className="text-base font-semibold whitespace-nowrap">{tr(s.name, lang)}</span>
-                {altOf(lang, s.name) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, s.name)}</span>}
+                {altOf(lang, s.name) && <span className={`truncate text-xs pointer-coarse:hidden ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, s.name)}</span>}
               </span>
               {active && <Check className="h-4 w-4 shrink-0" />}
             </button>
@@ -422,6 +410,19 @@ export function Hud() {
   const toggle = () => {
     from.current = panel.current?.getBoundingClientRect() ?? null;
     togglePanel();
+  };
+  // The service menu hangs over the panel, so the panel folds away while it is open, as the fold
+  // button would fold it, and comes back when it closes if it was open to begin with.
+  const foldedForMenu = useRef(false);
+  const onSwitcher = (menuOpen: boolean) => {
+    const panelOpen = useApp.getState().panelOpen;
+    if (menuOpen) {
+      foldedForMenu.current = panelOpen;
+      if (panelOpen) toggle();
+    } else if (foldedForMenu.current) {
+      foldedForMenu.current = false;
+      if (!panelOpen) toggle();
+    }
   };
 
   // Resizes the box from its old size to the one now in place. Its anchored corner (top left
@@ -606,6 +607,7 @@ export function Hud() {
             : undefined
         }
         fold={!phone && open ? <PanelToggle onToggle={toggle} /> : undefined}
+        onSwitcher={onSwitcher}
       />
       {/* On a phone the sheet shows the score itself, so the banner is for wide screens. */}
       <div className="hidden md:block">

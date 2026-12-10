@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
+import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
 
 /** The page behind the scoreboard: the loading screen's dark glow, since there is no court behind it. */
@@ -18,18 +19,31 @@ export const FIELD =
 // The buttons are the site's own, shared with the 3D lessons and the game.
 export { ICON_BUTTON, PRIMARY, SECONDARY };
 
-/** The site's mark, as it sits in the corner of the 3D lessons, linking back to them. */
+/**
+ * The site's mark, as it sits in the corner of the 3D lessons. On a phone it links back to them;
+ * with a title, a wider screen shows the brand in full, which switches between the services.
+ */
 export function Brand({ title }: { title?: string }) {
   const shape = title ? "gap-2 rounded-2xl py-2 pr-3.5 pl-2.5" : "h-11 w-11 justify-center rounded-full";
-  return (
+  const mark = (
     <Link
       href="/"
       aria-label="回到 PickleFun 3D 教學"
-      className={`flex shrink-0 items-center bg-glass ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover ${shape}`}
+      className={`flex shrink-0 items-center bg-glass ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover ${shape} ${title ? "md:hidden" : ""}`}
     >
       <Logo className="h-7 w-7 shrink-0" />
       {title && <span className="text-sm font-semibold text-ink-body">{title}</span>}
     </Link>
+  );
+  if (!title) return mark;
+  // On a wider screen it sits in the screen's top-left corner, as in the other services, and an
+  // empty row of its height keeps the page's column clear of it.
+  return (
+    <>
+      {mark}
+      <span aria-hidden className="hidden h-12 md:block" />
+      <ServiceSwitcher current="score" className="fixed left-[var(--edge)] top-[var(--edge)] z-30 hidden md:block" />
+    </>
   );
 }
 

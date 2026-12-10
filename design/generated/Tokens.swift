@@ -246,6 +246,10 @@ public enum PFMotion {
     public static let sheet: TimeInterval = 0.34
     /// A first-visit hint rises in
     public static let hint: TimeInterval = 0.35
+    /// A dropdown menu unfolds from its button
+    public static let menu: TimeInterval = 0.22
+    /// A dropdown menu folds back into its button
+    public static let menuOut: TimeInterval = 0.15
     /// The page behind dims
     public static let backdrop: TimeInterval = 0.25
     public static let fadeOut: TimeInterval = 0.11

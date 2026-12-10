@@ -68,13 +68,19 @@ function ZoneList() {
               onMouseEnter={() => hover(z.id)}
               onMouseLeave={() => hover(null)}
               aria-pressed={active}
-              className={`flex w-full items-baseline gap-2 rounded-xl px-3 py-2 text-left transition pointer-coarse:py-3 ${
+              className={`group/zone flex w-full items-baseline gap-2 rounded-xl px-3 py-2 text-left transition pointer-coarse:py-3 ${
                 active ? "bg-accent text-on-accent" : "bg-fill text-ink hover:bg-white/15"
               }`}
             >
               <span className="whitespace-nowrap text-sm font-semibold">{tr(z.name, lang)}</span>
+              {/* The English term waits for the pointer (or the keyboard), as in the lesson steps, so the list reads clean. On one line, cut short if need be, so the row never changes height. */}
               {altOf(lang, z.name) && (
-                <span className={`hidden whitespace-nowrap text-xs md:inline ${active ? "text-slate-700" : "text-ink-caption"}`}>
+                <span
+                  title={altOf(lang, z.name) ?? undefined}
+                  className={`hidden min-w-0 flex-1 truncate text-xs opacity-0 transition-opacity group-hover/zone:opacity-100 group-focus-visible/zone:opacity-100 md:pointer-fine:inline ${
+                    active ? "text-slate-700" : "text-ink-caption"
+                  }`}
+                >
                   {altOf(lang, z.name)}
                 </span>
               )}

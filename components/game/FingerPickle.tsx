@@ -16,6 +16,7 @@ import { useApp } from "@/lib/store";
 import { useOffline } from "../score/hooks";
 import { ChevronRight, MusicNotes, Pause, SpeakerHigh } from "../ui/icons";
 import { Logo } from "../ui/Logo";
+import { ServiceSwitcher } from "../ui/ServiceSwitcher";
 import { BottomSheet, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
 import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
@@ -743,11 +744,13 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         <Link
           href="/"
           aria-label="回 PickleFun 首頁"
-          className="absolute left-5 top-[max(env(safe-area-inset-top),16px)] z-10 flex h-11 w-11 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md active:scale-95"
+          className="absolute left-5 top-[max(env(safe-area-inset-top),16px)] z-10 flex h-11 w-11 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md active:scale-95 md:hidden"
         >
           <Logo className="h-7 w-7" />
         </Link>
       )}
+      {/* A wider screen has the brand in full, which also switches between PickleFun's services. */}
+      {phase === "menu" && <ServiceSwitcher current="game" className="absolute left-[var(--edge)] top-[var(--edge)] z-10 hidden md:block" />}
 
       {/* Held sideways the court does not fit: ask for the phone upright. The game pauses meanwhile. */}
       <div className="absolute inset-0 z-50 hidden flex-col items-center justify-center gap-2 bg-page px-6 text-center [@media(orientation:landscape)_and_(max-height:500px)]:flex">

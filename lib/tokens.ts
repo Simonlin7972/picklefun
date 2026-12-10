@@ -198,6 +198,8 @@ export const MOTION = {
     dialog: 320,
     sheet: 340,
     hint: 350,
+    menu: 220,
+    menuOut: 150,
     backdrop: 250,
     fadeOut: 110,
     fadeIn: 200,

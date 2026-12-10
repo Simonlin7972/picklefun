@@ -5,7 +5,7 @@ import { SCENE_LIST, SCENES, type SceneId } from "@/lib/scenes";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ChevronDown, Check } from "./icons";
-import { focusForKeys } from "./primitives";
+import { focusForKeys, useFold } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -21,6 +21,7 @@ export function ScenePicker() {
   const scene = useApp((s) => s.scene);
   const setScene = useApp((s) => s.setScene);
   const [open, setOpen] = useState(false);
+  const fold = useFold(open);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -87,14 +88,16 @@ export function ScenePicker() {
         <Chevron open={open} />
       </button>
 
-      {open && (
+      {fold.shown && (
         <ul
           ref={list}
+          inert={fold.closing}
+          onAnimationEnd={fold.onAnimationEnd}
           id={`${id}-list`}
           role="listbox"
           aria-label={tr(LABEL, lang)}
           onKeyDown={onListKey}
-          className="absolute right-0 top-full z-40 mt-2 flex min-w-48 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md"
+          className={`${fold.fold} absolute right-0 top-full z-40 mt-2 origin-top-right flex min-w-48 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md`}
         >
           <li className="px-3 pb-1 pt-1.5 text-xs font-medium text-ink-caption" aria-hidden>
             {tr(LABEL, lang)}
