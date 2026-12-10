@@ -7,7 +7,7 @@ import type { Bilingual } from "@/lib/zones";
 import { useLang } from "../useLang";
 import { Logo, LogoGame, LogoScore } from "./Logo";
 import { Check, ChevronDown } from "./icons";
-import { focusForKeys, useFold } from "./primitives";
+import { BottomSheet, focusForKeys, useFold, useLayout } from "./primitives";
 
 /** PickleFun's three services, each named after the brand in the corner of its pages. */
 export type Service = "learn" | "score" | "game";
@@ -55,6 +55,7 @@ const SERVICES: { id: Service; path: string; mark: typeof Logo; name: Bilingual;
 ];
 
 const LABEL: Bilingual = { zh: "切換服務", en: "Switch app", ja: "サービスを切り替え", vi: "Chuyển dịch vụ", es: "Cambiar de servicio" };
+const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" };
 
 /**
  * The brand in the top-left corner of every service: the ball, PickleFun, and which service this
@@ -73,7 +74,9 @@ export function ServiceSwitcher({
 }) {
   const lang = useLang();
   const [open, setOpen] = useState(false);
-  const fold = useFold(open);
+  // A phone has the services in a sheet from the bottom, where the thumb is; a wider screen drops them down.
+  const phone = useLayout() !== "desk";
+  const fold = useFold(open && !phone);
   const told = useRef(false);
   const tell = useEffectEvent((o: boolean) => onOpenChange?.(o));
   useEffect(() => {
@@ -127,6 +130,32 @@ export function ServiceSwitcher({
     if (e.key !== "Tab") e.preventDefault();
   };
 
+  const rows = (role: "menuitem" | undefined) =>
+    SERVICES.map((s) => {
+      const active = s.id === current;
+      const Mark = s.mark;
+      return (
+        <li key={s.id} role={role ? "none" : undefined}>
+          <Link
+            href={s.id === "learn" ? pathFor(lang, s.path) : s.path}
+            role={role}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setOpen(false)}
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 max-md:py-3 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-accent/70 ${
+              active ? "bg-fill-strong" : "hover:bg-fill-strong focus-visible:bg-fill-strong"
+            }`}
+          >
+            <Mark className="h-9 w-9 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-ink">{tr(s.name, lang)}</span>
+              <span className="block text-xs leading-snug text-ink-caption">{tr(s.sub, lang)}</span>
+            </span>
+            {active && <Check className="h-4 w-4 shrink-0 text-accent" />}
+          </Link>
+        </li>
+      );
+    });
+
   return (
     <div ref={root} className={className}>
       <button
@@ -139,23 +168,24 @@ export function ServiceSwitcher({
             setOpen(true);
           }
         }}
-        aria-haspopup="menu"
+        aria-haspopup={phone ? "dialog" : "menu"}
         aria-expanded={open}
-        aria-controls={`${id}-menu`}
+        aria-controls={phone ? undefined : `${id}-menu`}
         aria-label={`PickleFun ${tr(here.name, lang)}, ${tr(LABEL, lang)}`}
-        className={`flex h-12 items-center gap-2.5 rounded-2xl pl-3.5 pr-3 ring-1 backdrop-blur-md transition ${
+        className={`flex h-11 items-center gap-2 rounded-2xl pl-2.5 pr-2.5 ring-1 backdrop-blur-md transition active:scale-95 md:h-12 md:gap-2.5 md:pl-3.5 md:pr-3 md:active:scale-100 ${
           open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"
         }`}
       >
         <here.mark className="h-7 w-7 shrink-0" />
-        <span className="font-brand text-xl font-extrabold leading-none text-ink">
+        {/* A phone has room for the mark and the service alone. */}
+        <span className="hidden font-brand text-xl font-extrabold leading-none text-ink md:inline">
           Pickle<span className="text-accent">Fun</span>
         </span>
-        <span className="whitespace-nowrap text-base font-medium leading-none text-ink-secondary">{tr(here.name, lang)}</span>
+        <span className="whitespace-nowrap text-sm font-semibold leading-none text-ink md:text-base md:font-medium md:text-ink-secondary">{tr(here.name, lang)}</span>
         <ChevronDown className={`ml-0.5 h-4 w-4 shrink-0 text-ink-secondary transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
-      {fold.shown && (
+      {fold.shown && !phone && (
         <ul
           ref={list}
           inert={fold.closing}
@@ -166,31 +196,14 @@ export function ServiceSwitcher({
           onKeyDown={onListKey}
           className={`${fold.fold} absolute left-0 top-full z-40 mt-2 origin-top-left flex w-72 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md`}
         >
-          {SERVICES.map((s) => {
-            const active = s.id === current;
-            const Mark = s.mark;
-            return (
-              <li key={s.id} role="none">
-                <Link
-                  href={s.id === "learn" ? pathFor(lang, s.path) : s.path}
-                  role="menuitem"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setOpen(false)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-accent/70 ${
-                    active ? "bg-fill-strong" : "hover:bg-fill-strong focus-visible:bg-fill-strong"
-                  }`}
-                >
-                  <Mark className="h-9 w-9 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-ink">{tr(s.name, lang)}</span>
-                    <span className="block text-xs leading-snug text-ink-caption">{tr(s.sub, lang)}</span>
-                  </span>
-                  {active && <Check className="h-4 w-4 shrink-0 text-accent" />}
-                </Link>
-              </li>
-            );
-          })}
+          {rows("menuitem")}
         </ul>
+      )}
+      {/* The same three, as a list in a sheet: a tap goes to the service. */}
+      {phone && (
+        <BottomSheet open={open} onClose={() => setOpen(false)} title={tr(LABEL, lang)} closeLabel={tr(CLOSE, lang)}>
+          <ul className="flex flex-col gap-1">{rows(undefined)}</ul>
+        </BottomSheet>
       )}
     </div>
   );

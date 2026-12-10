@@ -206,21 +206,21 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-lg flex-col overflow-hidden rounded-2xl bg-slate-900 p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim open:flex"
+      className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-none flex-col bg-transparent md:max-w-lg p-0 text-ink backdrop:bg-scrim open:flex"
     >
-      <div className="shrink-0 touch-none px-1.5 pb-1" onPointerDown={onPull}>
-        {/* The ✕ below is the button; the handle is the same thing for a finger. */}
-        <div aria-hidden onClick={onClose} className="flex h-6 w-full items-center justify-center">
-          <span className="h-1 w-9 rounded-full bg-white/30" />
-        </div>
-        <div className="flex items-center justify-between gap-3 pl-2.5">
+      {/* The handle floats just above the card, on the dimmed page. The ✕ is the button; the handle is the same thing for a finger. */}
+      <div aria-hidden onClick={onClose} onPointerDown={onPull} className="flex w-full shrink-0 touch-none justify-center pt-3 pb-2">
+        <span className="h-1 w-10 rounded-full bg-white/60" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-slate-900 shadow-2xl shadow-black/40 ring-1 ring-hairline">
+        <div className="flex shrink-0 touch-none items-center justify-between gap-3 pt-3 pr-1.5 pl-4" onPointerDown={onPull}>
           <h2 id={titleId} className="text-lg leading-tight font-bold">
             {title}
           </h2>
           <CloseButton label={closeLabel} onClick={onClose} />
         </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3">{children}</div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3">{children}</div>
     </dialog>
   );
 }

@@ -20,30 +20,27 @@ export const FIELD =
 export { ICON_BUTTON, PRIMARY, SECONDARY };
 
 /**
- * The site's mark, as it sits in the corner of the 3D lessons. On a phone it links back to them;
- * with a title, a wider screen shows the brand in full, which switches between the services.
+ * The brand in the corner, as in the other services. With a title it is the service switcher:
+ * on a phone at the top of the page's column, on a wider screen in the screen's top-left corner,
+ * with an empty row of its height keeping the column clear of it. Without one (during a match)
+ * it is the bare ball, back to the 3D lessons.
  */
 export function Brand({ title }: { title?: string }) {
-  const shape = title ? "gap-2 rounded-2xl py-2 pr-3.5 pl-2.5" : "h-11 w-11 justify-center rounded-full";
-  const mark = (
+  if (title)
+    return (
+      <>
+        <span aria-hidden className="hidden h-12 md:block" />
+        <ServiceSwitcher current="score" className="relative w-fit md:fixed md:left-[var(--edge)] md:top-[var(--edge)] md:z-30" />
+      </>
+    );
+  return (
     <Link
       href="/"
       aria-label="回到 PickleFun 3D 教學"
-      className={`flex shrink-0 items-center bg-glass ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover ${shape} ${title ? "md:hidden" : ""}`}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-glass ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover"
     >
       <Logo className="h-7 w-7 shrink-0" />
-      {title && <span className="text-sm font-semibold text-ink-body">{title}</span>}
     </Link>
-  );
-  if (!title) return mark;
-  // On a wider screen it sits in the screen's top-left corner, as in the other services, and an
-  // empty row of its height keeps the page's column clear of it.
-  return (
-    <>
-      {mark}
-      <span aria-hidden className="hidden h-12 md:block" />
-      <ServiceSwitcher current="score" className="fixed left-[var(--edge)] top-[var(--edge)] z-30 hidden md:block" />
-    </>
   );
 }
 

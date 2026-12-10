@@ -15,7 +15,6 @@ import { Help } from "./Help";
 import { KitchenPanel } from "./KitchenPanel";
 import { PositionPanel } from "./PositionPanel";
 import { StrokesPanel } from "./StrokesPanel";
-import { Logo } from "./Logo";
 import { ServiceSwitcher } from "./ServiceSwitcher";
 import { LanguagePicker } from "./LanguagePicker";
 import { MoreMenu, type MenuSheet } from "./MoreMenu";
@@ -75,12 +74,8 @@ function TopBar({ menu, fold, onSwitcher }: { menu?: MenuSheet; fold?: ReactNode
     <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0 side:justify-end">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
       <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
-      {/* A phone keeps only the ball, so the court has the top of the screen to itself. On its side there is no room for a bar at all, and only the menu stays, in the corner. */}
-      <div className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md md:hidden side:hidden">
-        <Logo className="h-7 w-7 shrink-0" />
-      </div>
-      {/* A wider screen has the brand in full, which also switches between PickleFun's services. */}
-      <ServiceSwitcher current="learn" onOpenChange={onSwitcher} className="pointer-events-auto relative hidden md:block side:hidden" />
+      {/* The brand, which also switches between PickleFun's services. On its side a phone has no room for a bar at all, and only the menu stays, in the corner. */}
+      <ServiceSwitcher current="learn" onOpenChange={onSwitcher} className="pointer-events-auto relative shrink-0 side:hidden" />
       {/* With a mouse the panel's edge handle folds it instead. */}
       {fold && <div className="pointer-events-auto pointer-fine:hidden">{fold}</div>}
       </div>
@@ -356,6 +351,9 @@ function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]
 }
 
 /** How tall the sheet stands at each stop. The first is as tall as its controls, up to a limit. */
+/** The lesson's card: the panel on a wide screen, the box under the handle on a phone. */
+const CARD = "rounded-2xl bg-glass-sheet ring-1 ring-hairline backdrop-blur-md";
+
 const SHEET_SIZE: Record<Sheet, string> = {
   peek: "max-h-[45dvh]",
   half: "h-[50dvh] max-h-full",
@@ -607,7 +605,7 @@ export function Hud() {
             : undefined
         }
         fold={!phone && open ? <PanelToggle onToggle={toggle} /> : undefined}
-        onSwitcher={onSwitcher}
+        onSwitcher={phone ? undefined : onSwitcher}
       />
       {/* On a phone the sheet shows the score itself, so the banner is for wide screens. */}
       <div className="hidden md:block">
@@ -629,9 +627,9 @@ export function Hud() {
           ref={panel}
           data-sheet={phone ? sheet : undefined}
           data-view={away ? view : undefined}
-          className={`group/sheet pointer-events-auto relative flex flex-col rounded-2xl bg-glass-sheet ring-1 ring-hairline backdrop-blur-md ${
+          className={`group/sheet pointer-events-auto relative flex flex-col ${
             phone
-              ? `overflow-hidden ${
+              ? `${
                   away
                     ? // The list or the menu is as tall as its rows; on its side the sheet widens for two columns, short of the ⋯ button in the corner.
                       column
@@ -641,23 +639,29 @@ export function Hud() {
                       ? `w-[min(20rem,46vw)] ${COLUMN_SIZE[sheet]}`
                       : SHEET_SIZE[sheet]
                 }`
-              : `max-h-full min-h-0 overflow-y-auto ${open ? "w-[340px] gap-3 p-4" : "w-fit max-w-full gap-0 py-2 pl-4 pr-2"}`
+              : `${CARD} max-h-full min-h-0 overflow-y-auto ${open ? "w-[340px] gap-3 p-4" : "w-fit max-w-full gap-0 py-2 pl-4 pr-2"}`
           }`}
         >
+          {/* On a phone the handle floats just above the card, over the court. */}
+          {phone && (
+            <button
+              type="button"
+              onPointerDown={away ? undefined : onDragStart}
+              onClick={() => (away ? showView("lesson") : moveSheet(sheet === "peek" ? "half" : sheet === "half" ? "peek" : "half"))}
+              aria-expanded={away ? undefined : sheet !== "peek"}
+              aria-label={tr(away ? COPY.close : sheet === "peek" ? COPY.pullUp : COPY.pullDown, lang)}
+              className="flex w-full shrink-0 touch-none justify-center pb-2 pt-2"
+            >
+              <span className="h-1 w-10 rounded-full bg-white/60 shadow-sm shadow-black/40" aria-hidden />
+            </button>
+          )}
+          {/* The card itself on a phone; on a wider screen the section is the card, and this box steps aside. */}
+          <div className={phone ? `${CARD} flex min-h-0 flex-1 flex-col overflow-hidden` : "contents"}>
           {phone ? (
             <div
-              className="shrink-0 touch-none px-1.5 pb-1"
+              className="shrink-0 touch-none px-1.5 pb-1 pt-2"
               onPointerDown={away ? undefined : onDragStart}
             >
-              <button
-                type="button"
-                onClick={() => (away ? showView("lesson") : moveSheet(sheet === "peek" ? "half" : sheet === "half" ? "peek" : "half"))}
-                aria-expanded={away ? undefined : sheet !== "peek"}
-                aria-label={tr(away ? COPY.close : sheet === "peek" ? COPY.pullUp : COPY.pullDown, lang)}
-                className="flex h-6 w-full items-center justify-center"
-              >
-                <span className="h-1 w-9 rounded-full bg-white/30" aria-hidden />
-              </button>
               <div data-fade>
                 {away ? (
                   <SheetHead
@@ -713,6 +717,7 @@ export function Hud() {
           )}
           {/* The ⋯ menu fills this in from the top bar, where its button is. */}
           {phone && <div ref={setMenuSlot} data-fade className={view === "menu" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 side:pb-1" : "hidden"} />}
+          </div>
         </section>
         {!phone && open && <EdgeFold onToggle={toggle} />}
         </div>
