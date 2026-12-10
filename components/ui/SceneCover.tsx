@@ -12,7 +12,7 @@ const COPY = { going: { zh: "前往", en: "Heading to" } } satisfies Record<stri
 /**
  * Covers the court while another location is built, with the bouncing ball of the loading
  * screen and where it is going, so the moment the 3D view is busy reads as loading. It sits
- * under the top bar, which stays usable.
+ * over everything on the page (the court's labels and the panels too), under only the first loading screen.
  */
 export function SceneCover() {
   const switching = useBoot((s) => s.switching);
@@ -26,7 +26,7 @@ export function SceneCover() {
       role="status"
       aria-live="polite"
       style={{ transitionDuration: `${on ? COVER_MS : 420}ms` }}
-      className={`absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/75 backdrop-blur-sm transition-opacity ease-out ${
+      className={`absolute inset-0 z-[45] flex flex-col items-center justify-center gap-3 bg-slate-950/75 backdrop-blur-sm transition-opacity ease-out ${
         on ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
