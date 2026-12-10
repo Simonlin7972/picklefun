@@ -24,6 +24,8 @@ import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
 import { CloseButton } from "./primitives";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const PANEL: Record<ChapterId, ComponentType> = {
   tour: TourPanel,
@@ -58,7 +60,7 @@ const COPY = {
 } satisfies Record<string, Bilingual>;
 
 function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   return (
     <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-4 side:absolute side:inset-x-0 side:top-0 side:justify-end">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
@@ -71,7 +73,7 @@ function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
             Pickle<span className="text-lime-300">Fun</span>
           </p>
           {/* In Chinese the name alone says it; English gets a line saying what the site is. */}
-          {COPY.brandSub[lang] && <p className="whitespace-nowrap text-xs text-slate-300">{COPY.brandSub[lang]}</p>}
+          {tr(COPY.brandSub, lang) && <p className="whitespace-nowrap text-xs text-slate-300">{tr(COPY.brandSub, lang)}</p>}
         </div>
       </div>
       {/* With a mouse the panel's edge handle folds it instead. */}
@@ -90,7 +92,7 @@ function TopBar({ menu, fold }: { menu?: MenuSheet; fold?: ReactNode }) {
 
 /** Folds the lesson panel away to show the whole court, or brings it back. */
 function PanelToggle({ onToggle, className = "" }: { onToggle: () => void; className?: string }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const open = useApp((s) => s.panelOpen);
   // The panel sits on the left of a wide screen and at the bottom of a phone, so the arrow points where it goes.
   const arrow = open ? "md:rotate-90" : "rotate-180 md:-rotate-90";
@@ -99,14 +101,14 @@ function PanelToggle({ onToggle, className = "" }: { onToggle: () => void; class
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      aria-label={(open ? COPY.collapseLong : COPY.expandLong)[lang]}
-      title={(open ? COPY.collapseLong : COPY.expandLong)[lang]}
+      aria-label={tr(open ? COPY.collapseLong : COPY.expandLong, lang)}
+      title={tr(open ? COPY.collapseLong : COPY.expandLong, lang)}
       // Folded, the arrow alone says it opens; the label stays for screen readers and the tooltip.
       className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 text-sm font-medium text-slate-200 transition hover:bg-white/20 hover:text-white pointer-coarse:h-11 ${
         open ? "pl-3 pr-2.5" : "w-9 pointer-coarse:w-11"
       } ${className}`}
     >
-      {open && COPY.collapse[lang]}
+      {open && tr(COPY.collapse, lang)}
       <ChevronDown className={`h-4 w-4 transition-transform ${arrow}`} />
     </button>
   );
@@ -119,14 +121,14 @@ function PanelToggle({ onToggle, className = "" }: { onToggle: () => void; class
  * so there the button in the top bar stays.
  */
 function EdgeFold({ onToggle }: { onToggle: () => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded
-      aria-label={COPY.collapseLong[lang]}
-      title={COPY.collapseLong[lang]}
+      aria-label={tr(COPY.collapseLong, lang)}
+      title={tr(COPY.collapseLong, lang)}
       className="group/fold pointer-events-auto absolute inset-y-0 left-full hidden w-4 outline-none pointer-fine:block"
     >
       <span
@@ -139,7 +141,7 @@ function EdgeFold({ onToggle }: { onToggle: () => void }) {
 }
 
 function ChapterTabs() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const chapter = useApp((s) => s.chapter);
   const setChapter = useApp((s) => s.setChapter);
   const done = useProgress((s) => s.done);
@@ -155,7 +157,7 @@ function ChapterTabs() {
             type="button"
             onClick={() => setChapter(c.id)}
             aria-current={active ? "page" : undefined}
-            aria-label={seen ? `${c.short[lang]} (${COPY.doneMark[lang]})` : undefined}
+            aria-label={seen ? `${tr(c.short, lang)} (${tr(COPY.doneMark, lang)})` : undefined}
             className={`flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-sm font-medium transition pointer-coarse:h-11 ${
               active ? "bg-lime-300 text-slate-950" : "text-slate-300 hover:bg-white/10 hover:text-white"
             }`}
@@ -166,7 +168,7 @@ function ChapterTabs() {
             ) : (
               <span className="text-xs tabular-nums opacity-70">{i + 1}</span>
             )}
-            {c.short[lang]}
+            {tr(c.short, lang)}
           </button>
         );
       })}
@@ -176,14 +178,14 @@ function ChapterTabs() {
 
 /** How many lesson chapters are done, as a count and a bar. */
 function ProgressBar() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const done = useProgress((s) => s.done.length);
   const total = LESSONS.length;
-  if (done === total) return <p className="text-xs font-medium text-lime-300">{COPY.allDone[lang].replace("{n}", String(total))}</p>;
+  if (done === total) return <p className="text-xs font-medium text-lime-300">{tr(COPY.allDone, lang).replace("{n}", String(total))}</p>;
   return (
     <div className="flex items-center gap-2 text-xs text-slate-400">
-      <span className="shrink-0">{COPY.progress[lang]}</span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={COPY.progress[lang]}>
+      <span className="shrink-0">{tr(COPY.progress, lang)}</span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={tr(COPY.progress, lang)}>
         <div className="h-full rounded-full bg-lime-300 transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
       </div>
       <span className="shrink-0 tabular-nums">
@@ -198,7 +200,7 @@ function ProgressBar() {
  * the whole list. It stays in view however far the sheet is pulled up.
  */
 function ChapterNav({ onList }: { onList: () => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const chapter = useApp((s) => s.chapter);
   const setChapter = useApp((s) => s.setChapter);
   const at = CHAPTERS.findIndex((c) => c.id === chapter);
@@ -210,7 +212,7 @@ function ChapterNav({ onList }: { onList: () => void }) {
   };
   return (
     <div className="flex items-center gap-1">
-      <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label={COPY.prevChapter[lang]} className={arrow}>
+      <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label={tr(COPY.prevChapter, lang)} className={arrow}>
         <ChevronLeft className="h-5 w-5" />
       </button>
       <h1 className="min-w-0 flex-1">
@@ -218,14 +220,14 @@ function ChapterNav({ onList }: { onList: () => void }) {
           type="button"
           onClick={onList}
           aria-expanded={false}
-          aria-label={`${CHAPTERS[at].title[lang]}, ${at + 1}/${CHAPTERS.length}. ${COPY.chapterList[lang]}`}
+          aria-label={`${tr(CHAPTERS[at].title, lang)}, ${at + 1}/${CHAPTERS.length}. ${tr(COPY.chapterList, lang)}`}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-xl px-2 transition hover:bg-white/10"
         >
-          <span className="truncate text-lg font-bold leading-tight text-white">{CHAPTERS[at].title[lang]}</span>
+          <span className="truncate text-lg font-bold leading-tight text-white">{tr(CHAPTERS[at].title, lang)}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
         </button>
       </h1>
-      <button type="button" onClick={() => go(1)} disabled={at === CHAPTERS.length - 1} aria-label={COPY.nextChapter[lang]} className={arrow}>
+      <button type="button" onClick={() => go(1)} disabled={at === CHAPTERS.length - 1} aria-label={tr(COPY.nextChapter, lang)} className={arrow}>
         <ChevronRight className="h-5 w-5" />
       </button>
     </div>
@@ -237,28 +239,28 @@ function ChapterNav({ onList }: { onList: () => void }) {
  * to the lesson. A page opened from the menu also has a way back to the menu.
  */
 function SheetHead({ title, onClose, onBack }: { title: string; onClose: () => void; onBack?: () => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   return (
     <div className={`flex items-center gap-1 ${onBack ? "" : "pl-2.5"}`}>
       {onBack && (
         <button
           type="button"
           onClick={onBack}
-          aria-label={COPY.back[lang]}
+          aria-label={tr(COPY.back, lang)}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 transition hover:bg-white/10 hover:text-white"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
       )}
       <h2 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight text-white">{title}</h2>
-      <CloseButton label={COPY.close[lang]} onClick={onClose} />
+      <CloseButton label={tr(COPY.close, lang)} onClick={onClose} />
     </div>
   );
 }
 
 /** Every chapter with its progress. On a phone it takes the lesson's place in the sheet when the title is tapped. */
 function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const chapter = useApp((s) => s.chapter);
   const done = useProgress((s) => s.done);
   return (
@@ -284,9 +286,9 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
                     active ? "bg-slate-950/15" : seen ? "bg-lime-300/20 text-lime-300" : "bg-white/10 text-slate-300"
                   }`}
                 >
-                  {seen ? <Check className="h-3.5 w-3.5" role="img" aria-label={COPY.doneMark[lang]} /> : i + 1}
+                  {seen ? <Check className="h-3.5 w-3.5" role="img" aria-label={tr(COPY.doneMark, lang)} /> : i + 1}
                 </span>
-                <span className="text-base font-semibold">{c.title[lang]}</span>
+                <span className="text-base font-semibold">{tr(c.title, lang)}</span>
                 {altOf(lang, c.title) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-slate-400"}`}>{altOf(lang, c.title)}</span>}
               </button>
             </li>
@@ -299,7 +301,7 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
 
 /** The locations, as the menu's second page on a phone. Picking one goes back to the lesson to show it. */
 function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]["id"]) => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const scene = useApp((s) => s.scene);
   return (
     <ol className="flex flex-col gap-1 side:grid side:grid-flow-col side:grid-cols-2 side:grid-rows-3">
@@ -316,7 +318,7 @@ function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]
               }`}
             >
               <span className="flex min-w-0 items-baseline gap-2">
-                <span className="text-base font-semibold whitespace-nowrap">{s.name[lang]}</span>
+                <span className="text-base font-semibold whitespace-nowrap">{tr(s.name, lang)}</span>
                 {altOf(lang, s.name) && <span className={`truncate text-xs ${active ? "text-slate-700" : "text-slate-400"}`}>{altOf(lang, s.name)}</span>}
               </span>
               {active && <Check className="h-4 w-4 shrink-0" />}
@@ -354,7 +356,7 @@ const DRAG_START = 8;
 const DRAG_COMMIT = 48;
 
 export function Hud() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const chapter = useApp((s) => s.chapter);
   const meta = CHAPTERS.find((c) => c.id === chapter)!;
   const Panel = PANEL[chapter];
@@ -612,7 +614,7 @@ export function Hud() {
                 type="button"
                 onClick={() => (away ? showView("lesson") : moveSheet(sheet === "peek" ? "half" : sheet === "half" ? "peek" : "half"))}
                 aria-expanded={away ? undefined : sheet !== "peek"}
-                aria-label={(away ? COPY.close : sheet === "peek" ? COPY.pullUp : COPY.pullDown)[lang]}
+                aria-label={tr(away ? COPY.close : sheet === "peek" ? COPY.pullUp : COPY.pullDown, lang)}
                 className="flex h-6 w-full items-center justify-center"
               >
                 <span className="h-1 w-9 rounded-full bg-white/30" aria-hidden />
@@ -620,7 +622,7 @@ export function Hud() {
               <div data-fade>
                 {away ? (
                   <SheetHead
-                    title={(view === "menu" ? COPY.more : view === "scenes" ? COPY.scenes : COPY.chapters)[lang]}
+                    title={tr(view === "menu" ? COPY.more : view === "scenes" ? COPY.scenes : COPY.chapters, lang)}
                     onClose={() => showView("lesson")}
                     onBack={view === "scenes" ? back : undefined}
                   />
@@ -638,7 +640,7 @@ export function Hud() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <h1 className={`min-w-0 font-bold leading-tight text-white ${open ? "text-2xl" : "text-base"}`}>
-                  {meta.title[lang]}
+                  {tr(meta.title, lang)}
                   {/* Folded, the other language goes on its own line under the title. */}
                   {altOf(lang, meta.title) && (
                     <span className={`text-sm font-normal text-slate-400 ${open ? "ml-2" : "block truncate text-xs leading-snug"}`}>{altOf(lang, meta.title)}</span>

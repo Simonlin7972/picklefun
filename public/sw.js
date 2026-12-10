@@ -1,24 +1,37 @@
 /*
  * PickleFun service worker: keeps the page and its files so the site opens offline.
  *
- * - The pages (the 3D lessons at /, the scoreboard at /score and the game at /game): from the network when
- *   online (so a new deploy shows up at once), from the cache when not.
+ * - The pages (the 3D lessons at / and in each language at /zh-hans and /en, the scoreboard at /score and
+ *   the game at /game): from the network when online (so a new deploy shows up at once), from the cache when not.
  * - Build files under /_next/static/: named by their content, so a cached copy is always right.
  * - Other files of the site (icons, the manifest): from the cache, refreshed in the background.
  *
  * Bump VERSION to drop everything cached by an older worker.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `picklefun-${VERSION}`;
-/** The pages that open offline. Each is stored once, whatever its query (?ch=…). */
-const PAGES = ["/", "/score", "/game"];
+/**
+ * The pages that open offline. Each is stored once, whatever its query (?ch=…). Add a
+ * language's home page here when it is turned on in lib/i18n.ts.
+ */
+const PAGES = ["/", "/zh-hans", "/en", "/score", "/game"];
 const SHELL = [...PAGES, "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      // The plain address can redirect to the visitor's language; a redirect cannot stand in
+      // for a page, so only what answers directly is kept, and the rest fills in as it is visited.
+      .then((cache) =>
+        Promise.all(
+          SHELL.map((url) =>
+            fetch(url)
+              .then((response) => (response.ok && !response.redirected ? cache.put(url, response) : undefined))
+              .catch(() => {}),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });

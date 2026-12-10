@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useBoot } from "@/lib/boot";
-import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { useRestored } from "../useAppState";
 import { Logo } from "./Logo";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   code: { zh: "下載球場中…", en: "Downloading the court…" },
@@ -26,7 +27,7 @@ export function Loader() {
   const ready = useBoot((s) => s.ready);
   // The language is only known once the address and saved preferences are read, so words wait for that.
   const restored = useRestored();
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const [progress, setProgress] = useState(0.06);
   const [held, setHeld] = useState(true);
   const [gone, setGone] = useState(false);
@@ -72,12 +73,12 @@ export function Loader() {
         <p className="font-brand text-4xl font-extrabold leading-none text-white">
           Pickle<span className="text-lime-300">Fun</span>
         </p>
-        <p className={`h-5 text-sm text-slate-400 transition-opacity ${restored ? "opacity-100" : "opacity-0"}`}>{COPY.sub[lang]}</p>
+        <p className={`h-5 text-sm text-slate-400 transition-opacity ${restored ? "opacity-100" : "opacity-0"}`}>{tr(COPY.sub, lang)}</p>
       </div>
       <div className="flex w-56 flex-col items-center gap-2">
         <div
           role="progressbar"
-          aria-label={restored ? stage[lang] : undefined}
+          aria-label={restored ? tr(stage, lang) : undefined}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(shown * 100)}
@@ -86,7 +87,7 @@ export function Loader() {
           <div className="h-full rounded-full bg-lime-300 transition-[width] duration-200 ease-out" style={{ width: `${shown * 100}%` }} />
         </div>
         <p className={`h-4 text-xs text-slate-500 transition-opacity ${restored ? "opacity-100" : "opacity-0"}`} aria-hidden>
-          {stage[lang]}
+          {tr(stage, lang)}
         </p>
       </div>
     </div>

@@ -4,6 +4,8 @@ import { useApp } from "@/lib/store";
 import { ZONES, ZONE_BY_ID, type Bilingual } from "@/lib/zones";
 import { ChevronLeft } from "./icons";
 import { altOf, MORE } from "./shared";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   intro: {
@@ -15,21 +17,21 @@ const COPY = {
 
 function ZoneDetail() {
   const selected = useApp((s) => s.selected);
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const select = useApp((s) => s.select);
   if (!selected) {
-    return <p className="text-sm leading-relaxed text-slate-300">{COPY.intro[lang]}</p>;
+    return <p className="text-sm leading-relaxed text-slate-300">{tr(COPY.intro, lang)}</p>;
   }
   const zone = ZONE_BY_ID[selected];
   return (
     <div>
-      <h2 className="text-xl font-bold leading-snug text-white">{zone.name[lang]}</h2>
+      <h2 className="text-xl font-bold leading-snug text-white">{tr(zone.name, lang)}</h2>
       {altOf(lang, zone.name) && <p className="text-sm text-lime-200">{altOf(lang, zone.name)}</p>}
-      <p className="mt-2.5 text-sm leading-relaxed text-slate-200">{zone.desc[lang]}</p>
+      <p className="mt-2.5 text-sm leading-relaxed text-slate-200">{tr(zone.desc, lang)}</p>
       <ul className="mt-3 flex flex-wrap gap-1.5">
         {zone.facts.map((f) => (
           <li key={f.en} className="rounded-md bg-white/10 px-2 py-1 text-xs tabular-nums text-slate-100">
-            {f[lang]}
+            {tr(f, lang)}
           </li>
         ))}
       </ul>
@@ -39,7 +41,7 @@ function ZoneDetail() {
         className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-slate-300 underline-offset-4 hover:text-white hover:underline pointer-coarse:mt-1 pointer-coarse:min-h-11"
       >
         <ChevronLeft className="h-4 w-4" />
-        {COPY.overview[lang]}
+        {tr(COPY.overview, lang)}
       </button>
     </div>
   );
@@ -47,7 +49,7 @@ function ZoneDetail() {
 
 function ZoneList() {
   const selected = useApp((s) => s.selected);
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const select = useApp((s) => s.select);
   const hover = useApp((s) => s.hover);
   return (
@@ -67,7 +69,7 @@ function ZoneList() {
                 active ? "bg-lime-300 text-slate-950" : "bg-white/5 text-white hover:bg-white/15"
               }`}
             >
-              <span className="whitespace-nowrap text-sm font-semibold">{z.name[lang]}</span>
+              <span className="whitespace-nowrap text-sm font-semibold">{tr(z.name, lang)}</span>
               {altOf(lang, z.name) && (
                 <span className={`hidden whitespace-nowrap text-xs md:inline ${active ? "text-slate-700" : "text-slate-400"}`}>
                   {altOf(lang, z.name)}

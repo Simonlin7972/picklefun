@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  experimental: {
+    // The pages' root layout sits under the language (app/[lang]) and the tools have their own,
+    // so an address that matches nothing gets app/global-not-found.tsx.
+    globalNotFound: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

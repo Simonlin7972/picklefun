@@ -1,4 +1,5 @@
 import type { Bilingual, Lang } from "./zones";
+import { tr } from "@/lib/i18n";
 
 /** The rules on one card: what a beginner needs on court, and nothing more. */
 
@@ -70,5 +71,5 @@ export const CARD_FOOTER: Bilingual = { zh: "PickleFun 匹克坊 · picklefun.ve
 /** Every character the card prints in a language, so the font can be fetched for just those. */
 export function cardText(lang: Lang): string {
   const parts = [CARD_TITLE, CARD_SUB, CARD_FOOTER, ...RULE_SECTIONS.flatMap((s) => [s.title, ...s.points])];
-  return parts.map((p) => p[lang]).join("") + "PickleFun0123456789-–·.:";
+  return parts.map((p) => tr(p, lang)).join("") + "PickleFun0123456789-–·.:";
 }

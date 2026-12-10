@@ -5,21 +5,23 @@ import { create } from "zustand";
 import { CHAPTERS } from "@/lib/chapters";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { useApp, type ChapterId } from "@/lib/store";
-import { ZONES, type Lang, type ZoneId } from "@/lib/zones";
+import { isLang, LANG_COOKIE, localeOf, pathFor, type Lang } from "@/lib/i18n";
+import { ZONES, type ZoneId } from "@/lib/zones";
 
 /**
  * Where the visitor is (chapter, location, language) lives in the address, so a link
- * opens the same chapter and a reload stays put. Their preferences (language, location,
- * whether the panel is folded) are remembered in the browser for the next visit.
+ * opens the same chapter and a reload stays put: the language is the first part of the
+ * path (/en, /zh-hans), the rest is in the query. Their location and whether the panel
+ * is folded are remembered in the browser for the next visit; their language is kept
+ * in a cookie, which the server reads to send them to their language's address.
  */
 
 const PREFS_KEY = "picklefun.prefs";
 /** Older builds saved only the language, under its own key. */
 const OLD_LANG_KEY = "picklefun.lang";
 
+/** `lang` is only read: builds before the language moved into the address kept it here. */
 type Prefs = { lang?: Lang; scene?: SceneId; panelOpen?: boolean };
-
-const isLang = (v: unknown): v is Lang => v === "zh" || v === "en";
 const isScene = (v: unknown): v is SceneId => typeof v === "string" && Object.hasOwn(SCENES, v);
 const isChapter = (v: unknown): v is ChapterId => CHAPTERS.some((c) => c.id === v);
 const isZone = (v: unknown): v is ZoneId => ZONES.some((z) => z.id === v);
@@ -54,21 +56,17 @@ function savePrefs(prefs: Prefs) {
   }
 }
 
-/**
- * A first visit opens in Chinese whenever the browser lists any Chinese at all: many readers
- * in Taiwan run an English browser with Chinese further down the list. Only a browser with
- * no Chinese in it opens in English.
- */
-function browserLang(): Lang {
-  const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-  return langs.some((l) => l?.toLowerCase().startsWith("zh")) ? "zh" : "en";
+const hasLangCookie = () => document.cookie.split("; ").some((c) => c.startsWith(`${LANG_COOKIE}=`));
+
+/** Remembers the language for a year, for the server to send the next visit to its address. */
+function saveLang(lang: Lang) {
+  document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
 }
 
 function readUrl() {
   const q = new URLSearchParams(window.location.search);
   const ch = q.get("ch");
   const scene = q.get("scene");
-  const lang = q.get("lang");
   const zone = q.get("zone");
   return {
     chapter: isChapter(ch) ? ch : undefined,
@@ -77,7 +75,6 @@ function readUrl() {
     /** A part of the court to highlight on arrival, as the rules page links to. */
     zone: isZone(zone) ? zone : undefined,
     scene: isScene(scene) ? scene : undefined,
-    lang: isLang(lang) ? lang : undefined,
   };
 }
 
@@ -88,27 +85,31 @@ function urlFor(chapter: ChapterId, scene: SceneId, lang: Lang) {
   const put = (key: string, value: string, fallback: string) => (value === fallback ? q.delete(key) : q.set(key, value));
   put("ch", chapter, first.chapter);
   put("scene", scene, first.scene);
-  put("lang", lang, first.lang);
   // A highlighted part is a one-off on arrival, not part of where the visitor is.
   q.delete("zone");
   const search = q.toString();
-  return `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
+  return `${pathFor(lang)}${search ? `?${search}` : ""}${window.location.hash}`;
 }
 
-export function useAppState() {
+/** `lang` is the language of the page as served. */
+export function useAppState(lang: Lang) {
   useEffect(() => {
     const app = useApp.getState();
     const url = readUrl();
     const prefs = readPrefs();
 
-    // The address wins over saved preferences, and those over the browser's language.
-    const lang = url.lang ?? prefs.lang ?? browserLang();
+    // Someone who picked a language before it moved into the address is sent to it once.
+    const saved = prefs.lang && localeOf(prefs.lang).enabled ? prefs.lang : undefined;
+    if (!hasLangCookie() && saved && saved !== lang) {
+      saveLang(saved);
+      window.location.replace(`${pathFor(saved)}${window.location.search}${window.location.hash}`);
+      return;
+    }
     if (url.glossary) {
-      window.location.replace(`/rules/${lang}`);
+      window.location.replace(pathFor(lang, "/rules"));
       return;
     }
     const scene = url.scene ?? prefs.scene;
-    if (lang !== app.lang) app.setLang(lang);
     if (scene && scene !== app.scene) app.setScene(scene);
     if (url.chapter && url.chapter !== app.chapter) app.setChapter(url.chapter);
     if (url.zone && useApp.getState().chapter === "tour") useApp.setState({ selected: url.zone });
@@ -131,8 +132,9 @@ export function useAppState() {
     const unsubscribe = useApp.subscribe((s, prev) => {
       if (s.chapter !== prev.chapter) write(restoring ? "replace" : "push");
       else if (s.scene !== prev.scene || s.lang !== prev.lang) write("replace");
-      if (s.lang !== prev.lang || s.scene !== prev.scene || s.panelOpen !== prev.panelOpen) {
-        savePrefs({ lang: s.lang, scene: s.scene, panelOpen: s.panelOpen });
+      if (s.lang !== prev.lang) saveLang(s.lang);
+      if (s.scene !== prev.scene || s.panelOpen !== prev.panelOpen) {
+        savePrefs({ scene: s.scene, panelOpen: s.panelOpen });
       }
     });
 
@@ -149,5 +151,5 @@ export function useAppState() {
       unsubscribe();
       window.removeEventListener("popstate", onPop);
     };
-  }, []);
+  }, [lang]);
 }

@@ -5,6 +5,8 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { PRIMARY } from "./primitives";
 import { altOf, MORE, More, Segmented, ToneCard } from "./shared";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   hint: {
@@ -19,7 +21,7 @@ const COPY = {
 } satisfies Record<string, Bilingual>;
 
 export function ServePanel() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const side = useApp((s) => s.serveSide);
   const verdict = useApp((s) => s.verdict);
   const setServeSide = useApp((s) => s.setServeSide);
@@ -27,24 +29,24 @@ export function ServePanel() {
   const restart = useApp((s) => s.restart);
   return (
     <>
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{COPY.hint[lang]}</p>
+      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(COPY.hint, lang)}</p>
       <More>
         <Segmented<ServeSide>
           value={side}
           onChange={setServeSide}
           options={[
-            { value: "right", label: COPY.right[lang] },
-            { value: "left", label: COPY.left[lang] },
+            { value: "right", label: tr(COPY.right, lang) },
+            { value: "left", label: tr(COPY.left, lang) },
           ]}
         />
       </More>
       {verdict && (
-        <ToneCard tone={verdict.ok ? "ok" : "fault"} title={verdict.title[lang]} sub={altOf(lang, verdict.title)}>
-          {verdict.desc[lang]}
+        <ToneCard tone={verdict.ok ? "ok" : "fault"} title={tr(verdict.title, lang)} sub={altOf(lang, verdict.title)}>
+          {tr(verdict.desc, lang)}
         </ToneCard>
       )}
       <div className={MORE}>
-        <p className="mb-1.5 text-xs font-medium text-slate-400">{COPY.tryThese[lang]}</p>
+        <p className="mb-1.5 text-xs font-medium text-slate-400">{tr(COPY.tryThese, lang)}</p>
         <ul className="flex flex-wrap gap-1.5">
           {presetsFor(side).map((p) => (
             <li key={p.id}>
@@ -53,7 +55,7 @@ export function ServePanel() {
                 onClick={() => aimServe(p.target, true)}
                 className="rounded-lg bg-white/10 px-2.5 py-1.5 text-sm text-white transition hover:bg-white/20 pointer-coarse:min-h-11 pointer-coarse:px-3.5"
               >
-                {p.label[lang]}
+                {tr(p.label, lang)}
               </button>
             </li>
           ))}
@@ -64,16 +66,16 @@ export function ServePanel() {
         onClick={restart}
         className={`${PRIMARY} h-11 shrink-0 px-4 text-sm`}
       >
-        {COPY.again[lang]}
+        {tr(COPY.again, lang)}
       </button>
       <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{COPY.rules[lang]}</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
         <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
           {SERVE_RULES.map((r) => (
-            <li key={r.en}>{r[lang]}</li>
+            <li key={r.en}>{tr(r, lang)}</li>
           ))}
         </ol>
-        <p className="mt-2 text-sm leading-relaxed text-slate-300">{DROP_SERVE_NOTE[lang]}</p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-300">{tr(DROP_SERVE_NOTE, lang)}</p>
       </details>
     </>
   );

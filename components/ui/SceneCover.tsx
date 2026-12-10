@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { COVER_MS, useBoot } from "@/lib/boot";
 import { SCENES, type SceneId } from "@/lib/scenes";
-import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { Logo } from "./Logo";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = { going: { zh: "前往", en: "Heading to" } } satisfies Record<string, Bilingual>;
 
@@ -16,7 +17,7 @@ const COPY = { going: { zh: "前往", en: "Heading to" } } satisfies Record<stri
  */
 export function SceneCover() {
   const switching = useBoot((s) => s.switching);
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   // Keeps the name while the cover fades out.
   const [shown, setShown] = useState<SceneId | null>(switching);
   if (switching && switching !== shown) setShown(switching);
@@ -37,7 +38,7 @@ export function SceneCover() {
             <Logo className="loader-ball absolute left-0 top-0 h-12 w-12" />
           </div>
           <p className="text-sm font-medium text-white/90">
-            {COPY.going[lang]} {SCENES[shown].name[lang]}…
+            {tr(COPY.going, lang)} {tr(SCENES[shown].name, lang)}…
           </p>
         </>
       )}

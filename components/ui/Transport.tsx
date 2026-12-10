@@ -3,6 +3,8 @@
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ArrowCounterClockwise, Pause, Play, SkipBack, SkipForward, type Icon } from "./icons";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   prev: { zh: "上一步", en: "Previous step" },
@@ -38,7 +40,7 @@ export function IconButton({ label, icon: Glyph, onClick, primary }: { label: st
 
 /** Play, pause, step and slow-motion controls for the current rally. */
 export function Transport() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const playing = useApp((s) => s.playing);
   const slow = useApp((s) => s.slow);
   const step = useApp((s) => s.step);
@@ -48,13 +50,13 @@ export function Transport() {
   const toggleSlow = useApp((s) => s.toggleSlow);
   return (
     <div className="flex items-center gap-2">
-      <IconButton label={COPY.prev[lang]} icon={ICON.prev} onClick={() => playStep(step - 1)} />
+      <IconButton label={tr(COPY.prev, lang)} icon={ICON.prev} onClick={() => playStep(step - 1)} />
       {playing ? (
-        <IconButton label={COPY.pause[lang]} icon={ICON.pause} onClick={pause} primary />
+        <IconButton label={tr(COPY.pause, lang)} icon={ICON.pause} onClick={pause} primary />
       ) : (
-        <IconButton label={COPY.play[lang]} icon={ICON.play} onClick={play} primary />
+        <IconButton label={tr(COPY.play, lang)} icon={ICON.play} onClick={play} primary />
       )}
-      <IconButton label={COPY.next[lang]} icon={ICON.next} onClick={() => playStep(step + 1)} />
+      <IconButton label={tr(COPY.next, lang)} icon={ICON.next} onClick={() => playStep(step + 1)} />
       <button
         type="button"
         onClick={toggleSlow}
@@ -63,7 +65,7 @@ export function Transport() {
           slow ? "bg-lime-300 text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
         }`}
       >
-        {COPY.slow[lang]}
+        {tr(COPY.slow, lang)}
       </button>
     </div>
   );

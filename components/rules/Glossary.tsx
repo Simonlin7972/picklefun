@@ -5,6 +5,7 @@ import { CHAPTERS } from "@/lib/chapters";
 import { TERM_GROUPS, TERMS, type Term, type TermGroup } from "@/lib/glossary";
 import type { Bilingual, Lang } from "@/lib/zones";
 import { ChevronRight } from "../ui/icons";
+import { englishBeside, pathFor, tr } from "@/lib/i18n";
 
 const COPY = {
   heading: { zh: "術語", en: "Terms" },
@@ -15,8 +16,9 @@ const COPY = {
   none: { zh: "找不到符合的術語。", en: "No terms match." },
 } satisfies Record<string, Bilingual>;
 
-/** A search matches either language, whichever one is on screen. */
-const matches = (t: Term, q: string) => `${t.term.zh} ${t.term.en} ${t.def.zh} ${t.def.en}`.toLowerCase().includes(q);
+/** A search matches the language on screen, Traditional Chinese or English, whichever the reader types. */
+const matches = (t: Term, q: string, lang: Lang) =>
+  `${tr(t.term, lang)} ${t.term.zh} ${t.term.en} ${tr(t.def, lang)} ${t.def.zh} ${t.def.en}`.toLowerCase().includes(q);
 
 const LINK =
   "inline-flex items-center gap-0.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-lime-200 hover:text-slate-950 pointer-coarse:min-h-10 pointer-coarse:px-3 pointer-coarse:text-sm print:hidden";
@@ -27,21 +29,21 @@ function TermItem({ term, lang, shown }: { term: Term; lang: Lang; shown: boolea
     // A term the filter hides still prints: the printed sheet is always the whole list.
     <li className={`break-inside-avoid ${shown ? "" : "hidden print:block"}`}>
       <p className="font-bold text-slate-900">
-        {term.term[lang]}
-        {lang === "zh" && <span className="ml-2 text-xs font-medium text-slate-400">{term.term.en}</span>}
+        {tr(term.term, lang)}
+        {englishBeside(term.term, lang) && <span className="ml-2 text-xs font-medium text-slate-400">{term.term.en}</span>}
       </p>
-      <p className="mt-0.5 text-[15px] leading-relaxed text-slate-700">{term.def[lang]}</p>
+      <p className="mt-0.5 text-[15px] leading-relaxed text-slate-700">{tr(term.def, lang)}</p>
       {(term.zone || chapter) && (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {term.zone && (
-            <a href={`/?zone=${term.zone}&lang=${lang}`} className={LINK}>
-              {COPY.show[lang]}
+            <a href={`${pathFor(lang)}?zone=${term.zone}`} className={LINK}>
+              {tr(COPY.show, lang)}
               <ChevronRight className="h-3.5 w-3.5" />
             </a>
           )}
           {chapter && (
-            <a href={`/?ch=${chapter.id}&lang=${lang}`} className={LINK}>
-              {COPY.demo[lang].replace("{chapter}", chapter.title[lang])}
+            <a href={`${pathFor(lang)}?ch=${chapter.id}`} className={LINK}>
+              {tr(COPY.demo, lang).replace("{chapter}", tr(chapter.title, lang))}
               <ChevronRight className="h-3.5 w-3.5" />
             </a>
           )}
@@ -56,7 +58,7 @@ export function Glossary({ lang }: { lang: Lang }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<TermGroup | "all">("all");
   const q = query.trim().toLowerCase();
-  const isShown = (t: Term) => (group === "all" || t.group === group) && (!q || matches(t, q));
+  const isShown = (t: Term) => (group === "all" || t.group === group) && (!q || matches(t, q, lang));
   const any = TERMS.some(isShown);
   const chip = (active: boolean) =>
     `h-8 shrink-0 rounded-full px-3 text-sm font-medium transition pointer-coarse:h-10 pointer-coarse:px-4 ${
@@ -65,38 +67,38 @@ export function Glossary({ lang }: { lang: Lang }) {
 
   return (
     <section className="mt-10 border-t border-slate-200 pt-6 print:mt-0 print:break-before-page print:border-0 print:pt-0">
-      <h2 className="text-2xl font-bold">{COPY.heading[lang]}</h2>
+      <h2 className="text-2xl font-bold">{tr(COPY.heading, lang)}</h2>
 
       <div className="mt-4 flex flex-col gap-2 print:hidden">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={COPY.search[lang]}
-          aria-label={COPY.search[lang]}
+          placeholder={tr(COPY.search, lang)}
+          aria-label={tr(COPY.search, lang)}
           // 16px text keeps iOS from zooming the page when the field is focused.
           className="h-10 w-full rounded-xl bg-slate-100 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500 md:max-w-sm"
         />
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => setGroup("all")} aria-pressed={group === "all"} className={chip(group === "all")}>
-            {COPY.all[lang]}
+            {tr(COPY.all, lang)}
           </button>
           {TERM_GROUPS.map((g) => (
             <button key={g.id} type="button" onClick={() => setGroup(g.id)} aria-pressed={group === g.id} className={chip(group === g.id)}>
-              {g.label[lang]}
+              {tr(g.label, lang)}
             </button>
           ))}
         </div>
       </div>
 
-      {!any && <p className="mt-4 text-sm text-slate-500 print:hidden">{COPY.none[lang]}</p>}
+      {!any && <p className="mt-4 text-sm text-slate-500 print:hidden">{tr(COPY.none, lang)}</p>}
 
       {TERM_GROUPS.map((g) => {
         const terms = TERMS.filter((t) => t.group === g.id);
         const visible = terms.some(isShown);
         return (
           <div key={g.id} className={`mt-6 ${visible ? "" : "hidden print:block"}`}>
-            <h3 className="text-sm font-bold tracking-wide text-slate-400">{g.label[lang]}</h3>
+            <h3 className="text-sm font-bold tracking-wide text-slate-400">{tr(g.label, lang)}</h3>
             <ul className="mt-2 grid gap-x-8 gap-y-4 md:grid-cols-2 print:grid-cols-2 print:gap-y-3">
               {terms.map((t) => (
                 <TermItem key={t.id} term={t} lang={lang} shown={isShown(t)} />

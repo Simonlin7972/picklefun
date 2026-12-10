@@ -5,6 +5,8 @@ import type { Demo } from "@/lib/rally";
 import { useApp } from "@/lib/store";
 import type { Bilingual, Lang } from "@/lib/zones";
 import { Check, X } from "./icons";
+import { englishBeside, tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 // The plain controls live apart from the lessons, so pages without the 3D court can use them too.
 export { Modal, Segmented, useLayout } from "./primitives";
@@ -13,7 +15,7 @@ export { Modal, Segmented, useLayout } from "./primitives";
  * The English term shown beside the Chinese one, so Chinese readers learn both.
  * The English interface is English only, so there it returns null.
  */
-export const altOf = (lang: Lang, text: Bilingual): string | null => (lang === "zh" ? text.en : null);
+export const altOf = (lang: Lang, text: Bilingual): string | null => englishBeside(text, lang);
 
 /**
  * Marks a part of a lesson that waits until the sheet is pulled up on a phone. The sheet's
@@ -43,7 +45,7 @@ export function ToneCard({ tone, title, sub, children }: { tone: "ok" | "fault";
 
 /** The steps of the current rally. The active one is open; clicking a step replays it. */
 export function StepList() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const steps = useApp((s) => s.rally?.steps);
   const current = useApp((s) => s.step);
   const playStep = useApp((s) => s.playStep);
@@ -72,10 +74,10 @@ export function StepList() {
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-white">
-                  {s.title[lang]}
+                  {tr(s.title, lang)}
                   {altOf(lang, s.title) && <span className="ml-2 text-xs font-normal text-slate-400">{altOf(lang, s.title)}</span>}
                 </span>
-                {active && <span className="mt-1 block text-sm leading-relaxed text-slate-200">{s.desc[lang]}</span>}
+                {active && <span className="mt-1 block text-sm leading-relaxed text-slate-200">{tr(s.desc, lang)}</span>}
               </span>
             </button>
           </li>
@@ -87,7 +89,7 @@ export function StepList() {
 
 /** Chooses one example from a list. A mark shows whether it ends legally or in a fault. */
 export function DemoPicker({ demos, value, onChange }: { demos: Demo[]; value: string; onChange: (id: string) => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   return (
     <ul className="flex flex-wrap gap-1.5">
       {demos.map((d) => {
@@ -107,7 +109,7 @@ export function DemoPicker({ demos, value, onChange }: { demos: Demo[]; value: s
               ) : (
                 <X className={`h-4 w-4 shrink-0 ${active ? "text-red-600" : "text-red-300"}`} />
               )}
-              {d.label[lang]}
+              {tr(d.label, lang)}
             </button>
           </li>
         );

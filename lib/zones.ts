@@ -1,7 +1,10 @@
 import { COURT } from "./court";
 
-export type Lang = "zh" | "en";
-export type Bilingual = Record<Lang, string>;
+import type { Text } from "./i18n";
+
+export type { Lang } from "./i18n";
+/** Text in every language the site speaks; see lib/i18n. */
+export type Bilingual = Text;
 
 export type ZoneId =
   | "baseline"

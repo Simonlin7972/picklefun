@@ -18,6 +18,8 @@ import { TEAM } from "@/lib/teams";
 import { MORE, More, Segmented } from "./shared";
 import { ClipboardText, SkipForward } from "./icons";
 import { ICON, IconButton } from "./Transport";
+import { isChinese, tr, zhText } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 export { TEAM } from "@/lib/teams";
 
@@ -76,10 +78,16 @@ const callText = (g: Game) => callOf(g).join("–");
 
 /** What the last rally did to the score, in words. */
 export function explain(g: Game, lang: Lang): Said {
+  const said = explainIn(g, lang);
+  return { ...said, title: zhText(lang, said.title), desc: zhText(lang, said.desc) };
+}
+
+/** The Chinese is written here in Traditional and converted for Simplified; other languages get the English. */
+function explainIn(g: Game, lang: Lang): Said {
   const e = g.event;
-  const zh = lang === "zh";
+  const zh = isChinese(lang);
   const server = playerName(g.serving, g.server);
-  const serving = TEAM[g.serving].name[lang];
+  const serving = tr(TEAM[g.serving].name, lang);
   switch (e.kind) {
     case "start":
       return {
@@ -146,8 +154,8 @@ export function explain(g: Game, lang: Lang): Said {
 /** How a rally was won, in words. */
 function rallyLine(entry: MatchLogEntry, lang: Lang): string {
   const { kind, by, serve, shots, smash } = entry.ending;
-  const team = TEAM[entry.winner].name[lang];
-  if (lang === "zh") {
+  const team = tr(TEAM[entry.winner].name, lang);
+  if (isChinese(lang)) {
     const how =
       kind === "net"
         ? serve
@@ -162,7 +170,7 @@ function rallyLine(entry: MatchLogEntry, lang: Lang): string {
             : smash
               ? `對手把球挑高，${by} 高壓殺球得分`
               : `${by} 打出致勝球，對手沒接到`;
-    return `${shots > 1 ? `來回 ${shots} 拍，` : ""}${how}，${team}贏這一球。`;
+    return zhText(lang, `${shots > 1 ? `來回 ${shots} 拍，` : ""}${how}，${team}贏這一球。`);
   }
   const how =
     kind === "net"
@@ -186,11 +194,11 @@ function serveLine(g: Game, n: number, lang: Lang): Said {
   const server = playerName(g.serving, g.server);
   const receiver = playerName(otherTeam(g.serving), receiverOf(g));
   const right = serverOnRight(g);
-  return lang === "zh"
+  return isChinese(lang)
     ? {
         tone: "plain",
-        title: `第 ${n} 球：${server} 發球`,
-        desc: `${server} 從${right ? "右" : "左"}邊發給對角的 ${receiver}。發球前先報分：${callText(g)}。`,
+        title: zhText(lang, `第 ${n} 球：${server} 發球`),
+        desc: zhText(lang, `${server} 從${right ? "右" : "左"}邊發給對角的 ${receiver}。發球前先報分：${callText(g)}。`),
       }
     : {
         tone: "plain",
@@ -206,7 +214,7 @@ const TONE_CLASS = {
 };
 
 export function ScoreCall({ game }: { game: Game }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const won = game.winner;
   const call = won ? [game.score[won], game.score[otherTeam(won)]] : callOf(game);
   const captions = won
@@ -214,14 +222,14 @@ export function ScoreCall({ game }: { game: Game }) {
     : [COPY.servingScore, COPY.receivingScore, COPY.serverNo];
   return (
     <div className="rounded-xl bg-white/5 p-2 ring-1 ring-white/10 md:p-3">
-      <p className="text-xs font-medium text-slate-400">{(won ? COPY.final : COPY.call)[lang]}</p>
+      <p className="text-xs font-medium text-slate-400">{tr(won ? COPY.final : COPY.call, lang)}</p>
       <div className="flex items-start justify-center gap-2 md:mt-1">
         {call.map((n, i) => (
           <div key={i} className="flex items-start gap-2">
             {i > 0 && <span className="text-3xl font-bold text-slate-500 md:pt-1">–</span>}
             <div className="flex w-16 flex-col items-center">
               <span className={`text-4xl font-bold leading-none tabular-nums md:text-5xl ${i === 2 ? "text-lime-300" : "text-white"}`}>{n}</span>
-              <span className="mt-1 text-center text-[11px] leading-tight text-slate-400">{captions[i][lang]}</span>
+              <span className="mt-1 text-center text-[11px] leading-tight text-slate-400">{tr(captions[i], lang)}</span>
             </div>
           </div>
         ))}
@@ -231,7 +239,7 @@ export function ScoreCall({ game }: { game: Game }) {
 }
 
 function Scoreboard({ game }: { game: Game }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   return (
     <div className="hidden grid-cols-2 gap-2 md:grid">
       {(["A", "B"] as const).map((team) => {
@@ -240,8 +248,8 @@ function Scoreboard({ game }: { game: Game }) {
           <div key={team} className={`rounded-xl p-2.5 ring-1 ${serving ? "bg-white/10 ring-lime-300/60" : "bg-white/5 ring-white/10"}`}>
             <div className="flex items-center gap-1.5">
               <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: TEAM[team].color }} />
-              <span className="text-sm font-semibold text-white">{TEAM[team].name[lang]}</span>
-              {serving && <span className="ml-auto rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">{COPY.serving[lang]}</span>}
+              <span className="text-sm font-semibold text-white">{tr(TEAM[team].name, lang)}</span>
+              {serving && <span className="ml-auto rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">{tr(COPY.serving, lang)}</span>}
             </div>
             <div className="mt-0.5 flex items-baseline justify-between">
               <span className="text-xs text-slate-400">
@@ -258,7 +266,7 @@ function Scoreboard({ game }: { game: Game }) {
 
 /** The commentary: who serves while a rally plays, then how it was won and what that did to the score. */
 function Commentary() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const game = useApp((s) => s.game);
   const phase = useApp((s) => s.matchPhase);
   const log = useApp((s) => s.matchLog);
@@ -275,14 +283,14 @@ function Commentary() {
     <div className={`rounded-xl p-3 ring-1 ${TONE_CLASS[said.tone]}`} aria-live="polite">
       <p className="text-base font-bold leading-snug text-white">{said.title}</p>
       <p className="mt-1 text-sm leading-relaxed text-slate-100">{said.desc}</p>
-      {mode === "manual" && !last && phase !== "playing" && <p className="mt-1.5 text-sm text-slate-300">{COPY.manualHint[lang]}</p>}
-      {mode === "sim" && finished && !game.winner && <p className="mt-1.5 text-sm text-slate-300">{COPY.done[lang]}</p>}
+      {mode === "manual" && !last && phase !== "playing" && <p className="mt-1.5 text-sm text-slate-300">{tr(COPY.manualHint, lang)}</p>}
+      {mode === "sim" && finished && !game.winner && <p className="mt-1.5 text-sm text-slate-300">{tr(COPY.done, lang)}</p>}
     </div>
   );
 }
 
 function SimControls() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   // Once the scenario has nothing left to play, the button offers to play it again.
   const playing = useApp((s) => s.playing && (canContinue(s) || s.matchPhase === "playing"));
   const slow = useApp((s) => s.slow);
@@ -292,9 +300,9 @@ function SimControls() {
   const toggleSlow = useApp((s) => s.toggleSlow);
   return (
     <div className="flex items-center gap-2">
-      <IconButton label={COPY.restart[lang]} icon={ICON.restart} onClick={restartMatch} />
-      <IconButton label={(playing ? COPY.pause : COPY.play)[lang]} icon={playing ? ICON.pause : ICON.play} onClick={toggleMatchPlay} primary />
-      <IconButton label={COPY.next[lang]} icon={ICON.next} onClick={skipRally} />
+      <IconButton label={tr(COPY.restart, lang)} icon={ICON.restart} onClick={restartMatch} />
+      <IconButton label={tr(playing ? COPY.pause : COPY.play, lang)} icon={playing ? ICON.pause : ICON.play} onClick={toggleMatchPlay} primary />
+      <IconButton label={tr(COPY.next, lang)} icon={ICON.next} onClick={skipRally} />
       <button
         type="button"
         onClick={toggleSlow}
@@ -303,14 +311,14 @@ function SimControls() {
           slow ? "bg-lime-300 text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
         }`}
       >
-        {COPY.slow[lang]}
+        {tr(COPY.slow, lang)}
       </button>
     </div>
   );
 }
 
 function ScenarioPicker() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const scenarioId = useApp((s) => s.scenarioId);
   const setScenario = useApp((s) => s.setScenario);
   return (
@@ -328,19 +336,19 @@ function ScenarioPicker() {
                   active ? "bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20"
                 }`}
               >
-                {sc.label[lang]}
+                {tr(sc.label, lang)}
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="text-sm leading-relaxed text-slate-300">{SCENARIO_BY_ID[scenarioId].blurb[lang]}</p>
+      <p className="text-sm leading-relaxed text-slate-300">{tr(SCENARIO_BY_ID[scenarioId].blurb, lang)}</p>
     </>
   );
 }
 
 function ManualControls({ game }: { game: Game }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const busy = useApp((s) => s.matchPhase === "playing");
   const canUndo = useApp((s) => s.gameHistory.length > 0 && s.matchPhase !== "playing");
   const startRally = useApp((s) => s.startRally);
@@ -352,7 +360,7 @@ function ManualControls({ game }: { game: Game }) {
     <>
       {!game.winner && (
         <div>
-          <p className="mb-1.5 text-xs font-medium text-slate-400">{COPY.who[lang]}</p>
+          <p className="mb-1.5 text-xs font-medium text-slate-400">{tr(COPY.who, lang)}</p>
           <div className="grid grid-cols-2 gap-2">
             {(["A", "B"] as const).map((team) => (
               <button
@@ -363,8 +371,8 @@ function ManualControls({ game }: { game: Game }) {
                 className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-white ring-1 ring-white/20 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ background: TEAM[team].color }}
               >
-                <span className="text-base font-bold leading-tight">{COPY.wins[lang].replace("{team}", TEAM[team].name[lang])}</span>
-                <span className="text-xs text-white/85">{(game.serving === team ? COPY.asServing : COPY.asReceiving)[lang]}</span>
+                <span className="text-base font-bold leading-tight">{tr(COPY.wins, lang).replace("{team}", tr(TEAM[team].name, lang))}</span>
+                <span className="text-xs text-white/85">{tr(game.serving === team ? COPY.asServing : COPY.asReceiving, lang)}</span>
               </button>
             ))}
           </div>
@@ -373,12 +381,12 @@ function ManualControls({ game }: { game: Game }) {
       <div className="flex gap-2">
         {busy ? (
           <button type="button" onClick={skipRally} className={`${small} inline-flex items-center justify-center gap-1.5 bg-white/10 text-white hover:bg-white/20`}>
-            {COPY.next[lang]}
+            {tr(COPY.next, lang)}
             <SkipForward className="h-4 w-4" />
           </button>
         ) : (
           <button type="button" onClick={undoRally} disabled={!canUndo} className={`${small} bg-white/10 text-white hover:bg-white/20`}>
-            {COPY.undo[lang]}
+            {tr(COPY.undo, lang)}
           </button>
         )}
         <button
@@ -386,7 +394,7 @@ function ManualControls({ game }: { game: Game }) {
           onClick={restartMatch}
           className={`${small} ${game.winner ? "bg-lime-300 font-semibold text-slate-950 hover:bg-lime-200" : "bg-white/10 text-white hover:bg-white/20"}`}
         >
-          {COPY.newGame[lang]}
+          {tr(COPY.newGame, lang)}
         </button>
       </div>
     </>
@@ -395,13 +403,13 @@ function ManualControls({ game }: { game: Game }) {
 
 /** Every rally so far, newest first, with the score it left. */
 function MatchLog() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const log = useApp((s) => s.matchLog);
   if (log.length === 0) return null;
   return (
     <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
       <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">
-        {COPY.log[lang]} <span className="font-normal text-slate-400">({log.length})</span>
+        {tr(COPY.log, lang)} <span className="font-normal text-slate-400">({log.length})</span>
       </summary>
       <ol className="mt-2 flex flex-col gap-1">
         {log
@@ -425,7 +433,7 @@ function MatchLog() {
 }
 
 export function ScorePanel() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const mode = useApp((s) => s.scoreMode);
   const game = useApp((s) => s.game);
   const setScoreMode = useApp((s) => s.setScoreMode);
@@ -437,8 +445,8 @@ export function ScorePanel() {
           value={mode}
           onChange={setScoreMode}
           options={[
-            { value: "sim", label: COPY.sim[lang] },
-            { value: "manual", label: COPY.manual[lang] },
+            { value: "sim", label: tr(COPY.sim, lang) },
+            { value: "manual", label: tr(COPY.manual, lang) },
           ]}
         />
         {mode === "sim" && <ScenarioPicker />}
@@ -449,10 +457,10 @@ export function ScorePanel() {
       <Scoreboard game={game} />
       <MatchLog />
       <details className={`border-t border-white/10 pt-3 pointer-coarse:pt-0 ${MORE}`}>
-        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{COPY.rules[lang]}</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-white pointer-coarse:py-3">{tr(COPY.rules, lang)}</summary>
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-200">
           {RULES.map((r) => (
-            <li key={r.en}>{r[lang]}</li>
+            <li key={r.en}>{tr(r, lang)}</li>
           ))}
         </ul>
       </details>
@@ -462,7 +470,7 @@ export function ScorePanel() {
         className={`flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20 active:scale-[0.98] ${MORE}`}
       >
         <ClipboardText className="h-5 w-5 shrink-0 text-lime-300" />
-        {COPY.scoreboard[lang]}
+        {tr(COPY.scoreboard, lang)}
       </Link>
     </>
   );

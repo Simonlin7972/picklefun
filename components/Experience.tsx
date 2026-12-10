@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Analytics } from "@vercel/analytics/react";
 import { unlockAudio } from "@/lib/sound";
 import { useApp } from "@/lib/store";
-import type { Bilingual, Lang } from "@/lib/zones";
+import { SITE_TITLE } from "@/lib/site";
 import { Hud } from "./ui/Hud";
 import { Labels } from "./ui/Labels";
 import { Loader } from "./ui/Loader";
@@ -14,12 +14,8 @@ import { useAppState, useRestored } from "./useAppState";
 import { useKeyboard } from "./useKeyboard";
 import { useLessonProgress } from "./useLessonProgress";
 import { usePwa } from "./usePwa";
-
-const COPY = {
-  title: { zh: "PickleFun | 匹克坊", en: "PickleFun | Pickleball starter simulator" },
-} satisfies Record<string, Bilingual>;
-
-const HTML_LANG: Record<Lang, string> = { zh: "zh-Hant", en: "en" };
+import { localeOf, tr, type Lang } from "@/lib/i18n";
+import { PageLang, useLang } from "./useLang";
 
 // three.js needs WebGL and `document`, so the scene only ever renders in the browser.
 // The loading screen covers it until it is up.
@@ -27,10 +23,10 @@ const Scene = dynamic(() => import("./scene/Scene"), { ssr: false });
 
 /** Keeps the page title and the document's language in step with the chosen language. */
 function useDocumentLanguage() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   useEffect(() => {
-    document.documentElement.lang = HTML_LANG[lang];
-    document.title = COPY.title[lang];
+    document.documentElement.lang = localeOf(lang).html;
+    document.title = tr(SITE_TITLE, lang);
   }, [lang]);
 }
 
@@ -60,23 +56,30 @@ function useAudioUnlock() {
   }, []);
 }
 
-export default function Experience() {
-  useAppState();
+export default function Experience({ lang }: { lang: Lang }) {
+  // In the browser the store starts in the page's language before anything reads it,
+  // so the first render matches the server's; the language menu changes it from there.
+  useState(() => {
+    if (typeof window !== "undefined") useApp.setState({ lang });
+  });
+  useAppState(lang);
   useAudioUnlock();
   useDocumentLanguage();
   useKeyboard();
   useLessonProgress();
   usePwa();
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-slate-900">
-      <div className="absolute inset-0 isolate">
-        <Scene />
-      </div>
-      <Labels />
-      <SceneCover />
-      <Hud />
-      <Loader />
-      <ChapterAnalytics />
-    </main>
+    <PageLang value={lang}>
+      <main className="relative h-dvh w-full overflow-hidden bg-slate-900">
+        <div className="absolute inset-0 isolate">
+          <Scene />
+        </div>
+        <Labels />
+        <SceneCover />
+        <Hud />
+        <Loader />
+        <ChapterAnalytics />
+      </main>
+    </PageLang>
   );
 }

@@ -13,10 +13,13 @@ import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { CloseButton, PRIMARY, Switch } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle, Translate } from "./icons";
+import { ArrowCounterClockwise, Check, ChevronDown, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle, Translate } from "./icons";
+import { ENABLED_LOCALES, formatDate, isChinese, localeOf, pathFor, tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   more: { zh: "更多選項", en: "More options" },
+  latest: { zh: "最新", en: "Latest" },
   watchGame: { zh: "比賽模擬", en: "Simulated game" },
   scoreboard: { zh: "即時計分器", en: "Live scoreboard" },
   fingerPickle: { zh: "手指匹克遊戲", en: "Finger Pickle game" },
@@ -70,7 +73,7 @@ const iosBrowser = () =>
 
 /** The "about" popup, a native modal dialog so focus and Escape are handled for free. */
 function About({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const ios = useSyncExternalStore(subscribeNothing, iosBrowser, () => false);
@@ -100,19 +103,19 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
               <span className="font-brand text-[1.75rem] font-extrabold leading-none">
                 Pickle<span className="text-lime-300">Fun</span>
               </span>
-              {lang === "zh" && <span className="ml-2 text-lg font-semibold text-slate-300">匹克坊</span>}
+              {isChinese(lang) && <span className="ml-2 text-lg font-semibold text-slate-300">匹克坊</span>}
             </p>
             <h2 id={titleId} className="mt-1 text-sm text-slate-400">
-              {COPY.aboutTitle[lang]}
+              {tr(COPY.aboutTitle, lang)}
             </h2>
           </div>
-          <CloseButton label={COPY.close[lang]} onClick={onClose} className="-mt-2.5 -mr-2.5" />
+          <CloseButton label={tr(COPY.close, lang)} onClick={onClose} className="-mt-2.5 -mr-2.5" />
         </div>
-        <p className="text-sm leading-relaxed text-slate-200">{COPY.aboutBody[lang]}</p>
+        <p className="text-sm leading-relaxed text-slate-200">{tr(COPY.aboutBody, lang)}</p>
         <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-slate-400">
-          <p>{COPY.aboutTip[lang]}</p>
-          <p className="hidden pointer-fine:block">{COPY.aboutKeys[lang]}</p>
-          {ios && <p>{COPY.aboutIos[lang]}</p>}
+          <p>{tr(COPY.aboutTip, lang)}</p>
+          <p className="hidden pointer-fine:block">{tr(COPY.aboutKeys, lang)}</p>
+          {ios && <p>{tr(COPY.aboutIos, lang)}</p>}
         </div>
         <p className="border-t border-white/10 pt-4 text-sm text-slate-400">
           Made by <span className="font-semibold text-lime-300">Simon Lin</span>
@@ -124,13 +127,13 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 /** How to move around the court, as a popup: on a phone this takes the place of the ? button. */
 function Guide({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const titleId = useId();
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-slate-950/95 p-0">
       <div className="flex flex-col gap-4 p-5">
         <h2 id={titleId} className="text-base font-bold">
-          {HELP_TITLE[lang]}
+          {tr(HELP_TITLE, lang)}
         </h2>
         <HelpRows />
         <button
@@ -138,24 +141,16 @@ function Guide({ open, onClose }: { open: boolean; onClose: () => void }) {
           onClick={onClose}
           className={`${PRIMARY} h-11 self-end px-5 text-sm`}
         >
-          {HELP_OK[lang]}
+          {tr(HELP_OK, lang)}
         </button>
       </div>
     </Modal>
   );
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "2026-12-09" as 2026 年 12 月 9 日 or Dec 9, 2026, the same on server and client. */
-function formatDate(iso: string, lang: "zh" | "en") {
-  const [y, m, d] = iso.split("-").map(Number);
-  return lang === "zh" ? `${y} 年 ${m} 月 ${d} 日` : `${MONTHS[m - 1]} ${d}, ${y}`;
-}
-
 /** The "what's new" popup: updates by day, newest first, scrolling under a fixed header. */
 function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const titleId = useId();
   return (
     <Modal
@@ -167,11 +162,11 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-6 pb-4 pt-6">
         <div>
           <h2 id={titleId} className="text-xl font-bold leading-tight tracking-tight">
-            {COPY.changelog[lang]}
+            {tr(COPY.changelog, lang)}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">{COPY.changelogSub[lang]}</p>
+          <p className="mt-1 text-sm text-slate-400">{tr(COPY.changelogSub, lang)}</p>
         </div>
-        <CloseButton label={COPY.close[lang]} onClick={onClose} className="-mt-2.5 -mr-2.5" />
+        <CloseButton label={tr(COPY.close, lang)} onClick={onClose} className="-mt-2.5 -mr-2.5" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
         {CHANGELOG.map((day, i) => (
@@ -180,7 +175,7 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
               <time dateTime={day.date}>{formatDate(day.date, lang)}</time>
               {i === 0 && (
                 <span className="rounded-full bg-lime-300/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-lime-200">
-                  {lang === "zh" ? "最新" : "Latest"}
+                  {tr(COPY.latest, lang)}
                 </span>
               )}
             </h3>
@@ -188,7 +183,7 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
               {day.items.map((item) => (
                 <li key={item.en} className="flex gap-2.5 text-sm leading-relaxed text-slate-200">
                   <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500" aria-hidden />
-                  <span>{item[lang]}</span>
+                  <span>{tr(item, lang)}</span>
                 </li>
               ))}
             </ul>
@@ -212,7 +207,7 @@ export type MenuSheet = { open: boolean; slot: HTMLElement | null; show: (open: 
  * go into the lesson's sheet, which the thumb can reach.
  */
 export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const setLang = useApp((s) => s.setLang);
   const scene = useApp((s) => s.scene);
   const [guide, setGuide] = useState(false);
@@ -229,6 +224,13 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
   const [about, setAbout] = useState(false);
   const [changelog, setChangelog] = useState(false);
+  const [langs, setLangs] = useState(false);
+  // The language list starts folded each time the menu opens.
+  const [langsFor, setLangsFor] = useState(open);
+  if (langsFor !== open) {
+    setLangsFor(open);
+    if (!open) setLangs(false);
+  }
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -298,7 +300,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
       ref={menu}
       id={`${id}-menu`}
       role="menu"
-      aria-label={COPY.more[lang]}
+      aria-label={tr(COPY.more, lang)}
       onKeyDown={onMenuKey}
       className={
         inSheet
@@ -317,26 +319,26 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         className={row}
       >
         <Play className={icon} />
-        <span className={label}>{COPY.watchGame[lang]}</span>
+        <span className={label}>{tr(COPY.watchGame, lang)}</span>
       </button>
 
       <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
         <ClipboardText className={icon} />
-        <span className={label}>{COPY.scoreboard[lang]}</span>
+        <span className={label}>{tr(COPY.scoreboard, lang)}</span>
       </Link>
 
       <Link href="/game" role="menuitem" onClick={() => setOpen(false)} className={row}>
         <HandTap className={icon} />
-        <span className={label}>{COPY.fingerPickle[lang]}</span>
+        <span className={label}>{tr(COPY.fingerPickle, lang)}</span>
       </Link>
 
       {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
       {sheet && (
         <button type="button" role="menuitem" aria-haspopup="menu" data-scenes onClick={sheet.scenes} className={row}>
           <MapPin className={icon} />
-          <span className={label}>{COPY.scene[lang]}</span>
+          <span className={label}>{tr(COPY.scene, lang)}</span>
           <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
-            <span className="truncate">{SCENES[scene].name[lang]}</span>
+            <span className="truncate">{tr(SCENES[scene].name, lang)}</span>
             <ChevronRight className="h-4 w-4 shrink-0" />
           </span>
         </button>
@@ -346,39 +348,43 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
 
       <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
         <Ruler className={icon} />
-        <span className={label}>{COPY.dims[lang]}</span>
+        <span className={label}>{tr(COPY.dims, lang)}</span>
         <Switch on={showDims} />
       </button>
 
       <button type="button" role="menuitemcheckbox" aria-checked={sound} onClick={toggleSound} className={row}>
         <SpeakerHigh className={icon} />
-        <span className={label}>{COPY.sound[lang]}</span>
+        <span className={label}>{tr(COPY.sound, lang)}</span>
         <Switch on={sound} />
       </button>
 
-      <div className="flex h-10 shrink-0 break-inside-avoid items-center justify-between gap-3 px-3 pointer-coarse:h-12 pointer-coarse:pr-1.5 max-md:h-12 max-md:pr-1.5" role="group" aria-label={COPY.lang[lang]}>
-        <span className="flex min-w-0 flex-1 items-center gap-3 text-sm font-medium text-slate-200 max-md:text-base" aria-hidden>
-          <Translate className={icon} />
-          <span className="truncate">{COPY.lang[lang]}</span>
+      {/* The language row folds open to the list, which has room for every language the site speaks. */}
+      <button type="button" role="menuitem" aria-expanded={langs} onClick={() => setLangs(!langs)} className={row}>
+        <Translate className={icon} />
+        <span className={label}>{tr(COPY.lang, lang)}</span>
+        <span className="flex shrink-0 items-center gap-1 text-slate-400" lang={localeOf(lang).html}>
+          {localeOf(lang).name}
+          <ChevronDown className={`h-4 w-4 transition-transform ${langs ? "rotate-180" : ""}`} />
         </span>
-        <div className="flex items-center rounded-full bg-white/10 p-0.5">
-          {(["zh", "en"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="menuitemradio"
-              aria-checked={lang === l}
-              lang={l === "zh" ? "zh-Hant" : "en"}
-              onClick={() => setLang(l)}
-              className={`h-7 rounded-full px-3 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-lime-300/70 pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-sm max-md:h-11 max-md:px-4 max-md:text-sm ${
-                lang === l ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
-              }`}
-            >
-              {l === "zh" ? "中文" : "EN"}
-            </button>
-          ))}
-        </div>
-      </div>
+      </button>
+      {langs &&
+        ENABLED_LOCALES.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={lang === l.id}
+            lang={l.html}
+            onClick={() => {
+              setLang(l.id);
+              setLangs(false);
+            }}
+            className={`${row} pl-10`}
+          >
+            <span className={label}>{l.name}</span>
+            {lang === l.id && <Check className="h-4 w-4 shrink-0 text-lime-300" />}
+          </button>
+        ))}
 
       <div className="mx-2 my-1 h-px shrink-0 bg-white/10 side:hidden" role="separator" />
 
@@ -395,14 +401,14 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
             className={cell}
           >
             <DownloadSimple className={cellIcon} />
-            <span className={cellLabel}>{COPY.install[lang]}</span>
+            <span className={cellLabel}>{tr(COPY.install, lang)}</span>
           </button>
         )}
 
         {/* A page of its own, so it can be printed or opened on its own. */}
-        <a href={`/rules/${lang}`} role="menuitem" onClick={() => setOpen(false)} className={cell}>
+        <a href={pathFor(lang, "/rules")} role="menuitem" onClick={() => setOpen(false)} className={cell}>
           <FileText className={cellIcon} />
-          <span className={cellLabel}>{COPY.rules[lang]}</span>
+          <span className={cellLabel}>{tr(COPY.rules, lang)}</span>
         </a>
 
         {hasProgress && (
@@ -416,7 +422,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
             className={cell}
           >
             <ArrowCounterClockwise className={cellIcon} />
-            <span className={cellLabel}>{COPY.resetProgress[lang]}</span>
+            <span className={cellLabel}>{tr(COPY.resetProgress, lang)}</span>
           </button>
         )}
 
@@ -430,7 +436,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           className={`${cell} md:hidden`}
         >
           <Question className={cellIcon} />
-          <span className={cellLabel}>{COPY.guide[lang]}</span>
+          <span className={cellLabel}>{tr(COPY.guide, lang)}</span>
         </button>
 
         <button
@@ -443,7 +449,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           className={cell}
         >
           <Sparkle className={cellIcon} />
-          <span className={cellLabel}>{COPY.changelog[lang]}</span>
+          <span className={cellLabel}>{tr(COPY.changelog, lang)}</span>
         </button>
 
         <button
@@ -456,7 +462,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
           className={cell}
         >
           <Info className={cellIcon} />
-          <span className={cellLabel}>{COPY.about[lang]}</span>
+          <span className={cellLabel}>{tr(COPY.about, lang)}</span>
         </button>
       </div>
     </div>
@@ -477,7 +483,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={`${id}-menu`}
-        aria-label={COPY.more[lang]}
+        aria-label={tr(COPY.more, lang)}
         className={`flex h-10 w-10 items-center justify-center rounded-full text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
           open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
         }`}

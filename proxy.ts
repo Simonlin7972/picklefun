@@ -1,0 +1,104 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { DEFAULT_LANG, ENABLED_LOCALES, isLang, LANG_COOKIE, langOfSlug, localeOf, pathFor, type Lang } from "@/lib/i18n";
+
+/**
+ * Puts each visitor on their language's address. Traditional Chinese, the default, lives
+ * at the plain addresses (/, /rules) and is served from /zh-hant; the others live under
+ * their own first part (/en, /zh-hans/rules).
+ *
+ * - /zh-hant/… is never shown: it redirects to the plain address.
+ * - Visiting a language's address remembers that language in a cookie, so the language
+ *   menus link to the language's address and the choice sticks.
+ * - A plain address goes to the remembered language, or on a first visit to the browser's.
+ * - Addresses from before the language moved into the path (?lang=en, /rules/en) redirect.
+ */
+export function proxy(request: NextRequest) {
+  const url = request.nextUrl;
+  const [, first = "", ...rest] = url.pathname.split("/");
+  const tail = rest.length ? `/${rest.join("/")}` : "/";
+
+  // An address that names its language.
+  const named = langOfSlug(first);
+  if (named) {
+    const response =
+      named === DEFAULT_LANG ? NextResponse.redirect(new URL(`${tail}${url.search}`, url)) : NextResponse.next();
+    if (request.cookies.get(LANG_COOKIE)?.value !== named) remember(response, named);
+    return response;
+  }
+
+  // Older addresses: /rules/zh and /rules/en, with or without /card.png.
+  if (first === "rules" && (rest[0] === "zh" || rest[0] === "en")) {
+    return NextResponse.redirect(new URL(`${pathFor(rest[0], `/rules${rest[1] ? `/${rest[1]}` : ""}`)}${url.search}`, url), 308);
+  }
+  // ?lang=en from the days the language was in the query.
+  const queried = url.searchParams.get("lang");
+  if (isLang(queried) && localeOf(queried).enabled) {
+    const next = new URL(url);
+    next.searchParams.delete("lang");
+    next.pathname = pathFor(queried, url.pathname);
+    const response = NextResponse.redirect(next, 308);
+    remember(response, queried);
+    return response;
+  }
+
+  const wanted = rememberedLang(request) ?? browserLang(request.headers.get("accept-language"));
+  if (wanted !== DEFAULT_LANG) {
+    return NextResponse.redirect(new URL(`${pathFor(wanted, url.pathname)}${url.search}`, url));
+  }
+  const inner = new URL(url);
+  inner.pathname = `/${localeOf(DEFAULT_LANG).slug}${url.pathname === "/" ? "" : url.pathname}`;
+  return NextResponse.rewrite(inner);
+}
+
+function remember(response: NextResponse, lang: Lang) {
+  response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+}
+
+function rememberedLang(request: NextRequest): Lang | undefined {
+  const value = request.cookies.get(LANG_COOKIE)?.value;
+  return isLang(value) && localeOf(value).enabled ? value : undefined;
+}
+
+/**
+ * The first visit's language from the browser's list. Any Chinese at all wins, as many
+ * readers in Taiwan run an English browser with Chinese further down the list: zh-CN,
+ * zh-SG and zh-Hans read Simplified, any other Chinese Traditional. Otherwise the first
+ * language on the list the site speaks, and English when there is none.
+ */
+export function browserLang(header: string | null): Lang {
+  // No list at all, as from most crawlers: the default, which the plain addresses are.
+  if (!header) return DEFAULT_LANG;
+  const tags = header
+    .split(",")
+    .map((part) => {
+      const [tag, ...params] = part.trim().toLowerCase().split(";");
+      const q = Number(params.find((p) => p.trim().startsWith("q="))?.trim().slice(2) ?? 1);
+      return { tag, q: Number.isNaN(q) ? 0 : q };
+    })
+    .filter((t) => t.tag && t.q > 0)
+    .sort((a, b) => b.q - a.q)
+    .map((t) => t.tag);
+  const chinese = tags.find((t) => t.startsWith("zh"));
+  if (chinese) {
+    const hans = /^zh-(cn|sg|my|hans)/.test(chinese);
+    const want: Lang = hans ? "zh-Hans" : "zh";
+    return localeOf(want).enabled ? want : DEFAULT_LANG;
+  }
+  for (const tag of tags) {
+    const base = tag.split("-")[0];
+    const locale = ENABLED_LOCALES.find((l) => l.id === base);
+    if (locale) return locale.id;
+  }
+  return "en";
+}
+
+export const config = {
+  matcher: [
+    "/",
+    "/rules",
+    "/rules/:path*",
+    // Every language's slug, turned on or not, so a slug whose language is off still reaches the 404.
+    "/(zh-hant|zh-hans|en|ja|vi|es)",
+    "/(zh-hant|zh-hans|en|ja|vi|es)/:path*",
+  ],
+};

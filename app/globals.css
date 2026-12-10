@@ -77,6 +77,15 @@ body {
 }
 
 /*
+ * The rounded face is drawn for Traditional Chinese. Simplified pages would get it for the
+ * characters the two share and a system face for the rest, a patchwork, so they take the
+ * system's Simplified face throughout, with Geist for Latin.
+ */
+html:lang(zh-Hans) body {
+  font-family: var(--font-geist-sans), "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/*
  * Every control shows the same lime ring when reached by keyboard. It is zero-specificity, so a
  * control that draws its own focus (a ring class, or the light rules page's darker outline) keeps it.
  */

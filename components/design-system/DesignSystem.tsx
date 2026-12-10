@@ -24,6 +24,8 @@ import { DemoPicker, ToneCard } from "@/components/ui/shared";
 import { IconButton } from "@/components/ui/Transport";
 import type { PoseId } from "./Characters3D";
 import { Cell, Code, COURT_BACKDROP, CourtTop, Device, RoutePreview, Section, Sub, Swatch } from "./kit";
+import { ENABLED_LOCALES, tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const Characters3D = dynamic(() => import("./Characters3D"), {
   ssr: false,
@@ -50,7 +52,7 @@ const NAV = [
 /* ------------------------------------------------------------------ */
 
 export default function DesignSystem() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const setLang = useApp((s) => s.setLang);
   const layout = useLayout();
   return (
@@ -65,14 +67,11 @@ export default function DesignSystem() {
             <p className="hidden truncate text-xs text-slate-500 sm:block">內部用・所有元件直接從 codebase 渲染</p>
           </div>
           <span className="ml-auto hidden rounded-full bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-400 ring-1 ring-white/10 sm:inline">layout: {layout}</span>
-          <div className="ml-auto w-32 shrink-0 sm:ml-0">
+          <div className="ml-auto w-48 shrink-0 sm:ml-0">
             <Segmented<Lang>
               value={lang}
               onChange={setLang}
-              options={[
-                { value: "zh", label: "中文" },
-                { value: "en", label: "EN" },
-              ]}
+              options={ENABLED_LOCALES.map((l) => ({ value: l.id, label: l.id === "en" ? "EN" : l.name.slice(0, 2) }))}
             />
           </div>
         </div>
@@ -441,7 +440,7 @@ const DEMOS: Demo[] = [
 ];
 
 function ControlsSection() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const [demo, setDemo] = useState("in");
   const [sw, setSw] = useState(true);
   const [seg2, setSeg2] = useState<11 | 7>(11);
@@ -599,7 +598,7 @@ function ControlsSection() {
                   className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-1 text-sm font-medium ${active ? "bg-lime-300 text-slate-950" : "text-slate-300"} ${i === 2 ? "bg-white/10 text-white" : ""}`}
                 >
                   {seen ? <Icons.Check className={`h-3.5 w-3.5 ${active ? "" : "text-lime-300"}`} /> : <span className="text-xs tabular-nums opacity-70">{i + 1}</span>}
-                  {c.short[lang]}
+                  {tr(c.short, lang)}
                 </span>
               );
             })}
@@ -616,7 +615,7 @@ function ControlsSection() {
                 >
                   {seen ? <Icons.Check className="h-3.5 w-3.5" /> : (n as number)}
                 </span>
-                <span className="text-base font-semibold">{CHAPTERS[(n as number) - 1].title[lang]}</span>
+                <span className="text-base font-semibold">{tr(CHAPTERS[(n as number) - 1].title, lang)}</span>
                 <span className={`ml-auto text-[11px] ${active ? "text-slate-700" : "text-slate-500"}`}>{state as string}</span>
               </li>
             ))}
@@ -1163,7 +1162,7 @@ function RoutesSection() {
         <RoutePreview src="/?ch=score" w={375} h={812} scale={0.5} label="課程 · 計分" />
         <RoutePreview src="/score" w={375} h={812} scale={0.5} label="/score 計分器" />
         <RoutePreview src="/game" w={375} h={812} scale={0.5} label="/game 手指匹克" />
-        <RoutePreview src="/rules/zh" w={375} h={812} scale={0.5} label="/rules 規則速查" />
+        <RoutePreview src="/rules" w={375} h={812} scale={0.5} label="/rules 規則速查" />
       </div>
       <div className="flex gap-6 overflow-x-auto pb-2">
         <RoutePreview src="/?ch=kitchen" w={812} h={375} scale={0.6} label="橫拿 · 廚房" />

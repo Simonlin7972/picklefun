@@ -5,6 +5,8 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ArrowsClockwise, HandTap, Keyboard, MagnifyingGlassPlus, type Icon } from "./icons";
 import { PRIMARY } from "./primitives";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const SEEN_KEY = "picklefun.hintSeen";
 
@@ -44,7 +46,7 @@ export const HELP_OK = COPY.ok;
 
 /** How to move around the court, for the device in hand. */
 export function HelpRows() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const chapter = useApp((s) => s.chapter);
   const touch = useSyncExternalStore(subscribeNothing, coarse, () => false);
   // Parts of the court can be clicked in the tour.
@@ -59,7 +61,7 @@ export function HelpRows() {
       {rows.map(([Glyph, text]) => (
         <li key={text.en} className="flex items-center gap-3 text-sm text-slate-200">
           <Glyph className="h-5 w-5 shrink-0 text-lime-300" />
-          {text[lang]}
+          {tr(text, lang)}
         </li>
       ))}
     </ul>
@@ -72,7 +74,7 @@ export function HelpRows() {
  * A phone has the same card in its ⋯ menu.
  */
 export function Help({ className = "" }: { className?: string }) {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   // Read on the client only, so the server-rendered page and the first render agree.
   const storedSeen = useSyncExternalStore(subscribeNothing, readSeen, () => true);
   const [opened, setOpened] = useState(false);
@@ -122,7 +124,7 @@ export function Help({ className = "" }: { className?: string }) {
           className="hint-in absolute bottom-full right-0 mb-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl bg-slate-950/90 p-4 text-white shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
         >
           <p id={`${id}-title`} className="text-base font-bold">
-            {COPY.title[lang]}
+            {tr(COPY.title, lang)}
           </p>
           <div className="mt-3">
             <HelpRows />
@@ -136,7 +138,7 @@ export function Help({ className = "" }: { className?: string }) {
               }}
               className={`${PRIMARY} h-9 px-4 text-sm pointer-coarse:h-11 pointer-coarse:px-5`}
             >
-              {COPY.ok[lang]}
+              {tr(COPY.ok, lang)}
             </button>
           </div>
         </div>
@@ -147,8 +149,8 @@ export function Help({ className = "" }: { className?: string }) {
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? `${id}-card` : undefined}
-        aria-label={COPY.open[lang]}
-        title={COPY.open[lang]}
+        aria-label={tr(COPY.open, lang)}
+        title={tr(COPY.open, lang)}
         className={`relative flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
           open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
         }`}

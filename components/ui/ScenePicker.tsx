@@ -5,6 +5,8 @@ import { SCENE_LIST, SCENES, type SceneId } from "@/lib/scenes";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ChevronDown, Check } from "./icons";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const LABEL: Bilingual = { zh: "場景", en: "Location" };
 
@@ -14,7 +16,7 @@ function Chevron({ open }: { open: boolean }) {
 
 /** The location menu: a pill like the other top-bar controls, opening a list of courts. */
 export function ScenePicker() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const scene = useApp((s) => s.scene);
   const setScene = useApp((s) => s.setScene);
   const [open, setOpen] = useState(false);
@@ -77,12 +79,12 @@ export function ScenePicker() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={`${id}-list`}
-        aria-label={`${LABEL[lang]}: ${SCENES[scene].name[lang]}`}
+        aria-label={`${tr(LABEL, lang)}: ${tr(SCENES[scene].name, lang)}`}
         className={`flex h-10 items-center gap-2 rounded-full pl-4 pr-3 text-sm font-medium text-white ring-1 backdrop-blur-md transition pointer-coarse:h-11 ${
           open ? "bg-slate-900/90 ring-white/25" : "bg-slate-950/70 ring-white/10 hover:bg-slate-900/80"
         }`}
       >
-        <span className="whitespace-nowrap">{SCENES[scene].name[lang]}</span>
+        <span className="whitespace-nowrap">{tr(SCENES[scene].name, lang)}</span>
         <Chevron open={open} />
       </button>
 
@@ -91,12 +93,12 @@ export function ScenePicker() {
           ref={list}
           id={`${id}-list`}
           role="listbox"
-          aria-label={LABEL[lang]}
+          aria-label={tr(LABEL, lang)}
           onKeyDown={onListKey}
           className="absolute right-0 top-full z-40 mt-2 flex min-w-48 flex-col gap-0.5 rounded-2xl bg-slate-950/85 p-1.5 shadow-xl shadow-black/30 ring-1 ring-white/10 backdrop-blur-md"
         >
           <li className="px-3 pb-1 pt-1.5 text-xs font-medium text-slate-400" aria-hidden>
-            {LABEL[lang]}
+            {tr(LABEL, lang)}
           </li>
           {SCENE_LIST.map((s) => {
             const active = s.id === scene;
@@ -111,7 +113,7 @@ export function ScenePicker() {
                     active ? "bg-lime-300 text-slate-950" : "text-slate-200 hover:bg-white/10 hover:text-white focus-visible:bg-white/10"
                   }`}
                 >
-                  {s.name[lang]}
+                  {tr(s.name, lang)}
                   {active && <Check className="h-4 w-4 shrink-0" />}
                 </button>
               </li>

@@ -4,6 +4,8 @@ import { callOf, otherTeam, type Team } from "@/lib/scoring";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { TEAM } from "./ScorePanel";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   serving: { zh: "發球方", en: "Serving" },
@@ -35,7 +37,7 @@ const Dash = () => (
  * serving team's score, receiving team's score, server number. Once the game is won, the final score.
  */
 export function ScoreBanner() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const show = useApp((s) => s.chapter === "score" && !s.panelOpen);
   const game = useApp((s) => s.game);
   if (!show) return null;
@@ -45,7 +47,7 @@ export function ScoreBanner() {
   const receiving = otherTeam(serving);
   const [a, b, server] = callOf(game);
   const spoken = won
-    ? `${COPY.final[lang]} ${game.score[won]}–${game.score[otherTeam(won)]}`
+    ? `${tr(COPY.final, lang)} ${game.score[won]}–${game.score[otherTeam(won)]}`
     : `${a}–${b}–${server}`;
 
   return (
@@ -56,17 +58,17 @@ export function ScoreBanner() {
     >
       {won ? (
         <div className="flex items-start gap-3 md:gap-4" aria-hidden>
-          <Digit n={game.score[won]} caption={TEAM[won].name[lang]} team={won} />
+          <Digit n={game.score[won]} caption={tr(TEAM[won].name, lang)} team={won} />
           <Dash />
-          <Digit n={game.score[otherTeam(won)]} caption={TEAM[otherTeam(won)].name[lang]} team={otherTeam(won)} />
+          <Digit n={game.score[otherTeam(won)]} caption={tr(TEAM[otherTeam(won)].name, lang)} team={otherTeam(won)} />
         </div>
       ) : (
         <div className="flex items-start gap-3 md:gap-4" aria-hidden>
-          <Digit n={a} caption={COPY.serving[lang]} team={serving} />
+          <Digit n={a} caption={tr(COPY.serving, lang)} team={serving} />
           <Dash />
-          <Digit n={b} caption={COPY.receiving[lang]} team={receiving} />
+          <Digit n={b} caption={tr(COPY.receiving, lang)} team={receiving} />
           <Dash />
-          <Digit n={server} caption={COPY.server[lang]} accent />
+          <Digit n={server} caption={tr(COPY.server, lang)} accent />
         </div>
       )}
     </div>

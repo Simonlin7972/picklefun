@@ -8,6 +8,8 @@ import { ArrowCounterClockwise } from "./icons";
 import { PRIMARY } from "./primitives";
 import { MORE, Segmented, StepList, ToneCard } from "./shared";
 import { Transport } from "./Transport";
+import { tr } from "@/lib/i18n";
+import { useLang } from "../useLang";
 
 const COPY = {
   judge: { zh: "判斷題", en: "Make the call" },
@@ -48,18 +50,18 @@ const fill = (text: string, values: Record<string, string | number>) => text.rep
 const NEXT = `${PRIMARY} flex h-11 w-full items-center justify-center text-sm`;
 
 function RoundDone() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const judge = useApp((s) => s.judge);
   const again = useApp((s) => s.newJudgeRound);
   const total = judge.round.length;
   const perfect = judge.right === total;
   return (
     <div className="flex flex-col items-center gap-2 rounded-xl bg-white/5 p-4 text-center ring-1 ring-white/10">
-      <p className="text-sm font-medium text-slate-400">{COPY.roundDone[lang]}</p>
-      <p className="text-3xl font-bold tabular-nums text-white">{fill(COPY.roundScore[lang], { n: judge.right, total })}</p>
-      <p className="text-sm leading-relaxed text-slate-200">{(perfect ? COPY.perfect : COPY.good)[lang]}</p>
+      <p className="text-sm font-medium text-slate-400">{tr(COPY.roundDone, lang)}</p>
+      <p className="text-3xl font-bold tabular-nums text-white">{fill(tr(COPY.roundScore, lang), { n: judge.right, total })}</p>
+      <p className="text-sm leading-relaxed text-slate-200">{tr(perfect ? COPY.perfect : COPY.good, lang)}</p>
       <button type="button" onClick={again} className={`${NEXT} mt-1`}>
-        {COPY.again[lang]}
+        {tr(COPY.again, lang)}
       </button>
     </div>
   );
@@ -67,7 +69,7 @@ function RoundDone() {
 
 /** Watch a play, say whether it is good, a fault or a replay, then see it explained. */
 function Judge() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const judge = useApp((s) => s.judge);
   const rally = useApp((s) => s.rally);
   const answer = useApp((s) => s.answerJudge);
@@ -81,15 +83,15 @@ function Judge() {
   const answered = judge.picked !== null;
   const correct = judge.picked === q.answer;
   const verdict = answered && rally ? verdictOf(rally) : null;
-  const answerLabel = JUDGEMENTS.find((j) => j.value === q.answer)!.label[lang];
+  const answerLabel = tr(JUDGEMENTS.find((j) => j.value === q.answer)!.label, lang);
 
   return (
     <>
       <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-        <span>{fill(COPY.question[lang], { n: judge.index + 1, total })}</span>
-        <span className="tabular-nums">{fill(COPY.right[lang], { n: judge.right })}</span>
+        <span>{fill(tr(COPY.question, lang), { n: judge.index + 1, total })}</span>
+        <span className="tabular-nums">{fill(tr(COPY.right, lang), { n: judge.right })}</span>
       </div>
-      <p className="text-base font-semibold leading-snug text-white">{q.prompt[lang]}</p>
+      <p className="text-base font-semibold leading-snug text-white">{tr(q.prompt, lang)}</p>
       {!answered ? (
         <>
           <div className="grid grid-cols-3 gap-2">
@@ -100,28 +102,28 @@ function Judge() {
                 onClick={() => answer(j.value)}
                 className="flex flex-col items-center gap-0.5 rounded-xl bg-white/10 px-1 py-2.5 transition hover:bg-white/20"
               >
-                <span className="text-base font-bold text-white">{j.label[lang]}</span>
-                <span className="text-[11px] leading-tight text-slate-400">{j.hint[lang]}</span>
+                <span className="text-base font-bold text-white">{tr(j.label, lang)}</span>
+                <span className="text-[11px] leading-tight text-slate-400">{tr(j.hint, lang)}</span>
               </button>
             ))}
           </div>
           <button type="button" onClick={restart} className="inline-flex items-center gap-1 self-start text-sm text-slate-300 underline-offset-4 transition hover:text-white hover:underline pointer-coarse:min-h-11">
             <ArrowCounterClockwise className="h-4 w-4" />
-            {COPY.replay[lang]}
+            {tr(COPY.replay, lang)}
           </button>
         </>
       ) : (
         <>
-          <ToneCard tone={correct ? "ok" : "fault"} title={(correct ? COPY.correct : COPY.wrong)[lang]} sub={fill(COPY.answerWas[lang], { a: answerLabel })}>
+          <ToneCard tone={correct ? "ok" : "fault"} title={tr(correct ? COPY.correct : COPY.wrong, lang)} sub={fill(tr(COPY.answerWas, lang), { a: answerLabel })}>
             {verdict && (
               <>
-                <span className="font-semibold">{verdict.title[lang]}</span>
-                <span className="mt-1 block">{verdict.desc[lang]}</span>
+                <span className="font-semibold">{tr(verdict.title, lang)}</span>
+                <span className="mt-1 block">{tr(verdict.desc, lang)}</span>
               </>
             )}
           </ToneCard>
           <button type="button" onClick={next} className={NEXT}>
-            {(last ? COPY.results : COPY.next)[lang]}
+            {tr(last ? COPY.results : COPY.next, lang)}
           </button>
           <Transport />
           <StepList />
@@ -133,7 +135,7 @@ function Judge() {
 
 /** A game partway through: note the call, watch one rally, then give the next call. */
 function CallDrill() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const call = useApp((s) => s.call);
   const game = useApp((s) => s.game);
   const phase = useApp((s) => s.matchPhase);
@@ -149,22 +151,22 @@ function CallDrill() {
   return (
     <>
       {call.asked > 0 && (
-        <p className="text-right text-xs font-medium tabular-nums text-slate-400">{fill(COPY.tally[lang], { r: call.right, n: call.asked })}</p>
+        <p className="text-right text-xs font-medium tabular-nums text-slate-400">{fill(tr(COPY.tally, lang), { r: call.right, n: call.asked })}</p>
       )}
       <ScoreCall game={call.before} />
       {phase === "ready" && (
         <button type="button" onClick={play} className={NEXT}>
-          {COPY.start[lang]}
+          {tr(COPY.start, lang)}
         </button>
       )}
-      {phase === "playing" && <p className="text-sm text-slate-300">{COPY.watching[lang]}</p>}
+      {phase === "playing" && <p className="text-sm text-slate-300">{tr(COPY.watching, lang)}</p>}
       {phase === "result" && (
         <>
           <p className="flex items-center gap-2 text-sm text-slate-200">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM[call.winner].color }} />
-            {fill(COPY.won[lang], { team: TEAM[call.winner].name[lang], role: role[lang] })}
+            {fill(tr(COPY.won, lang), { team: tr(TEAM[call.winner].name, lang), role: tr(role, lang) })}
           </p>
-          <p className="text-base font-semibold text-white">{COPY.ask[lang]}</p>
+          <p className="text-base font-semibold text-white">{tr(COPY.ask, lang)}</p>
           <div className="grid grid-cols-2 gap-2">
             {call.options.map((c, i) => {
               const state = !answered ? "open" : i === call.correct ? "right" : i === call.picked ? "wrong" : "other";
@@ -191,11 +193,11 @@ function CallDrill() {
           </div>
           {said && (
             <>
-              <ToneCard tone={correct ? "ok" : "fault"} title={(correct ? COPY.correct : COPY.wrong)[lang]} sub={said.title}>
+              <ToneCard tone={correct ? "ok" : "fault"} title={tr(correct ? COPY.correct : COPY.wrong, lang)} sub={said.title}>
                 {said.desc}
               </ToneCard>
               <button type="button" onClick={next} className={NEXT}>
-                {COPY.next[lang]}
+                {tr(COPY.next, lang)}
               </button>
             </>
           )}
@@ -206,7 +208,7 @@ function CallDrill() {
 }
 
 export function QuizPanel() {
-  const lang = useApp((s) => s.lang);
+  const lang = useLang();
   const mode = useApp((s) => s.quizMode);
   const setMode = useApp((s) => s.setQuizMode);
   return (
@@ -215,11 +217,11 @@ export function QuizPanel() {
         value={mode}
         onChange={setMode}
         options={[
-          { value: "judge", label: COPY.judge[lang] },
-          { value: "call", label: COPY.call[lang] },
+          { value: "judge", label: tr(COPY.judge, lang) },
+          { value: "call", label: tr(COPY.call, lang) },
         ]}
       />
-      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{(mode === "judge" ? COPY.judgeIntro : COPY.callIntro)[lang]}</p>
+      <p className={`text-sm leading-relaxed text-slate-300 ${MORE}`}>{tr(mode === "judge" ? COPY.judgeIntro : COPY.callIntro, lang)}</p>
       {mode === "judge" ? <Judge /> : <CallDrill />}
     </>
   );
