@@ -7,6 +7,7 @@ import { BottomSheet, Switch, useLayout } from "@/components/ui/primitives";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
 import { COURT_RATIO, CourtMini, TEAM_COLOR } from "./CourtMini";
+import { RenameDialog, ScoreDialog } from "./Dialogs";
 import { useNow } from "./hooks";
 import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
@@ -30,9 +31,13 @@ type Props = {
   /** What the button after a finished match says: another match, or the rotation's next one. */
   nextLabel: string;
   onVoice: (on: boolean) => void;
+  onEnterScore: (score: Record<Team, number>) => void;
+  onFirstServing: (team: Team) => void;
+  /** Absent for a rotation game, whose names come from tonight's list. */
+  onRename?: (names: { teamNames: Record<Team, string>; players: Record<Team, [string, string]> }) => void;
 };
 
-export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice }: Props) {
+export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename }: Props) {
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -41,6 +46,10 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   const running = match.status === "running";
   const now = useNow(running);
   const lastRally = match.rallies.at(-1);
+  const [scoring, setScoring] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  /** Until the first rally, tapping the other team's card makes them serve first. */
+  const canSwitch = running && match.rallies.length === 0;
 
   const row =
     "flex h-11 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-slate-200 outline-none transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-lime-300/70 max-md:text-base";
@@ -62,6 +71,32 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         念出報分
         <Switch on={voice} />
       </button>
+      {(running || match.final) && (
+        <button
+          type="button"
+          role="menuitem"
+          className={row}
+          onClick={() => {
+            setMenu(false);
+            setScoring(true);
+          }}
+        >
+          {match.final ? "改比分" : "直接輸入比分"}
+        </button>
+      )}
+      {onRename && (
+        <button
+          type="button"
+          role="menuitem"
+          className={row}
+          onClick={() => {
+            setMenu(false);
+            setRenaming(true);
+          }}
+        >
+          改名字
+        </button>
+      )}
       <Link role="menuitem" href="/?ch=score" className={row}>
         看不懂報分？看 3D 計分教學
         <Question className="h-4 w-4 shrink-0 text-slate-400" />
@@ -125,11 +160,14 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             const isServing = running && team === game.serving;
             const won = game.winner === team;
             const lit = isServing || won;
+            const switchable = canSwitch && !isServing;
+            const Card = switchable ? "button" : "section";
             return (
-              <section
+              <Card
                 key={team}
-                aria-label={`${setup.teamNames[team]} ${game.score[team]} 分${isServing ? "，發球中" : ""}`}
-                className={`rounded-2xl px-3 pt-2.5 pb-2 ring-1 transition side:py-1.5 ${lit ? "bg-white/10 ring-lime-300/60" : "bg-white/5 ring-white/10"}`}
+                {...(switchable ? { type: "button" as const, onClick: () => onFirstServing(team) } : {})}
+                aria-label={switchable ? `改由${setup.teamNames[team]}先發球` : `${setup.teamNames[team]} ${game.score[team]} 分${isServing ? "，發球中" : ""}`}
+                className={`rounded-2xl px-3 pt-2.5 pb-2 text-left ring-1 transition side:py-1.5 ${lit ? "bg-white/10 ring-lime-300/60" : "bg-white/5 ring-white/10"} ${switchable ? "hover:bg-white/10" : ""}`}
               >
                 <div className="flex items-center gap-1.5">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
@@ -137,10 +175,11 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
                   {lit && (
                     <span className="ml-auto shrink-0 rounded-full bg-lime-300 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">{won ? "獲勝" : "發球"}</span>
                   )}
+                  {switchable && <span className="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-slate-300 ring-1 ring-white/20">點這裡改先發</span>}
                 </div>
                 <div className={`mt-1 text-center text-7xl leading-none font-extrabold tabular-nums [@media(height<700px)]:text-6xl side:text-5xl!`}>{game.score[team]}</div>
                 <div className="mt-1 truncate text-center text-xs text-slate-400 side:hidden">{setup.players[team].join(" · ")}</div>
-              </section>
+              </Card>
             );
           })}
         </div>
@@ -190,13 +229,19 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           </button>
         )}
 
-        {/* Under the buttons it corrects, where the thumb already is. */}
-        {match.status !== "aborted" && (
-          <button type="button" disabled={!lastRally} onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
-            <ArrowCounterClockwise className="h-5 w-5" />
-            {lastRally ? `撤銷${game.winner ? "致勝球" : ""}：${setup.teamNames[lastRally]}贏球` : "還沒有可撤銷的球"}
-          </button>
-        )}
+        {/* Under the buttons it corrects, where the thumb already is. Before any rally there is
+            nothing to undo, so the same place offers to skip scoring and type the result in. */}
+        {match.status !== "aborted" &&
+          (lastRally ? (
+            <button type="button" onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
+              <ArrowCounterClockwise className="h-5 w-5" />
+              撤銷{game.winner ? "致勝球" : ""}：{setup.teamNames[lastRally]}贏球
+            </button>
+          ) : (
+            <button type="button" onClick={() => setScoring(true)} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
+              {match.final ? "比分打錯了？改比分" : "沒空邊打邊記？打完直接輸入比分"}
+            </button>
+          ))}
       </div>
 
       {/* A phone brings the menu up from the bottom, where the thumb is. */}
@@ -205,6 +250,9 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           {rows}
         </div>
       </BottomSheet>
+
+      <ScoreDialog open={scoring} setup={setup} start={match.final ?? (match.rallies.length ? game.score : null)} onSave={onEnterScore} onClose={() => setScoring(false)} />
+      {onRename && <RenameDialog open={renaming} setup={setup} game={game} onSave={onRename} onClose={() => setRenaming(false)} />}
 
       <Confirm open={asking} title="中止這場比賽？" confirmLabel="中止" onConfirm={onAbort} onClose={() => setAsking(false)}>
         比分會保存成「未完賽」，不判勝負。
@@ -276,7 +324,7 @@ function Result({ match, game }: { match: Match; game: Game }) {
           </>
         )}
         <p className="mt-3 text-xs text-slate-400">
-          共 {match.rallies.length} 球・經過 {elapsed(match.startedAt, match.endedAt ?? match.startedAt)}（含中斷）
+          {match.final ? "打完後輸入的比分" : `共 ${match.rallies.length} 球・經過 ${elapsed(match.startedAt, match.endedAt ?? match.startedAt)}（含中斷）`}
         </p>
         <p className="mt-2 rounded-full bg-lime-300/15 px-3 py-1 text-xs font-medium text-lime-200 ring-1 ring-lime-300/40">已存在這台手機</p>
       </div>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowsClockwise, Trash } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/primitives";
 import type { Slot, Team } from "@/lib/scoring";
-import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, replay, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
+import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, defaultSetup, replay, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
 import { RosterForm } from "./RotationView";
 import { Brand, Confirm, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
@@ -90,6 +90,13 @@ export function SetupView({
             ]}
           />
         </div>
+
+        {mode === "single" && (
+          <button type="button" onClick={() => onStart({ ...defaultSetup(), winAt: form.winAt })} className={`${PRIMARY} mt-4 flex h-16 flex-col items-center justify-center`}>
+            <span className="text-lg leading-tight">直接開始</span>
+            <span className="text-xs font-medium opacity-75">不用填名字，打 {form.winAt} 分。名字之後在 ⋯ 裡補</span>
+          </button>
+        )}
 
         {mode === "rotation" ? (
           <RosterForm winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names) => onStartRotation(names, form.winAt)} />
@@ -230,6 +237,7 @@ function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void })
           <span>
             {dateLabel(match.startedAt)}
             {setup.winAt !== 11 && `・${setup.winAt} 分`}
+            {match.final && "・打完輸入"}
           </span>
           <span className={match.status === "completed" ? "text-lime-300" : undefined}>{match.status === "completed" ? "已完賽" : "未完賽"}</span>
         </div>

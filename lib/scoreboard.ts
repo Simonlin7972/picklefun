@@ -5,6 +5,9 @@
  * who serves and who stands where are never stored: they are worked out again by
  * replaying the rallies through the scoring engine, so they can never disagree.
  * Undo removes the last rally. (See docs/scoreboard-mvp-plan.md, decisions D-02, D-03.)
+ *
+ * A match can also be scored after the fact: the final score is typed in and stored as `final`,
+ * with no rallies, for a game nobody had a free hand to keep.
  */
 import { newGame, otherTeam, playerName as lessonName, rallyWon, type Game, type Slot, type Team } from "./scoring";
 import { TEAM } from "./teams";
@@ -32,6 +35,8 @@ export type Match = {
   startedAt: string;
   endedAt: string | null;
   status: MatchStatus;
+  /** The final score, typed in after the game; such a match has no rallies. */
+  final?: Record<Team, number>;
 };
 
 export const rulesLabel = (winAt: WinAt) => `雙打・傳統計分・${winAt} 分・領先 2 分`;
@@ -59,9 +64,57 @@ export function cleanName(value: string, fallback: string): string {
   return trimmed || fallback;
 }
 
-export function replay(match: Pick<Match, "setup" | "rallies">): Game {
+export function replay(match: Pick<Match, "setup" | "rallies" | "final">): Game {
   const { firstServing, right, winAt } = match.setup;
-  return match.rallies.reduce(rallyWon, newGame(firstServing, right, winAt));
+  const start = newGame(firstServing, right, winAt);
+  if (match.final) {
+    const { A, B } = match.final;
+    return { ...start, score: { A, B }, winner: A === B ? null : A > B ? "A" : "B" };
+  }
+  return match.rallies.reduce(rallyWon, start);
+}
+
+/**
+ * What looks wrong with a typed final score: `block` when it cannot be saved (a tie, or not a
+ * number), otherwise a warning the players may overrule, since some groups play their own rules.
+ */
+export function scoreProblem(score: Record<Team, number>, winAt: number): { block: boolean; text: string } | null {
+  const { A, B } = score;
+  if (![A, B].every((n) => Number.isInteger(n) && n >= 0 && n <= 99)) return { block: true, text: "比分要是 0–99 的整數" };
+  if (A === B) return { block: true, text: "同分沒辦法分勝負" };
+  const high = Math.max(A, B);
+  const lead = Math.abs(A - B);
+  if (high < winAt) return { block: false, text: `打 ${winAt} 分，贏的一隊應該至少 ${winAt} 分` };
+  if (lead < 2) return { block: false, text: "要領先 2 分才算贏" };
+  if (high > winAt && lead !== 2) return { block: false, text: `超過 ${winAt} 分時，應該剛好贏 2 分` };
+  return null;
+}
+
+/** Ends a match with a score typed in after the game. Also corrects a score typed earlier. */
+export function enterScore(match: Match, score: Record<Team, number>, now: string): Match {
+  if (match.status === "aborted" || scoreProblem(score, match.setup.winAt)?.block) return match;
+  if (match.status === "completed" && !match.final) return match;
+  return { ...match, rallies: [], final: { A: score.A, B: score.B }, status: "completed", endedAt: match.endedAt ?? now };
+}
+
+/** Before the first rally, the other team can serve first instead. */
+export function setFirstServing(match: Match, team: Team): Match {
+  if (match.status !== "running" || match.rallies.length > 0 || match.setup.firstServing === team) return match;
+  return { ...match, setup: { ...match.setup, firstServing: team } };
+}
+
+/** Puts in or corrects names at any time; blank ones go back to the defaults. */
+export function rename(match: Match, names: { teamNames: Record<Team, string>; players: Record<Team, [string, string]> }): Match {
+  const team = (t: Team) => cleanName(names.teamNames[t], DEFAULT_TEAM_NAMES[t]);
+  const player = (t: Team, slot: Slot) => cleanName(names.players[t][slot], DEFAULT_PLAYERS[t][slot]);
+  return {
+    ...match,
+    setup: {
+      ...match.setup,
+      teamNames: { A: team("A"), B: team("B") },
+      players: { A: [player("A", 0), player("A", 1)], B: [player("B", 0), player("B", 1)] },
+    },
+  };
 }
 
 export const playerName = (setup: Setup, team: Team, slot: Slot) => setup.players[team][slot];
@@ -138,7 +191,8 @@ function isMatch(v: unknown): v is Match {
     m.rallies.every(isTeam) &&
     typeof m.startedAt === "string" &&
     (m.endedAt === null || typeof m.endedAt === "string") &&
-    ["running", "completed", "aborted"].includes(m.status)
+    ["running", "completed", "aborted"].includes(m.status) &&
+    (m.final === undefined || (Number.isInteger(m.final?.A) && Number.isInteger(m.final?.B)))
   );
 }
 

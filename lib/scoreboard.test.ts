@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "./scoring";
-import { abortMatch, addRally, archive, defaultSetup, forget, load, replay, startMatch, undoRally, type Match } from "./scoreboard";
+import { abortMatch, addRally, archive, defaultSetup, enterScore, forget, load, rename, replay, scoreProblem, setFirstServing, startMatch, undoRally, type Match } from "./scoreboard";
 
 const T = "2026-12-10T02:00:00.000Z";
 const T2 = "2026-12-10T02:20:00.000Z";
@@ -63,5 +63,39 @@ describe("scoreboard matches", () => {
     const store = new Map([["picklefun-score", json]]);
     globalThis.localStorage = { getItem: (k: string) => store.get(k) ?? null } as Storage;
     expect(load().current?.setup.winAt).toBe(11);
+  });
+
+  it("takes a final score typed in after the game, and lets it be corrected", () => {
+    const T0 = "2026-12-10T12:00:00.000Z";
+    let m = startMatch(defaultSetup(), T0, "typed");
+    m = addRally(m, "A", T0);
+    const done = enterScore(m, { A: 11, B: 8 }, T0);
+    expect(done).toMatchObject({ status: "completed", rallies: [], final: { A: 11, B: 8 } });
+    expect(replay(done)).toMatchObject({ score: { A: 11, B: 8 }, winner: "A" });
+    // A typed score can be fixed; a game scored rally by rally cannot be overwritten.
+    expect(replay(enterScore(done, { A: 9, B: 11 }, T0)).winner).toBe("B");
+    const played = Array.from({ length: 11 }).reduce<Match>((g) => addRally(g, "A", T0), startMatch(defaultSetup(), T0, "played"));
+    expect(enterScore(played, { A: 3, B: 11 }, T0)).toBe(played);
+    // A tie is refused; an odd score is only a warning.
+    expect(enterScore(m, { A: 10, B: 10 }, T0)).toBe(m);
+    expect(scoreProblem({ A: 11, B: 10 }, 11)).toMatchObject({ block: false });
+    expect(scoreProblem({ A: 14, B: 12 }, 11)).toBeNull();
+    expect(scoreProblem({ A: 7, B: 3 }, 7)).toBeNull();
+    expect(scoreProblem({ A: 15, B: 11 }, 11)).toMatchObject({ block: false });
+    // It stays in the history like any other finished match.
+    expect(archive({ current: done, history: [] }, T0).history[0].final).toEqual({ A: 11, B: 8 });
+  });
+
+  it("lets the other team serve first until the first rally, and names be fixed any time", () => {
+    const T0 = "2026-12-10T12:00:00.000Z";
+    let m = startMatch(defaultSetup(), T0, "quick");
+    m = setFirstServing(m, "B");
+    expect(replay(m).serving).toBe("B");
+    m = addRally(m, "B", T0);
+    expect(setFirstServing(m, "A")).toBe(m);
+    m = rename(m, { teamNames: { A: "", B: "週三" }, players: { A: ["小明", ""], B: ["", ""] } });
+    expect(m.setup.teamNames).toEqual({ A: "橘隊", B: "週三" });
+    expect(m.setup.players.A).toEqual(["小明", defaultSetup().players.A[1]]);
+    expect(replay(m).score.B).toBe(1);
   });
 });

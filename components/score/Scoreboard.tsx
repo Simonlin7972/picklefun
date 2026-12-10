@@ -8,10 +8,13 @@ import {
   abortMatch,
   addRally,
   archive,
+  enterScore,
   forget,
   load,
+  rename,
   replay,
   save,
+  setFirstServing,
   startMatch,
   undoRally,
   type Match,
@@ -144,6 +147,20 @@ export default function Scoreboard() {
     if (voice) speak(callOf(replay(updated)).join("、"));
   };
 
+  const typeScore = (score: Record<Team, number>) => {
+    if (!match) return;
+    const updated = enterScore(match, score, new Date().toISOString());
+    if (updated === match || !commit({ ...saved, current: updated })) return;
+    const w = replay(updated).winner;
+    if (voice && w) speak(`比賽結束，${updated.setup.teamNames[w]}獲勝，${score[w]}比${score[w === "A" ? "B" : "A"]}`);
+  };
+
+  const firstServing = (team: Team) => {
+    if (!match) return;
+    const updated = setFirstServing(match, team);
+    if (updated !== match) commit({ ...saved, current: updated });
+  };
+
   const abort = () => {
     if (!match) return;
     commit({ ...saved, current: abortMatch(match, new Date().toISOString()) });
@@ -174,6 +191,9 @@ export default function Scoreboard() {
         onNext={next}
         nextLabel={session?.playing?.matchId === match.id ? "排下一場" : "再打一場"}
         onVoice={setVoice}
+        onEnterScore={typeScore}
+        onFirstServing={firstServing}
+        onRename={session?.playing?.matchId === match.id ? undefined : (names) => commit({ ...saved, current: rename(match, names) })}
       />
     );
   }

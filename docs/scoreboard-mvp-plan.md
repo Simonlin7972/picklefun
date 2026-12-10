@@ -155,6 +155,8 @@ PRD 是完整 P0 規格（IndexedDB、事件稽核、多分頁鎖、匯出匯入
 | 部署 | ✅ 12/9 push main，Vercel 部署成功；線上 `/score` 與 SW v2 已確認 | `508aec8` |
 | 11／7 分 | ✅ 開局頁選「打到幾分」，都要領先 2 分；引擎 `Game.winAt`（3D 教學仍是 11）；舊紀錄讀成 11 分 | `lib/scoring.ts`、`lib/scoreboard.ts`、`SetupView.tsx` |
 | 輪流打 | ✅ 開局頁切「輪流打」，輸入今天的人；贏的留下、連贏 2 場兩隊都下、不跟上一場隊友同隊；休息、晚到、先走、今晚戰績 | `lib/rotation.ts`、`RotationView.tsx`、`docs/rotation-plan.md` §6 |
+| 打完直接輸入比分 | ✅ 12/10 還沒記球時，撤銷的位置變成「沒空邊打邊記？打完直接輸入比分」；⋯ 裡也有。同分不能存，不合規則（11:10、9:7）只提醒、可以「還是儲存」。存成 `Match.final`，沒有每球紀錄，最近的比賽標「打完輸入」，打錯可以改比分。輪流打也照這個比分排下一場 | `lib/scoreboard.ts`（`enterScore`、`scoreProblem`）、`Dialogs.tsx` |
+| 不用設定，直接開始 | ✅ 12/10 開局頁上方「直接開始」：名字用 A–D、橘隊先發、沿用打幾分。第一球前點對面的隊伍卡片改由那隊先發；名字在 ⋯「改名字」隨時補（輪流打的場次沒有，名字來自今晚名單） | `setFirstServing`、`rename`、`SetupView.tsx`、`PlayView.tsx` |
 
 瀏覽器實測（375×812、320×568、812×375 橫放）：12 球輪轉每一步畫面與 PRD 表一致；連點只算一次；重新整理出現「繼續這場比賽」；production build 關掉 server 後 `/score` 仍可開始並記分。真機（iPhone／Android）尚未測。
 
