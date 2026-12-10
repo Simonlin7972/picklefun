@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Tailwind 4 leaves buttons with the arrow cursor; anything that can be clicked gets the hand again. In the base layer, so a cursor-* class still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 :root {
   --background: #0f172a;
   --foreground: #f8fafc;

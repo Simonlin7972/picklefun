@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { playCanDrop } from "@/lib/sound";
-import { useTaps } from "./eggs";
+import { useEggHover, useTaps } from "./eggs";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { facadeTexture, glowTexture, plankTexture, vendingTexture } from "../textures";
 import { Surface } from "../materials/Surface";
@@ -217,8 +217,9 @@ export function VendingMachine({ position, rotationY = 0, seed = 1, body = "#e9e
     setCans((c) => [...c.slice(-2), { color, since: clock.elapsedTime }]);
     playCanDrop();
   });
+  const hover = useEggHover();
   return (
-    <group position={position} rotation-y={rotationY} onClick={tap}>
+    <group position={position} rotation-y={rotationY} onClick={tap} {...hover}>
       {/* The tray's opening at the foot of the front, and whatever has dropped into it. */}
       <mesh position={[0, 0.2, 0.376]}>
         <planeGeometry args={[0.62, 0.16]} />

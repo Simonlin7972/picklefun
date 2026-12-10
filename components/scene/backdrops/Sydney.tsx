@@ -16,7 +16,7 @@ import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/peopl
 import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellJointTexture, shellRibTexture, shellTileTexture } from "../textures";
 import { City } from "./City";
 import { Airliner, Cloudscape } from "../props/sky";
-import { Steam, TapTarget, useTaps, Veil } from "../props/eggs";
+import { Steam, TapTarget, useEggHover, useTaps, Veil } from "../props/eggs";
 import { Fireworks, SPARK, type Rgb, type Shell as Burst, type Show } from "../props/fireworks";
 import { create } from "zustand";
 import { playHorn } from "@/lib/sound";
@@ -249,6 +249,7 @@ function VividShow() {
 function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; x?: number }) {
   const { roof, glass, rim } = useMemo(() => shellGeometry(H), [H]);
   const tap = useTaps(1, useVivid((s) => s.next));
+  const hover = useEggHover();
   const tu = Math.max(2, Math.round(H / 5));
   const tv = Math.max(2, Math.round(H / 7));
   const tiles = useMemo(() => shellTileTexture(tu, tv), [tu, tv]);
@@ -270,7 +271,7 @@ function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; 
   return (
     <group position={[x, 0, z]} rotation-y={facing === 1 ? 0 : Math.PI}>
       {/* Whatever is being projected onto it, and where a tap changes the design. */}
-      <mesh geometry={roof} material={vividMaterial()} renderOrder={1} onClick={tap} />
+      <mesh geometry={roof} material={vividMaterial()} renderOrder={1} onClick={tap} {...hover} />
       {/* The tiled outside, its panel joints catching the light. */}
       <mesh geometry={roof} castShadow receiveShadow>
         <meshStandardMaterial map={tiles} bumpMap={joints} bumpScale={0.5} color="#fbf6ea" roughness={0.3} metalness={0.02} />
