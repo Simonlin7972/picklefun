@@ -36,6 +36,13 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Giờ bạn cũng có thể chuyển dịch vụ trên điện thoại: chạm vào biểu tượng và tên ở góc trên bên trái để mở menu từ phía dưới, chuyển giữa bài học 3D, bảng điểm và Finger Pickle. Menu ngôn ngữ trên điện thoại cũng mở từ phía dưới, dễ bấm bằng ngón cái hơn.",
         es: "Ahora también puedes cambiar de servicio en el móvil: toca el icono y el nombre de la esquina superior izquierda para abrir un menú desde abajo y moverte entre las lecciones en 3D, el marcador y Finger Pickle. En el móvil, el menú de idiomas también se abre desde abajo, al alcance del pulgar.",
       },
+      {
+        zh: "「更多」選單變精簡了：計分器和手指匹克改從左上角切換。",
+        en: "The More menu is shorter: the scoreboard and Finger Pickle now live in the switcher in the top-left corner.",
+        ja: "「その他」メニューがすっきりしました。スコアボードとフィンガーピックルは左上から切り替えます。",
+        vi: "Menu \"Thêm\" gọn hơn: bảng điểm và Finger Pickle giờ được chuyển từ góc trên bên trái.",
+        es: "El menú «Más» es más corto: el marcador y Finger Pickle ahora se cambian desde la esquina superior izquierda.",
+      },
     ],
   },
   {
