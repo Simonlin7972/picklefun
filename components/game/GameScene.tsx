@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
 import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
+import { CHARGED, SPECIALS } from "@/lib/game/special";
 import { LIME } from "@/lib/brand";
 import { QUALITY, useQuality } from "@/lib/quality";
 import type { SceneId } from "@/lib/scenes";
@@ -32,6 +33,10 @@ class Juice {
   trailUntil = -1;
   /** On a combo: the trail burns yellow-green. */
   hot = false;
+  /** A power shot's trail: its own colour, and wider. */
+  color: string | null = null;
+  /** A power shot's impact: where it lands, when (game time), and its colour. */
+  wave: { pos: V3; at: number; color: string } | null = null;
 
   kick(amount: number) {
     this.shake = Math.max(this.shake, amount);
@@ -41,17 +46,28 @@ class Juice {
     this.shake *= Math.exp(-dt * 10);
   }
 
-  trail(from: number, until: number, hot: boolean) {
+  impact(pos: V3, at: number, color: string) {
+    this.wave = { pos, at, color };
+  }
+
+  trail(from: number, until: number, hot: boolean, color: string | null = null) {
     this.trailFrom = from;
     this.trailUntil = until;
     this.hot = hot;
+    this.color = color;
   }
 }
 
 /** A hit stops time for this long, in real seconds, so it lands with weight. */
-const HOLD = { perfect: 0.065, smash: 0.09 };
-/** A smash that goes in plays at this speed for this long, in real seconds. */
+const HOLD = { perfect: 0.065, smash: 0.09, special: 0.16 };
+/** A smash that goes in plays at this speed for this long, in real seconds; a power shot, longer. */
 const SLOW_MO = { scale: 0.3, seconds: 0.5 };
+const SPECIAL_MO = { scale: 0.35, seconds: 0.9 };
+/**
+ * With the meter full, time runs at this speed as the ball comes in, from this long (game
+ * time) before the moment to hit it: a beat to line up the power shot.
+ */
+const WIND_UP = { scale: 0.55, from: 0.45 };
 
 /**
  * Runs the clock and the practice each frame, before anything reads them, plays the sounds
@@ -61,6 +77,15 @@ function Driver({ game, clock, juice }: Props & { juice: Juice }) {
   useFrame(() => {
     const real = nowS();
     for (const f of game.fx.splice(0)) {
+      if (f.special) {
+        const color = SPECIALS[f.special].color;
+        clock.hold(real, HOLD.special);
+        clock.slow(real, SPECIAL_MO.scale, SPECIAL_MO.seconds);
+        juice.kick(0.2);
+        juice.trail(clock.now, f.landsAt + 0.6, false, color);
+        if (f.land) juice.impact(f.land, f.landsAt, color);
+        continue;
+      }
       const perfect = f.grade === "perfect";
       const smash = f.kind === "smash";
       if (perfect || smash) clock.hold(real, smash ? HOLD.smash : HOLD.perfect);
@@ -68,6 +93,11 @@ function Driver({ game, clock, juice }: Props & { juice: Juice }) {
       const kick = smash ? 0.14 : perfect ? 0.05 + Math.min(f.combo, 6) * 0.008 : f.kind === "drive" ? 0.02 : 0;
       juice.kick(kick);
       if (perfect || smash || f.kind === "drive") juice.trail(clock.now, f.landsAt + 0.12, f.combo >= COMBO_STEP);
+    }
+    const c = game.contact;
+    if (game.charged && c && game.toYou && !game.swung) {
+      const left = c.at - clock.now;
+      if (left > 0 && left < WIND_UP.from) clock.slow(real, WIND_UP.scale, 0.05);
     }
     game.update(clock.tick(real));
     for (const s of game.sounds.splice(0)) {
@@ -134,7 +164,8 @@ function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
     m.visible = h.length > 1;
     if (!m.visible) return;
 
-    mat.current.color.set(juice.hot ? LIME : "#fff1c4");
+    mat.current.color.set(juice.color ?? (juice.hot ? LIME : "#fff1c4"));
+    const width = juice.color ? 0.11 : 0.045;
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
     const col = geo.getAttribute("color") as THREE.BufferAttribute;
     for (let i = 0; i < TRAIL; i++) {
@@ -146,7 +177,7 @@ function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
       _side.crossVectors(_a, _toCam).normalize();
       // Wide at the ball, nothing at the tail; past the points there are, the ribbon folds to nothing.
       const k = i < h.length ? 1 - i / (h.length - 1) : 0;
-      _side.multiplyScalar(0.045 * k);
+      _side.multiplyScalar(width * k);
       pos.setXYZ(i * 2, at[0] + _side.x, at[1] + _side.y, at[2] + _side.z);
       pos.setXYZ(i * 2 + 1, at[0] - _side.x, at[1] - _side.y, at[2] - _side.z);
       // Added to what is behind it, so dark is see-through: it fades as it narrows.
@@ -185,13 +216,41 @@ function TimingRing({ game, clock }: Props) {
     m.quaternion.copy(camera.quaternion);
     m.scale.setScalar(0.09 + Math.max(left, 0) * 0.55);
     const perfect = Math.abs(left) <= PERFECT;
-    mat.current.color.set(perfect ? LIME : "#ffffff");
-    mat.current.opacity = perfect ? 1 : 0.85;
+    // Gold while the meter is full: this one will be a power shot.
+    mat.current.color.set(game.charged ? CHARGED : perfect ? LIME : "#ffffff");
+    mat.current.opacity = perfect || game.charged ? 1 : 0.85;
   });
   return (
     <mesh ref={ref} renderOrder={10}>
       <ringGeometry args={[0.85, 1, 48]} />
       <meshBasicMaterial ref={mat} transparent depthTest={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** How long a power shot's impact ring spreads, in game seconds, and how wide it gets. */
+const WAVE = { seconds: 0.7, radius: 2.4 };
+
+/** A power shot's impact: a ring of its colour spreading over the court where it lands. */
+function Shockwave({ clock, juice }: { clock: GameClock; juice: Juice }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    const m = ref.current;
+    const w = juice.wave;
+    if (!m || !mat.current) return;
+    const u = w ? (clock.now - w.at) / WAVE.seconds : -1;
+    m.visible = !!w && u >= 0 && u < 1;
+    if (!w || !m.visible) return;
+    m.position.set(w.pos[0], 0.02, w.pos[2]);
+    m.scale.setScalar(0.2 + (1 - (1 - u) ** 3) * WAVE.radius);
+    mat.current.color.set(w.color);
+    mat.current.opacity = (1 - u) ** 1.5;
+  });
+  return (
+    <mesh ref={ref} rotation-x={-Math.PI / 2} renderOrder={6} visible={false}>
+      <ringGeometry args={[0.8, 1, 64]} />
+      <meshBasicMaterial ref={mat} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
     </mesh>
   );
 }
@@ -352,6 +411,7 @@ export default function GameScene({ game, clock, venue, mode, stillsRef }: Props
       <GameBall game={game} clock={clock} />
       <BallTrail game={game} clock={clock} juice={juice} />
       <TimingRing game={game} clock={clock} />
+      <Shockwave clock={clock} juice={juice} />
       <AimMark game={game} />
       <AimMark game={game} preview />
       <FollowCamera game={game} juice={juice} />

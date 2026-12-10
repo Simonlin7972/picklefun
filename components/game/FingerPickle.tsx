@@ -19,6 +19,7 @@ import { Logo } from "../ui/Logo";
 import { BottomSheet, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
 import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
+import { CHARGED, POWER_MAX, SPECIALS } from "@/lib/game/special";
 
 // three.js needs WebGL and `document`, so the court only renders in the browser.
 const GameScene = dynamic(() => import("./GameScene"), { ssr: false });
@@ -40,6 +41,7 @@ const GRADE: Record<Feedback["grade"], { text: string; tone: string }> = {
   miss: { text: "沒接到", tone: "text-red-300" },
   whiff: { text: "揮空了", tone: "text-red-300" },
   winner: { text: "得分！", tone: "text-lime-300" },
+  saved: { text: "被救回了！", tone: "text-amber-300" },
 };
 
 const OUTCOME = { net: "掛網", out: "出界", in: null } as const;
@@ -103,7 +105,7 @@ export default function FingerPickle() {
   const level = useLevel("normal");
   const mode = useMode("singles");
   const best = useBest(mode, level);
-  const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null });
+  const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null, power: 0, charged: false });
   const [trail, setTrail] = useState<Trail | null>(null);
   const [debug, setDebug] = useState<Debug | null>(null);
   // Only ever shown after a swipe, so reading the address here cannot differ from the server's render.
@@ -127,7 +129,16 @@ export default function FingerPickle() {
   useEffect(
     () =>
       game.subscribe(() =>
-        setHud({ score: game.score, streak: game.streak, mult: multFor(game.perfects), lives: game.lives, over: game.over, feedback: game.feedback }),
+        setHud({
+          score: game.score,
+          streak: game.streak,
+          mult: multFor(game.perfects),
+          lives: game.lives,
+          over: game.over,
+          feedback: game.feedback,
+          power: game.power,
+          charged: game.charged,
+        }),
       ),
     [game],
   );
@@ -324,7 +335,8 @@ export default function FingerPickle() {
     <div className="fixed inset-0 select-none overflow-hidden bg-slate-900 text-white" style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
       <style>{`@keyframes fp-pop { from { opacity: 0; transform: scale(0.6) } 60% { opacity: 1; transform: scale(1.08) } to { transform: scale(1) } }
 @keyframes fp-bump { from { transform: scale(1.25) } to { transform: scale(1) } }
-@keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }`}</style>
+@keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }
+@keyframes fp-special { from { opacity: 0; transform: scale(2.2) rotate(-4deg); filter: blur(6px) } 45% { opacity: 1; transform: scale(0.94) rotate(1deg); filter: none } 70% { transform: scale(1.04) } to { transform: scale(1) } }`}</style>
       <div className="absolute inset-0">
         <GameScene game={game} clock={clock} venue={venue} mode={mode} stillsRef={stillsRef} />
       </div>
@@ -381,6 +393,26 @@ export default function FingerPickle() {
               )}
             </div>
             <div className="mt-1 text-xs text-white/70">連續回擊 {hud.streak}</div>
+            {/* The power meter: three bars, filled by returns; full, the next hit is a power shot. */}
+            <div className="mt-2 flex items-center gap-1.5" role="img" aria-label={hud.charged ? "大招就緒" : `大招能量 ${Math.floor(hud.power)} / ${POWER_MAX}`}>
+              {Array.from({ length: POWER_MAX }, (_, i) => (
+                <div
+                  key={i}
+                  className={`h-1.5 w-7 overflow-hidden rounded-full bg-white/20 ${hud.charged ? "shadow-[0_0_10px_var(--charged)]" : ""}`}
+                  style={{ "--charged": CHARGED } as React.CSSProperties}
+                >
+                  <div
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{ width: `${Math.min(Math.max(hud.power - i, 0), 1) * 100}%`, background: hud.charged ? CHARGED : "rgb(255 255 255 / 0.85)" }}
+                  />
+                </div>
+              ))}
+              {hud.charged && (
+                <span className="animate-[fp-pop_0.35s_ease-out_both] text-xs font-bold" style={{ color: CHARGED }}>
+                  大招就緒
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <div className="flex flex-col items-end">
@@ -398,10 +430,34 @@ export default function FingerPickle() {
         </div>
       </div>
 
+      {/* The meter is full: the edges glow gold until the power shot goes. */}
+      {phase === "play" && hud.charged && (
+        <div
+          className="pointer-events-none absolute inset-0 animate-pulse"
+          style={{ boxShadow: `inset 0 0 90px color-mix(in oklab, ${CHARGED} 45%, transparent)` }}
+          aria-hidden
+        />
+      )}
+
       {/* What just happened */}
-      {fb && phase === "play" && (
+      {fb && phase === "play" && fb.special && fb.grade !== "saved" && (
+        <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[26%] flex flex-col items-center gap-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+          {/* The power shot's name as it is struck, and again with the point it wins. */}
+          <div className="animate-[fp-special_0.6s_ease-out_both] text-5xl font-black tracking-wider" style={{ color: SPECIALS[fb.special].color }}>
+            {fb.grade === "winner" ? "大招得分！" : SPECIALS[fb.special].name}
+          </div>
+          {fb.points > 0 && (
+            <div className="animate-[fp-pop_0.45s_ease-out_both] font-brand text-3xl text-white">
+              +{fb.points}
+              {fb.mult > 1 && <span className="ml-1 text-lg">（×{fb.mult}）</span>}
+            </div>
+          )}
+        </div>
+      )}
+      {fb && phase === "play" && !(fb.special && fb.grade !== "saved") && (
         <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-1 animate-[fp-pop_0.45s_ease-out_both] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
           <div className={`text-3xl font-bold ${GRADE[fb.grade].tone}`}>{GRADE[fb.grade].text}</div>
+          {fb.grade === "saved" && fb.special && <div className="text-base text-white/90">對手救起你的{SPECIALS[fb.special].name}，快補一拍</div>}
           {fb.points > 0 && (
             <div className={`font-brand text-2xl ${fb.mult > 1 ? "text-lime-300" : "text-white"}`}>
               +{fb.points}
@@ -540,6 +596,9 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
             </li>
             <li>
               <b className="text-lime-300">往下甩</b>殺高球，<b className="text-lime-300">點一下</b>擋回去
+            </li>
+            <li>
+              連續回擊集滿<b style={{ color: CHARGED }}>大招能量</b>，下一球自動放大招，<b className="text-lime-300">往旁邊滑</b>是繞柱球
             </li>
           </ul>
           {/* The settings fold into one line, so the court stays in view; a tap opens them in a sheet. */}

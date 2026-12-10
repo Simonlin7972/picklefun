@@ -22,6 +22,7 @@ import {
   type ShotKind,
   type Swipe,
 } from "./shot";
+import { POWER, POWER_MAX, SPECIAL_MULT, specialFor, specialShot, type Special } from "./special";
 
 /**
  * The feel prototype: you on the near side, a practice partner on the far side who returns
@@ -55,18 +56,33 @@ export type Mood = "ooh" | "cheer" | "aww";
  * Something the screen should make felt, for the scene to pick up: a hit lands with a stop and
  * a shake, a smash plays in slow motion, a hot ball leaves a trail.
  */
-export type Fx = { type: "hit"; grade: Grade; kind: ShotKind; combo: number; landsAt: number; outcome: Outcome };
+export type Fx = {
+  type: "hit";
+  grade: Grade;
+  kind: ShotKind;
+  combo: number;
+  landsAt: number;
+  outcome: Outcome;
+  /** A power shot: where it comes down, for the impact. */
+  special?: Special;
+  land?: V3;
+};
 
 export type Feedback = {
   id: number;
-  /** How the hit was timed, how the rally was lost without a hit, or a point won off the opponent's error. */
-  grade: Grade | "miss" | "whiff" | "winner";
+  /**
+   * How the hit was timed, how the rally was lost without a hit, a point won off the
+   * opponent's error, or a power shot the opponent got back.
+   */
+  grade: Grade | "miss" | "whiff" | "winner" | "saved";
   kind: ShotKind | null;
   /** Filled in when the ball comes down: whether it was good. */
   outcome: Outcome | null;
   /** Points this hit scored, and the multiplier it was scored at. */
   points: number;
   mult: number;
+  /** The power shot this was, or that won the point. */
+  special?: Special;
 };
 
 /** Perfect hits in a row for each step up in the multiplier. */
@@ -126,18 +142,20 @@ export type Tune = {
   away: number;
   /** Extra height over the net on their soft shots: slower, easier balls. */
   float: number;
+  /** Chance they get a power shot back, as a weak high ball. */
+  save: number;
 };
 
 export type Level = "easy" | "normal" | "hard";
 
 export const LEVELS: Record<Level, Tune> = {
-  easy: { err: [0.05, 0.45], attack: 0.1, drive: 0.25, away: 0, float: 0.15 },
-  normal: { err: [0.03, 0.34], attack: 0.45, drive: 0.45, away: 0.35, float: 0 },
-  hard: { err: [0.015, 0.24], attack: 0.85, drive: 0.6, away: 0.75, float: -0.05 },
+  easy: { err: [0.05, 0.45], attack: 0.1, drive: 0.25, away: 0, float: 0.15, save: 0 },
+  normal: { err: [0.03, 0.34], attack: 0.45, drive: 0.45, away: 0.35, float: 0, save: 0.1 },
+  hard: { err: [0.015, 0.24], attack: 0.85, drive: 0.6, away: 0.75, float: -0.05, save: 0.25 },
 };
 
 /** Your partner in doubles: steady, puts away a ball that sits up, never misses. */
-const PARTNER: Tune = { err: [0, 0], attack: 0.5, drive: 0.4, away: 0, float: 0.05 };
+const PARTNER: Tune = { err: [0, 0], attack: 0.5, drive: 0.4, away: 0, float: 0.05, save: 0 };
 
 /** Points for a rally won off the opponent's error, before the combo multiplier. */
 export const WINNER = 3;
@@ -199,6 +217,16 @@ export function punish(r: () => number, from: V3, you: V3, toward: -1 | 1 = 1): 
   return solveIn(from, { kind, depth, aim: aimFor(from, tx, depth, toward), clearance: 0.12 }, toward);
 }
 
+/**
+ * A power shot dug out at full stretch: a high, short ball that sits up to be put away. Null
+ * if it cannot be made to go in.
+ */
+export function rescue(r: () => number, from: V3): Shot | null {
+  const depth = between(r, 2.6, 3.6);
+  const tx = between(r, -1.2, 1.2);
+  return solveIn(from, { kind: "lob", depth, aim: aimFor(from, tx, depth), clearance: 2.6 });
+}
+
 /** The opponent's error: into the net, long, or wide. */
 export function fumble(r: () => number, from: V3): Shot {
   const roll = r();
@@ -254,8 +282,13 @@ export class Practice {
   /** Balls left to lose. Each miss, swing and miss, net or out costs one; at none the game is over. */
   lives = LIVES;
   over = false;
-  /** For the results: perfect hits this game, the longest run of them, and the longest rally. */
-  stats = { perfect: 0, combo: 0, rally: 0, winners: 0 };
+  /** For the results: perfect hits this game, the longest run of them, the longest rally, and power shots. */
+  stats = { perfect: 0, combo: 0, rally: 0, winners: 0, specials: 0 };
+  /** The power meter, 0 to POWER_MAX; full, your next hit is a power shot. */
+  power = 0;
+  /** The power shot in the air, and whether the opponent will get it back. */
+  special: Special | null = null;
+  private beaten = false;
   /** How hard the opponent is. */
   tune: Tune;
   feedback: Feedback | null = null;
@@ -294,6 +327,15 @@ export class Practice {
     return this.mode === "doubles" ? ["near", "nearMate", "far", "farMate"] : ["near", "far"];
   }
 
+  /** The meter is full: the next ball you hit is a power shot. */
+  get charged(): boolean {
+    return this.power >= POWER_MAX - 1e-9;
+  }
+
+  private charge(amount: number) {
+    this.power = Math.max(0, Math.min(POWER_MAX, this.power + amount));
+  }
+
   /** The ball in play is coming to you, rather than to your partner or the other side. */
   get toYou(): boolean {
     return !!this.contact && this.hitter === "far" && this.receiver === "near";
@@ -327,7 +369,10 @@ export class Practice {
     this.perfects = 0;
     this.lives = LIVES;
     this.over = false;
-    this.stats = { perfect: 0, combo: 0, rally: 0, winners: 0 };
+    this.stats = { perfect: 0, combo: 0, rally: 0, winners: 0, specials: 0 };
+    this.power = 0;
+    this.special = null;
+    this.beaten = false;
     this.restartAt = now + 0.6;
     this.changed();
   }
@@ -364,6 +409,11 @@ export class Practice {
     this.hitter = hitter;
     this.swung = false;
     this.landings = landingsOf(shot).map((t) => at + t);
+    // A power shot is yours until it is struck back; anyone else's ball ends it.
+    if (hitter === "far" || !this.special) {
+      this.special = null;
+      this.beaten = false;
+    }
     const side: Side = hitter === "near" ? "far" : "near";
     if (shot.outcome === "in") {
       const c = contactOn(shot);
@@ -375,6 +425,15 @@ export class Practice {
       const stand = standFor(FACING[side], c.pos, stroke, wing);
       this.run = Math.hypot(stand[0] - this.pos[receiver][0], stand[2] - this.pos[receiver][2]);
       this.keys[receiver] = [{ t: at + c.t, stand, contact: c.pos, stroke, wing }];
+      if (hitter === "near" && this.special) {
+        // Against a power shot the opponent mostly lunges and comes up short.
+        this.beaten = this.r() >= this.tune.save;
+        if (this.beaten) {
+          const p = this.pos[receiver];
+          const short: V3 = [p[0] + (stand[0] - p[0]) * 0.55, 0, p[2] + (stand[2] - p[2]) * 0.55];
+          this.keys[receiver] = [{ t: at + c.t, stand: short, contact: c.pos, stroke, wing }];
+        }
+      }
     } else {
       this.contact = null;
       this.restartAt = at + shot.landT + RESTART;
@@ -401,7 +460,8 @@ export class Practice {
       this.preview = null;
       return;
     }
-    const shot = solveShot(c.pos, swipeToIntent(s), -1);
+    const intent = swipeToIntent(s);
+    const shot = this.charged ? specialShot(specialFor(s, intent), c.pos, s, this.pos.far) : solveShot(c.pos, intent, -1);
     this.preview = { pos: shot.land, outcome: shot.outcome };
   }
 
@@ -427,6 +487,7 @@ export class Practice {
     if (this.streak >= 3) this.sounds.push({ type: "crowd", mood: "aww" });
     this.streak = 0;
     this.perfects = 0;
+    this.charge(-POWER.lose);
     this.lives -= 1;
     if (this.lives <= 0) {
       this.over = true;
@@ -456,7 +517,13 @@ export class Practice {
     }
 
     const c = this.contact;
-    if (c && now >= c.at && this.receiver !== "near") {
+    if (c && now >= c.at && sideOf(this.receiver) === "far" && this.beaten) {
+      // A power shot: the opponent cannot reach it, and the point is yours as it goes by.
+      this.contact = null;
+      this.beaten = false;
+      this.winAt = now + 0.35;
+      this.restartAt = now + 0.35 + RESTART;
+    } else if (c && now >= c.at && this.receiver !== "near") {
       // The opponents return it, or your partner does.
       const side = sideOf(this.receiver);
       const shot = side === "far" ? this.reply(c) : this.assist(c);
@@ -502,6 +569,12 @@ export class Practice {
    */
   private reply(c: Contact): Shot {
     const t = this.tune;
+    if (this.special) {
+      // A power shot dug out: it comes back high and soft.
+      this.say({ grade: "saved", kind: null, outcome: null, points: 0, mult: multFor(this.perfects), special: this.special });
+      const saved = rescue(this.r, c.pos);
+      if (saved) return saved;
+    }
     const miss = t.err[0] + t.err[1] * Math.pow(pressure(c.pos, this.lastKind, this.lastGrade, this.run), 1.3);
     if (this.r() < miss) return fumble(this.r, c.pos);
     // Up high, or sitting up near the net after a soft shot.
@@ -516,13 +589,17 @@ export class Practice {
   /** You win the rally off the opponent's error. The rally count and the combo carry on. */
   private win() {
     if (this.over || !this.shot) return;
-    const mult = multFor(this.perfects);
+    const special = this.special ?? undefined;
+    const mult = multFor(this.perfects) * (special ? SPECIAL_MULT : 1);
     const points = WINNER * mult;
     this.score += points;
     this.best = Math.max(this.best, this.score);
     this.stats.winners += 1;
+    // A power shot spends the meter; a point off an error adds to it.
+    if (!special) this.charge(POWER.winner);
+    this.special = null;
     this.sounds.push({ type: "crowd", mood: "cheer" });
-    this.say({ grade: "winner", kind: null, outcome: this.shot.outcome, points, mult });
+    this.say({ grade: "winner", kind: null, outcome: this.shot.outcome, points, mult, special });
   }
 
   /** Each player runs to where they will meet the ball, or drifts back to a ready spot. */
@@ -584,7 +661,14 @@ export class Practice {
     }
 
     const ball = this.ball(now);
-    const shot = solveShot(ball, spoil(intent, dt), -1);
+    // A full meter makes this a power shot: it spends the meter, and timing cannot spoil it.
+    const special = this.charged ? specialFor(s, intent) : null;
+    const shot = special ? specialShot(special, ball, s, this.pos.far) : solveShot(ball, spoil(intent, dt), -1);
+    if (special) {
+      this.power = 0;
+      this.stats.specials += 1;
+    }
+    this.special = special;
     const key = this.keys.near[0];
     this.keys.near = [{ t: now, stand: key?.stand ?? this.pos.near, contact: ball, stroke, wing: key?.wing ?? "fore" }];
     const perfect = grade === "perfect";
@@ -593,7 +677,7 @@ export class Practice {
     const mult = multFor(this.perfects);
     const points = good ? (perfect ? 2 : 1) * mult : 0;
 
-    const strength = intent.kind === "smash" ? 1 : intent.kind === "drive" ? 0.9 : intent.kind === "lob" ? 0.7 : 0.4;
+    const strength = special ? 1 : intent.kind === "smash" ? 1 : intent.kind === "drive" ? 0.9 : intent.kind === "lob" ? 0.7 : 0.4;
     // Each perfect hit in a run rings a little higher, up to a fifth above.
     const pitch = 1 + Math.min(this.perfects, 8) * 0.025;
     this.sounds.push({ type: "hit", strength: perfect ? Math.min(strength + 0.15, 1) : strength, pan: ball[0] / COURT.halfW, pitch });
@@ -602,10 +686,19 @@ export class Practice {
     this.launch("near", shot, now);
     this.aimMark = { pos: shot.land, outcome: shot.outcome };
     this.verdictAt = now + shot.landT;
-    this.fx.push({ type: "hit", grade, kind: intent.kind, combo: this.perfects, landsAt: now + shot.landT, outcome: shot.outcome });
+    this.fx.push({
+      type: "hit",
+      grade,
+      kind: special ? shot.kind : intent.kind,
+      combo: this.perfects,
+      landsAt: now + shot.landT,
+      outcome: shot.outcome,
+      ...(special ? { special, land: shot.land } : {}),
+    });
     if (perfect && good) this.stats.perfect += 1;
     this.stats.combo = Math.max(this.stats.combo, this.perfects);
     if (good) {
+      if (!special) this.charge(POWER.hit + (perfect ? POWER.perfect : 0));
       this.streak += 1;
       this.stats.rally = Math.max(this.stats.rally, this.streak);
       this.score += points;
@@ -613,7 +706,7 @@ export class Practice {
       if (this.streak % CHEER_EVERY === 0) this.sounds.push({ type: "crowd", mood: "cheer" });
       else if (this.perfects > 0 && this.perfects % COMBO_STEP === 0) this.sounds.push({ type: "crowd", mood: "ooh" });
     }
-    this.say({ grade, kind: intent.kind, outcome: null, points, mult });
+    this.say({ grade, kind: special ? shot.kind : intent.kind, outcome: null, points, mult, special: special ?? undefined });
     return "hit";
   }
 }

@@ -122,6 +122,11 @@ export type Shot = {
   land: V3;
   /** Seconds after contact until it gets there. */
   landT: number;
+  /**
+   * How many of the segments are the flight before the first landing: one, unless the ball
+   * is steered, as a shot around the net post is.
+   */
+  flights?: number;
 };
 
 /** How much bounce a ball keeps off the court, upwards and along it. */
@@ -207,13 +212,17 @@ const SMASH_AT = 2.3;
 
 /** The moment to meet a shot: out of the air if it is a high lob, otherwise after its first bounce. */
 export function contactOn(shot: Shot): Contact {
-  const [flight, up] = shot.segs;
+  const n = shot.flights ?? 1;
+  const flight = shot.segs[n - 1];
+  const up = shot.segs[n];
+  // When the last part of the flight began.
+  const before = shot.segs.slice(0, n - 1).reduce((a, x) => a + x.duration, 0);
   const peak = flight.p0[1] + (flight.v0[1] * flight.v0[1]) / (2 * G);
   if (shot.kind === "lob" && peak > SMASH_AT + 0.4) {
     // Coming down through SMASH_AT.
     const vy = flight.v0[1];
     const t = (vy + Math.sqrt(vy * vy - 2 * G * (SMASH_AT - flight.p0[1]))) / G;
-    return { t, pos: at(flight, t), volley: true };
+    return { t: before + t, pos: at(flight, t), volley: true };
   }
   const top = up.v0[1] / G;
   const topY = up.p0[1] + (up.v0[1] * up.v0[1]) / (2 * G);
@@ -225,7 +234,7 @@ export function contactOn(shot: Shot): Contact {
     t = (vy + Math.sqrt(vy * vy - 2 * G * (HIGH - up.p0[1]))) / G;
   }
   t = Math.min(t, up.duration * 0.9);
-  return { t: flight.duration + t, pos: at(up, t), volley: false };
+  return { t: before + flight.duration + t, pos: at(up, t), volley: false };
 }
 
 /** Where the ball is `t` seconds after a shot was struck, through its bounces, resting after the last. */
@@ -248,10 +257,12 @@ export function ballOn(shot: Shot, t: number): V3 {
 export function landingsOf(shot: Shot): number[] {
   const out: number[] = [];
   let t = 0;
+  const flights = shot.flights ?? 1;
   shot.segs.forEach((s, i) => {
     t += s.duration;
-    // The net shot's first segment ends at the net, not on the ground.
-    if (!(shot.outcome === "net" && i === 0)) out.push(t);
+    // The net shot's first segment ends at the net, not on the ground; a steered flight's
+    // early parts end in the air.
+    if (!(shot.outcome === "net" && i === 0) && i >= flights - 1) out.push(t);
   });
   return out;
 }

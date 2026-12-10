@@ -6,8 +6,8 @@ import type { Swipe } from "./shot";
 const H = 800;
 const drive: Swipe = { dx: 0, dy: -0.35 * H, ms: 130, h: H };
 const smash: Swipe = { dx: 0, dy: 200, ms: 90, h: H };
-/** An opponent who never misses, for tests that count points exactly. */
-const STEADY: Tune = { ...LEVELS.normal, err: [0, 0] };
+/** An opponent who never misses and digs out every power shot, for tests that count points exactly. */
+const STEADY: Tune = { ...LEVELS.normal, err: [0, 0], save: 1 };
 
 /** Plays `rallies` returns, each swung `late` seconds after the ideal moment. */
 function play(p: Practice, rallies: number, late = 0) {
@@ -126,7 +126,7 @@ describe("three lives", () => {
     expect(p.over).toBe(false);
     expect(p.lives).toBe(LIVES);
     expect(p.score).toBe(0);
-    expect(p.stats).toEqual({ perfect: 0, combo: 0, rally: 0, winners: 0 });
+    expect(p.stats).toEqual({ perfect: 0, combo: 0, rally: 0, winners: 0, specials: 0 });
   });
 
   it("ends early when the player quits, letting the ball in play go", () => {
