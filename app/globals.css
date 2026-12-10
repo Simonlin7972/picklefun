@@ -123,3 +123,29 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hint-in { animation: none; }
 }
+
+/*
+ * Scrollbars stay out of sight until something scrolls: no track, and the thumb shows only while
+ * its scroller carries data-scrolling (set by QuietScrollbars). The thumb sits 4px in from the
+ * edge, its transparent border making the gap, and clear of rounded corners top and bottom.
+ * Firefox, which has only the standard properties, gets a thin bar without the gap.
+ */
+::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
+::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: transparent;
+}
+[data-scrolling]::-webkit-scrollbar-thumb { background-color: rgb(148 163 184 / 0.55); }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  [data-scrolling] {
+    scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+  }
+}
