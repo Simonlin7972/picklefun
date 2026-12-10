@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, Sky } from "@react-three/drei";
 import * as THREE from "three";
 import { COVER_MS, useBoot } from "@/lib/boot";
+import { isCapture } from "@/lib/capture";
 import { COURT } from "@/lib/court";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES, type SceneId } from "@/lib/scenes";
@@ -14,6 +15,7 @@ import { OVERVIEW } from "@/lib/zones";
 import { Backdrop } from "./backdrops/Backdrop";
 import { Ball } from "./Ball";
 import { CameraRig } from "./CameraRig";
+import { installCapture } from "./CaptureControl";
 import { Court } from "./Court";
 import { Dimensions } from "./Dimensions";
 import { Effects } from "./effects/Effects";
@@ -300,13 +302,19 @@ export default function Scene() {
   const dpr = QUALITY[useQuality((s) => s.tier)].dpr;
   // Edges are smoothed in the finishing passes, so the canvas itself needs no multisampling.
   const [gl] = useState(() => ({ antialias: false, powerPreference: "high-performance" as const }));
+  const [capture] = useState(isCapture);
   return (
     <Canvas
       shadows
       dpr={dpr}
       gl={gl}
+      // While recording, frames are drawn only when the script asks for them.
+      frameloop={capture ? "never" : "always"}
       camera={{ position: OVERVIEW.position, fov: 38, near: 0.1, far: FAR }}
-      onCreated={() => useBoot.setState({ canvas: true })}
+      onCreated={(state) => {
+        useBoot.setState({ canvas: true });
+        if (capture) installCapture(state);
+      }}
     >
       <Locations />
       <Net />
@@ -317,7 +325,7 @@ export default function Scene() {
       <CameraRig />
       <LabelProjector />
       <ReadySignal />
-      <AutoQuality />
+      {!capture && <AutoQuality />}
     </Canvas>
   );
 }

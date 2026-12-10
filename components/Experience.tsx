@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { Analytics } from "@vercel/analytics/react";
+import { isCapture } from "@/lib/capture";
 import { unlockAudio } from "@/lib/sound";
 import { useApp } from "@/lib/store";
 import { SITE_TITLE } from "@/lib/site";
@@ -56,6 +57,9 @@ function useAudioUnlock() {
   }, []);
 }
 
+/** The address does not change while the page is open, so there is nothing to listen for. */
+const subscribeNever = () => () => {};
+
 export default function Experience({ lang }: { lang: Lang }) {
   // In the browser the store starts in the page's language before anything reads it,
   // so the first render matches the server's; the language menu changes it from there.
@@ -68,17 +72,24 @@ export default function Experience({ lang }: { lang: Lang }) {
   useKeyboard();
   useLessonProgress();
   usePwa();
+  // Recording an article clip shows the court alone, with nothing over it and nothing
+  // reported. Read after the first render, which has to match the server's.
+  const capture = useSyncExternalStore(subscribeNever, isCapture, () => false);
   return (
     <PageLang value={lang}>
       <main className="relative h-dvh w-full overflow-hidden bg-slate-900">
         <div className="absolute inset-0 isolate">
           <Scene />
         </div>
-        <Labels />
-        <SceneCover />
-        <Hud />
-        <Loader />
-        <ChapterAnalytics />
+        {!capture && (
+          <>
+            <Labels />
+            <SceneCover />
+            <Hud />
+            <Loader />
+            <ChapterAnalytics />
+          </>
+        )}
       </main>
     </PageLang>
   );

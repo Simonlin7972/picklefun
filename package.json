@@ -7,6 +7,7 @@
     "build": "node scripts/hans.mjs && node scripts/i18n-coverage.mjs && next build",
     "hans": "node scripts/hans.mjs",
     "i18n": "node scripts/i18n-coverage.mjs",
+    "capture": "node scripts/capture.ts",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run"
@@ -34,6 +35,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "opencc-js": "^1.4.2",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.12"

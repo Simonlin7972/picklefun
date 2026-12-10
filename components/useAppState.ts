@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
+import { CASES } from "@/lib/cases";
 import { CHAPTERS } from "@/lib/chapters";
+import { KITCHEN_DEMOS } from "@/lib/kitchen";
+import { POSITION_DEMOS } from "@/lib/position";
+import { STROKE_DEMOS } from "@/lib/strokes";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { useApp, type ChapterId } from "@/lib/store";
 import { isLang, LANG_COOKIE, localeOf, pathFor, type Lang } from "@/lib/i18n";
@@ -23,8 +27,22 @@ const OLD_LANG_KEY = "picklefun.lang";
 /** `lang` is only read: builds before the language moved into the address kept it here. */
 type Prefs = { lang?: Lang; scene?: SceneId; panelOpen?: boolean };
 const isScene = (v: unknown): v is SceneId => typeof v === "string" && Object.hasOwn(SCENES, v);
-const isChapter = (v: unknown): v is ChapterId => CHAPTERS.some((c) => c.id === v);
+export const isChapter = (v: unknown): v is ChapterId => CHAPTERS.some((c) => c.id === v);
 const isZone = (v: unknown): v is ZoneId => ZONES.some((z) => z.id === v);
+
+/**
+ * Opens one demonstration of a chapter on arrival, as articles link to it:
+ * ?ch=bounce&demo=fault, ?ch=kitchen&demo=momentum. An unknown one is ignored.
+ */
+export function openDemo(chapter: ChapterId, id: string) {
+  const app = useApp.getState();
+  const has = (demos: { id: string }[]) => demos.some((d) => d.id === id);
+  if (chapter === "bounce" && (id === "legal" || id === "fault")) app.setVariant(id);
+  else if (chapter === "kitchen" && has(KITCHEN_DEMOS)) app.setKitchen(id);
+  else if (chapter === "strokes" && has(STROKE_DEMOS)) app.setStroke(id);
+  else if (chapter === "position" && has(POSITION_DEMOS)) app.setPosition(id);
+  else if (chapter === "cases" && has(CASES)) app.setCase(id);
+}
 
 /** True once the address and saved preferences have been applied, so nothing reports the default chapter first. */
 export const useRestored = create(() => false);
@@ -68,6 +86,7 @@ function readUrl() {
   const ch = q.get("ch");
   const scene = q.get("scene");
   const zone = q.get("zone");
+  const demo = q.get("demo");
   return {
     chapter: isChapter(ch) ? ch : undefined,
     /** The glossary was a chapter once; it now lives on the rules page. */
@@ -75,6 +94,8 @@ function readUrl() {
     /** A part of the court to highlight on arrival, as the rules page links to. */
     zone: isZone(zone) ? zone : undefined,
     scene: isScene(scene) ? scene : undefined,
+    /** One demonstration in the chapter to open on arrival. */
+    demo: demo ?? undefined,
   };
 }
 
@@ -85,8 +106,9 @@ function urlFor(chapter: ChapterId, scene: SceneId, lang: Lang) {
   const put = (key: string, value: string, fallback: string) => (value === fallback ? q.delete(key) : q.set(key, value));
   put("ch", chapter, first.chapter);
   put("scene", scene, first.scene);
-  // A highlighted part is a one-off on arrival, not part of where the visitor is.
+  // A highlighted part or a chosen demonstration is a one-off on arrival, not part of where the visitor is.
   q.delete("zone");
+  q.delete("demo");
   const search = q.toString();
   return `${pathFor(lang)}${search ? `?${search}` : ""}${window.location.hash}`;
 }
@@ -113,6 +135,7 @@ export function useAppState(lang: Lang) {
     if (scene && scene !== app.scene) app.setScene(scene);
     if (url.chapter && url.chapter !== app.chapter) app.setChapter(url.chapter);
     if (url.zone && useApp.getState().chapter === "tour") useApp.setState({ selected: url.zone });
+    if (url.demo) openDemo(useApp.getState().chapter, url.demo);
     if (prefs.panelOpen === false && app.panelOpen) useApp.setState({ panelOpen: false });
 
     const write = (mode: "push" | "replace") => {
