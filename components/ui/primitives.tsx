@@ -191,16 +191,25 @@ export function Segmented<T extends string | number>({
   options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
 }) {
+  const index = options.findIndex((o) => o.value === value);
   return (
-    <div className="flex rounded-xl bg-white/5 p-1">
+    <div className="relative flex rounded-xl bg-white/5 p-1">
+      {/* The white block under the picked option slides across to the next one picked. All options are the same width, so it moves a whole width per step. */}
+      {index >= 0 && (
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 rounded-lg bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
+        />
+      )}
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`h-9 flex-1 rounded-lg px-2 text-sm font-medium transition pointer-coarse:h-11 ${
-            value === o.value ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
+          className={`relative h-9 min-w-0 flex-1 basis-0 rounded-lg px-2 text-sm font-medium transition-colors duration-300 pointer-coarse:h-11 ${
+            value === o.value ? "text-slate-950" : "text-slate-300 hover:text-white"
           }`}
         >
           {o.label}
