@@ -8,8 +8,6 @@ import { SCENE_LIST } from "@/lib/scenes";
 import { DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, type Setup } from "@/lib/scoreboard";
 import { gameAt, newGame, rallyWon } from "@/lib/scoring";
 import { TEAM } from "@/lib/teams";
-import { useApp } from "@/lib/store";
-import type { Lang } from "@/lib/zones";
 import { CourtMini, COURT_RATIO } from "@/components/score/CourtMini";
 import { Brand, Confirm, FIELD, PAGE, PANEL } from "@/components/score/ui";
 import { LOOKS } from "@/components/scene/Player";
@@ -24,7 +22,7 @@ import { DemoPicker, ToneCard } from "@/components/ui/shared";
 import { IconButton } from "@/components/ui/Transport";
 import type { PoseId } from "./Characters3D";
 import { Cell, Code, COURT_BACKDROP, CourtTop, Device, RoutePreview, Section, Sub, Swatch } from "./kit";
-import { ENABLED_LOCALES, tr } from "@/lib/i18n";
+import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const Characters3D = dynamic(() => import("./Characters3D"), {
@@ -52,8 +50,6 @@ const NAV = [
 /* ------------------------------------------------------------------ */
 
 export default function DesignSystem() {
-  const lang = useLang();
-  const setLang = useApp((s) => s.setLang);
   const layout = useLayout();
   return (
     <div className={`min-h-dvh ${PAGE}`}>
@@ -67,13 +63,6 @@ export default function DesignSystem() {
             <p className="hidden truncate text-xs text-slate-500 sm:block">內部用・所有元件直接從 codebase 渲染</p>
           </div>
           <span className="ml-auto hidden rounded-full bg-white/5 px-2.5 py-1 font-mono text-[11px] text-slate-400 ring-1 ring-white/10 sm:inline">layout: {layout}</span>
-          <div className="ml-auto w-48 shrink-0 sm:ml-0">
-            <Segmented<Lang>
-              value={lang}
-              onChange={setLang}
-              options={ENABLED_LOCALES.map((l) => ({ value: l.id, label: l.id === "en" ? "EN" : l.name.slice(0, 2) }))}
-            />
-          </div>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-edge pb-2 lg:hidden">
           {NAV.map(([id, name]) => (
