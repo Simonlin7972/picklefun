@@ -16,8 +16,10 @@ import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/peopl
 import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellJointTexture, shellRibTexture, shellTileTexture } from "../textures";
 import { City } from "./City";
 import { Airliner, Cloudscape } from "../props/sky";
-import { TapTarget, useTaps } from "../props/eggs";
-import { Fireworks, SPARK, type Rgb, type Shell, type Show } from "../props/fireworks";
+import { Steam, TapTarget, useTaps, Veil } from "../props/eggs";
+import { Fireworks, SPARK, type Rgb, type Shell as Burst, type Show } from "../props/fireworks";
+import { create } from "zustand";
+import { playHorn } from "@/lib/sound";
 import { Surface } from "../materials/Surface";
 
 // The court stands on the forecourt at the south-west corner of the Opera House.
@@ -160,9 +162,93 @@ function glazingTexture() {
   return tex;
 }
 
+/**
+ * Light projected onto the sails, as in the Vivid Sydney festival: tap a sail to step through
+ * the designs and back to plain tiles. One material for every sail, so they change together.
+ */
+const VIVID_DESIGNS = 4;
+const useVivid = create<{ design: number; next: () => void }>((set) => ({
+  design: 0,
+  next: () => set((s) => ({ design: (s.design + 1) % VIVID_DESIGNS })),
+}));
+
+let vivid: THREE.ShaderMaterial | null = null;
+
+function vividMaterial() {
+  return (vivid ??= new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uDesign: { value: 0 }, uLevel: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorld;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uDesign;
+      uniform float uLevel;
+      varying vec3 vWorld;
+      vec3 hsv(float h, float s, float v) {
+        vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+        return v * mix(vec3(1.0), k, s);
+      }
+      void main() {
+        vec3 p = vWorld;
+        vec3 col;
+        if (uDesign < 1.5) {
+          // Bands of colour climbing the sails.
+          col = hsv(fract(p.y * 0.025 - uTime * 0.12 + p.x * 0.004), 0.85, 1.0);
+          col *= 0.55 + 0.45 * smoothstep(0.2, 0.8, 0.5 + 0.5 * sin(p.y * 0.6 - uTime * 3.0));
+        } else if (uDesign < 2.5) {
+          // The sea rolling over them.
+          float w = sin(p.x * 0.15 + uTime * 1.2 + 2.0 * sin(p.z * 0.1 + uTime * 0.7)) + sin(p.y * 0.25 - uTime * 1.6);
+          col = mix(vec3(0.02, 0.15, 0.6), vec3(0.1, 0.9, 1.0), smoothstep(-1.2, 1.6, w));
+          col += vec3(0.9) * smoothstep(1.6, 1.95, w);
+        } else {
+          // Confetti: dots of colour blinking on and off.
+          vec3 cell = floor(p * 0.4);
+          float r = fract(sin(dot(cell, vec3(12.9898, 78.233, 45.164))) * 43758.5453);
+          float on = step(0.45, fract(r * 7.0 + uTime * 0.5));
+          float dot = smoothstep(0.5, 0.32, length(fract(p * 0.4) - 0.5));
+          col = vec3(0.06, 0.03, 0.14) + hsv(r, 0.75, 1.0) * on * dot;
+        }
+        gl_FragColor = vec4(col * 1.5, uLevel * 0.88);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    toneMapped: false,
+    fog: false,
+  }));
+}
+
+/** Runs the projection: fades the old design out and the new one in, and keeps it moving. */
+function VividShow() {
+  const design = useVivid((s) => s.design);
+  useFrame(({ clock }, dt) => {
+    const u = vividMaterial().uniforms;
+    u.uTime.value = clock.elapsedTime;
+    if (u.uDesign.value !== design) {
+      u.uLevel.value = Math.max(0, u.uLevel.value - dt * 3);
+      if (u.uLevel.value === 0) u.uDesign.value = design;
+    } else {
+      const target = design === 0 ? 0 : 1;
+      u.uLevel.value += Math.sign(target - u.uLevel.value) * Math.min(Math.abs(target - u.uLevel.value), dt * 1.5);
+    }
+  });
+  return null;
+}
+
 /** One shell of height H, placed with its tip at `z` along the hall, opening toward +z or -z. */
 function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; x?: number }) {
   const { roof, glass, rim } = useMemo(() => shellGeometry(H), [H]);
+  const tap = useTaps(1, useVivid((s) => s.next));
   const tu = Math.max(2, Math.round(H / 5));
   const tv = Math.max(2, Math.round(H / 7));
   const tiles = useMemo(() => shellTileTexture(tu, tv), [tu, tv]);
@@ -183,6 +269,8 @@ function Shell({ H, z, facing, x = 0 }: { H: number; z: number; facing: 1 | -1; 
   );
   return (
     <group position={[x, 0, z]} rotation-y={facing === 1 ? 0 : Math.PI}>
+      {/* Whatever is being projected onto it, and where a tap changes the design. */}
+      <mesh geometry={roof} material={vividMaterial()} renderOrder={1} onClick={tap} />
       {/* The tiled outside, its panel joints catching the light. */}
       <mesh geometry={roof} castShadow receiveShadow>
         <meshStandardMaterial map={tiles} bumpMap={joints} bumpScale={0.5} color="#fbf6ea" roughness={0.3} metalness={0.02} />
@@ -353,7 +441,7 @@ const SHOW_LENGTH = 26;
  * In the bridge's own frame: x along the span, the water at y = 0.
  */
 function harbourShow(): Show {
-  const shells: Shell[] = [];
+  const shells: Burst[] = [];
   const half = BRIDGE.span / 2;
   // The opening: a line of white and gold along the top of the arch.
   for (let i = 0; i <= 10; i++) {
@@ -364,7 +452,7 @@ function harbourShow(): Show {
   for (let i = 0; i < 24; i++) {
     const side = i % 2 ? 1 : -1;
     const from: [number, number, number] = [rand(-420, 420), 2, side * rand(180, 320)];
-    const kinds: Shell["kind"][] = ["peony", "ring", "crackle", "peony", "willow"];
+    const kinds: Burst["kind"][] = ["peony", "ring", "crackle", "peony", "willow"];
     shells.push({
       at: 2 + i * 0.55,
       from,
@@ -414,29 +502,6 @@ function harbourShow(): Show {
   return { shells, cascades };
 }
 
-/**
- * Fireworks are lost in a golden-hour sky, so for the show night falls: a dark veil over the sky
- * and its clouds, behind everything solid in the scene, fading in at the start and away at the end.
- */
-function NightFall({ start, clock }: { start: number; clock: THREE.Clock }) {
-  const material = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame(() => {
-    const m = material.current;
-    if (!m) return;
-    const t = clock.elapsedTime - start;
-    const up = THREE.MathUtils.smoothstep(t, 0, 2.5);
-    const down = 1 - THREE.MathUtils.smoothstep(t, SHOW_LENGTH - 3, SHOW_LENGTH);
-    m.opacity = 0.8 * Math.min(up, down);
-  });
-  return (
-    // Drawn after the clouds, which write no depth, so it dims them with the sky; the fireworks come after it.
-    <mesh renderOrder={0} frustumCulled={false}>
-      <sphereGeometry args={[40000, 32, 16]} />
-      <meshBasicMaterial ref={material} color="#090d26" transparent opacity={0} side={THREE.BackSide} depthWrite={false} fog={false} />
-    </mesh>
-  );
-}
-
 /** The Sydney Harbour Bridge at full scale: the steel arch, the deck through it and the four granite pylons. */
 function HarbourBridge({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
   const beams = useMemo(() => bridgeBeams(), []);
@@ -452,7 +517,8 @@ function HarbourBridge({ position, rotationY }: { position: [number, number, num
     <group position={position} rotation-y={rotationY}>
       <TapTarget position={[0, BRIDGE.crown / 2 + 4, 0]} size={[BRIDGE.span + 60, BRIDGE.crown + 8, 60]} onClick={tap} />
       <Fireworks show={party?.show ?? null} />
-      {party && <NightFall key={party.start} start={party.start} clock={clock} />}
+      {/* Fireworks are lost in a golden-hour sky, so for the show night falls over the sky and its clouds. */}
+      {party && <Veil key={party.start} since={party.start} length={SHOW_LENGTH} color="#090d26" opacity={0.8} />}
       <Lattice beams={beams} color="#4b525b" roughness={0.65} metalness={0.45} />
       <mesh position-y={BRIDGE.deck}>
         <boxGeometry args={[1180, 5, 46]} />
@@ -487,8 +553,18 @@ function HarbourBridge({ position, rotationY }: { position: [number, number, num
 
 /** A harbour ferry in the green and cream of the Sydney fleet. */
 function Ferry({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
+  // Tap the ferry and it sounds its horn, with a puff of steam from the funnel.
+  const { camera, clock } = useThree();
+  const [blast, setBlast] = useState<number | null>(null);
+  const tap = useTaps(1, () => {
+    if (blast !== null && clock.elapsedTime - blast < 3) return;
+    setBlast(clock.elapsedTime);
+    playHorn("ferry", camera.position.distanceTo(new THREE.Vector3(...position)));
+  });
   return (
     <group position={position} rotation-y={rotationY}>
+      <TapTarget position={[0, 5, 0]} size={[44, 16, 18]} onClick={tap} />
+      {blast !== null && <Steam key={blast} position={[1, 9.6, 0]} size={3} since={blast} />}
       <mesh position-y={1.2}>
         <boxGeometry args={[34, 2.6, 9]} />
         <meshStandardMaterial color="#1f5a3c" roughness={0.6} />
@@ -861,6 +937,7 @@ export function SydneyScene() {
       <ShadeSail position={[QUAY + 4.2, 0, -13.5]} rotationY={0.08} />
 
       <OperaHouse />
+      <VividShow />
       <HarbourPeople />
 
       {/* Across the water: the bridge, the city on the west shore of the cove, and the north shore. */}

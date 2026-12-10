@@ -450,15 +450,88 @@ function crescentTexture() {
   return tex;
 }
 
-/** A young moon low in the evening sky, with a soft halo, `distance` metres off along `dir`. */
-export function Moon({ dir, size = 420, distance = 30000, tilt = 0 }: { dir: Vec3; size?: number; distance?: number; tilt?: number }) {
-  const map = useMemo(() => crescentTexture(), []);
+/** A full moon: a bright disc mottled with the grey seas, darker toward the edge. */
+function fullMoonTexture() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const r = size * 0.42;
+  const c = size / 2;
+  const disc = ctx.createRadialGradient(c, c, 0, c, c, r);
+  disc.addColorStop(0, "#ffffff");
+  disc.addColorStop(0.85, "#f4f1ea");
+  disc.addColorStop(1, "#d9d4ca");
+  ctx.fillStyle = disc;
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fill();
+  // The maria, roughly where they lie on the near side.
+  ctx.save();
+  ctx.clip();
+  const seas: [number, number, number][] = [
+    [-0.25, -0.3, 0.26],
+    [0.1, -0.35, 0.2],
+    [0.3, -0.05, 0.18],
+    [-0.35, 0.1, 0.22],
+    [-0.05, 0.05, 0.16],
+    [0.15, 0.3, 0.14],
+  ];
+  for (const [x, y, s] of seas) {
+    const g = ctx.createRadialGradient(c + x * r, c + y * r, 0, c + x * r, c + y * r, s * r);
+    g.addColorStop(0, "rgba(120,124,132,0.45)");
+    g.addColorStop(1, "rgba(120,124,132,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * A moon in the evening sky, `distance` metres off along `dir`: a young crescent, or with
+ * `full` the full moon, the one fading into the other.
+ */
+export function Moon({
+  dir,
+  size = 420,
+  distance = 30000,
+  tilt = 0,
+  full = false,
+}: {
+  dir: Vec3;
+  size?: number;
+  distance?: number;
+  tilt?: number;
+  full?: boolean;
+}) {
+  const crescent = useMemo(() => crescentTexture(), []);
+  const disc = useMemo(() => fullMoonTexture(), []);
   const at = useMemo(() => new THREE.Vector3(...dir).normalize().multiplyScalar(distance).toArray() as Vec3, [dir, distance]);
-  useEffect(() => () => map.dispose(), [map]);
+  useEffect(
+    () => () => {
+      crescent.dispose();
+      disc.dispose();
+    },
+    [crescent, disc],
+  );
+  const young = useRef<THREE.SpriteMaterial>(null);
+  const round = useRef<THREE.SpriteMaterial>(null);
+  useFrame((_, dt) => {
+    if (!young.current || !round.current) return;
+    const k = Math.min(1, dt * 1.2);
+    round.current.opacity += ((full ? 1 : 0) - round.current.opacity) * k;
+    young.current.opacity = 1 - round.current.opacity;
+  });
   return (
     <group>
       <sprite position={at} scale={[size, size, 1]} renderOrder={-3}>
-        <spriteMaterial map={map} color={[2.2, 2.1, 1.85]} rotation={tilt} transparent depthWrite={false} toneMapped={false} fog={false} />
+        <spriteMaterial ref={young} map={crescent} color={[2.2, 2.1, 1.85]} rotation={tilt} transparent depthWrite={false} toneMapped={false} fog={false} />
+      </sprite>
+      <sprite position={at} scale={[size, size, 1]} renderOrder={-3}>
+        <spriteMaterial ref={round} map={disc} color={[2.4, 2.35, 2.2]} opacity={0} transparent depthWrite={false} toneMapped={false} fog={false} />
       </sprite>
     </group>
   );

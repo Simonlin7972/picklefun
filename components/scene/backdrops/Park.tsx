@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
@@ -13,6 +13,8 @@ import { Cyclist, Kite, Person, Stroll, toward, type Look } from "../props/peopl
 import { mottledTexture, pavingTexture, rng } from "../textures";
 import { City } from "./City";
 import { Surface } from "../materials/Surface";
+import { TapTarget, useTaps } from "../props/eggs";
+import { playHorn } from "@/lib/sound";
 
 const { surroundHalfW: SW, surroundHalfL: SL } = COURT;
 
@@ -244,6 +246,11 @@ const CAR = 20.5;
 /** A four-car metro train that runs along the viaduct, out of sight at one end and back in at the other. */
 function Train({ reach, speed, offset, z }: { reach: number; speed: number; offset: number; z: number }) {
   const group = useRef<THREE.Group>(null);
+  // Tap a passing train and the driver sounds its two-note horn.
+  const camera = useThree((state) => state.camera);
+  const honk = useTaps(1, () => {
+    if (group.current) playHorn("train", camera.position.distanceTo(group.current.getWorldPosition(new THREE.Vector3())));
+  });
   const materials = useMemo(() => {
     const side = new THREE.MeshStandardMaterial({ map: carTexture(), roughness: 0.4, metalness: 0.3 });
     const shell = new THREE.MeshStandardMaterial({ color: "#e4e7ea", roughness: 0.5, metalness: 0.3 });
@@ -258,6 +265,7 @@ function Train({ reach, speed, offset, z }: { reach: number; speed: number; offs
   });
   return (
     <group ref={group} position={[0, DECK_Y + 0.35, TRACK_Z + z]}>
+      <TapTarget position={[0, 2, 0]} size={[4 * CAR + 8, 9, 8]} onClick={honk} />
       {[-1.5, -0.5, 0.5, 1.5].map((i) => (
         <mesh key={i} position={[i * (CAR + 0.6), 1.75, 0]} material={materials}>
           <boxGeometry args={[CAR, 3.5, 2.9]} />

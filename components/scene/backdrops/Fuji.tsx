@@ -1,8 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MeshReflectorMaterial } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { playChime } from "@/lib/sound";
+import { TapTarget, useTaps, Veil } from "../props/eggs";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COURT } from "@/lib/court";
 import { LAYER, layerOffset } from "../layers";
@@ -11,7 +14,7 @@ import { Petals, Ripples } from "../props/ambient";
 import { Meadow } from "../props/grass";
 import { Plants, scatter, type Placement } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, type Look } from "../props/people";
-import { mottledTexture, plankTexture, rng } from "../textures";
+import { glowTexture, mottledTexture, plankTexture, rng } from "../textures";
 import { Surface } from "../materials/Surface";
 
 const { surroundHalfW, surroundHalfL } = COURT;
@@ -108,9 +111,127 @@ function fujiGeometry() {
 function MountFuji() {
   const geo = useMemo(() => fujiGeometry(), []);
   return (
-    <mesh geometry={geo} position={FUJI.at}>
-      <meshStandardMaterial vertexColors roughness={0.95} />
-    </mesh>
+    <>
+      <mesh geometry={geo} position={FUJI.at}>
+        <meshStandardMaterial vertexColors roughness={0.95} />
+      </mesh>
+      <DiamondFuji />
+    </>
+  );
+}
+
+/** A star of light: a soft core with long thin rays, as the sun glints off a lens. */
+function starburstTexture() {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const c = size / 2;
+  const core = ctx.createRadialGradient(c, c, 0, c, c, c * 0.5);
+  core.addColorStop(0, "rgba(255,255,255,1)");
+  core.addColorStop(0.15, "rgba(255,240,210,0.7)");
+  core.addColorStop(1, "rgba(255,200,140,0)");
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, size, size);
+  ctx.translate(c, c);
+  for (let i = 0; i < 8; i++) {
+    const long = i % 2 === 0 ? 1 : 0.55;
+    const ray = ctx.createLinearGradient(0, 0, c * long, 0);
+    ray.addColorStop(0, "rgba(255,250,235,0.95)");
+    ray.addColorStop(1, "rgba(255,220,170,0)");
+    ctx.fillStyle = ray;
+    ctx.beginPath();
+    ctx.moveTo(0, -3);
+    ctx.lineTo(c * long, 0);
+    ctx.lineTo(0, 3);
+    ctx.fill();
+    ctx.rotate(Math.PI / 4);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** The sun's disc: solid to its edge, then a short soft fringe. */
+function sunTexture() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const c = size / 2;
+  const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.6, "rgba(255,250,235,1)");
+  g.addColorStop(0.7, "rgba(255,230,190,0.5)");
+  g.addColorStop(1, "rgba(255,200,140,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const DIAMOND_LENGTH = 13;
+/** The sun's apparent radius in radians: a little larger than life, so it reads at this distance. */
+const SUN_R = 0.016;
+
+/**
+ * Diamond Fuji: the sun setting exactly onto the summit, so that for a moment it sits on the
+ * crater like a jewel. Tap the mountain to see it. The sun sinks behind the real peak, which
+ * hides it, and a burst of light flares as it touches the rim.
+ */
+function DiamondFuji() {
+  const { camera, clock } = useThree();
+  const [since, setSince] = useState<number | null>(null);
+  const tap = useTaps(1, () => {
+    if (since !== null && clock.elapsedTime - since < DIAMOND_LENGTH) return;
+    setSince(clock.elapsedTime);
+    playChime();
+  });
+  const summit = useMemo(() => new THREE.Vector3(FUJI.at[0], FUJI.at[1] + FUJI.height - 25, FUJI.at[2]), []);
+  const glow = useMemo(() => glowTexture(), []);
+  const disc = useMemo(() => sunTexture(), []);
+  const star = useMemo(() => starburstTexture(), []);
+  const sun = useRef<THREE.Sprite>(null);
+  const halo = useRef<THREE.Sprite>(null);
+  const flare = useRef<THREE.Sprite>(null);
+  useFrame(() => {
+    if (!sun.current || !halo.current || !flare.current || since === null) return;
+    const t = clock.elapsedTime - since;
+    const look = summit.clone().sub(camera.position).normalize();
+    // How high above the peak the sun's centre is, as an angle: it sinks from well above to just below.
+    const k = THREE.MathUtils.lerp(4 * SUN_R, -1.6 * SUN_R, THREE.MathUtils.smoothstep(t, 1.5, DIAMOND_LENGTH - 2));
+    const fade = THREE.MathUtils.smoothstep(t, 0, 1.2) * (1 - THREE.MathUtils.smoothstep(t, DIAMOND_LENGTH - 1.2, DIAMOND_LENGTH));
+    const at = look.clone().add(new THREE.Vector3(0, k, 0)).normalize();
+    sun.current.position.copy(camera.position).addScaledVector(at, 28000);
+    (sun.current.material as THREE.SpriteMaterial).opacity = fade;
+    halo.current.position.copy(camera.position).addScaledVector(at, 27000);
+    (halo.current.material as THREE.SpriteMaterial).opacity = 0.55 * fade;
+    // The flare sits in front of the mountain, so it shows over it, and peaks as the sun all but sets.
+    // That is the moment only a sliver of the disc still shows over the summit.
+    const touch = Math.exp(-(((k + 0.55 * SUN_R) / (0.4 * SUN_R)) ** 2));
+    flare.current.position.copy(camera.position).addScaledVector(look, 8000);
+    flare.current.material.opacity = touch * fade;
+    flare.current.material.rotation = t * 0.08;
+    flare.current.scale.setScalar(1800 + 1600 * touch);
+  });
+  return (
+    <group>
+      <TapTarget position={[FUJI.at[0], FUJI.at[1] + FUJI.height / 2, FUJI.at[2] + 1500]} size={[9000, FUJI.height, 400]} onClick={tap} />
+      {/* Dusk: the sky and the far mountain dim and warm, so the low sun can shine against them. */}
+      {since !== null && <Veil key={since} since={since} length={DIAMOND_LENGTH} color="#3b2438" opacity={0.62} radius={7000} fadeIn={1.5} fadeOut={2} />}
+      <group visible={since !== null}>
+        <sprite ref={halo} scale={[9000, 9000, 1]} renderOrder={2}>
+          <spriteMaterial map={glow} color="#ff9a4a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
+        </sprite>
+        <sprite ref={sun} scale={[(SUN_R / 0.6) * 2 * 28000, (SUN_R / 0.6) * 2 * 28000, 1]} renderOrder={3}>
+          <spriteMaterial map={disc} color={[1.6, 1.45, 1.2]} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} />
+        </sprite>
+        <sprite ref={flare} renderOrder={10}>
+          <spriteMaterial map={star} color={[2, 1.85, 1.6]} transparent opacity={0} depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+        </sprite>
+      </group>
+    </group>
   );
 }
 

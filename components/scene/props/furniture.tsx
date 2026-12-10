@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { playCanDrop } from "@/lib/sound";
+import { useTaps } from "./eggs";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { facadeTexture, glowTexture, plankTexture, vendingTexture } from "../textures";
 import { Surface } from "../materials/Surface";
@@ -179,10 +182,53 @@ export function GlobeLamp({ position, height = 4.2, lit = 0.6 }: { position: Vec
 }
 
 /** A drinks vending machine with a lit front, facing +z before `rotationY`. */
+const CAN_COLORS = ["#c8102e", "#1b4ea8", "#f2c230", "#2e8b3d", "#f0f0f0", "#6b3a1f"];
+
+/** A can dropping from the rack into the tray at the foot of a vending machine and sliding out a little. */
+function Can({ color, since }: { color: string; since: number }) {
+  const can = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const c = can.current;
+    if (!c) return;
+    const t = clock.elapsedTime - since;
+    // A fall inside the machine, a knock into the tray, then it rolls forward to the flap.
+    const fall = THREE.MathUtils.clamp(t / 0.25, 0, 1);
+    const roll = THREE.MathUtils.smoothstep(t, 0.3, 0.8);
+    c.position.set(0, 0.9 - 0.7 * fall * fall, 0.2 + 0.2 * roll);
+    c.visible = t >= 0;
+  });
+  return (
+    <group ref={can} visible={false}>
+      <mesh rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.033, 0.033, 0.12, 14]} />
+        <meshStandardMaterial color={color} roughness={0.3} metalness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
 export function VendingMachine({ position, rotationY = 0, seed = 1, body = "#e9ecef" }: { position: Vec3; rotationY?: number; seed?: number; body?: string }) {
   const front = useMemo(() => vendingTexture(seed), [seed]);
+  // Tap the machine and a can drops out, with the clunk and rattle; the last few stay in the tray.
+  const clock = useThree((state) => state.clock);
+  const [cans, setCans] = useState<{ color: string; since: number }[]>([]);
+  const tap = useTaps(1, () => {
+    const color = CAN_COLORS[Math.floor(Math.random() * CAN_COLORS.length)];
+    setCans((c) => [...c.slice(-2), { color, since: clock.elapsedTime }]);
+    playCanDrop();
+  });
   return (
-    <group position={position} rotation-y={rotationY}>
+    <group position={position} rotation-y={rotationY} onClick={tap}>
+      {/* The tray's opening at the foot of the front, and whatever has dropped into it. */}
+      <mesh position={[0, 0.2, 0.376]}>
+        <planeGeometry args={[0.62, 0.16]} />
+        <meshStandardMaterial color="#14171b" roughness={0.6} />
+      </mesh>
+      {cans.map((c, i) => (
+        <group key={c.since} position-x={(i - 1) * 0.14}>
+          <Can color={c.color} since={c.since} />
+        </group>
+      ))}
       <mesh position-y={0.92} castShadow>
         <boxGeometry args={[1.0, 1.84, 0.74]} />
         <meshStandardMaterial color={body} roughness={0.45} metalness={0.2} />

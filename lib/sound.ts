@@ -248,3 +248,60 @@ export function playFirework(distance: number, strength = 1, crackle = false) {
     }
   }
 }
+
+/**
+ * A horn `distance` metres off: a chord of reedy tones, swelling and held. "ferry" is a deep
+ * ship's horn, "train" the two-note horn of a commuter train.
+ */
+export function playHorn(kind: "ferry" | "train", distance = 100) {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + distance / 343;
+  const far = Math.max(0.2, Math.min(1, 120 / Math.max(distance, 1)));
+  const out = bus(c, 0.35 * far, 0, 60);
+  const notes = kind === "ferry" ? [[0, 1.8, [98, 123]]] : [[0, 0.45, [370, 466]], [0.55, 0.7, [311, 392]]];
+  for (const [start, length, freqs] of notes as [number, number, number[]][]) {
+    for (const freq of freqs) {
+      const osc = c.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = freq;
+      const tone = c.createBiquadFilter();
+      tone.type = "lowpass";
+      tone.frequency.value = freq * 4;
+      const env = c.createGain();
+      const at = t + start;
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.exponentialRampToValueAtTime(0.5, at + 0.08);
+      env.gain.setValueAtTime(0.5, at + length - 0.15);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      osc.connect(tone).connect(env).connect(out);
+      osc.start(at);
+      osc.stop(at + length + 0.05);
+    }
+  }
+}
+
+/** A can dropping inside a vending machine into the tray: a hollow clunk and a short rattle. */
+export function playCanDrop() {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.25;
+  const out = bus(c, 0.5, -0.3, 80);
+  burst(c, out, t, { freq: 900, q: 1.2, gain: 0.9, decay: 0.05 });
+  ring(c, out, t, { freq: 180, drop: 0.6, gain: 0.8, decay: 0.12 });
+  for (let i = 0; i < 4; i++) {
+    const at = t + 0.09 + i * 0.05 * (1 - i * 0.15);
+    burst(c, out, at, { freq: 2400 * vary(0.2), q: 2, gain: 0.25 / (i + 1), decay: 0.02 });
+  }
+}
+
+/** A soft, high chime: a few bell partials, slowly dying away. */
+export function playChime() {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.02;
+  const out = bus(c, 0.25, 0, 300);
+  [880, 1320, 1760, 2640].forEach((freq, i) => {
+    ring(c, out, t + i * 0.09, { freq, drop: 0.998, gain: 0.5 / (i + 1), decay: 2.2 - i * 0.3 });
+  });
+}

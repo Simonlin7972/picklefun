@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import * as THREE from "three";
 import { COURT } from "@/lib/court";
 import { Bench, Building, FloodLight, Glow, Lantern, LightPool, type FacadeStyle } from "../props/furniture";
@@ -13,6 +13,8 @@ import { Taipei101 } from "./Taipei101";
 import { Hills, XinyiLandmarks, clearOfLandmarks } from "./Xinyi";
 import { GROUND, TOWER } from "./xinyiMap";
 import { Airliner, Cloudscape, Moon } from "../props/sky";
+import { TapTarget, useTaps } from "../props/eggs";
+import { playChime } from "@/lib/sound";
 
 const { surroundHalfW, surroundHalfL } = COURT;
 
@@ -205,6 +207,11 @@ function StairHead({ position }: { position: [number, number, number] }) {
 
 /** A rooftop in Xinyi at dusk: water tanks, condensers and planters around the court, with Taipei 101 over it. */
 export function TaipeiScene() {
+  const [fullMoon, setFullMoon] = useState(false);
+  const tapMoon = useTaps(1, () => {
+    setFullMoon((f) => !f);
+    playChime();
+  });
   const { west, east, north, south } = ROOF;
   const deck = useMemo(() => pavingTexture("#6a6d72", "#4c4f54", 14, 18, 5), []);
   const streets = useMemo(() => mottledTexture("#2b2a33", "#3a3640", "#1f1e27", 260, 8), []);
@@ -354,8 +361,10 @@ export function TaipeiScene() {
 
       {/* The evening sky over the basin: a young moon above the afterglow, thin cloud catching the
           last light, and a flight on its way down into Songshan with its landing lights on. */}
-      <Moon dir={MOON} size={900} tilt={Math.PI - 0.55} />
-      <Glow position={MOON_AT} size={2600} color="#c6d2ff" opacity={0.22} />
+      <Moon dir={MOON} size={fullMoon ? 1100 : 900} tilt={Math.PI - 0.55} full={fullMoon} />
+      <Glow position={MOON_AT} size={fullMoon ? 5200 : 2600} color="#c6d2ff" opacity={fullMoon ? 0.32 : 0.22} />
+      {/* Tap the moon and it waxes full; tap again and it is a crescent once more. */}
+      <TapTarget position={MOON_AT} size={[1800, 1800, 1800]} onClick={tapMoon} />
       <Cloudscape
         sun={AFTERGLOW}
         seed={21}
