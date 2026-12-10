@@ -10,7 +10,8 @@ import { useLang } from "../useLang";
 
 const COPY = {
   legal: { zh: "正確示範", en: "Done right", ja: "正しい例", vi: "Ví dụ đúng", es: "Correcto" },
-  fault: { zh: "犯規示範", en: "The fault", ja: "フォルトの例", vi: "Ví dụ lỗi", es: "La falta" },
+  receiverFault: { zh: "接球方犯規", en: "Receiver's fault", ja: "レシーブ側の反則", vi: "Lỗi bên đỡ", es: "Falta al restar" },
+  fault: { zh: "發球方犯規", en: "Server's fault", ja: "サーブ側の反則", vi: "Lỗi bên giao", es: "Falta al sacar" },
 } satisfies Record<string, Bilingual>;
 
 export function BouncePanel() {
@@ -26,6 +27,7 @@ export function BouncePanel() {
           onChange={setVariant}
           options={[
             { value: "legal", label: tr(COPY.legal, lang) },
+            { value: "receiverFault", label: tr(COPY.receiverFault, lang) },
             { value: "fault", label: tr(COPY.fault, lang) },
           ]}
         />

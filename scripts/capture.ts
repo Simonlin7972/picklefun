@@ -27,7 +27,9 @@ const SETTLE = 2.5;
 const HOLD = 1;
 /** Starting the court can take minutes on a busy machine, and longer on a dev server. */
 const LOAD_TIMEOUT = 600_000;
+/** Drawn at this size, then scaled down to OUT_SCALE of it: the smaller file looks sharper for it. */
 const SIZES = { wide: { width: 1280, height: 720 }, tall: { width: 720, height: 1280 } };
+const OUT_SCALE = 0.75;
 
 const args = process.argv.slice(2);
 const tall = args.includes("--tall");
@@ -80,12 +82,15 @@ async function record(page: Page, clip: Clip, name: string) {
       await frame(page);
       await writeFile(join(dir, `${String(i).padStart(5, "0")}.png`), await page.screenshot({ type: "png" }));
     }
-    const frames = ["-framerate", String(FPS), "-i", join(dir, "%05d.png")];
+    const { width } = tall ? SIZES.tall : SIZES.wide;
+    const scale = ["-vf", `scale=${Math.round(width * OUT_SCALE)}:-2:flags=lanczos`];
+    const frames = ["-framerate", String(FPS), "-i", join(dir, "%05d.png"), ...scale];
     const out = join(OUT, name);
-    ffmpeg(...frames, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", "-preset", "slow", "-movflags", "+faststart", "-an", `${out}.mp4`);
-    ffmpeg(...frames, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1", "-an", `${out}.webm`);
+    // About 300 KB a clip: small enough to play as soon as it scrolls into view. H.264
+    // plays everywhere; VP9 came out three times the size on the grass, so there is no WebM.
+    ffmpeg(...frames, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28", "-preset", "slow", "-movflags", "+faststart", "-an", `${out}.mp4`);
     // The still before the clip plays: its last frame, with the whole play drawn on the court.
-    ffmpeg("-i", join(dir, `${String(count - 1).padStart(5, "0")}.png`), "-q:v", "3", `${out}.jpg`);
+    ffmpeg("-i", join(dir, `${String(count - 1).padStart(5, "0")}.png`), ...scale, "-q:v", "4", `${out}.jpg`);
     console.log(`${name}: ${count} frames, ${(count / FPS).toFixed(1)} s`);
   } finally {
     await rm(dir, { recursive: true, force: true });

@@ -3,8 +3,13 @@ import { beatEnd, hitKey, sequence, type Rally, type Step } from "./rally";
 import { arc, at, bounce, endOf, type V3 } from "./trajectory";
 import type { Bilingual } from "./zones";
 
-/** "legal" shows the rule followed; "fault" shows the serving team volleying too early. */
-export type Variant = "legal" | "fault";
+/**
+ * "legal" shows the rule followed; "receiverFault" shows the receiver volleying the serve;
+ * "fault" shows the serving team volleying the return too early.
+ */
+export type Variant = "legal" | "receiverFault" | "fault";
+
+export const VARIANTS: Variant[] = ["legal", "receiverFault", "fault"];
 
 const r = COURT.ballR;
 const WIND_UP = 0.5;
@@ -72,6 +77,16 @@ const TEXT = {
       es: "A partir de aquí, cualquiera de los dos equipos puede golpear la pelota antes de que bote (una volea), siempre que no esté en la cocina.",
     },
   },
+  receiverFault: {
+    title: { zh: "犯規：發球被直接截擊", en: "Fault: serve volleyed", ja: "フォルト：サーブをノーバウンドで返球", vi: "Lỗi: vô-lê bóng giao", es: "Falta: saque devuelto de volea" },
+    desc: {
+      zh: "發球還沒落地，接球員就直接打回去，這一分輸掉。接發球一定要等球彈起來。",
+      en: "The receiver hit the serve before it bounced and loses the rally. Always let the serve bounce first.",
+      ja: "サーブがバウンドする前にレシーバーが打ってしまい、このラリーを失います。サーブは必ずバウンドさせてから打ちましょう。",
+      vi: "Bóng giao chưa chạm đất mà người đỡ đã đánh trả, nên mất pha bóng này. Luôn để bóng giao nảy rồi mới đánh.",
+      es: "El restador golpea el saque antes de que bote y pierde el punto. Deja siempre que el saque bote primero.",
+    },
+  },
   fault: {
     title: { zh: "犯規：太早截擊", en: "Fault: volleyed too early", ja: "フォルト：ボレーが早すぎる", vi: "Lỗi: vô-lê quá sớm", es: "Falta: volea demasiado pronto" },
     desc: {
@@ -109,6 +124,32 @@ export function buildTwoBounce(variant: Variant): Rally {
 
   const step = (t0: number, t1: number, text: Text, tone?: Step["tone"]): Step => ({ t0, t1, ...text, tone });
   const firstBounce = { step: 1, pos: [land1[0], 0, land1[2]] as V3, kind: "bounce" as const, label: TEXT.bounce1.title };
+
+  if (variant === "receiverFault") {
+    // A deep serve, and a receiver standing in the court who takes it out of the air at
+    // about waist height, a step in front of where it would have landed.
+    const deep = arc(c1, [-1.4, r, -6.0], 2.4);
+    const early = deep.duration - 0.14;
+    const c2Early = at(deep, early);
+    const tFault = tServe + early;
+    const illegal = arc(c2Early, [1.2, r, 4.4], 2.2);
+    const out = bounce(illegal, 0.5, 0.5);
+    const beats = sequence(tServe, [{ ...deep, duration: early }, illegal, out]);
+    const duration = beatEnd(beats[beats.length - 1]) + 0.3;
+    return {
+      beats,
+      duration,
+      hold: c1,
+      steps: [step(0, tFault, TEXT.serve), step(tFault, duration, TEXT.receiverFault, "fault")],
+      markers: [{ step: 1, pos: c2Early, kind: "fault", label: TEXT.receiverFault.title }],
+      players: {
+        near: [hitKey("near", tServe, c1, "serve")],
+        far: [hitKey("far", tFault, c2Early, "volley")],
+      },
+      pathColor: "#ffffff",
+      fullPath: false,
+    };
+  }
 
   if (variant === "fault") {
     // The server charges forward and volleys the return just before it lands.

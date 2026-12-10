@@ -7,6 +7,7 @@ import { CHAPTERS } from "@/lib/chapters";
 import { KITCHEN_DEMOS } from "@/lib/kitchen";
 import { POSITION_DEMOS } from "@/lib/position";
 import { STROKE_DEMOS } from "@/lib/strokes";
+import { VARIANTS, type Variant } from "@/lib/twoBounce";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { useApp, type ChapterId } from "@/lib/store";
 import { isLang, LANG_COOKIE, localeOf, pathFor, type Lang } from "@/lib/i18n";
@@ -37,7 +38,7 @@ const isZone = (v: unknown): v is ZoneId => ZONES.some((z) => z.id === v);
 export function openDemo(chapter: ChapterId, id: string) {
   const app = useApp.getState();
   const has = (demos: { id: string }[]) => demos.some((d) => d.id === id);
-  if (chapter === "bounce" && (id === "legal" || id === "fault")) app.setVariant(id);
+  if (chapter === "bounce" && VARIANTS.some((v) => v === id)) app.setVariant(id as Variant);
   else if (chapter === "kitchen" && has(KITCHEN_DEMOS)) app.setKitchen(id);
   else if (chapter === "strokes" && has(STROKE_DEMOS)) app.setStroke(id);
   else if (chapter === "position" && has(POSITION_DEMOS)) app.setPosition(id);

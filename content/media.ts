@@ -1,7 +1,7 @@
 /**
  * The clips the articles show, recorded from the 3D court by scripts/capture.ts.
- * Each one becomes public/learn/media/<id>.mp4, .webm and .jpg (the still shown
- * before it plays). Clips carry no words: what they show is written under them in
+ * Each one becomes public/learn/media/<id>.mp4 and .jpg (the still shown before
+ * it plays). Clips carry no words: what they show is written under them in
  * the article, in each language, so one recording serves every language.
  */
 export type Clip = {
@@ -29,6 +29,8 @@ const SIDE_ON: Clip["view"] = { position: [13.5, 7.5, 1.2], target: [0, 0.2, 0.2
 export const CLIPS: Clip[] = [
   // Two-bounce rule: the serve and the return both bounce, then volleys are allowed.
   { id: "two-bounce-legal", chapter: "bounce", demo: "legal", view: SIDE_ON },
+  // Two-bounce rule: the receiver volleys the serve before it bounces.
+  { id: "two-bounce-receiver-fault", chapter: "bounce", demo: "receiverFault", view: SIDE_ON },
   // Two-bounce rule: the serving side volleys the return before it bounces.
   { id: "two-bounce-fault", chapter: "bounce", demo: "fault", view: SIDE_ON },
 ];
