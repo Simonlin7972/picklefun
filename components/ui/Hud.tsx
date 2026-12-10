@@ -9,6 +9,7 @@ import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { BouncePanel } from "./BouncePanel";
 import { CasesPanel } from "./CasesPanel";
+import { CourtCoach } from "./CourtCoach";
 import { Help } from "./Help";
 import { KitchenPanel } from "./KitchenPanel";
 import { PositionPanel } from "./PositionPanel";
@@ -16,6 +17,7 @@ import { StrokesPanel } from "./StrokesPanel";
 import { Logo } from "./Logo";
 import { LanguagePicker } from "./LanguagePicker";
 import { MoreMenu, type MenuSheet } from "./MoreMenu";
+import { NextChapter } from "./NextChapter";
 import { QuizPanel } from "./QuizPanel";
 import { ScenePicker } from "./ScenePicker";
 import { ScoreBanner } from "./ScoreBanner";
@@ -23,6 +25,7 @@ import { ScorePanel } from "./ScorePanel";
 import { ServePanel } from "./ServePanel";
 import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
+import { Welcome } from "./Welcome";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
 import { CloseButton, focusForKeys } from "./primitives";
 import { tr } from "@/lib/i18n";
@@ -244,6 +247,25 @@ function ChapterNav({ onList }: { onList: () => void }) {
       <button type="button" onClick={() => go(1)} disabled={at === CHAPTERS.length - 1} aria-label={tr(COPY.nextChapter, lang)} className={arrow}>
         <ChevronRight className="h-5 w-5" />
       </button>
+    </div>
+  );
+}
+
+/** A phone's sheet has no room for the progress bar, so a hairline under the chapter title stands in for it. */
+function ProgressLine() {
+  const lang = useLang();
+  const done = useProgress((s) => s.done.length);
+  const total = LESSONS.length;
+  return (
+    <div
+      className="mx-3 mt-1 h-0.5 overflow-hidden rounded-full bg-white/10"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
+      aria-label={tr(COPY.progress, lang)}
+    >
+      <div className="h-full rounded-full bg-lime-300 transition-all duration-500" style={{ width: `${(done / total) * 100}%` }} />
     </div>
   );
 }
@@ -641,7 +663,10 @@ export function Hud() {
                     onBack={view === "scenes" ? back : undefined}
                   />
                 ) : (
-                  <ChapterNav onList={() => showView("list")} />
+                  <>
+                    <ChapterNav onList={() => showView("list")} />
+                    <ProgressLine />
+                  </>
                 )}
               </div>
             </div>
@@ -673,6 +698,7 @@ export function Hud() {
             }
           >
             <Panel />
+            <NextChapter />
           </div>
           {view === "list" && (
             <div data-fade className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1">
@@ -690,6 +716,8 @@ export function Hud() {
         {!phone && open && <EdgeFold onToggle={toggle} />}
         </div>
       </div>
+      <CourtCoach />
+      <Welcome />
     </div>
   );
 }

@@ -148,6 +148,21 @@ html:lang(ja) body {
   .hint-in { animation: none; }
 }
 
+/* The first-visit hints over the court: a finger that taps, arrows that sway the way a drag turns. */
+@keyframes coach-tap {
+  0%, 60%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(2px) scale(0.86); }
+}
+@keyframes coach-sway {
+  0%, 100% { transform: rotate(-22deg); }
+  50% { transform: rotate(22deg); }
+}
+.coach-tap { animation: coach-tap 1.2s ease-in-out infinite; }
+.coach-sway { animation: coach-sway 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .coach-tap, .coach-sway { animation: none; }
+}
+
 /*
  * Scrollbars stay out of sight until something scrolls: no track, and the thumb shows only while
  * its scroller carries data-scrolling (set by QuietScrollbars). The thumb sits 4px in from the

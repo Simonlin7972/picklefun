@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { createPortal } from "react-dom";
 import { CHANGELOG } from "@/lib/changelog";
 import { useProgress } from "@/lib/progress";
+import { useOnboarding } from "@/lib/onboarding";
 import { SCENES } from "@/lib/scenes";
 import { useSound } from "@/lib/sound";
 import { useApp } from "@/lib/store";
@@ -228,6 +229,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const installable = useInstall((s) => s.prompt !== null);
   const hasProgress = useProgress((s) => s.done.length > 0);
   const resetProgress = useProgress((s) => s.reset);
+  const resetOnboarding = useOnboarding((s) => s.reset);
   const [dropped, setDropped] = useState(false);
   const inSheet = sheet !== undefined;
   const open = sheet ? sheet.open : dropped;
@@ -392,7 +394,11 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
             role="menuitem"
             onClick={() => {
               setOpen(false);
+              // A part of the court still open would tick the tour off again straight away.
+              useApp.setState({ selected: null });
               resetProgress();
+              // Starting over is a first visit again: the welcome asks once more and the court hints come back.
+              resetOnboarding();
             }}
             className={cell}
           >
