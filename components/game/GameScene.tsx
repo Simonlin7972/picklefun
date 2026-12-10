@@ -39,6 +39,8 @@ class Juice {
   color: string | null = null;
   /** A power shot's impact: where it lands, when (game time), and its colour. */
   wave: { pos: V3; at: number; color: string } | null = null;
+  /** A power shot's camera: low, riding behind the ball until this game time. */
+  cine: { until: number; side: 1 | -1; fresh: boolean } | null = null;
 
   kick(amount: number) {
     this.shake = Math.max(this.shake, amount);
@@ -50,6 +52,23 @@ class Juice {
 
   impact(pos: V3, at: number, color: string) {
     this.wave = { pos, at, color };
+  }
+
+  /** Cuts to ride behind a power shot, off to the side it lands on. */
+  follow(until: number, land: V3 | undefined) {
+    this.cine = { until, side: (land?.[0] ?? 1) < 0 ? -1 : 1, fresh: true };
+  }
+
+  /** Back to the usual view. */
+  cut() {
+    this.cine = null;
+  }
+
+  /** True once, on the first frame of a power shot's view: the moment to cut rather than glide. */
+  cutIn() {
+    if (!this.cine?.fresh) return false;
+    this.cine.fresh = false;
+    return true;
   }
 
   trail(from: number, until: number, hot: boolean, color: string | null = null) {
@@ -86,6 +105,7 @@ function Driver({ game, clock, juice }: Props & { juice: Juice }) {
         juice.kick(0.2);
         juice.trail(clock.now, f.landsAt + 0.6, false, color);
         if (f.land) juice.impact(f.land, f.landsAt, color);
+        juice.follow(f.landsAt + 0.35, f.land);
         continue;
       }
       const perfect = f.grade === "perfect";
@@ -321,26 +341,133 @@ const OVERVIEW = {
   landscape: { at: [0, 4.4, 13.5] as V3, look: [0, 0, 4.6] as V3, fov: 62 },
 };
 
-function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
+/**
+ * In play the view stands behind you, a little over your right shoulder, and turns with you as
+ * you run. When the ball goes wide or deep it steps back to keep both in view. Around the moment
+ * you hit it holds still, so a swipe always means the same thing on screen.
+ */
+const FOLLOW = { portrait: { back: 5.6, up: 4.1, shoulder: 0.35 }, landscape: { back: 4.4, up: 3.1, shoulder: 0.6 } };
+/** How long before the hit the view stops reacting to the ball (game seconds). */
+const STEADY = 0.45;
+/**
+ * As the ball comes to you the view leans in, over the second before it steadies, then eases back
+ * after the hit. A run of perfect hits brings it lower and closer, a step at a time, up to this
+ * many; a broken run lets it settle back. Each is a share of the usual height and distance.
+ */
+const LEAN = { lead: 1, up: 0.06, back: 0.12 };
+const HEAT = { most: 9, up: 0.2, back: 0.1 };
+/** A point won: the view swings round you and back, this far (radians), over this long (game seconds). */
+const ORBIT = { angle: Math.PI * 0.6, seconds: 1.1, radius: 4.2, up: 1.9 };
+/** A power shot, ridden from behind and to one side: how far out, how high over the ball, how far behind it. */
+const CINE = { out: 1.6, up: 0.9, floor: 1.6, behind: 4.2, fov: 55 };
+
+const smoothstep = (x: number) => x * x * (3 - 2 * x);
+
+function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
   const smooth = useRef<V3 | null>(null);
   const aim = useRef<V3 | null>(null);
-  // Shaking the view can make some people feel sick; they asked their system for less motion.
+  /** How far the view has stepped back for a wide or deep ball, 0 to 1, and where it looks across. */
+  const wide = useRef({ back: 0, look: 0 });
+  /** How far the view has leaned in for the ball coming, and dropped for the combo, 0 to 1. */
+  const lean = useRef({ in: 0, heat: 0 });
+  /** The point win being celebrated, and which way round the view goes. */
+  const orbit = useRef<{ at: number; dir: 1 | -1 } | null>(null);
+  const seenWin = useRef(-1);
+  // Shaking the view, or swinging it about, can make some people feel sick; they asked their system for less motion.
   const [calm] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   useFrame(({ camera, size, clock: frameClock }, dt) => {
+    const now = clock.now;
     const p = game.pos.near;
     const portrait = size.height > size.width;
+    const f = FOLLOW[portrait ? "portrait" : "landscape"];
     // In doubles it frames your side as a team: between the two of you, and behind the one further back.
     const m = game.mode === "doubles" ? game.pos.nearMate : p;
-    const back = (portrait ? 5.6 : 4.4) + (m === p ? 0 : 0.5);
-    const follow: V3 = [(p[0] + m[0]) * 0.5 * 0.55, portrait ? 4.1 : 3.1, Math.max(p[2], m[2], 2.6) + back];
-    const overview = OVERVIEW[portrait ? "portrait" : "landscape"];
-    const want = game.demo ? overview.at : follow;
+    const cx = (p[0] + m[0]) * 0.5 * 0.85;
+    const baseZ = Math.max(p[2], m[2], 2.6);
+
+    // The ball wide of you, or past you, or long: step back and look its way. Held still near the hit.
+    const ball = game.ball(now);
+    const c = game.contact;
+    const steady = game.toYou && !game.swung && !!c && c.at - now < STEADY;
+    if (!steady && !game.demo) {
+      const across = Math.abs(ball[0] - cx);
+      const past = ball[2] - (baseZ + 0.5);
+      const wantBack = Math.min(1, Math.max(0, (across - 2.6) / 3) + Math.max(0, past / 3));
+      const wantLook = Math.max(-1.6, Math.min(1.6, (ball[0] - cx) * 0.3));
+      const kw = 1 - Math.exp(-dt * 2.5);
+      wide.current.back += (wantBack - wide.current.back) * kw;
+      wide.current.look += (wantLook - wide.current.look) * kw;
+    }
+    const w = wide.current;
+    // Leaning in for the ball and dropping for the combo are motion too: not for those who asked for less.
+    const ln = lean.current;
+    const left = c ? c.at - now : Infinity;
+    const wantIn = calm || game.demo || !game.toYou || game.swung ? 0 : smoothstep(Math.min(1, Math.max(0, 1 - (left - STEADY) / LEAN.lead)));
+    const wantHeat = calm || game.demo ? 0 : Math.min(game.perfects, HEAT.most) / HEAT.most;
+    ln.in += (wantIn - ln.in) * (1 - Math.exp(-dt * (wantIn > ln.in ? 5 : 2.5)));
+    ln.heat += (wantHeat - ln.heat) * (1 - Math.exp(-dt * 1.5));
+    const up = f.up * (1 - LEAN.up * ln.in - HEAT.up * ln.heat);
+    const back = f.back * (1 - LEAN.back * ln.in - HEAT.back * ln.heat);
+    const follow: V3 = [cx + f.shoulder, up + w.back * 0.9, baseZ + back + (m === p ? 0 : 0.5) + w.back * 2];
     // Aimed low enough that the far court sits in the upper half and little sky shows.
-    const wantLook: V3 = game.demo ? overview.look : [want[0] * 0.4, 0, -1.2];
+    const followLook: V3 = [cx * 0.45 + w.look, 0, -1.2];
+
+    let want = follow;
+    let wantLook = followLook;
+    let rate = 4;
+    let fov = portrait ? 62 : 48;
+
+    if (game.demo) {
+      const overview = OVERVIEW[portrait ? "portrait" : "landscape"];
+      want = overview.at;
+      wantLook = overview.look;
+      rate = 2;
+      fov = overview.fov;
+      juice.cut();
+      orbit.current = null;
+      seenWin.current = game.wonAt;
+    } else if (!calm) {
+      // A point won: swing round you and back before the next ball.
+      if (game.wonAt !== seenWin.current) {
+        seenWin.current = game.wonAt;
+        if (game.wonAt >= 0) orbit.current = { at: game.wonAt, dir: p[0] > 0 ? -1 : 1 };
+      }
+      const cine = juice.cine;
+      const o = orbit.current;
+      if (cine && (now > cine.until || game.toYou || game.over)) juice.cut();
+      if (o && (now > o.at + ORBIT.seconds || now < o.at || game.toYou)) orbit.current = null;
+      if (juice.cine) {
+        // A power shot: cut down low, off to one side, and ride along behind the ball.
+        const k = juice.cine;
+        want = [ball[0] * 0.5 + k.side * CINE.out, Math.max(CINE.floor, ball[1] + CINE.up), ball[2] + CINE.behind];
+        wantLook = [ball[0] * 0.7, ball[1] * 0.4, ball[2] - 3];
+        fov = CINE.fov;
+        rate = 7;
+        if (juice.cutIn()) {
+          smooth.current = [...want];
+          aim.current = [...wantLook];
+        }
+      } else if (orbit.current) {
+        const u = Math.min(1, (now - orbit.current.at) / ORBIT.seconds);
+        const lift = Math.sin(Math.PI * u);
+        const turn = ORBIT.angle * smoothstep(lift) * orbit.current.dir;
+        const ox = follow[0] - p[0];
+        const oz = follow[2] - p[2];
+        const r = Math.hypot(ox, oz) + (ORBIT.radius - Math.hypot(ox, oz)) * lift;
+        const a0 = Math.atan2(ox, oz) + turn;
+        want = [p[0] + Math.sin(a0) * r, follow[1] + (ORBIT.up - follow[1]) * lift, p[2] + Math.cos(a0) * r];
+        const chest: V3 = [p[0], 1.1, p[2]];
+        wantLook = [followLook[0] + (chest[0] - followLook[0]) * lift, followLook[1] + (chest[1] - followLook[1]) * lift, followLook[2] + (chest[2] - followLook[2]) * lift];
+        rate = 8;
+      }
+    } else {
+      juice.cut();
+    }
+
     const s = (smooth.current ??= [...want]);
     const l = (aim.current ??= [...wantLook]);
     // Into a game from the start screen the view swoops down behind you; back out, it rises again.
-    const k = 1 - Math.exp(-dt * (game.demo ? 2 : 4));
+    const k = 1 - Math.exp(-dt * rate);
     for (let i = 0; i < 3; i++) {
       s[i] += (want[i] - s[i]) * k;
       l[i] += (wantLook[i] - l[i]) * k;
@@ -354,9 +481,8 @@ function FollowCamera({ game, juice }: { game: Practice; juice: Juice }) {
     camera.position.set(s[0] + ox, s[1] + oy, s[2]);
     camera.lookAt(_look.set(l[0] + ox * 0.5, l[1] + oy * 0.5, l[2]));
     const cam = camera as THREE.PerspectiveCamera;
-    const fov = game.demo ? overview.fov : portrait ? 62 : 48;
     if (Math.abs(cam.fov - fov) > 0.01) {
-      cam.fov += (fov - cam.fov) * k;
+      cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * Math.max(rate, 3)));
       if (Math.abs(cam.fov - fov) < 0.05) cam.fov = fov;
       cam.updateProjectionMatrix();
     }
@@ -507,7 +633,7 @@ export default function GameScene({
       <Shockwave clock={clock} juice={juice} />
       <AimMark game={game} />
       <AimMark game={game} preview />
-      <FollowCamera game={game} juice={juice} />
+      <FollowCamera game={game} clock={clock} juice={juice} />
       <AutoQuality />
       <Stills stillsRef={stillsRef} />
     </Canvas>

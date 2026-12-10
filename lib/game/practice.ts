@@ -282,6 +282,8 @@ export class Practice {
   mode: Mode = "singles";
   /** The near player has already swung at the ball in play. */
   swung = false;
+  /** When (game time) you last won a point, for the view to celebrate it; -1 before any. */
+  wonAt = -1;
 
   pos: Record<Seat, V3> = { near: [0, 0, 5.2], far: [0, 0, -5.4], nearMate: [-1.4, 0, 5.2], farMate: [1.4, 0, -5.4] };
   keys: Record<Seat, PlayerKey[]> = { near: [], far: [], nearMate: [], farMate: [] };
@@ -384,6 +386,7 @@ export class Practice {
     if (seed !== undefined) this.r = rng(seed);
     if (tune) this.tune = tune;
     this.winAt = null;
+    this.wonAt = -1;
     this.shot = null;
     this.contact = null;
     this.aimMark = null;
@@ -642,6 +645,7 @@ export class Practice {
     this.score += points;
     this.best = Math.max(this.best, this.score);
     this.stats.winners += 1;
+    this.wonAt = this.lastT;
     // A power shot spends the meter; a point off an error adds to it.
     if (!special) this.charge(POWER.winner);
     this.special = null;
