@@ -65,6 +65,27 @@ export const CHANGELOG: ChangelogDay[] = [
         es: "Escenarios más vivos: la hierba y los árboles se mecen con el viento, la red se mueve cuando la golpea la pelota, los golpes levantan polvo, y el suelo y el agua se ven más reales.",
       },
       {
+        zh: "場景光影與材質大升級：球場有半霧面塗層反光、大樓玻璃帷幕會倒映天空、台北頂樓與雪梨廣場有雨後與石材倒影、東京與台北的照明燈打出光束。",
+        en: "Richer light and materials: the courts have a satin sheen, tower glass mirrors the sky, Taipei's roof and Sydney's forecourt reflect the lights, and the floodlights in Tokyo and Taipei throw beams through the night air.",
+        ja: "光と質感を大幅にアップグレード：コートにはつや消しコーティングの反射、ビルのガラスカーテンウォールには空が映り、台北の屋上とシドニーの広場には雨上がりや石畳の映り込みが加わり、東京と台北の照明からは光の筋が伸びます。",
+        vi: "Nâng cấp lớn về ánh sáng và chất liệu: mặt sân có lớp phủ bán mờ phản chiếu ánh sáng, mặt kính các tòa nhà phản chiếu bầu trời, sân thượng Đài Bắc và quảng trường Sydney phản chiếu như mặt đất sau mưa và đá mài bóng, đèn sân ở Tokyo và Đài Bắc chiếu thành những luồng sáng trong không khí ban đêm.",
+        es: "Gran mejora de luz y materiales: las pistas tienen un brillo satinado, el cristal de los rascacielos refleja el cielo, la azotea de Taipéi y la explanada de Sídney reflejan las luces como suelo mojado y granito pulido, y los focos de Tokio y Taipéi proyectan haces de luz en el aire nocturno.",
+      },
+      {
+        zh: "新北大都會公園的天空與三重大樓更有層次：分層的雲、飛機、遠山與更細緻的大樓；富士山加了雲，湖面有隨風流動的漣漪，逆光時樹葉會透光。",
+        en: "More depth at New Taipei Metropolitan Park: layered clouds, planes, distant hills and more detailed towers. Fuji gets clouds too, its lake ripples in the breeze, and leaves glow when lit from behind.",
+        ja: "新北大都会公園の空と三重のビル群に奥行きを：重なり合う雲、飛行機、遠くの山並み、より細かなビル。富士山にも雲が加わり、湖面は風にさざ波が立ち、逆光では木の葉が透けて光ります。",
+        vi: "Công viên Đô thị Tân Bắc có chiều sâu hơn: mây nhiều tầng, máy bay, núi xa và các tòa nhà chi tiết hơn. Núi Phú Sĩ cũng có thêm mây, mặt hồ gợn sóng theo gió, và lá cây ánh lên khi ngược sáng.",
+        es: "Más profundidad en el Parque Metropolitano de Nuevo Taipéi: nubes en capas, aviones, montañas lejanas y edificios más detallados. El Fuji también tiene nubes, su lago se riza con la brisa y las hojas brillan a contraluz.",
+      },
+      {
+        zh: "新增規則文章：雙彈跳、基本規則、計分、廚房、發球與犯規，各有 3D 球場短片示範，並依 2026 年最新規則撰寫。",
+        en: "New rules articles (in Chinese for now): the two-bounce rule, the basics, scoring, the kitchen, the serve and faults, each with short clips from the 3D court and written to the 2026 rules.",
+        ja: "ルール解説記事を追加（現在は中国語のみ）：ツーバウンドルール、基本ルール、スコアリング、キッチン、サーブ、フォルト。それぞれ3Dコートの短い動画つきで、2026年の最新ルールに沿って書かれています。",
+        vi: "Thêm các bài viết về luật (hiện chỉ có tiếng Trung): luật hai lần nảy, luật cơ bản, cách tính điểm, khu bếp, giao bóng và lỗi, mỗi bài có video ngắn minh họa trên sân 3D và được viết theo luật mới nhất năm 2026.",
+        es: "Nuevos artículos de reglas (por ahora solo en chino): la regla de los dos botes, lo básico, la puntuación, la cocina, el saque y las faltas, cada uno con vídeos cortos de la pista 3D y escritos según las reglas de 2026.",
+      },
+      {
         zh: "手機上的選單和章節列表改成從底部滑出，右上選單每一項都有圖示。",
         en: "On phones the menus and chapter list slide up from the bottom, and every item in the menu has an icon.",
         ja: "スマホでは、メニューと章の一覧が画面の下からスライドして出てくるようになりました。右上のメニューは全項目にアイコンが付きました。",
