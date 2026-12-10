@@ -164,6 +164,21 @@ export function BottomSheet({
     if (!open && d.open) d.close();
   }, [open]);
 
+  // The handle is only for a sheet with more than fits, where it says there is more to pull up
+  // and scroll; a short one goes without. Measured while it is open, as its rows come and go.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!open || !el) return;
+    const measure = () => setScrolls(el.scrollHeight > el.clientHeight + 1);
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    for (const child of Array.from(el.children)) watch.observe(child);
+    measure();
+    return () => watch.disconnect();
+  }, [open]);
+
   // The sheet follows a pull on its top. The pull is followed on the window, so it carries on when the finger leaves the sheet.
   const onPull = (down: ReactPointerEvent) => {
     const d = ref.current;
@@ -209,9 +224,11 @@ export function BottomSheet({
       className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-none flex-col bg-transparent md:max-w-lg p-0 text-ink backdrop:bg-scrim open:flex"
     >
       {/* The handle floats just above the card, on the dimmed page. The ✕ is the button; the handle is the same thing for a finger. */}
-      <div aria-hidden onClick={onClose} onPointerDown={onPull} className="flex w-full shrink-0 touch-none justify-center pt-3 pb-2">
-        <span className="h-1 w-10 rounded-full bg-white/60" />
-      </div>
+      {scrolls && (
+        <div aria-hidden onClick={onClose} onPointerDown={onPull} className="flex w-full shrink-0 touch-none justify-center pt-3 pb-2">
+          <span className="h-1 w-10 rounded-full bg-white/60" />
+        </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-slate-900 shadow-2xl shadow-black/40 ring-1 ring-hairline">
         <div className="flex shrink-0 touch-none items-center justify-between gap-3 pt-3 pr-1.5 pl-4" onPointerDown={onPull}>
           <h2 id={titleId} className="text-lg leading-tight font-bold">
@@ -219,7 +236,9 @@ export function BottomSheet({
           </h2>
           <CloseButton label={closeLabel} onClick={onClose} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3">{children}</div>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3">
+          {children}
+        </div>
       </div>
     </dialog>
   );

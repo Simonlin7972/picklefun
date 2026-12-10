@@ -12,7 +12,7 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch, useFold } from "./primitives";
+import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch, useFold, useLayout } from "./primitives";
 import { Modal } from "./shared";
 import { ArrowCounterClockwise, BookOpenText, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
@@ -235,6 +235,7 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const resetOnboarding = useOnboarding((s) => s.reset);
   const [dropped, setDropped] = useState(false);
   const inSheet = sheet !== undefined;
+  const side = useLayout() === "side";
   const open = sheet ? sheet.open : dropped;
   const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
   // The dropdown folds back into the button; in the sheet the rows simply go.
@@ -334,15 +335,20 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         <span className={label}>{tr(COPY.watchGame, lang)}</span>
       </button>
 
-      <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
-        <ClipboardText className={icon} />
-        <span className={label}>{tr(COPY.scoreboard, lang)}</span>
-      </Link>
+      {/* The other services are in the brand's menu in the corner; a phone on its side has no room for that, so they are here. */}
+      {side && (
+        <>
+          <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
+            <ClipboardText className={icon} />
+            <span className={label}>{tr(COPY.scoreboard, lang)}</span>
+          </Link>
 
-      <Link href="/game" role="menuitem" onClick={() => setOpen(false)} className={row}>
-        <HandTap className={icon} />
-        <span className={label}>{tr(COPY.fingerPickle, lang)}</span>
-      </Link>
+          <Link href="/game" role="menuitem" onClick={() => setOpen(false)} className={row}>
+            <HandTap className={icon} />
+            <span className={label}>{tr(COPY.fingerPickle, lang)}</span>
+          </Link>
+        </>
+      )}
 
       {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
       {sheet && (
