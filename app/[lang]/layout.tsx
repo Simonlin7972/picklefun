@@ -15,7 +15,7 @@ export function generateStaticParams() {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://picklefun.vercel.app"),
+  metadataBase: new URL("https://picklefun.app"),
   // Added to an iPhone home screen, it opens full screen under the name PickleFun.
   appleWebApp: {
     capable: true,

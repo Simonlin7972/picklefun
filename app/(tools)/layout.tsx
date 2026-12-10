@@ -7,7 +7,7 @@ import "../globals.css";
 const NAME = "PickleFun | 匹克坊";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://picklefun.vercel.app"),
+  metadataBase: new URL("https://picklefun.app"),
   title: NAME,
   applicationName: NAME,
   appleWebApp: {

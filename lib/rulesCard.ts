@@ -187,11 +187,11 @@ export const RULE_SECTIONS: RuleSection[] = [
 ];
 
 export const CARD_FOOTER: Bilingual = {
-  zh: "PickleFun 匹克坊 · picklefun.vercel.app",
-  en: "PickleFun · picklefun.vercel.app",
-  ja: "PickleFun · picklefun.vercel.app",
-  vi: "PickleFun · picklefun.vercel.app",
-  es: "PickleFun · picklefun.vercel.app",
+  zh: "PickleFun 匹克坊 · picklefun.app",
+  en: "PickleFun · picklefun.app",
+  ja: "PickleFun · picklefun.app",
+  vi: "PickleFun · picklefun.app",
+  es: "PickleFun · picklefun.app",
 };
 
 /** Every character the card prints in a language, so the font can be fetched for just those. */

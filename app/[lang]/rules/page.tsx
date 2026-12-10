@@ -97,7 +97,7 @@ export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) 
 
         <Glossary lang={lang} />
 
-        <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">picklefun.vercel.app</footer>
+        <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">picklefun.app</footer>
       </main>
     </div>
   );
