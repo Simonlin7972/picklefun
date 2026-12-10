@@ -1,0 +1,381 @@
+"use client";
+
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Glow } from "../props/furniture";
+import { rng } from "../textures";
+import { GRID_TURN, TOWER } from "./xinyiMap";
+
+type Tier = { w0: number; w1: number; y0: number; y1: number };
+
+/**
+ * The tower's floor plan at half-width `a`, as a loop from the +x face toward +z: a square whose
+ * corners step in twice, the "double notch" that runs up every corner of Taipei 101.
+ */
+function outline(a: number): [number, number][] {
+  const b = a * 0.7;
+  const m = a * 0.86;
+  const quarter: [number, number][] = [
+    [a, -b],
+    [a, b],
+    [m, b],
+    [m, m],
+    [b, m],
+  ];
+  const out: [number, number][] = [];
+  for (let q = 0; q < 4; q++) {
+    for (const p of quarter) {
+      let [x, z] = p;
+      for (let k = 0; k < q; k++) [x, z] = [-z, x];
+      out.push([x, z]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Stacked tiers of that plan, each tapering from width `w0` at `y0` to `w1` at `y1`, with a lid.
+ * Each wall maps the texture once across a face and from bottom to top of its tier; the lids take
+ * the texture's colour at `lidV`, so they can be kept dark.
+ */
+function tierGeometry(tiers: Tier[], lidV = 0.98) {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const push = (x: number, y: number, z: number, u: number, v: number) => {
+    positions.push(x, y, z);
+    uvs.push(u, v);
+  };
+  for (const t of tiers) {
+    const lo = outline(t.w0 / 2);
+    const hi = outline(t.w1 / 2);
+    // Distance round the plan, in face widths, so the notches take only a narrow strip of the texture.
+    const face = t.w0 * 0.7;
+    const along = [0];
+    for (let i = 1; i <= lo.length; i++) {
+      const p = lo[i - 1];
+      const q = lo[i % lo.length];
+      along.push(along[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1]) / face);
+    }
+    const n = lo.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ui = along[i];
+      const uj = along[i + 1];
+      push(lo[j][0], t.y0, lo[j][1], uj, 0);
+      push(lo[i][0], t.y0, lo[i][1], ui, 0);
+      push(hi[i][0], t.y1, hi[i][1], ui, 1);
+      push(lo[j][0], t.y0, lo[j][1], uj, 0);
+      push(hi[i][0], t.y1, hi[i][1], ui, 1);
+      push(hi[j][0], t.y1, hi[j][1], uj, 1);
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      push(0, t.y1, 0, 0.5, lidV);
+      push(hi[j][0], t.y1, hi[j][1], 0.5, lidV);
+      push(hi[i][0], t.y1, hi[i][1], 0.5, lidV);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * One stretch of the tower's glass skin, as a colour map and a map of what shines.
+ * The curtain wall is blue-green glass between fine mullions, a spandrel at every floor. At night
+ * floodlights on each ledge wash the glass above them, brightest at the foot and fading upward;
+ * a few office windows are still lit.
+ */
+function skinTexture(o: {
+  floors: number;
+  cols: number;
+  glass: string;
+  mullion: string;
+  wash: number;
+  fall: number;
+  floor: number;
+  light: string;
+  windows: number;
+  seed: number;
+}) {
+  const W = 256;
+  const H = Math.max(128, o.floors * 24);
+  const make = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    return { canvas, ctx: canvas.getContext("2d")! };
+  };
+  const face = make();
+  const glow = make();
+  const rand = rng(o.seed);
+  const col = W / o.cols;
+  const row = H / o.floors;
+
+  face.ctx.fillStyle = o.glass;
+  face.ctx.fillRect(0, 0, W, H);
+  // Darker toward the top of the stretch, in the shadow of the ledge above.
+  const shade = face.ctx.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, "rgba(0,0,0,0.35)");
+  shade.addColorStop(0.5, "rgba(0,0,0,0.08)");
+  shade.addColorStop(1, "rgba(0,0,0,0)");
+  face.ctx.fillStyle = shade;
+  face.ctx.fillRect(0, 0, W, H);
+  face.ctx.fillStyle = o.mullion;
+  for (let c = 0; c <= o.cols; c++) face.ctx.fillRect(Math.round(c * col) - 1, 0, 2, H);
+  for (let r = 0; r <= o.floors; r++) face.ctx.fillRect(0, Math.round(r * row) - 2, W, 4);
+
+  glow.ctx.fillStyle = "#000";
+  glow.ctx.fillRect(0, 0, W, H);
+  // The wash of the floodlights: canvas y runs down, so the foot of the stretch is at the bottom.
+  const wash = glow.ctx.createLinearGradient(0, H, 0, 0);
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    const a = o.floor + o.wash * Math.exp(-t * o.fall);
+    wash.addColorStop(t, `rgba(255,255,255,${Math.min(a, 1).toFixed(3)})`);
+  }
+  glow.ctx.globalCompositeOperation = "source-over";
+  glow.ctx.fillStyle = wash;
+  glow.ctx.fillRect(0, 0, W, H);
+  // Tint the wash, then take the mullions back out of it.
+  glow.ctx.globalCompositeOperation = "multiply";
+  glow.ctx.fillStyle = o.light;
+  glow.ctx.fillRect(0, 0, W, H);
+  glow.ctx.globalCompositeOperation = "source-over";
+  glow.ctx.fillStyle = "rgba(0,0,0,0.75)";
+  for (let c = 0; c <= o.cols; c++) glow.ctx.fillRect(Math.round(c * col) - 1, 0, 2, H);
+  for (let r = 0; r <= o.floors; r++) glow.ctx.fillRect(0, Math.round(r * row) - 2, W, 4);
+  // A few offices still at work.
+  const warm = ["#ffe3b0", "#fff2d6", "#ffd596"];
+  for (let r = 0; r < o.floors; r++) {
+    for (let c = 0; c < o.cols; c++) {
+      if (rand() > o.windows) continue;
+      const span = 1 + Math.floor(rand() * 2);
+      glow.ctx.globalAlpha = 0.45 + rand() * 0.4;
+      glow.ctx.fillStyle = warm[Math.floor(rand() * warm.length)];
+      glow.ctx.fillRect(Math.round(c * col) + 1, Math.round(r * row) + 2, Math.round(col * span) - 2, Math.round(row) - 4);
+    }
+  }
+  glow.ctx.globalAlpha = 1;
+
+  const finish = (canvas: HTMLCanvasElement) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    return tex;
+  };
+  return { map: finish(face.canvas), lights: finish(glow.canvas) };
+}
+
+/** A thin bar between two points, for the strips of light up the crown and the spire's ribs. */
+function bar(a: THREE.Vector3, b: THREE.Vector3, thick: number) {
+  const g = new THREE.BoxGeometry(thick, a.distanceTo(b), thick);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  g.applyQuaternion(q);
+  g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  return g;
+}
+
+/** Heights in metres, after the real tower: a 26-storey base, eight 8-storey modules, the crown, the spire. */
+const BASE_TOP = 112;
+const MODULE = 33.6;
+const MODULES = 8;
+const SHAFT_TOP = BASE_TOP + MODULE * MODULES;
+const BASE_W: [number, number] = [62, 50];
+const MODULE_W: [number, number] = [45, 54];
+const CROWN: Tier[] = [
+  { w0: 31, w1: 35, y0: SHAFT_TOP, y1: SHAFT_TOP + 15 },
+  { w0: 27, w1: 24.5, y0: SHAFT_TOP + 15, y1: SHAFT_TOP + 44 },
+  { w0: 19, w1: 15, y0: SHAFT_TOP + 44, y1: SHAFT_TOP + 56 },
+];
+const SPIRE_FOOT = SHAFT_TOP + 56;
+const SPIRE_TOP = 508;
+
+function build() {
+  const base = tierGeometry([{ w0: BASE_W[0], w1: BASE_W[1], y0: 0, y1: BASE_TOP }]);
+  const modules: Tier[] = [];
+  for (let i = 0; i < MODULES; i++) {
+    const y = BASE_TOP + i * MODULE;
+    modules.push({ w0: MODULE_W[0], w1: MODULE_W[1], y0: y, y1: y + MODULE });
+  }
+  const shaft = tierGeometry(modules);
+  const crown = tierGeometry(CROWN, 0.5);
+
+  // The floodlights along every ledge: a bright line just out from the foot of the glass above,
+  // and a lamp at each notched corner, as in photographs of the tower at night.
+  const ledges: Tier[] = [{ w0: MODULE_W[0] + 1.2, w1: MODULE_W[0] + 1.2, y0: BASE_TOP, y1: BASE_TOP + 0.6 }];
+  for (let i = 1; i < MODULES; i++) {
+    const y = BASE_TOP + i * MODULE;
+    ledges.push({ w0: MODULE_W[0] + 1.2, w1: MODULE_W[0] + 1.2, y0: y, y1: y + 0.6 });
+  }
+  ledges.push({ w0: CROWN[0].w0 + 1, w1: CROWN[0].w0 + 1, y0: SHAFT_TOP, y1: SHAFT_TOP + 0.5 });
+  const lines = tierGeometry(ledges, 0.5);
+  const lamps: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < MODULES; i++) {
+    const y = BASE_TOP + i * MODULE + 1.2;
+    const m = (MODULE_W[0] / 2) * 0.86 + 0.9;
+    for (const [sx, sz] of [
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [1, -1],
+    ]) {
+      lamps.push(new THREE.SphereGeometry(1.1, 8, 6).translate(sx * m, y, sz * m));
+    }
+  }
+  // Strips of light up the crown's four faces.
+  const strips: THREE.BufferGeometry[] = [];
+  const c = CROWN[1];
+  for (let q = 0; q < 4; q++) {
+    for (const s of [-0.45, 0.45]) {
+      const a = new THREE.Vector3(c.w0 / 2 + 0.3, c.y0 + 1, s * c.w0 * 0.7);
+      const b = new THREE.Vector3(c.w1 / 2 + 0.3, c.y1 - 1, s * c.w1 * 0.7);
+      const g = bar(a, b, 0.7);
+      g.rotateY((q * Math.PI) / 2);
+      strips.push(g);
+    }
+  }
+  // The ledge lines come unindexed, so the rest must be too before they merge.
+  const loose = [...lamps, ...strips].map((g) => g.toNonIndexed());
+  const glowing = mergeGeometries([lines, ...loose]);
+  loose.forEach((g) => g.dispose());
+  lamps.forEach((g) => g.dispose());
+  strips.forEach((g) => g.dispose());
+  lines.dispose();
+
+  return { base, shaft, crown, glowing };
+}
+
+/** Taipei 101 at full scale, 508 m to the tip of the spire, lit for the evening. */
+export function Taipei101() {
+  const geo = useMemo(() => build(), []);
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
+
+  const skins = useMemo(() => {
+    const shaft = skinTexture({
+      floors: 8,
+      cols: 22,
+      glass: "#2f736e",
+      mullion: "#1b3f3d",
+      wash: 1,
+      fall: 1.9,
+      floor: 0.1,
+      light: "#c4f3ff",
+      windows: 0.02,
+      seed: 101,
+    });
+    const base = skinTexture({
+      floors: 26,
+      cols: 26,
+      glass: "#26514f",
+      mullion: "#13292a",
+      wash: 0.5,
+      fall: 7,
+      floor: 0.06,
+      light: "#b8ecff",
+      windows: 0.035,
+      seed: 102,
+    });
+    const crown = skinTexture({
+      floors: 6,
+      cols: 14,
+      glass: "#2c5f7a",
+      mullion: "#183447",
+      wash: 0.9,
+      fall: 1.4,
+      floor: 0.35,
+      light: "#7fb6ff",
+      windows: 0,
+      seed: 103,
+    });
+    // The crown's faces carry one width of texture each; the shaft and base repeat theirs per face too.
+    return { shaft, base, crown };
+  }, []);
+  useEffect(
+    () => () =>
+      Object.values(skins).forEach((s) => {
+        s.map.dispose();
+        s.lights.dispose();
+      }),
+    [skins],
+  );
+  const materials = useMemo(() => {
+    const glass = (s: { map: THREE.Texture; lights: THREE.Texture }, glow: number) =>
+      new THREE.MeshStandardMaterial({ map: s.map, emissiveMap: s.lights, emissive: "#ffffff", emissiveIntensity: glow, roughness: 0.22, metalness: 0.55 });
+    return { shaft: glass(skins.shaft, 1.5), base: glass(skins.base, 1.1), crown: glass(skins.crown, 1.6) };
+  }, [skins]);
+  useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials]);
+
+  // The medallions near the top of the base, one centred on each face, glowing white at night.
+  const coinY = BASE_TOP - 12;
+  const coinOut = BASE_W[0] / 2 + ((BASE_W[1] - BASE_W[0]) / 2) * (coinY / BASE_TOP) + 0.4;
+  const tilt = Math.atan2((BASE_W[0] - BASE_W[1]) / 2, BASE_TOP);
+
+  return (
+    <group position={TOWER} rotation-y={GRID_TURN}>
+      <mesh geometry={geo.base} material={materials.base} />
+      <mesh geometry={geo.shaft} material={materials.shaft} />
+      <mesh geometry={geo.crown} material={materials.crown} />
+      <mesh geometry={geo.glowing}>
+        <meshBasicMaterial color={[2.2, 2.6, 2.7]} toneMapped={false} />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <group key={i} rotation-y={(i * Math.PI) / 2}>
+          <group position={[0, coinY, coinOut]} rotation-x={-tilt}>
+            <mesh>
+              <torusGeometry args={[5.4, 0.7, 8, 32]} />
+              <meshStandardMaterial color="#b9c3c6" roughness={0.3} metalness={0.85} />
+            </mesh>
+            <mesh position-z={-0.1}>
+              <circleGeometry args={[5, 32]} />
+              <meshBasicMaterial color={[1.7, 1.85, 1.9]} toneMapped={false} />
+            </mesh>
+            {/* The square hole of an old copper coin. */}
+            <mesh position-z={0.05}>
+              <planeGeometry args={[2.6, 2.6]} />
+              <meshStandardMaterial color="#1d2a2c" roughness={0.6} />
+            </mesh>
+          </group>
+        </group>
+      ))}
+      {/* The spire: a plinth, a tapering mast with lit rings, and a beacon at the tip. */}
+      <mesh position-y={SPIRE_FOOT + 4}>
+        <boxGeometry args={[9, 8, 9]} />
+        <meshStandardMaterial color="#c8d0d4" roughness={0.35} metalness={0.7} />
+      </mesh>
+      <mesh position-y={(SPIRE_FOOT + 8 + SPIRE_TOP) / 2}>
+        <cylinderGeometry args={[0.7, 2.8, SPIRE_TOP - SPIRE_FOOT - 8, 10]} />
+        <meshStandardMaterial color="#d6dde0" roughness={0.3} metalness={0.7} emissive="#ffe8c0" emissiveIntensity={0.45} />
+      </mesh>
+      {[0.12, 0.3, 0.48, 0.66].map((t) => {
+        const y = SPIRE_FOOT + 8 + (SPIRE_TOP - SPIRE_FOOT - 8) * t;
+        const r = 2.8 - 2.1 * t + 0.5;
+        return (
+          <mesh key={t} position-y={y}>
+            <cylinderGeometry args={[r, r, 1.4, 10]} />
+            <meshBasicMaterial color={[2.6, 2.2, 1.5]} toneMapped={false} />
+          </mesh>
+        );
+      })}
+      <mesh position-y={SPIRE_TOP}>
+        <sphereGeometry args={[1.4, 10, 8]} />
+        <meshBasicMaterial color={[4, 3.2, 1.6]} toneMapped={false} />
+      </mesh>
+      <Glow position={[0, SPIRE_TOP, 0]} size={30} color="#ffd9a0" opacity={0.7} />
+      {/* The shopping mall at its foot, to the north and east of the tower. */}
+      <mesh position={[62, 20, -48]}>
+        <boxGeometry args={[110, 40, 120]} />
+        <meshStandardMaterial color="#3a4a4e" roughness={0.6} metalness={0.3} emissive="#ffcf8a" emissiveIntensity={0.1} />
+      </mesh>
+      <mesh position={[62, 40.3, -48]}>
+        <boxGeometry args={[111, 0.8, 121]} />
+        <meshBasicMaterial color={[1.6, 1.3, 0.9]} toneMapped={false} />
+      </mesh>
+      <Glow position={[0, BASE_TOP + 140, 0]} size={380} color="#9fe6ff" opacity={0.08} />
+    </group>
+  );
+}

@@ -1,256 +1,21 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { useMemo } from "react";
 import { COURT } from "@/lib/court";
 import { Bench, Building, FloodLight, Glow, Lantern, LightPool, type FacadeStyle } from "../props/furniture";
 import { Plants, type Placement } from "../props/plants";
 import { OnBench, Person, toward } from "../props/people";
-import { facadeTexture, mottledTexture, pavingTexture, rng } from "../textures";
+import { mottledTexture, pavingTexture } from "../textures";
 import { City } from "./City";
 import { Surface } from "../materials/Surface";
-import { withInteriors } from "../materials/interiors";
-import { QUALITY, useQuality } from "@/lib/quality";
+import { Taipei101 } from "./Taipei101";
+import { Hills, XinyiLandmarks, clearOfLandmarks } from "./Xinyi";
+import { GROUND, TOWER } from "./xinyiMap";
 
 const { surroundHalfW, surroundHalfL } = COURT;
 
-// The court is on the roof of a twelve-storey block in Xinyi. Street level is far below.
-const GROUND = -52;
+// The court is on the roof of a twelve-storey block in Xinyi, a few blocks from Taipei 101.
 const ROOF = { west: -16.5, east: 16.5, north: -23, south: 20.5 };
-
-// Taipei 101 stands a few blocks away, straight ahead and a little to the left.
-const TOWER: [number, number, number] = [-47, GROUND, -514];
-const TOWER_TURN = 0.095;
-
-type Tier = { w0: number; w1: number; y0: number; y1: number; v0?: number; v1?: number };
-
-/**
- * Stacked blocks with a square plan and cut-off corners, each tapering from width `w0` at `y0`
- * to `w1` at `y1`. Every wall maps the texture once across its width and from `v0` to `v1` up it.
- */
-function tierGeometry(tiers: Tier[], chamfer = 0.16) {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const ring = (w: number, y: number) => {
-    const a = w / 2;
-    const b = a * (1 - chamfer * 2);
-    return [
-      [a, -b],
-      [a, b],
-      [b, a],
-      [-b, a],
-      [-a, b],
-      [-a, -b],
-      [-b, -a],
-      [b, -a],
-    ].map(([x, z]) => new THREE.Vector3(x, y, z));
-  };
-  const push = (p: THREE.Vector3, u: number, v: number) => {
-    positions.push(p.x, p.y, p.z);
-    uvs.push(u, v);
-  };
-  for (const t of tiers) {
-    const lo = ring(t.w0, t.y0);
-    const hi = ring(t.w1, t.y1);
-    const v0 = t.v0 ?? 0;
-    const v1 = t.v1 ?? 1;
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8;
-      // The four main walls carry the full width of the texture; the corner cuts a narrow strip of it.
-      const [u0, u1] = i % 2 === 0 ? [0, 1] : [0.42, 0.58];
-      push(lo[j], u0, v0);
-      push(lo[i], u1, v0);
-      push(hi[i], u1, v1);
-      push(lo[j], u0, v0);
-      push(hi[i], u1, v1);
-      push(hi[j], u0, v1);
-    }
-    // Lid
-    const centre = new THREE.Vector3(0, t.y1, 0);
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8;
-      push(centre, 0, v0);
-      push(hi[j], 0, v0);
-      push(hi[i], 0, v0);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Thin strips up the eight corners of each tier, from its foot to its lid, as one mesh. */
-function edgeGeometry(tiers: Tier[], chamfer = 0.16, thick = 0.55) {
-  const corners = (w: number, y: number) => {
-    const a = w / 2;
-    const b = a * (1 - chamfer * 2);
-    return [
-      [a, -b],
-      [a, b],
-      [b, a],
-      [-b, a],
-      [-a, b],
-      [-a, -b],
-      [-b, -a],
-      [b, -a],
-    ].map(([x, z]) => new THREE.Vector3(x, y, z));
-  };
-  const parts: THREE.BufferGeometry[] = [];
-  const m = new THREE.Matrix4();
-  const up = new THREE.Vector3(0, 1, 0);
-  for (const t of tiers) {
-    const lo = corners(t.w0, t.y0);
-    const hi = corners(t.w1, t.y1);
-    for (let i = 0; i < 8; i++) {
-      // Stand just proud of the glass, so the strip is not buried in the wall.
-      const out = lo[i].clone().setY(0).normalize().multiplyScalar(thick * 0.6);
-      const a = lo[i].clone().add(out);
-      const b = hi[i].clone().add(out);
-      const strip = new THREE.BoxGeometry(thick, a.distanceTo(b), thick);
-      m.lookAt(a, b, up.clone().set(1, 0, 0));
-      strip.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2));
-      strip.applyMatrix4(m.clone().setPosition(a.clone().add(b).multiplyScalar(0.5)));
-      parts.push(strip);
-    }
-  }
-  const merged = mergeGeometries(parts);
-  parts.forEach((p) => p.dispose());
-  return merged;
-}
-
-const BASE_TOP = 112;
-const MODULE = 33.6;
-const MODULES = 8;
-const SHAFT_TOP = BASE_TOP + MODULE * MODULES;
-
-/** The tower's parts, by material: glass walls, the dark recesses between modules, and the lit eaves. */
-function buildTower() {
-  const glass: Tier[] = [{ w0: 64, w1: 51, y0: 0, y1: BASE_TOP - 3, v0: 0, v1: 0.26 }];
-  const dark: Tier[] = [{ w0: 46, w1: 46, y0: BASE_TOP - 3, y1: BASE_TOP }];
-  const eaves: Tier[] = [{ w0: 53, w1: 53.6, y0: BASE_TOP - 4.2, y1: BASE_TOP - 3 }];
-  // Eight identical modules, each flaring outward as it rises, like the joints of a bamboo stalk.
-  for (let i = 0; i < MODULES; i++) {
-    const y = BASE_TOP + i * MODULE;
-    const v = 0.26 + (i * 0.74) / MODULES;
-    glass.push({ w0: 45, w1: 55, y0: y, y1: y + MODULE - 3, v0: v, v1: v + 0.74 / MODULES });
-    dark.push({ w0: 43, w1: 43, y0: y + MODULE - 3, y1: y + MODULE });
-    eaves.push({ w0: 55.6, w1: 56.4, y0: y + MODULE - 4.4, y1: y + MODULE - 3 });
-  }
-  // The stepped crown under the spire.
-  glass.push({ w0: 40, w1: 36, y0: SHAFT_TOP, y1: SHAFT_TOP + 26, v0: 0.3, v1: 0.36 });
-  glass.push({ w0: 28, w1: 25, y0: SHAFT_TOP + 26, y1: SHAFT_TOP + 46, v0: 0.4, v1: 0.45 });
-  glass.push({ w0: 17, w1: 14, y0: SHAFT_TOP + 46, y1: SHAFT_TOP + 62, v0: 0.5, v1: 0.54 });
-  eaves.push({ w0: 37, w1: 37.4, y0: SHAFT_TOP + 24.8, y1: SHAFT_TOP + 26 });
-  eaves.push({ w0: 26, w1: 26.4, y0: SHAFT_TOP + 45, y1: SHAFT_TOP + 46 });
-  // Light strips run up the corners of the base and of every module, but not the crown.
-  const edges = edgeGeometry(glass.slice(0, 1 + MODULES));
-  return { glass: tierGeometry(glass), dark: tierGeometry(dark), eaves: tierGeometry(eaves), edges };
-}
-
-/** Taipei 101 at full scale: 508 m to the tip of the spire, lit for the evening. */
-function Taipei101() {
-  const geo = useMemo(() => buildTower(), []);
-  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
-  const skin = useMemo(
-    () =>
-      facadeTexture({
-        wall: "#1f4a48",
-        glass: "#2f6f6b",
-        lit: ["#ffe2ae", "#fff3d2", "#d2f0ea", "#ffd08a"],
-        litRatio: 0.34,
-        cols: 18,
-        rows: 96,
-        seed: 101,
-        frame: 2,
-      }),
-    [],
-  );
-  useEffect(
-    () => () => {
-      skin.map.dispose();
-      skin.lights.dispose();
-    },
-    [skin],
-  );
-  const interiors = QUALITY[useQuality((s) => s.tier)].interiors;
-  const glass = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      map: skin.map,
-      emissiveMap: skin.lights,
-      emissive: "#ffffff",
-      emissiveIntensity: 1.15,
-      roughness: 0.3,
-      metalness: 0.45,
-    });
-    return interiors ? withInteriors(m, { cells: [18, 96], seed: 101 }) : m;
-  }, [skin, interiors]);
-  useEffect(() => () => glass.dispose(), [glass]);
-  const spireTop = 508;
-  const crownTop = SHAFT_TOP + 62;
-  return (
-    <group position={TOWER} rotation-y={TOWER_TURN}>
-      <mesh geometry={geo.glass} material={glass} />
-      <mesh geometry={geo.dark}>
-        <meshStandardMaterial color="#12201f" roughness={0.6} metalness={0.3} />
-      </mesh>
-      {/* Lines of light up the corners of each module. */}
-      <mesh geometry={geo.edges}>
-        <meshBasicMaterial color={[1.15, 0.98, 0.72]} toneMapped={false} />
-      </mesh>
-      {/* The eaves of each module are lit in a warm band, the tower's signature at night. */}
-      <mesh geometry={geo.eaves}>
-        <meshBasicMaterial color={[2.2, 1.55, 0.8]} toneMapped={false} />
-      </mesh>
-      {/* The coin medallions on each face, just under the first module. */}
-      {[0, 1, 2, 3].map((i) => (
-        <group key={i} rotation-y={(i * Math.PI) / 2}>
-          <mesh position={[0, BASE_TOP - 16, 26.6]} rotation-x={-0.055}>
-            <torusGeometry args={[4.6, 0.8, 8, 28]} />
-            <meshBasicMaterial color={[2.0, 1.5, 0.6]} toneMapped={false} />
-          </mesh>
-          <mesh position={[0, BASE_TOP - 16, 26.5]} rotation-x={-0.055}>
-            <circleGeometry args={[4.4, 24]} />
-            <meshStandardMaterial color="#8d949a" roughness={0.35} metalness={0.8} />
-          </mesh>
-        </group>
-      ))}
-      {/* Spire */}
-      <mesh position-y={(crownTop + spireTop) / 2}>
-        <cylinderGeometry args={[0.9, 3.4, spireTop - crownTop, 10]} />
-        <meshStandardMaterial color="#c9d2d6" roughness={0.35} metalness={0.7} emissive="#ffe6b8" emissiveIntensity={0.35} />
-      </mesh>
-      {[0.25, 0.5, 0.72].map((t) => (
-        <mesh key={t} position-y={crownTop + (spireTop - crownTop) * t}>
-          <cylinderGeometry args={[3.6 - t * 2.4, 3.6 - t * 2.4, 1.2, 10]} />
-          <meshBasicMaterial color={[2.0, 1.6, 1.0]} toneMapped={false} />
-        </mesh>
-      ))}
-      <mesh position-y={spireTop}>
-        <sphereGeometry args={[1.3, 10, 8]} />
-        <meshBasicMaterial color={[3, 0.5, 0.4]} toneMapped={false} />
-      </mesh>
-      {/* The shopping podium at its foot. */}
-      <mesh position={[58, 18, -6]}>
-        <boxGeometry args={[70, 36, 96]} />
-        <meshStandardMaterial color="#39484d" roughness={0.6} metalness={0.3} emissive="#ffcf8a" emissiveIntensity={0.08} />
-      </mesh>
-      <Glow position={[0, BASE_TOP + 130, 0]} size={420} color="#ffb060" opacity={0.1} />
-    </group>
-  );
-}
-
-const DUSK_OFFICE: FacadeStyle = {
-  wall: "#2a3442",
-  glass: "#3c5068",
-  lit: ["#ffd9a0", "#fff0c8", "#cfe6ff", "#ffc47a"],
-  litRatio: 0.24,
-  glow: 0.9,
-  roughness: 0.35,
-  metalness: 0.4,
-};
 
 const DUSK_CITY: FacadeStyle = {
   wall: "#3a3742",
@@ -261,54 +26,6 @@ const DUSK_CITY: FacadeStyle = {
   roughness: 0.7,
   metalness: 0.1,
 };
-
-/** The towers of the Xinyi district around Taipei 101, as offsets from it. */
-const NEIGHBOURS: { at: [number, number]; size: [number, number, number]; turn?: number }[] = [
-  { at: [150, 30], size: [46, 272, 46], turn: 0.3 },
-  { at: [-150, 70], size: [44, 208, 40] },
-  { at: [-250, -40], size: [52, 150, 44], turn: 0.2 },
-  { at: [260, -90], size: [50, 180, 46] },
-  { at: [-120, 210], size: [40, 132, 36], turn: -0.2 },
-  { at: [130, 230], size: [38, 150, 42] },
-  { at: [330, 150], size: [44, 128, 40], turn: 0.5 },
-  { at: [-340, 170], size: [48, 116, 40] },
-  { at: [-420, -160], size: [56, 124, 48], turn: 0.3 },
-  { at: [70, -240], size: [50, 140, 50] },
-];
-
-function clearOfTowers(x: number, z: number) {
-  const dx = x - TOWER[0];
-  const dz = z - TOWER[2];
-  if (Math.abs(dx) < 100 && Math.abs(dz) < 90) return false;
-  return NEIGHBOURS.every((n) => Math.abs(dx - n.at[0]) > 44 || Math.abs(dz - n.at[1]) > 44);
-}
-
-/** The dark ridges that ring the Taipei basin, as one lumpy silhouette. */
-function Hills() {
-  const geo = useMemo(() => {
-    const rand = rng(77);
-    const parts: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 46; i++) {
-      const near = i < 16;
-      // The near ridge, Elephant Mountain, rises just behind the tower; the rest ring the basin.
-      const angle = near ? -Math.PI / 2 + (rand() - 0.5) * 1.9 : rand() * Math.PI * 2;
-      const radius = near ? 1500 + rand() * 700 : 3200 + rand() * 2600;
-      const r = (near ? 420 : 900) * (0.7 + rand() * 0.9);
-      const h = (near ? 330 : 700) * (0.6 + rand() * 0.8);
-      const lump = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-      lump.scale(r, h, r * (0.8 + rand() * 0.5));
-      lump.rotateY(rand() * Math.PI);
-      lump.translate(Math.cos(angle) * radius, GROUND, Math.sin(angle) * radius);
-      parts.push(lump);
-    }
-    return mergeGeometries(parts);
-  }, []);
-  return (
-    <mesh geometry={geo}>
-      <meshStandardMaterial color="#27304a" roughness={1} />
-    </mesh>
-  );
-}
 
 const STEEL = <meshStandardMaterial color="#c4c9ce" roughness={0.28} metalness={0.92} />;
 
@@ -624,19 +341,8 @@ export function TaipeiScene() {
         <meshStandardMaterial map={streets} roughness={1} />
       </mesh>
       <Taipei101 />
-      {NEIGHBOURS.map((n, i) => (
-        <Building
-          key={i}
-          position={[TOWER[0] + n.at[0], GROUND, TOWER[2] + n.at[1]]}
-          size={n.size}
-          rotationY={n.turn ?? 0}
-          style={DUSK_OFFICE}
-          seed={40 + i}
-          floor={3.6}
-          bay={2.3}
-        />
-      ))}
-      <City seed={31} count={900} inner={48} outer={2800} minHeight={16} maxHeight={105} style={DUSK_CITY} y={GROUND} keep={clearOfTowers} />
+      <XinyiLandmarks />
+      <City seed={31} count={1100} inner={48} outer={2800} minHeight={16} maxHeight={95} style={DUSK_CITY} y={GROUND} keep={clearOfLandmarks} />
       <Hills />
     </group>
   );

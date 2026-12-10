@@ -15,6 +15,7 @@ import { Plants, scatter } from "../props/plants";
 import { OnBench, Person, SEAT, Stroll, toward, type Look } from "../props/people";
 import { mottledTexture, pavingTexture, plankTexture, rippleTexture, shellJointTexture, shellRibTexture, shellTileTexture } from "../textures";
 import { City } from "./City";
+import { Airliner, Cloudscape } from "../props/sky";
 import { Surface } from "../materials/Surface";
 
 // The court stands on the forecourt at the south-west corner of the Opera House.
@@ -716,6 +717,13 @@ export function SydneyScene() {
   return (
     <group>
       <Harbour sea={sea} />
+
+      {/* Golden-hour cloud around the low sun, and the evening traffic: a jet high up drawing a
+          contrail, another far off, and one coming down toward the airport with its lights on. */}
+      <Cloudscape sun={SCENES.sydney.sun} />
+      <Airliner from={[-11000, 4200, -8000]} to={[11000, 4500, -5500]} period={120} contrail={2400} scale={1.6} />
+      <Airliner from={[9000, 4600, -16000]} to={[-9000, 5000, -15000]} period={210} offset={95} contrail={1700} scale={1.2} />
+      <Airliner from={[-2600, 2500, -12000]} to={[2600, 600, 5000]} period={120} offset={45} landingLights />
 
       {/* The point: forecourt and broadwalk, paved in granite, dropping to the water at the sea wall. */}
       <mesh position={[(QUAY + 190) / 2, (WATER_Y - 0.02) / 2 - 0.2, -70]} receiveShadow>
