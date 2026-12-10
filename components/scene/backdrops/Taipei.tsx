@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import * as THREE from "three";
 import { COURT } from "@/lib/court";
 import { Bench, Building, FloodLight, Glow, Lantern, LightPool, type FacadeStyle } from "../props/furniture";
 import { Plants, type Placement } from "../props/plants";
@@ -11,8 +12,14 @@ import { Surface } from "../materials/Surface";
 import { Taipei101 } from "./Taipei101";
 import { Hills, XinyiLandmarks, clearOfLandmarks } from "./Xinyi";
 import { GROUND, TOWER } from "./xinyiMap";
+import { Airliner, Cloudscape, Moon } from "../props/sky";
 
 const { surroundHalfW, surroundHalfL } = COURT;
+
+/** Where the afterglow lies, as in the sky's glow in lib/scenes, and the moon up and to the left of the tower. */
+const AFTERGLOW: [number, number, number] = [0.25, 0.03, -0.97];
+const MOON: [number, number, number] = [-0.55, 0.36, -0.75];
+const MOON_AT = new THREE.Vector3(...MOON).normalize().multiplyScalar(29000).toArray() as [number, number, number];
 
 // The court is on the roof of a twelve-storey block in Xinyi, a few blocks from Taipei 101.
 const ROOF = { west: -16.5, east: 16.5, north: -23, south: 20.5 };
@@ -344,6 +351,26 @@ export function TaipeiScene() {
       <XinyiLandmarks />
       <City seed={31} count={1100} inner={48} outer={2800} minHeight={16} maxHeight={95} style={DUSK_CITY} y={GROUND} keep={clearOfLandmarks} />
       <Hills />
+
+      {/* The evening sky over the basin: a young moon above the afterglow, thin cloud catching the
+          last light, and a flight on its way down into Songshan with its landing lights on. */}
+      <Moon dir={MOON} size={900} tilt={Math.PI - 0.55} />
+      <Glow position={MOON_AT} size={2600} color="#c6d2ff" opacity={0.22} />
+      <Cloudscape
+        sun={AFTERGLOW}
+        seed={21}
+        banks={8}
+        lit="#9a6a8c"
+        shade="#2a2a58"
+        rim="#e89a88"
+        wisps="#7c5c92"
+        flecks={34}
+        fleck="#4c4480"
+        band="#f08a62"
+        opacity={0.7}
+      />
+      <Airliner from={[-10000, 1700, -7000]} to={[7000, 300, -9500]} period={150} offset={20} landingLights />
+      <Airliner from={[9000, 5200, -15000]} to={[-12000, 5400, -11000]} period={230} offset={120} />
     </group>
   );
 }

@@ -180,6 +180,23 @@ function bar(a: THREE.Vector3, b: THREE.Vector3, thick: number) {
   return g;
 }
 
+/** A soft upright oval of light, for the glow the tower throws into the night air around it. */
+function plumeTexture() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 /** Heights in metres, after the real tower: a 26-storey base, eight 8-storey modules, the crown, the spire. */
 const BASE_TOP = 112;
 const MODULE = 33.6;
@@ -253,6 +270,8 @@ function build() {
 /** Taipei 101 at full scale, 508 m to the tip of the spire, lit for the evening. */
 export function Taipei101() {
   const geo = useMemo(() => build(), []);
+  const plume = useMemo(() => plumeTexture(), []);
+  useEffect(() => () => plume.dispose(), [plume]);
   useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
 
   const skins = useMemo(() => {
@@ -306,7 +325,11 @@ export function Taipei101() {
   const materials = useMemo(() => {
     const glass = (s: { map: THREE.Texture; lights: THREE.Texture }, glow: number) =>
       new THREE.MeshStandardMaterial({ map: s.map, emissiveMap: s.lights, emissive: "#ffffff", emissiveIntensity: glow, roughness: 0.22, metalness: 0.55 });
-    return { shaft: glass(skins.shaft, 1.5), base: glass(skins.base, 1.1), crown: glass(skins.crown, 1.6) };
+    return {
+      shaft: glass(skins.shaft, 2.1),
+      base: glass(skins.base, 1.4),
+      crown: glass(skins.crown, 2.4),
+    };
   }, [skins]);
   useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials]);
 
@@ -321,7 +344,7 @@ export function Taipei101() {
       <mesh geometry={geo.shaft} material={materials.shaft} />
       <mesh geometry={geo.crown} material={materials.crown} />
       <mesh geometry={geo.glowing}>
-        <meshBasicMaterial color={[2.2, 2.6, 2.7]} toneMapped={false} />
+        <meshBasicMaterial color={[3, 3.5, 3.6]} toneMapped={false} />
       </mesh>
       {[0, 1, 2, 3].map((i) => (
         <group key={i} rotation-y={(i * Math.PI) / 2}>
@@ -375,7 +398,22 @@ export function Taipei101() {
         <boxGeometry args={[111, 0.8, 121]} />
         <meshBasicMaterial color={[1.6, 1.3, 0.9]} toneMapped={false} />
       </mesh>
-      <Glow position={[0, BASE_TOP + 140, 0]} size={380} color="#9fe6ff" opacity={0.08} />
+      {/* The air around each module lit by the floodlights on its ledge, brightest at the foot.
+          Each glow sits on the tower's axis, so the tower hides its middle and only the halo
+          beyond the silhouette shows. */}
+      {Array.from({ length: MODULES }, (_, i) => (
+        <sprite key={i} position={[0, BASE_TOP + i * MODULE + MODULE * 0.38, 0]} scale={[MODULE_W[1] * 2.1, MODULE * 1.7, 1]} renderOrder={2}>
+          <spriteMaterial map={plume} color="#8fe9ff" opacity={0.3} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+        </sprite>
+      ))}
+      {/* The light the tower throws into the night air: a tall glow hugging it, a wider faint one, and the crown's blue. */}
+      <sprite position={[0, BASE_TOP + 130, 0]} scale={[150, 460, 1]} renderOrder={3}>
+        <spriteMaterial map={plume} color="#7fe2ff" opacity={0.16} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+      </sprite>
+      <sprite position={[0, BASE_TOP + 160, 0]} scale={[460, 680, 1]} renderOrder={3}>
+        <spriteMaterial map={plume} color="#5fb8ff" opacity={0.09} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+      </sprite>
+      <Glow position={[0, SHAFT_TOP + 30, 0]} size={150} color="#6fa8ff" opacity={0.3} />
     </group>
   );
 }

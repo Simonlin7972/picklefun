@@ -144,6 +144,10 @@ export function Cloudscape({
   shade = "#d2aea8",
   rim = "#fff7e2",
   wisps = "#ffe9cc",
+  flecks = 70,
+  fleck,
+  band,
+  opacity = 1,
 }: {
   sun: Vec3;
   seed?: number;
@@ -152,6 +156,13 @@ export function Cloudscape({
   shade?: string;
   rim?: string;
   wisps?: string;
+  /** How many small altocumulus puffs in the upper sky, and their colour (by default, pinkish lit). */
+  flecks?: number;
+  fleck?: string;
+  /** Colour of the long low banks around the sun (by default, gold). */
+  band?: string;
+  /** Scales every cloud's opacity. */
+  opacity?: number;
 }) {
   const atlas = useMemo(() => billowAtlas(seed), [seed]);
   const streak = useMemo(() => streakTexture(seed + 9), [seed]);
@@ -195,8 +206,8 @@ export function Cloudscape({
       }
     }
     // A higher layer of small, scattered altocumulus, catching pink light across the upper sky.
-    const cFleck = new THREE.Color(lit).lerp(new THREE.Color("#ffc9b4"), 0.45);
-    for (let i = 0; i < 70; i++) {
+    const cFleck = fleck ? new THREE.Color(fleck) : new THREE.Color(lit).lerp(new THREE.Color("#ffc9b4"), 0.45);
+    for (let i = 0; i < flecks; i++) {
       const az = (rand() - 0.5) * 2.4;
       const dist = 5500 + rand() * 4500;
       const at: Vec3 = [Math.sin(az) * dist, 2600 + rand() * 2600, -Math.cos(az) * dist];
@@ -231,7 +242,7 @@ export function Cloudscape({
       });
     }
     // Long, thin banks low over the horizon around the sun, lit gold from below.
-    const cGlow = new THREE.Color(rim).lerp(new THREE.Color("#ffc27a"), 0.5);
+    const cGlow = band ? new THREE.Color(band) : new THREE.Color(rim).lerp(new THREE.Color("#ffc27a"), 0.5);
     for (let i = 0; i < 6; i++) {
       const az = sunAz + (rand() - 0.5) * 1.3;
       const dist = 9000 + rand() * 5000;
@@ -240,8 +251,9 @@ export function Cloudscape({
       const width = 4500 + rand() * 5000;
       cirrus.push({ at, size: [width, width * (0.05 + rand() * 0.04)], color: cGlow.clone(), opacity: 0.6 + rand() * 0.3, map: 0 });
     }
+    for (const p of [...puffs, ...cirrus]) p.opacity *= opacity;
     return { puffs, cirrus };
-  }, [sun, seed, banks, lit, shade, rim, wisps]);
+  }, [sun, seed, banks, lit, shade, rim, wisps, flecks, fleck, band, opacity]);
 
   const geometries = useMemo(() => ({ puffs: puffGeometry(puffs, BILLOWS), cirrus: puffGeometry(cirrus, 1) }), [puffs, cirrus]);
   useEffect(
@@ -405,6 +417,49 @@ export function Airliner({
           </mesh>
         )}
       </group>
+    </group>
+  );
+}
+
+/** A crescent moon: the lit sliver, the rest of the disc faint with earthshine. */
+function crescentTexture() {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const r = size * 0.42;
+  const c = size / 2;
+  ctx.fillStyle = "rgba(255,255,255,0.035)";
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fill();
+  const lit = document.createElement("canvas");
+  lit.width = lit.height = size;
+  const l = lit.getContext("2d")!;
+  l.fillStyle = "#fff";
+  l.beginPath();
+  l.arc(c, c, r, 0, Math.PI * 2);
+  l.fill();
+  l.globalCompositeOperation = "destination-out";
+  l.beginPath();
+  l.arc(c + r * 0.42, c - r * 0.12, r * 0.98, 0, Math.PI * 2);
+  l.fill();
+  ctx.drawImage(lit, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** A young moon low in the evening sky, with a soft halo, `distance` metres off along `dir`. */
+export function Moon({ dir, size = 420, distance = 30000, tilt = 0 }: { dir: Vec3; size?: number; distance?: number; tilt?: number }) {
+  const map = useMemo(() => crescentTexture(), []);
+  const at = useMemo(() => new THREE.Vector3(...dir).normalize().multiplyScalar(distance).toArray() as Vec3, [dir, distance]);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <group>
+      <sprite position={at} scale={[size, size, 1]} renderOrder={-3}>
+        <spriteMaterial map={map} color={[2.2, 2.1, 1.85]} rotation={tilt} transparent depthWrite={false} toneMapped={false} fog={false} />
+      </sprite>
     </group>
   );
 }

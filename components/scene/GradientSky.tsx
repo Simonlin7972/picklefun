@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { SkyConfig } from "@/lib/scenes";
 import { INVERSE_ACES_GLSL } from "@/lib/tonemap";
@@ -28,6 +29,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uGlowTightness;
   uniform float uGlowStrength;
   uniform float uStars;
+  uniform float uTime;
   /** Exposure of the finishing passes' tone mapping, or 0 when the frame is drawn straight to the screen. */
   uniform float uExposure;
   varying vec3 vDir;
@@ -52,11 +54,29 @@ const FRAGMENT = /* glsl */ `
     c += uGlowColor * (pow(g, uGlowTightness) * uGlowStrength);
 
     if (uStars > 0.0) {
-      vec3 p = d * 260.0;
-      float seed = hash(floor(p));
-      float dot2 = length(fract(p) - 0.5);
-      float star = step(0.9965, seed) * smoothstep(0.32, 0.0, dot2) * smoothstep(0.08, 0.45, d.y);
-      c += vec3(star * uStars);
+      // Two fields of stars, a sparse bright one and a dense faint one, each star off-centre in its
+      // cell, warm or cool, and twinkling. They only show where the sky is dark enough.
+      float dark = smoothstep(0.32, 0.06, dot(c, vec3(0.3, 0.59, 0.11)));
+      float shown = smoothstep(0.03, 0.3, d.y) * dark;
+      vec3 stars = vec3(0.0);
+      for (int layer = 0; layer < 2; layer++) {
+        float scale = layer == 0 ? 150.0 : 330.0;
+        float rare = layer == 0 ? 0.993 : 0.985;
+        vec3 p = d * scale;
+        vec3 cell = floor(p);
+        float seed = hash(cell);
+        if (seed > rare) {
+          vec3 at = vec3(hash(cell + 1.7), hash(cell + 3.1), hash(cell + 5.3)) * 0.5 + 0.25;
+          float r = layer == 0 ? 0.3 : 0.24;
+          float core = smoothstep(r, 0.0, length(fract(p) - at));
+          float bright = layer == 0 ? 0.6 + 0.9 * hash(cell + 7.9) : 0.25 + 0.35 * hash(cell + 7.9);
+          float rate = 1.2 + 3.0 * hash(cell + 9.2);
+          float twinkle = 0.7 + 0.3 * sin(uTime * rate + seed * 40.0);
+          vec3 tint = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.88, 0.72), hash(cell + 11.4));
+          stars += tint * core * bright * twinkle;
+        }
+      }
+      c += stars * uStars * shown;
     }
 
     // The painted colours are final, so undo the tone mapping the finishing passes will apply.
@@ -85,14 +105,22 @@ export function GradientSky({ sky, exposure = null }: { sky: Gradient; exposure?
       uGlowTightness: { value: glow?.tightness ?? 1 },
       uGlowStrength: { value: glow?.strength ?? 0 },
       uStars: { value: sky.stars ?? 0 },
+      uTime: { value: 0 },
       uExposure: { value: exposure ?? 0 },
     };
   }, [sky, exposure]);
+  // Only a sky with stars needs the clock, for their twinkling.
+  const material = useRef<THREE.ShaderMaterial>(null);
+  useFrame(({ clock }) => {
+    const m = material.current;
+    if (m && m.uniforms.uStars.value > 0) m.uniforms.uTime.value = clock.elapsedTime;
+  });
 
   return (
     <mesh frustumCulled={false} renderOrder={-1000}>
       <sphereGeometry args={[1, 48, 24]} />
       <shaderMaterial
+        ref={material}
         vertexShader={VERTEX}
         fragmentShader={FRAGMENT}
         uniforms={uniforms}

@@ -237,18 +237,18 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   taipei: {
     id: "taipei",
     name: { zh: "台北 101", en: "Taipei 101" },
-    // Dusk: the sun has just set, so the light is the afterglow from the horizon.
+    // The blue hour: the sun is down, the last afterglow lies along the horizon and the first stars are out.
     sun: [-30, 34, -28],
     sky: {
       kind: "gradient",
-      top: "#34357a",
-      mid: "#9c5c98",
-      horizon: "#f58c4c",
-      midAt: 0.3,
-      glow: { dir: [0.25, 0.03, -0.97], color: "#ff9450", tightness: 3, strength: 0.45 },
-      stars: 0.15,
+      top: "#0c1238",
+      mid: "#43357a",
+      horizon: "#e47a4c",
+      midAt: 0.16,
+      glow: { dir: [0.25, 0.03, -0.97], color: "#ff8a48", tightness: 4, strength: 0.4 },
+      stars: 1,
     },
-    fog: { color: "#a8708a", near: 250, far: 7000 },
+    fog: { color: "#7c5878", near: 250, far: 7000 },
     light: { intensity: 1.7, color: "#ffc2a0" },
     fill: { sky: "#8a7fc8", ground: "#4a3848", intensity: 1.25 },
     env: 0.9,
