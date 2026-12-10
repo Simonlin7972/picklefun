@@ -37,6 +37,20 @@ export const CHANGELOG: ChangelogDay[] = [
         es: "Cada pista de Finger Pickle tiene su propia música, y puedes activar o desactivar la música y los efectos de sonido por separado.",
       },
       {
+        zh: "手指匹克的開始畫面後面，兩邊會自己對打給你看，偶爾放大招；玩法提示一行一行輪流出現。",
+        en: "Behind Finger Pickle's start screen, both sides now play a rally by themselves, with the odd power shot, while the how-to-play tips roll by one at a time.",
+        ja: "フィンガーピックルのスタート画面の後ろで、両サイドが自動でラリーを見せてくれるようになりました。ときどき必殺ショットも出ます。遊び方のヒントは1行ずつ切り替わって表示されます。",
+        vi: "Phía sau màn hình bắt đầu của Finger Pickle, hai bên giờ tự đánh qua lại cho bạn xem, thỉnh thoảng tung cú đánh đặc biệt; các mẹo cách chơi lần lượt hiện từng dòng.",
+        es: "Detrás de la pantalla de inicio de Finger Pickle, los dos lados juegan ahora un peloteo solos, con algún golpe especial de vez en cuando, mientras los consejos de juego van apareciendo de uno en uno.",
+      },
+      {
+        zh: "在電腦上玩手指匹克：用滑鼠拖曳擊球，手感跟手機上手指一滑差不多；右上角有 QR code，掃了就能換到手機玩。",
+        en: "Finger Pickle on a computer: drag with the mouse to hit, tuned to feel like a swipe on a phone, and scan the QR code in the corner to carry on on your phone.",
+        ja: "パソコンでもフィンガーピックルを快適に：マウスのドラッグで打ち返せて、スマホで指をスワイプするのと同じ感覚に調整しました。右上のQRコードを読み取れば、スマホでそのまま遊べます。",
+        vi: "Chơi Finger Pickle trên máy tính: kéo chuột để đánh bóng, cảm giác gần giống vuốt ngón tay trên điện thoại; quét mã QR ở góc trên bên phải để chuyển sang chơi trên điện thoại.",
+        es: "Finger Pickle en el ordenador: arrastra con el ratón para golpear, ajustado para que se sienta como deslizar el dedo en el móvil, y escanea el código QR de la esquina para seguir jugando en el móvil.",
+      },
+      {
         zh: "新增即時計分器：打球時幫你記雙打比分，可以直接輸入最終比分，也有一個球場多人輪替的模式。",
         en: "A live scoreboard keeps the doubles score while you play. Type in a final score, or rotate a group through one court.",
         ja: "ライブスコアボードを追加：プレー中にダブルスのスコアを記録します。最終スコアを直接入力することもでき、1面のコートで大人数がローテーションするモードもあります。",
