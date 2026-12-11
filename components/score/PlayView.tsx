@@ -36,9 +36,11 @@ type Props = {
   onFirstServing: (team: Team) => void;
   /** Absent for a rotation game, whose names come from tonight's list. */
   onRename?: (names: { teamNames: Record<Team, string>; players: Record<Team, [string, string]> }) => void;
+  /** Mixer only: back to tonight's courts while this game goes on, to send the next four on. */
+  onBack?: () => void;
 };
 
-export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename }: Props) {
+export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename, onBack }: Props) {
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -58,6 +60,19 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
   const rows = (
     <>
+      {onBack && running && (
+        <button
+          type="button"
+          role="menuitem"
+          className={row}
+          onClick={() => {
+            setMenu(false);
+            onBack();
+          }}
+        >
+          回到輪流頁，這場繼續記
+        </button>
+      )}
       <button
         type="button"
         role="menuitem"

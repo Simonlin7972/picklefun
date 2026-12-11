@@ -7,6 +7,7 @@ import type { Slot, Team } from "@/lib/scoring";
 import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, defaultSetup, replay, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
 import { RosterForm } from "./RotationView";
+import type { Level, Mode as RotationMode } from "@/lib/rotation";
 import { Brand, Confirm, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
@@ -59,7 +60,7 @@ export function SetupView({
   history: Match[];
   error: string | null;
   onStart: (setup: Setup) => void;
-  onStartRotation: (names: string[], winAt: WinAt) => void;
+  onStartRotation: (names: string[], winAt: WinAt, how: { mode: RotationMode; courts: number; levels: Record<string, Level> }) => void;
   onForget: (id: string) => void;
 }) {
   const [form, setForm] = useState(() => formFrom(last));
@@ -99,7 +100,7 @@ export function SetupView({
         )}
 
         {mode === "rotation" ? (
-          <RosterForm winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names) => onStartRotation(names, form.winAt)} />
+          <RosterForm winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names, how) => onStartRotation(names, form.winAt, how)} />
         ) : (
         <form
           className="mt-4 flex flex-col gap-3"

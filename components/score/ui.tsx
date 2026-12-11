@@ -5,6 +5,7 @@ import { useId, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
+import type { Level } from "@/lib/rotation";
 
 /** The page behind the scoreboard: the loading screen's dark glow, since there is no court behind it. */
 export const PAGE = "bg-[radial-gradient(ellipse_at_top,var(--color-page-glow)_0%,var(--color-page)_70%)] text-ink";
@@ -85,5 +86,24 @@ export function Confirm({
         </div>
       </div>
     </Modal>
+  );
+}
+
+export const LEVEL_LABEL: Record<Level, string> = { 1: "新手", 2: "中等", 3: "強" };
+const LEVEL_TONE: Record<Level, string> = { 1: "bg-ok/15 text-ok", 2: "bg-fill-strong text-ink-body", 3: "bg-amber-400/15 text-amber-300" };
+/** Each tap moves on to the next; the first tap on someone not yet rated marks them new, the commonest reason to rate. */
+const NEXT_LEVEL: Record<Level, Level> = { 1: 2, 2: 3, 3: 1 };
+
+/** How well someone plays, as a small tag to tap through 新手 → 中等 → 強. Not rated reads 程度. */
+export function LevelChip({ name, level, onChange }: { name: string; level?: Level; onChange: (level: Level) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(level ? NEXT_LEVEL[level] : 1)}
+      aria-label={`${name}的程度：${level ? LEVEL_LABEL[level] : "沒填"}，點一下換`}
+      className={`h-8 w-12 shrink-0 rounded-full text-xs font-bold transition ${level ? LEVEL_TONE[level] : "text-ink-hint ring-1 ring-hairline hover:text-ink-caption"}`}
+    >
+      {level ? LEVEL_LABEL[level] : "程度"}
+    </button>
   );
 }

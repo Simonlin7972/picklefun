@@ -1,0 +1,80 @@
+import type { Level } from "./rotation";
+
+/**
+ * People this phone has played with, so tonight's list can be picked instead of typed. Kept on
+ * this phone only. A name is remembered when a rotation night starts with it or someone joins one.
+ */
+
+export type Friend = {
+  name: string;
+  /** When they last played with this phone, as an ISO time. */
+  lastAt: string;
+  /** Nights they have come to. */
+  times: number;
+  /** How well they play, when someone said. */
+  level?: Level;
+};
+
+export const MAX_FRIENDS = 100;
+
+/** Most recent night first; within a night, those who come most often. */
+const order = (a: Friend, b: Friend) => b.lastAt.localeCompare(a.lastAt) || b.times - a.times || a.name.localeCompare(b.name);
+
+/**
+ * Notes that these people played now, with their level when one was given (otherwise the one
+ * remembered stays). The list keeps the most recent MAX_FRIENDS.
+ */
+export function remember(list: Friend[], names: string[], now: string, levels: Record<string, Level> = {}): Friend[] {
+  const met = new Set(names.map((n) => n.trim()).filter(Boolean));
+  const kept = list.filter((f) => !met.has(f.name));
+  const seen = [...met].map((name): Friend => {
+    const before = list.find((f) => f.name === name);
+    const level = levels[name] ?? before?.level;
+    return { name, lastAt: now, times: (before?.times ?? 0) + 1, ...(level ? { level } : {}) };
+  });
+  return [...seen, ...kept].sort(order).slice(0, MAX_FRIENDS);
+}
+
+/** Remembers how well someone plays, without counting a night. */
+export function setFriendLevel(list: Friend[], name: string, level: Level): Friend[] {
+  return list.map((f) => (f.name === name ? { ...f, level } : f));
+}
+
+export function forgetFriend(list: Friend[], name: string): Friend[] {
+  return list.filter((f) => f.name !== name);
+}
+
+/** Those who came to the most recent night, in the order they are listed. */
+export function lastNight(list: Friend[]): Friend[] {
+  const latest = list[0]?.lastAt;
+  return latest ? list.filter((f) => f.lastAt === latest) : [];
+}
+
+// ---------------------------------------------------------------------------
+// Saving on this phone
+
+const KEY = "picklefun-friends";
+const SCHEMA_VERSION = 1;
+
+const isFriend = (f: unknown): f is Friend =>
+  !!f && typeof (f as Friend).name === "string" && typeof (f as Friend).lastAt === "string" && Number.isInteger((f as Friend).times);
+
+export function loadFriends(): Friend[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (data?.schemaVersion !== SCHEMA_VERSION || !Array.isArray(data.friends)) return [];
+    return data.friends.filter(isFriend).sort(order);
+  } catch {
+    return [];
+  }
+}
+
+/** Returns false when the browser refused. */
+export function saveFriends(list: Friend[]): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, friends: list }));
+    return true;
+  } catch {
+    return false;
+  }
+}

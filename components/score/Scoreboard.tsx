@@ -3,7 +3,8 @@
 import { use, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { bucket, track } from "@/lib/analytics";
-import { begin, loadSession, record, saveSession, startSession, type Lineup, type Session } from "@/lib/rotation";
+import { loadFriends, remember, saveFriends } from "@/lib/friends";
+import { begin, freeCourt, loadSession, record, saveSession, setScored, startSession, unbegin, type CourtGame, type Level, type Lineup, type Mode, type Session } from "@/lib/rotation";
 import { callOf, type Slot, type Team } from "@/lib/scoring";
 import {
   abortMatch,
@@ -48,13 +49,19 @@ function firstView(saved: Saved): View {
   return "resume";
 }
 
-/** Tonight's rotation, minus a game that was set up but never got its first rally. */
+/**
+ * Tonight's rotation, with any game scored on this phone that never got its first rally put
+ * back: winner stays forgets it was started, the mixer keeps it on court but no longer scored.
+ */
 function freshSession(saved: Saved): Session | null {
-  const s = loadSession();
-  if (!s?.playing) return s;
+  let s = loadSession();
   const m = saved.current;
-  const started = m && m.id === s.playing.matchId && (m.status !== "running" || m.rallies.length > 0);
-  return started ? s : { ...s, playing: null };
+  for (const g of s?.onCourt ?? []) {
+    if (!s || !g.scored) continue;
+    const started = m && m.id === g.matchId && (m.status !== "running" || m.rallies.length > 0);
+    if (!started) s = s.mode === "mixer" ? setScored(s, g.matchId, false) : unbegin(s, g.matchId);
+  }
+  return s;
 }
 
 /** Matches already reported as finished, so an undo and a winning rally again, or a corrected final score, count once. */
@@ -89,7 +96,9 @@ export default function Scoreboard() {
   const playing = view === "play" && match?.status === "running";
   useWakeLock(playing);
   useOffline();
-  const inRotation = (m: Match) => session?.playing?.matchId === m.id;
+  const inRotation = (m: Match) => !!session?.onCourt.some((g) => g.scored && g.matchId === m.id);
+  /** The rotation game being scored now, if any: only one game at a time can be kept on this phone. */
+  const scoringId = match?.status === "running" && inRotation(match) ? match.id : null;
 
   /** Saves first and shows the change only once the phone has it. */
   const commit = (next: Saved): boolean => {
@@ -120,9 +129,8 @@ export default function Scoreboard() {
   };
 
   /** Starts a match and returns its id, or null when it could not be saved. */
-  const start = (setup: Setup, mode: "single" | "rotation" = "single"): string | null => {
+  const start = (setup: Setup, mode: "single" | "rotation" = "single", id = newId()): string | null => {
     const now = new Date().toISOString();
-    const id = newId();
     const next = { ...archive(saved, now), current: startMatch(setup, now, id) };
     if (!commit(next)) return null;
     track("score_start", { win_at: setup.winAt, mode });
@@ -131,21 +139,45 @@ export default function Scoreboard() {
     return id;
   };
 
-  const startRotation = (names: string[], winAt: WinAt) => {
-    if (commitSession(startSession(names, winAt, newId(), new Date().toISOString()))) track("rotation_start", { players: names.length, win_at: winAt });
+  const startRotation = (names: string[], winAt: WinAt, how: { mode: Mode; courts: number; levels: Record<string, Level> }) => {
+    const now = new Date().toISOString();
+    if (commitSession(startSession(names, winAt, newId(), now, how))) {
+      // Next time, tonight's people can be picked instead of typed.
+      saveFriends(remember(loadFriends(), names, now, how.levels));
+      track("rotation_start", { players: names.length, win_at: winAt, how: how.mode, courts: how.courts });
+    }
   };
 
-  const playRotation = (l: Lineup, right: Record<Team, Slot>, winAt: WinAt) => {
-    if (!session) return;
-    const name = (id: string) => session.players.find((p) => p.id === id)?.name ?? "";
-    const id = start({
+  const setupOf = (s: Session, l: Pick<Lineup, "A" | "B" | "firstServing">, right: Record<Team, Slot>, winAt: WinAt): Setup => {
+    const name = (id: string) => s.players.find((p) => p.id === id)?.name ?? "";
+    return {
       teamNames: { ...DEFAULT_TEAM_NAMES },
       players: { A: [name(l.A[0]), name(l.A[1])], B: [name(l.B[0]), name(l.B[1])] },
       firstServing: l.firstServing,
       right,
       winAt,
-    }, "rotation");
-    if (id) commitSession(begin({ ...session, winAt }, id, l));
+    };
+  };
+
+  /** Sends the next four on the free court, scoring their game on this phone when `score`. */
+  const playRotation = (l: Lineup, right: Record<Team, Slot>, winAt: WinAt, score: boolean) => {
+    if (!session) return;
+    const court = freeCourt(session);
+    if (!court) return;
+    const id = newId();
+    if (score && !start(setupOf(session, l, right, winAt), "rotation", id)) return;
+    commitSession(begin({ ...session, winAt }, id, l, { court, scored: score }));
+  };
+
+  /** Starts keeping the score of a game already on court. */
+  const scoreCourt = (g: CourtGame) => {
+    if (!session || scoringId) return;
+    if (start(setupOf(session, { ...g, firstServing: "A" }, { A: 0, B: 0 }, session.winAt), "rotation", g.matchId)) commitSession(setScored(session, g.matchId, true));
+  };
+
+  /** A game this phone did not score is over: `winner` is null when no one said who won. */
+  const finishCourt = (matchId: string, winner: Team | null) => {
+    if (session) commitSession(record(session, winner, matchId));
   };
 
   const rally = (team: Team) => {
@@ -190,7 +222,7 @@ export default function Scoreboard() {
 
   const next = () => {
     // A game of tonight's rotation is filed first: who won decides who plays next.
-    if (match && session?.playing?.matchId === match.id && !commitSession(record(session, replay(match).winner))) return;
+    if (match && session && inRotation(match) && !commitSession(record(session, replay(match).winner, match.id))) return;
     if (!commit(archive(saved, new Date().toISOString()))) return;
     setView("setup");
   };
@@ -216,16 +248,29 @@ export default function Scoreboard() {
         onUndo={undo}
         onAbort={abort}
         onNext={next}
-        nextLabel={session?.playing?.matchId === match.id ? "排下一場" : "再打一場"}
+        nextLabel={inRotation(match) ? "排下一場" : "再打一場"}
         onVoice={toggleVoice}
         onEnterScore={typeScore}
         onFirstServing={firstServing}
-        onRename={session?.playing?.matchId === match.id ? undefined : (names) => commit({ ...saved, current: rename(match, names) })}
+        onRename={inRotation(match) ? undefined : (names) => commit({ ...saved, current: rename(match, names) })}
+        onBack={session?.mode === "mixer" && inRotation(match) ? () => setView("setup") : undefined}
       />
     );
   }
   if (session) {
-    return <RotationView session={session} error={error} onChange={commitSession} onPlay={playRotation} onEnd={() => commitSession(null)} />;
+    return (
+      <RotationView
+        session={session}
+        error={error}
+        scoringId={scoringId}
+        onChange={commitSession}
+        onPlay={playRotation}
+        onScore={scoreCourt}
+        onFinish={finishCourt}
+        onResume={() => setView("play")}
+        onEnd={() => commitSession(null)}
+      />
+    );
   }
   return <SetupView onStartRotation={startRotation} key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={error} onStart={start} onForget={(id) => commit(forget(saved, id))} />;
 }
