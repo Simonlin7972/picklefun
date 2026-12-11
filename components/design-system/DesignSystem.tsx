@@ -175,26 +175,28 @@ function ColorSection() {
       <Sub
         title="服務標誌 Service marks"
         src="components/ui/Logo.tsx Logo · LogoBook · LogoScore · LogoGame"
-        note="每個服務各一個標誌，同一組萊姆漸層、同一個左上光源，挖空處透出背景。用在左上角 ServiceSwitcher（28px）與它的選單列（36px）。要新增服務時照這個畫法：實心漸層形狀＋mask 挖空，不加描邊、不用其他顏色。"
+        note="每個服務各一個標誌，同一組萊姆漸層、同一個左上光源，挖空處透出背景。用在左上角 ServiceSwitcher（28px）與它的選單列（36px）。要新增服務時照這個畫法：實心漸層形狀＋mask 挖空，不加描邊、不用其他顏色。淺色頁（theme-paper 底下）自動換成較深的一組（brand-logo-*-paper），因為原本最亮的那一段在白底上會糊掉；標誌的漸層一律用 Logo.tsx 的 Stops，不要直接寫色碼。"
       >
-        <div className={`${PANEL} grid gap-4 p-4 sm:grid-cols-2`}>
-          {[
-            ["匹克坊 · 3D 教學", Logo],
-            ["學匹克球 · 文章", LogoBook],
-            ["計分器", LogoScore],
-            ["手指匹克", LogoGame],
-          ].map(([name, Mark]) => {
-            const M = Mark as typeof Logo;
-            return (
-              <div key={name as string} className="flex items-center gap-4">
-                <M className="h-12 w-12" />
-                <M className="h-9 w-9" />
-                <M className="h-7 w-7" />
-                <span className="text-sm font-semibold text-ink-body">{name as string}</span>
-              </div>
-            );
-          })}
-        </div>
+        {(["dark", "paper"] as const).map((bg) => (
+          <div key={bg} className={bg === "dark" ? `${PANEL} mb-3 grid gap-4 p-4 sm:grid-cols-2` : "theme-paper grid gap-4 rounded-2xl bg-paper-card p-4 ring-1 ring-paper-line sm:grid-cols-2"}>
+            {[
+              ["匹克坊 · 3D 教學", Logo],
+              ["學匹克球 · 文章", LogoBook],
+              ["計分器", LogoScore],
+              ["手指匹克", LogoGame],
+            ].map(([name, Mark]) => {
+              const M = Mark as typeof Logo;
+              return (
+                <div key={name as string} className="flex items-center gap-4">
+                  <M className="h-12 w-12" />
+                  <M className="h-9 w-9" />
+                  <M className="h-7 w-7" />
+                  <span className="text-sm font-semibold text-ink-body">{name as string}</span>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </Sub>
       <Sub title="文字 Text">
         <div className={`${PANEL} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3`}>
@@ -662,7 +664,7 @@ function ControlsSection() {
       <Sub
         title="服務切換鈕 ServiceSwitcher（真實元件）"
         src="components/ui/ServiceSwitcher.tsx"
-        note="每一頁的左上角：標誌＋PickleFun＋目前在哪個部分＋chevron；手機只留標誌和名稱。點開是 Menu（桌機下拉、手機 BottomSheet），列出匹克坊全部內容：3D 教學、學匹克球（文章，該語言有文章才出現）、計分器、手指匹克。tone=glass 用在深色頁（球場、計分器、遊戲），tone=paper 用在淺色頁（文章）；兩種按鈕打開的都是同一個深色選單。要加新的入口就加進這個選單並畫一個服務標誌，不要另外放進 ⋯。"
+        note="每一頁的左上角：標誌＋PickleFun＋目前在哪個部分＋chevron；手機只留標誌和名稱。點開是 Menu（桌機下拉、手機 BottomSheet），列出匹克坊全部內容：3D 教學、學匹克球（文章，該語言有文章才出現）、計分器、手指匹克。tone=glass 用在深色頁（球場、計分器、遊戲），tone=paper 用在淺色頁（文章）：按鈕、下拉、手機 sheet 一起變淺色（theme-paper）。要加新的入口就加進這個選單並畫一個服務標誌，不要另外放進 ⋯。"
       >
         <div className="grid gap-3 md:grid-cols-2">
           <div className={`flex min-h-64 items-start gap-3 rounded-2xl p-4 ${COURT_BACKDROP}`}>
@@ -670,6 +672,21 @@ function ControlsSection() {
           </div>
           <div className="flex min-h-64 items-start gap-3 rounded-2xl bg-paper p-4 ring-1 ring-paper-line">
             <ServiceSwitcher current="read" tone="paper" />
+          </div>
+        </div>
+      </Sub>
+
+      <Sub
+        title="淺色頁 theme-paper"
+        src="app/globals.css theme-paper"
+        note="浮層的明暗跟著所在的頁面：深色頁開深色選單，淺色頁（文章、規則速查）開淺色選單。不另做淺色元件：在包住元件的那一層加 theme-paper，它把 ink、fill、hairline、glass、sheet 這些顏色角色換成 paper 那組，裡面的 Menu、MenuItem、BottomSheet、CloseButton、分隔線自動跟著變。遮罩（scrim）不換，淺色頁一樣用深色遮罩。萊姆綠文字在白底太淡，改用 accent-on-light。置中 dialog 目前淺色頁沒用到，要用時同樣包 theme-paper 再檢查一次。"
+      >
+        <div className="theme-paper flex flex-col gap-0.5 rounded-2xl bg-paper p-4 ring-1 ring-paper-line">
+          <div className="w-72 rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/10 ring-1 ring-hairline">
+            <MenuItem current className="bg-fill-strong">目前這一列</MenuItem>
+            <MenuItem>一般列（hover 淡灰底）</MenuItem>
+            <MenuSeparator />
+            <MenuItem>分隔線下的列</MenuItem>
           </div>
         </div>
       </Sub>

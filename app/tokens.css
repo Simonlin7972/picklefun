@@ -82,6 +82,7 @@
   --color-glass-sheet: color-mix(in oklab, var(--color-slate-950) 75%, transparent);
   --color-glass-popover: color-mix(in oklab, var(--color-slate-950) 85%, transparent);
   --color-glass-dialog: color-mix(in oklab, var(--color-slate-950) 95%, transparent);
+  --color-sheet: var(--color-slate-900);
   --color-glass-hover: color-mix(in oklab, var(--color-slate-900) 80%, transparent);
   --color-scrim: color-mix(in oklab, var(--color-slate-950) 50%, transparent);
   --color-scrim-deep: color-mix(in oklab, var(--color-slate-950) 88%, transparent);
@@ -102,6 +103,9 @@
   --color-brand-logo-base: #bef264;
   --color-brand-logo-shade: #84cc16;
   --color-brand-logo-ink: #1a2e05;
+  --color-brand-logo-light-paper: #a3e635;
+  --color-brand-logo-base-paper: #65a30d;
+  --color-brand-logo-shade-paper: #3f6212;
   --color-team-a: #f0673a;
   --color-team-b: #1f9aa6;
 }

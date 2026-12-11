@@ -13,6 +13,20 @@ export const LOGO_HOLES: [number, number, number, number][] = [
   ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => [18.3, i * 60 - 60, 1.4, 2.8]),
 ];
 
+/**
+ * The three stops every mark is filled with. They are read from CSS, so theme-paper can swap in the
+ * deeper -paper stops on a light page; the fixed colours stand in where no stylesheet has them.
+ */
+function Stops() {
+  return (
+    <>
+      <stop offset="0" style={{ stopColor: `var(--color-brand-logo-light, ${BRAND.logoLight})` }} />
+      <stop offset="0.45" style={{ stopColor: `var(--color-brand-logo-base, ${BRAND.logoBase})` }} />
+      <stop offset="1" style={{ stopColor: `var(--color-brand-logo-shade, ${BRAND.logoShade})` }} />
+    </>
+  );
+}
+
 /** The PickleFun mark: a pickleball, its holes cut through so the background shows. */
 export function Logo({ className = "" }: { className?: string }) {
   const id = useId();
@@ -20,9 +34,7 @@ export function Logo({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
       <defs>
         <radialGradient id={`${id}-fill`} cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor={BRAND.logoLight} />
-          <stop offset="0.45" stopColor={BRAND.logoBase} />
-          <stop offset="1" stopColor={BRAND.logoShade} />
+          <Stops />
         </radialGradient>
         <mask id={`${id}-holes`}>
           <circle cx={C} cy={C} r={R} fill="white" />
@@ -45,9 +57,7 @@ export function Logo({ className = "" }: { className?: string }) {
 function MarkFill({ id, cx = 17.8, cy = 15.2, r = 35.2 }: { id: string; cx?: number; cy?: number; r?: number }) {
   return (
     <radialGradient id={id} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={r}>
-      <stop offset="0" stopColor={BRAND.logoLight} />
-      <stop offset="0.45" stopColor={BRAND.logoBase} />
-      <stop offset="1" stopColor={BRAND.logoShade} />
+      <Stops />
     </radialGradient>
   );
 }

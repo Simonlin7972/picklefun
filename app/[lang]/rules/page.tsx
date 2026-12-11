@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Glossary } from "@/components/rules/Glossary";
 import { Logo } from "@/components/ui/Logo";
+import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { CARD_SUB, PAGE_TITLE, RULE_SECTIONS } from "@/lib/rulesCard";
 import { LEARN_COPY } from "@/components/learn/copy";
@@ -14,7 +15,6 @@ import { graph, jsonLd, ORGANIZATION_REF, SITE_URL, WEBSITE_REF } from "@/lib/sc
 const COPY = {
   print: { zh: "列印／存成 PDF", en: "Print / save as PDF", ja: "印刷／PDFで保存", vi: "In / lưu PDF", es: "Imprimir / guardar PDF" },
   image: { zh: "下載圖片", en: "Download image", ja: "画像をダウンロード", vi: "Tải ảnh", es: "Descargar imagen" },
-  back: { zh: "回到 3D 球場", en: "Back to the 3D court", ja: "3Dコートに戻る", vi: "Về sân 3D", es: "Volver a la pista 3D" },
   description: {
     zh: "一頁看懂匹克球雙打規則：發球、雙彈跳、廚房、計分、界線，加上常用術語。可以列印或存成圖片。",
     en: "Pickleball doubles rules on one page (serve, two-bounce rule, kitchen, scoring and lines) plus the common terms. Print it or save it as an image.",
@@ -29,14 +29,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/rules">): 
   if (!lang) return {};
   const title = `${tr(PAGE_TITLE, lang)} | PickleFun`;
   const description = tr(COPY.description, lang);
-  const image = pathFor(lang, "/rules/card.png");
   return {
     title,
     description,
     alternates: alternatesFor(lang, "/rules"),
     applicationName: "PickleFun",
-    openGraph: { title, description, locale: localeOf(lang).og, images: [image] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    // The share picture is opengraph-image.tsx beside this page: the card laid over the court.
+    openGraph: { title, description, locale: localeOf(lang).og },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -61,13 +61,13 @@ export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) 
     publisher: ORGANIZATION_REF,
   });
 
+  // A light page: theme-paper turns its switcher, the switcher's menu and the marks to their light-page look.
   return (
-    <div className="min-h-dvh bg-paper px-4 py-6 text-paper-ink md:py-10 print:bg-paper-card print:p-0">
+    <div className="theme-paper min-h-dvh bg-paper px-4 py-6 text-paper-ink md:py-10 print:bg-paper-card print:p-0">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <nav className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center gap-2 print:hidden">
-        <Link href={pathFor(lang)} className={`${BUTTON} bg-slate-900 text-white hover:bg-slate-700`}>
-          ← {tr(COPY.back, lang)}
-        </Link>
+        {/* The card belongs with the articles, which link to it; the switcher's menu leads back to the court. */}
+        <ServiceSwitcher current="read" tone="paper" lang={lang} />
         <span className="flex-1" />
         <PrintButton label={tr(COPY.print, lang)} className={`${BUTTON} bg-paper-card text-paper-ink ring-1 ring-slate-300 hover:bg-slate-50`} />
         <a href={pathFor(lang, "/rules/card.png")} download={`picklefun-rules-${localeOf(lang).slug}.png`} className={`${BUTTON} bg-accent text-on-accent hover:bg-accent-soft`}>

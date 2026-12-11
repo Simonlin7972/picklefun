@@ -256,7 +256,7 @@ export function Modal({
       // opened from inside it would inherit that, so it takes its clicks back.
       className={`pointer-events-auto rounded-2xl p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline open:flex open:flex-col ${
         phone
-          ? `${SHEET_BOX} bg-slate-900 backdrop:bg-scrim-sheet`
+          ? `${SHEET_BOX} bg-sheet backdrop:bg-scrim-sheet`
           : `dialog-in m-auto max-h-[min(85dvh,40rem)] bg-glass-dialog backdrop:bg-scrim backdrop:backdrop-blur-sm ${MODAL_WIDTH[size]}`
       } ${className}`}
     >
@@ -466,7 +466,7 @@ export function BottomSheet({
           <span className="h-1 w-10 rounded-full bg-white/60" />
         </div>
       )}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-slate-900 shadow-2xl shadow-black/40 ring-1 ring-hairline">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-sheet shadow-2xl shadow-black/40 ring-1 ring-hairline">
         <div className="flex shrink-0 touch-none items-center justify-between gap-3 pt-3 pr-1.5 pl-4" onPointerDown={onPull}>
           <h2 id={titleId} className="text-lg leading-tight font-bold">
             {title}

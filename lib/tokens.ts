@@ -56,6 +56,8 @@ export const COLOR = {
   glassPopover: "rgba(2, 6, 24, 0.85)",
   /** Dialogs, the help popover */
   glassDialog: "rgba(2, 6, 24, 0.95)",
+  /** The solid card of a phone's sheet */
+  sheet: "#0f172b",
   /** A glass button under the pointer, or a menu pill while open */
   glassHover: "rgba(15, 23, 43, 0.8)",
   /** Dims what is behind a sheet or a dialog */
@@ -100,6 +102,12 @@ export const BRAND = {
   logoShade: "#84cc16",
   /** The dark behind the ball on the app icon */
   logoInk: "#1a2e05",
+  /** On a light page: the highlight */
+  logoLightPaper: "#a3e635",
+  /** On a light page: the main colour */
+  logoBasePaper: "#65a30d",
+  /** On a light page: the rim */
+  logoShadePaper: "#3f6212",
 } as const;
 
 /** The two sides' colours. */

@@ -98,6 +98,8 @@ public extension ShapeStyle where Self == Color {
     static var pfGlassPopover: Color { Color.pfSlate950.opacity(0.85) }
     /// Dialogs, the help popover
     static var pfGlassDialog: Color { Color.pfSlate950.opacity(0.95) }
+    /// The solid card of a phone's sheet
+    static var pfSheet: Color { .pfSlate900 }
     /// A glass button under the pointer, or a menu pill while open
     static var pfGlassHover: Color { Color.pfSlate900.opacity(0.8) }
     /// Dims what is behind a sheet or a dialog
@@ -140,6 +142,12 @@ public extension ShapeStyle where Self == Color {
     static var pfBrandLogoShade: Color { Color(.displayP3, red: 0.5811, green: 0.7926, blue: 0.26) }
     /// The dark behind the ball on the app icon
     static var pfBrandLogoInk: Color { Color(.displayP3, red: 0.1196, green: 0.1784, blue: 0.0454) }
+    /// On a light page: the highlight
+    static var pfBrandLogoLightPaper: Color { Color(.displayP3, red: 0.6956, green: 0.8948, blue: 0.3423) }
+    /// On a light page: the main colour
+    static var pfBrandLogoBasePaper: Color { Color(.displayP3, red: 0.4517, green: 0.633, blue: 0.1977) }
+    /// On a light page: the rim
+    static var pfBrandLogoShadePaper: Color { Color(.displayP3, red: 0.2775, green: 0.3807, blue: 0.1294) }
 
     // Teams
     /// Orange team

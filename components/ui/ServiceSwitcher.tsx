@@ -74,13 +74,15 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
 const LABEL: Bilingual = { zh: "匹克坊全部內容", en: "All of PickleFun", ja: "PickleFun のすべて", vi: "Tất cả PickleFun", es: "Todo PickleFun" };
 const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" };
 
-/** The button on the 3D court and the tools' dark pages, and on the light pages of the articles. */
+/**
+ * Dark on the 3D court and the tools' pages; on the articles' light pages theme-paper turns the
+ * button, its dropdown and its sheet light. The lime that reads on dark is too pale on white.
+ */
 const TONE = {
-  glass: { name: "text-ink", sub: "md:text-ink-secondary", fun: "text-accent", chevron: "text-ink-secondary" },
-  paper: { name: "text-paper-ink", sub: "md:text-paper-muted", fun: "text-accent-on-light", chevron: "text-paper-muted" },
+  glass: { scope: "", lime: "text-accent", lift: "" },
+  // A white button on a near-white page needs a shadow to stand off it.
+  paper: { scope: "theme-paper", lime: "text-accent-on-light", lift: "shadow-sm" },
 };
-const paperTrigger = (open: boolean) =>
-  `text-paper-ink ring-1 shadow-sm transition ${open ? "bg-paper-card ring-paper-muted/50" : "bg-paper-card ring-paper-line hover:ring-paper-muted/50"}`;
 
 /**
  * The brand in the top-left corner of every service: the mark, PickleFun, and which part this
@@ -114,22 +116,22 @@ export function ServiceSwitcher({
       label={tr(LABEL, lang)}
       closeLabel={tr(CLOSE, lang)}
       align="left"
-      className={className}
+      className={`${className} ${t.scope}`}
       panelClassName="w-72"
       onOpenChange={onOpenChange}
       button={(props, open) => (
         <button
           {...props}
           aria-label={`PickleFun ${tr(here.name, lang)}, ${tr(LABEL, lang)}`}
-          className={`flex h-11 items-center gap-2 rounded-2xl pl-2.5 pr-2.5 active:scale-95 md:h-12 md:gap-2.5 md:pl-3.5 md:pr-3 md:active:scale-100 ${tone === "paper" ? paperTrigger(open) : glassTrigger(open)}`}
+          className={`flex h-11 items-center gap-2 rounded-2xl pl-2.5 pr-2.5 active:scale-95 md:h-12 md:gap-2.5 md:pl-3.5 md:pr-3 md:active:scale-100 ${glassTrigger(open)} ${t.lift}`}
         >
           <here.mark className="h-7 w-7 shrink-0" />
           {/* A phone has room for the mark and the service alone. */}
-          <span className={`hidden font-brand text-xl font-extrabold leading-none md:inline ${t.name}`}>
-            Pickle<span className={t.fun}>Fun</span>
+          <span className="hidden font-brand text-xl font-extrabold leading-none text-ink md:inline">
+            Pickle<span className={t.lime}>Fun</span>
           </span>
-          <span className={`whitespace-nowrap text-sm font-semibold leading-none md:text-base md:font-medium ${t.name} ${t.sub}`}>{tr(here.name, lang)}</span>
-          <ChevronDown className={`ml-0.5 h-4 w-4 shrink-0 transition-transform ${t.chevron} ${open ? "rotate-180" : ""}`} />
+          <span className="whitespace-nowrap text-sm font-semibold leading-none text-ink md:text-base md:font-medium md:text-ink-secondary">{tr(here.name, lang)}</span>
+          <ChevronDown className={`ml-0.5 h-4 w-4 shrink-0 text-ink-secondary transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       )}
     >
@@ -150,7 +152,7 @@ export function ServiceSwitcher({
               <span className="block text-sm font-semibold text-ink">{tr(s.name, lang)}</span>
               <span className="block text-xs leading-snug text-ink-caption">{tr(s.sub, lang)}</span>
             </span>
-            {active && <Check className="h-4 w-4 shrink-0 text-accent" />}
+            {active && <Check className={`h-4 w-4 shrink-0 ${t.lime}`} />}
           </MenuItem>
         );
       })}

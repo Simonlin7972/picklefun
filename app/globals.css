@@ -53,6 +53,36 @@
   background-image: linear-gradient(to bottom, var(--color-scrim) 45%, var(--color-scrim-deep));
 }
 
+/*
+ * A light page's controls and overlays: the same components, their colour roles turned to the
+ * paper ones. Put on the element that holds them (a menu's root holds its dropdown and its sheet),
+ * and every row, ✕ and separator inside follows. The scrim stays dark, so it still dims a white page.
+ */
+@utility theme-paper {
+  --color-ink: var(--color-paper-ink);
+  --color-ink-strong: var(--color-paper-ink);
+  --color-ink-body: var(--color-paper-body);
+  --color-ink-secondary: var(--color-slate-600);
+  --color-ink-caption: var(--color-paper-muted);
+  --color-ink-hint: var(--color-slate-400);
+  --color-fill: color-mix(in oklab, var(--color-slate-950) 4%, transparent);
+  --color-fill-strong: color-mix(in oklab, var(--color-slate-950) 6%, transparent);
+  --color-fill-hover: color-mix(in oklab, var(--color-slate-950) 10%, transparent);
+  --color-hairline: var(--color-paper-line);
+  --color-hairline-strong: var(--color-slate-300);
+  --color-glass: var(--color-paper-card);
+  --color-glass-hover: var(--color-paper-card);
+  --color-glass-sheet: var(--color-paper-card);
+  --color-glass-popover: var(--color-paper-card);
+  --color-glass-dialog: var(--color-paper-card);
+  --color-sheet: var(--color-paper-card);
+  --color-focus: var(--color-accent-on-light);
+  /* The service marks, in their deeper stops: the light ones fade into white. */
+  --color-brand-logo-light: var(--color-brand-logo-light-paper);
+  --color-brand-logo-base: var(--color-brand-logo-base-paper);
+  --color-brand-logo-shade: var(--color-brand-logo-shade-paper);
+}
+
 /* Clears the brand switcher in the top-left corner of a phone: the edge, the switcher (a touch target tall), and the gap a menu keeps below its button. */
 @utility pt-below-brand {
   padding-top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--size-touch) + --spacing(2));
