@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowCounterClockwise, DotsThree, Question } from "@/components/ui/icons";
+import { ArrowCounterClockwise, DotsThree, Export, Question } from "@/components/ui/icons";
+import { matchPicture, sharePicture } from "@/lib/shareImage";
 import { glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
@@ -238,12 +239,29 @@ function ScoreCall({ game }: { game: Game }) {
   );
 }
 
+/** The finished match as a picture for the group chat. */
+async function shareMatch(match: Match, game: Game) {
+  const { setup } = match;
+  const date = new Date(match.startedAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const note = match.final ? `打 ${setup.winAt} 分` : `打 ${setup.winAt} 分・共 ${match.rallies.length} 球・經過 ${elapsed(match.startedAt, match.endedAt ?? match.startedAt)}`;
+  const picture = matchPicture({
+    date,
+    teams: { A: { name: setup.teamNames.A, players: setup.players.A.join("・") }, B: { name: setup.teamNames.B, players: setup.players.B.join("・") } },
+    score: game.score,
+    winner: game.winner,
+    note,
+  });
+  const outcome = await sharePicture(picture, `匹克坊比分-${game.score.A}比${game.score.B}`, "比分");
+  track("score_share", { what: "match", outcome });
+}
+
 function Result({ match, game }: { match: Match; game: Game }) {
   const { setup } = match;
   const winner = game.winner;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center py-4 [@media(height<600px)]:py-1" aria-live="polite">
-      <div className={`${PANEL} flex w-full flex-col items-center gap-1 px-4 py-6 text-center [@media(height<600px)]:py-3`}>
+    // The panel takes the whole room between the score cards and the buttons, as the score call does.
+    <div className="mt-3 flex flex-1 flex-col [@media(height<600px)]:mt-2" aria-live="polite">
+      <div className={`${PANEL} flex w-full flex-1 flex-col items-center justify-center gap-1 px-4 py-6 text-center [@media(height<600px)]:py-3`}>
         {winner ? (
           <>
             <p className="text-xs font-medium text-ink-caption">比賽結束</p>
@@ -272,6 +290,10 @@ function Result({ match, game }: { match: Match; game: Game }) {
           {match.final ? "打完後輸入的比分" : `共 ${match.rallies.length} 球・經過 ${elapsed(match.startedAt, match.endedAt ?? match.startedAt)}（含中斷）`}
         </p>
         <p className="mt-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent-soft ring-1 ring-accent/40">已存在這台手機</p>
+        <button type="button" onClick={() => void shareMatch(match, game)} className={`${SECONDARY} mt-4 flex h-10 items-center gap-2 px-4 text-sm`}>
+          <Export className="h-4 w-4" />
+          分享比分
+        </button>
       </div>
     </div>
   );

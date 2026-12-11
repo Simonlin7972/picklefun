@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronLeft, X } from "@/components/ui/icons";
-import { FullScreenDialog } from "@/components/ui/primitives";
+import { Check, X } from "@/components/ui/icons";
 import { lastNight, type Friend } from "@/lib/friends";
 import type { Level } from "@/lib/rotation";
-import { FIELD, LEVEL_LABEL, LevelChip, PAGE, PRIMARY, SECONDARY } from "./ui";
+import { FIELD, LEVEL_LABEL, LevelChip, PRIMARY, SECONDARY, SubPage } from "./ui";
 
 /** Past this many, a search field helps more than scrolling. */
 const SEARCH_FROM = 12;
@@ -22,6 +21,9 @@ export function FriendPicker({
   onForget,
   onLevel,
   onClose,
+  hint = "點今天來的人，會照你點的順序排進名單。只存在這台手機。",
+  fullHint,
+  manageOnly = false,
 }: {
   friends: Friend[];
   /** Names already on tonight's list. */
@@ -32,10 +34,16 @@ export function FriendPicker({
   onForget: (name: string) => void;
   onLevel: (name: string, level: Level) => void;
   onClose: () => void;
+  /** What picking does, when it is not adding to tonight's list. */
+  hint?: string;
+  /** Said when no more can be picked. */
+  fullHint?: string;
+  /** Only to change levels and forget people, as from the ⋯ menu: nothing is picked. */
+  manageOnly?: boolean;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [query, setQuery] = useState("");
-  const [managing, setManaging] = useState(false);
+  const [managing, setManaging] = useState(manageOnly);
 
   const q = query.trim().toLowerCase();
   const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
@@ -45,31 +53,23 @@ export function FriendPicker({
   const toggle = (name: string) => setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : full ? p : [...p, name]));
 
   return (
-    // The page covers the form: Escape goes back, and the form behind does not scroll.
-    <FullScreenDialog onClose={onClose} labelledBy="friend-picker-title" className={PAGE}>
-      <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-edge pt-edge">
-        <header className="flex items-center justify-between gap-2">
-          <button type="button" onClick={onClose} className={`${SECONDARY} flex h-11 items-center gap-1 pr-4 pl-2 text-sm`}>
-            <ChevronLeft className="h-5 w-5" />
-            返回
-          </button>
+    <SubPage
+      title="常打的球友"
+      onClose={onClose}
+      hint={managing ? "點「程度」改他的程度；按 × 從這台手機忘記他，不影響已經打過的比賽。" : hint}
+      action={
+        !manageOnly && (
           <button type="button" onClick={() => setManaging((m) => !m)} className="h-11 px-3 text-sm font-medium text-ink-caption hover:text-ink">
             {managing ? "完成" : "管理"}
           </button>
-        </header>
-        <h1 id="friend-picker-title" className="mt-5 text-2xl leading-tight font-bold tracking-tight">
-          常打的球友
-        </h1>
-        <p className="mt-1 text-sm text-ink-caption">
-          {managing ? "點「程度」改他的程度；按 × 從這台手機忘記他，不影響已經打過的比賽。" : "點今天來的人，會照你點的順序排進名單。只存在這台手機。"}
-        </p>
-
-        {!managing && last.length > 0 && (
+        )
+      }
+    >
+        {!managing && last.length > 0 && last.length <= room && (
           <button
             type="button"
-            disabled={last.length > room}
             onClick={() => setPicked((p) => [...p, ...last.map((f) => f.name).filter((n) => !p.includes(n))].slice(0, room))}
-            className={`${SECONDARY} mt-4 h-11 text-sm disabled:opacity-40`}
+            className={`${SECONDARY} mt-4 h-11 text-sm`}
           >
             選上次的 {last.length} 人
           </button>
@@ -128,13 +128,12 @@ export function FriendPicker({
 
         {!managing && (
           <div className="sticky bottom-0 mt-auto -mx-edge bg-gradient-to-t from-page via-page to-transparent px-edge pt-4 pb-edge">
-            {full && room > 0 && <p className="mb-2 text-center text-xs text-warning">名單最多 {taken.length + room} 人，滿了</p>}
+            {full && room > 0 && <p className="mb-2 text-center text-xs text-warning">{fullHint ?? `名單最多 ${taken.length + room} 人，滿了`}</p>}
             <button type="button" disabled={!picked.length} onClick={() => onAdd(picked)} className={`${PRIMARY} h-14 w-full text-lg disabled:opacity-40`}>
               {picked.length ? `加入 ${picked.length} 人` : "點選今天來的人"}
             </button>
           </div>
         )}
-      </div>
-    </FullScreenDialog>
+    </SubPage>
   );
 }

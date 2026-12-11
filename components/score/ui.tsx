@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
-import { DialogActions, DialogHeader, ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
+import { DialogActions, DialogHeader, FullScreenDialog, ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
+import { ChevronLeft } from "@/components/ui/icons";
 import type { Level } from "@/lib/rotation";
 
 /** The page behind the scoreboard: the loading screen's dark glow, since there is no court behind it. */
@@ -103,5 +104,41 @@ export function LevelChip({ name, level, onChange }: { name: string; level?: Lev
     >
       {level ? LEVEL_LABEL[level] : "程度"}
     </button>
+  );
+}
+
+/** A page of its own over the current one, reached from a button or the ⋯ menu, with 返回 at the top. */
+export function SubPage({
+  title,
+  hint,
+  onClose,
+  action,
+  children,
+}: {
+  title: string;
+  hint?: ReactNode;
+  onClose: () => void;
+  /** A small button at the top right, such as 管理. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <FullScreenDialog onClose={onClose} labelledBy={titleId} className={PAGE}>
+      <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-edge pt-edge">
+        <header className="flex items-center justify-between gap-2">
+          <button type="button" onClick={onClose} className={`${SECONDARY} flex h-11 items-center gap-1 pr-4 pl-2 text-sm`}>
+            <ChevronLeft className="h-5 w-5" />
+            返回
+          </button>
+          {action}
+        </header>
+        <h1 id={titleId} className="mt-5 text-2xl leading-tight font-bold tracking-tight">
+          {title}
+        </h1>
+        {hint && <p className="mt-1 text-sm text-ink-caption">{hint}</p>}
+        {children}
+      </div>
+    </FullScreenDialog>
   );
 }

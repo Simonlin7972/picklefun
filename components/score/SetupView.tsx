@@ -1,16 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowsClockwise, Trash } from "@/components/ui/icons";
+import { ArrowsClockwise, ChevronRight, DotsThree, Question } from "@/components/ui/icons";
+import { glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
+import { install, useInstall } from "@/components/usePwa";
+import { track } from "@/lib/analytics";
+import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
+import { FriendPicker } from "./FriendPicker";
+import { HistoryPage } from "./HistoryPage";
+import { RecordsPage } from "./RecordsPage";
+import { BackupPage } from "./BackupPage";
+import { loadNights, saveNights, type Night } from "@/lib/records";
 import { Segmented } from "@/components/ui/primitives";
 import type { Slot, Team } from "@/lib/scoring";
-import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, defaultSetup, replay, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
+import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, defaultSetup, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
 import { RosterForm } from "./RotationView";
 import type { Level, Mode as RotationMode } from "@/lib/rotation";
-import { Brand, Confirm, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
+import { Brand, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
+/** The order picked names fill the empty places in: each team's player on the right first. */
+const PLACES: [Team, Slot][] = [
+  ["A", 0],
+  ["A", 1],
+  ["B", 0],
+  ["B", 1],
+];
 
 type Form = {
   teamNames: Record<Team, string>;
@@ -55,6 +71,9 @@ export function SetupView({
   onStart,
   onStartRotation,
   onForget,
+  onHistory,
+  voice,
+  onVoice,
 }: {
   last: Setup | null;
   history: Match[];
@@ -62,10 +81,29 @@ export function SetupView({
   onStart: (setup: Setup) => void;
   onStartRotation: (names: string[], winAt: WinAt, how: { mode: RotationMode; courts: number; levels: Record<string, Level> }) => void;
   onForget: (id: string) => void;
+  /** Replaces the kept matches, as when a backup is added back. Returns false when it could not be saved. */
+  onHistory: (history: Match[]) => boolean;
+  voice: boolean;
+  onVoice: (on: boolean) => void;
 }) {
   const [form, setForm] = useState(() => formFrom(last));
   const [mode, setMode] = useState<"single" | "rotation">("single");
-  const [deleting, setDeleting] = useState<Match | null>(null);
+  const [page, setPage] = useState<"history" | "friends" | "records" | "backup" | null>(null);
+  const open = (next: typeof page) => {
+    if (next === "records" || next === "backup") setNights(loadNights());
+    setPage(next);
+  };
+  const [nights, setNights] = useState<Night[]>([]);
+  const [friends, setFriends] = useState(loadFriends);
+  const [choosing, setChoosing] = useState(false);
+  const changeFriends = (next: Friend[]) => saveFriends(next) && setFriends(next);
+  const forgetName = (name: string) => changeFriends(forgetFriend(friends, name));
+  const rateName = (name: string, level: Level) => changeFriends(setFriendLevel(friends, name, level));
+  const installable = useInstall((s) => s.prompt !== null);
+  // The places in the order they show: right then left, as each team stands at the start.
+  const places = PLACES.map(([team, i]): [Team, Slot] => [team, (i === 0 ? form.right[team] : 1 - form.right[team]) as Slot]);
+  const typedNames = places.map(([team, slot]) => form.players[team][slot].trim()).filter(Boolean);
+  const empty = places.filter(([team, slot]) => !form.players[team][slot].trim());
   const setPlayer = (team: Team, slot: Slot, value: string) =>
     setForm((f) => {
       const pair = [...f.players[team]] as [string, string];
@@ -78,6 +116,38 @@ export function SetupView({
       <div className="mx-auto flex w-full max-w-lg flex-col px-edge pt-edge pb-edge">
         <header className="flex items-center justify-between gap-2">
           <Brand title="計分器" />
+          <Menu
+            label="更多"
+            closeLabel="關閉"
+            className="relative ml-auto"
+            panelClassName="min-w-64"
+            button={(props, open) => (
+              <button {...props} aria-label="更多" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
+                <DotsThree className="h-5 w-5" />
+              </button>
+            )}
+          >
+            <MenuItem opens onSelect={() => open("records")}>球友戰績</MenuItem>
+            <MenuItem opens onSelect={() => open("history")} className="justify-between">
+              最近的比賽
+              <span className="text-xs text-ink-caption tabular-nums">{history.length} 場</span>
+            </MenuItem>
+            <MenuItem opens onSelect={() => open("friends")} className="justify-between">
+              常打的球友
+              <span className="text-xs text-ink-caption tabular-nums">{friends.length} 位</span>
+            </MenuItem>
+            <MenuItem opens onSelect={() => open("backup")}>備份紀錄</MenuItem>
+            <MenuSeparator />
+            <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)} className="justify-between">
+              念出報分
+              <Switch on={voice} />
+            </MenuItem>
+            {installable && <MenuItem onSelect={() => void install()}>加到主畫面，在球場上一點就開</MenuItem>}
+            <MenuItem href="/?ch=score" onSelect={() => track("open_3d", { from: "score_setup", chapter: "score", demo: "" })} className="justify-between">
+              看不懂報分？看 3D 計分教學
+              <Question className="h-4 w-4 shrink-0 text-ink-caption" />
+            </MenuItem>
+          </Menu>
         </header>
         <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{mode === "single" ? "開一場比賽" : "今晚輪流打"}</h1>
         <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? `${rulesLabel(form.winAt)}・名字都可以不填` : "人比場地多的時候，幫你排誰上場"}</p>
@@ -100,15 +170,22 @@ export function SetupView({
         )}
 
         {mode === "rotation" ? (
-          <RosterForm winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names, how) => onStartRotation(names, form.winAt, how)} />
+          <RosterForm friends={friends} onFriends={changeFriends} winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names, how) => onStartRotation(names, form.winAt, how)} />
         ) : (
         <form
           className="mt-4 flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (typedNames.length) saveFriends(remember(loadFriends(), typedNames, new Date().toISOString()));
             onStart(setupFrom(form));
           }}
         >
+          {friends.length > 0 && empty.length > 0 && (
+            <button type="button" onClick={() => setChoosing(true)} className={`${SECONDARY} flex h-11 items-center justify-center gap-1 text-sm`}>
+              從常打的球友選（{friends.length} 位）
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
           {TEAMS.map((team) => {
             const rightSlot = form.right[team];
             const leftSlot = (1 - rightSlot) as Slot;
@@ -192,72 +269,48 @@ export function SetupView({
         </form>
         )}
 
-        {history.length > 0 && (
-          <section className="mt-8">
-            <h2 className="mb-2 text-xs font-medium text-ink-caption">最近的比賽・存在這台手機</h2>
-            <ul className="flex flex-col gap-1.5">
-              {history.map((m) => (
-                <HistoryRow key={m.id} match={m} onDelete={() => setDeleting(m)} />
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
 
-      <Confirm
-        open={deleting !== null}
-        title="刪掉這場紀錄？"
-        confirmLabel="刪除"
-        onConfirm={() => deleting && onForget(deleting.id)}
-        onClose={() => setDeleting(null)}
-      >
-        {deleting && `${dateLabel(deleting.startedAt)}　${deleting.setup.teamNames.A} ${replay(deleting).score.A}–${replay(deleting).score.B} ${deleting.setup.teamNames.B}`}
-        <br />
-        刪掉之後就找不回來。
-      </Confirm>
+      {choosing && (
+        <FriendPicker
+          friends={friends}
+          taken={typedNames}
+          room={empty.length}
+          hint="點今天這場的人，照你點的順序填進空的位置：橘隊右、橘隊左、藍隊右、藍隊左。"
+          fullHint="空的位置都選好了"
+          onAdd={(picked) => {
+            setForm((f) => {
+              const players = { A: [...f.players.A] as [string, string], B: [...f.players.B] as [string, string] };
+              picked.forEach((name, n) => {
+                const [team, slot] = empty[n];
+                players[team][slot] = name;
+              });
+              return { ...f, players };
+            });
+            setChoosing(false);
+          }}
+          onForget={forgetName}
+          onLevel={rateName}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+      {page === "friends" && <FriendPicker friends={friends} taken={[]} room={0} manageOnly onAdd={() => {}} onForget={forgetName} onLevel={rateName} onClose={() => setPage(null)} />}
+      {page === "history" && <HistoryPage history={history} onForget={onForget} onClose={() => setPage(null)} />}
+      {page === "records" && <RecordsPage history={history} nights={nights} onClose={() => setPage(null)} />}
+      {page === "backup" && (
+        <BackupPage
+          records={{ history, friends, nights }}
+          onRestore={(next) => {
+            const ok = saveFriends(next.friends) && saveNights(next.nights) && onHistory(next.history);
+            if (ok) {
+              setFriends(next.friends);
+              setNights(next.nights);
+            }
+            return ok;
+          }}
+          onClose={() => setPage(null)}
+        />
+      )}
     </div>
-  );
-}
-
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-
-function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void }) {
-  const { setup } = match;
-  const g = replay(match);
-  const side = (team: Team) => (
-    <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${team === "B" ? "flex-row-reverse text-right" : ""}`}>
-      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-      <span className={`truncate ${g.winner === team ? "font-bold text-ink" : "text-ink-secondary"}`}>{setup.players[team].join("・")}</span>
-    </span>
-  );
-  return (
-    <li className="flex items-center gap-1 rounded-xl bg-fill py-2 pr-1 pl-3 text-sm">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between text-xs text-ink-hint">
-          <span>
-            {dateLabel(match.startedAt)}
-            {setup.winAt !== 11 && `・${setup.winAt} 分`}
-            {match.final && "・打完輸入"}
-          </span>
-          <span className={match.status === "completed" ? "text-accent" : undefined}>{match.status === "completed" ? "已完賽" : "未完賽"}</span>
-        </div>
-        <div className="mt-1 flex items-center gap-3">
-          {side("A")}
-          <span className="shrink-0 text-base font-bold tabular-nums">
-            {g.score.A} – {g.score.B}
-          </span>
-          {side("B")}
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onDelete}
-        aria-label={`刪除 ${dateLabel(match.startedAt)} 這場紀錄`}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-caption transition hover:bg-fill-strong hover:text-error"
-      >
-        <Trash className="h-5 w-5" />
-      </button>
-    </li>
   );
 }

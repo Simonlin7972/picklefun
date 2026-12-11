@@ -156,7 +156,8 @@ export const receivingTeam = (game: Game) => otherTeam(game.serving);
 
 const KEY = "picklefun-score";
 const SCHEMA_VERSION = 1;
-const HISTORY_MAX = 20;
+/** Enough for a season of weekly games, for the record page; a match is about 1 KB. */
+export const HISTORY_MAX = 100;
 
 export type Saved = {
   /** The match on screen: running, or finished and not yet replaced by a new one. */
@@ -198,6 +199,20 @@ function isMatch(v: unknown): v is Match {
 
 /** Fills in what older saves lack: every match before 12/9 was an 11-point game. */
 const withDefaults = (m: Match): Match => ({ ...m, setup: { ...m.setup, winAt: m.setup.winAt ?? 11 } });
+
+/** The valid matches in a list read from elsewhere, such as a backup file. */
+export function parseHistory(raw: unknown): Match[] {
+  return Array.isArray(raw) ? raw.filter(isMatch).map(withDefaults) : [];
+}
+
+/** Both lists' matches, each once, newest first, up to HISTORY_MAX. Those already here win. */
+export function mergeHistory(here: Match[], more: Match[]): Match[] {
+  const ids = new Set(here.map((m) => m.id));
+  return [...here, ...more.filter((m) => !ids.has(m.id))].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, HISTORY_MAX);
+}
+
+/** A name typed by someone, not one of the stand-ins (A, B, C, D) a match gets when none is typed. */
+export const isTypedName = (name: string) => ![...DEFAULT_PLAYERS.A, ...DEFAULT_PLAYERS.B].includes(name);
 
 export function load(): Saved {
   const empty: Saved = { current: null, history: [] };

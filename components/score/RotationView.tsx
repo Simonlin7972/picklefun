@@ -1,7 +1,10 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ArrowsClockwise, ChevronRight, X } from "@/components/ui/icons";
+import { ArrowsClockwise, ChevronRight, Export, X } from "@/components/ui/icons";
+import { track } from "@/lib/analytics";
+import { sharePicture, tablePicture } from "@/lib/shareImage";
+import { loadNights } from "@/lib/records";
 import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
 import { DialogHeader, Modal, Segmented } from "@/components/ui/primitives";
 import {
@@ -46,19 +49,24 @@ const suggestedMode = (count: number): Mode => (count <= 9 ? "mixer" : "winnerSt
 
 /** The list of tonight's players, typed in one go on the setup page. */
 export function RosterForm({
+  friends,
+  onFriends,
   winAt,
   onWinAt,
   onStart,
 }: {
+  /** People this phone has played with, kept by the setup page so its ⋯ menu sees the same list. */
+  friends: Friend[];
+  onFriends: (next: Friend[]) => void;
   winAt: WinAt;
   onWinAt: (w: WinAt) => void;
   onStart: (names: string[], how: { mode: Mode; courts: number; levels: Record<string, Level> }) => void;
 }) {
   const [typed, setTyped] = useState<string[]>([]);
-  const [friends, setFriends] = useState<Friend[]>(loadFriends);
   const [choosing, setChoosing] = useState(false);
   const [picked, setPicked] = useState<Mode | null>(null);
-  const [courtsWanted, setCourts] = useState(1);
+  // As many courts as last night, if there was one.
+  const [courtsWanted, setCourts] = useState(() => loadNights()[0]?.courts ?? 1);
   /** Levels set on this form; anyone not set here has the level remembered for them, if any. */
   const [rated, setRated] = useState<Record<string, Level>>({});
   const levelOf = (name: string): Level | undefined => rated[name.trim()] ?? friends.find((f) => f.name === name.trim())?.level;
@@ -150,13 +158,9 @@ export function RosterForm({
             setTyped((t) => [...t.filter((n) => n.trim()), ...picked]);
             setChoosing(false);
           }}
-          onForget={(name) => {
-            const next = forgetFriend(friends, name);
-            if (saveFriends(next)) setFriends(next);
-          }}
+          onForget={(name) => onFriends(forgetFriend(friends, name))}
           onLevel={(name, level) => {
-            const next = setFriendLevel(friends, name, level);
-            if (saveFriends(next)) setFriends(next);
+            onFriends(setFriendLevel(friends, name, level));
             setRated((r) => Object.fromEntries(Object.entries(r).filter(([n]) => n !== name)));
           }}
           onClose={() => setChoosing(false)}
@@ -534,7 +538,7 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
         {removing && playing.has(removing) ? "他正在場上，這場打完後就不再排他。" : "之後不會再排他上場，"}已經打的場數會留在戰績裡。
       </Confirm>
       <Confirm open={ending} title="結束今晚的輪流？" confirmLabel="結束" onConfirm={onEnd} onClose={() => setEnding(false)}>
-        排隊和戰績會清掉。每一場的比分還留在「最近的比賽」。
+        排隊會清掉。今晚每一場的輸贏留在「⋯ → 球友戰績」，記了分的比賽也在「最近的比賽」。
       </Confirm>
     </div>
   );
@@ -685,7 +689,22 @@ function Results({ session }: { session: Session }) {
           ))}
         </tbody>
       </table>
+      <button type="button" onClick={() => void shareNight(session)} className={`${SECONDARY} mt-3 flex h-10 w-full items-center justify-center gap-2 text-sm`}>
+        <Export className="h-4 w-4" />
+        分享今晚戰績
+      </button>
     </details>
   );
+}
+
+/** Tonight's table as a picture: most wins first, then the better rate. */
+async function shareNight(session: Session) {
+  const rows = stats(session)
+    .filter((p) => p.played > 0)
+    .sort((a, b) => b.won - a.won || b.won / b.played - a.won / a.played || a.name.localeCompare(b.name));
+  const date = new Date(session.startedAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", weekday: "short" });
+  const picture = tablePicture("今晚戰績", `${date}・${session.games.length} 場・${MODE_LABEL[session.mode]}`, rows);
+  const outcome = await sharePicture(picture, "匹克坊今晚戰績", "今晚戰績");
+  track("score_share", { what: "night", outcome });
 }
 

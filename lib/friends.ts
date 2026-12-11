@@ -59,6 +59,25 @@ const SCHEMA_VERSION = 1;
 const isFriend = (f: unknown): f is Friend =>
   !!f && typeof (f as Friend).name === "string" && typeof (f as Friend).lastAt === "string" && Number.isInteger((f as Friend).times);
 
+/** The valid people in a list read from elsewhere, such as a backup file. */
+export function parseFriends(raw: unknown): Friend[] {
+  return Array.isArray(raw) ? raw.filter(isFriend) : [];
+}
+
+/** Everyone from both lists once: the later visit, the higher count, and the level known here first. */
+export function mergeFriends(here: Friend[], more: Friend[]): Friend[] {
+  const byName = new Map(here.map((f) => [f.name, f]));
+  for (const f of more) {
+    const mine = byName.get(f.name);
+    if (!mine) byName.set(f.name, f);
+    else {
+      const level = mine.level ?? f.level;
+      byName.set(f.name, { name: f.name, lastAt: mine.lastAt > f.lastAt ? mine.lastAt : f.lastAt, times: Math.max(mine.times, f.times), ...(level ? { level } : {}) });
+    }
+  }
+  return [...byName.values()].sort(order).slice(0, MAX_FRIENDS);
+}
+
 export function loadFriends(): Friend[] {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? "null");

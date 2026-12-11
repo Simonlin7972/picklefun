@@ -4,6 +4,7 @@ import { use, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { bucket, track } from "@/lib/analytics";
 import { loadFriends, remember, saveFriends } from "@/lib/friends";
+import { loadNights, nightOf, saveNights } from "@/lib/records";
 import { begin, freeCourt, loadSession, record, saveSession, setScored, startSession, unbegin, type CourtGame, type Level, type Lineup, type Mode, type Session } from "@/lib/rotation";
 import { callOf, type Slot, type Team } from "@/lib/scoring";
 import {
@@ -268,11 +269,16 @@ export default function Scoreboard() {
         onScore={scoreCourt}
         onFinish={finishCourt}
         onResume={() => setView("play")}
-        onEnd={() => commitSession(null)}
+        onEnd={() => {
+          // The night's games stay for the record page; the queue itself is gone.
+          const night = nightOf(session, new Date().toISOString());
+          if (night) saveNights([night, ...loadNights().filter((n) => n.id !== night.id)]);
+          commitSession(null);
+        }}
       />
     );
   }
-  return <SetupView onStartRotation={startRotation} key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={error} onStart={start} onForget={(id) => commit(forget(saved, id))} />;
+  return <SetupView onStartRotation={startRotation} key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={error} onStart={start} onForget={(id) => commit(forget(saved, id))} onHistory={(history) => commit({ ...saved, history })} voice={voice} onVoice={toggleVoice} />;
 }
 
 function Resume({ match, onContinue, onStop }: { match: Match; onContinue: () => void; onStop: () => void }) {

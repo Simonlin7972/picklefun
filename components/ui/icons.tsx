@@ -9,6 +9,7 @@ import { CaretRight as CaretRightBase } from "@phosphor-icons/react/dist/ssr/Car
 import { Check as CheckBase } from "@phosphor-icons/react/dist/ssr/Check";
 import { DotsThree as DotsThreeBase } from "@phosphor-icons/react/dist/ssr/DotsThree";
 import { DownloadSimple as DownloadSimpleBase } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
+import { Export as ExportBase } from "@phosphor-icons/react/dist/ssr/Export";
 import { FileText as FileTextBase } from "@phosphor-icons/react/dist/ssr/FileText";
 import { HandTap as HandTapBase } from "@phosphor-icons/react/dist/ssr/HandTap";
 import { Info as InfoBase } from "@phosphor-icons/react/dist/ssr/Info";
@@ -58,6 +59,7 @@ export const Check = duotone(CheckBase, "Check", "regular");
 export const ClipboardText = duotone(ClipboardTextBase, "ClipboardText");
 export const DotsThree = duotone(DotsThreeBase, "DotsThree", "regular");
 export const DownloadSimple = duotone(DownloadSimpleBase, "DownloadSimple", "regular");
+export const Export = duotone(ExportBase, "Export");
 export const FileText = duotone(FileTextBase, "FileText");
 export const HandTap = duotone(HandTapBase, "HandTap");
 export const Info = duotone(InfoBase, "Info");
