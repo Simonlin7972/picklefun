@@ -1355,6 +1355,7 @@ function MobileSection() {
             "一次只有一張 sheet：新的 sheet 上來，底下那張（課程 sheet 也算）滑到畫面外等著、狀態不變；上面那張關掉，底下那張晚 100ms 再滑回來。選單裡會開另一張 sheet 的項目（opens）不關選單，關掉後回到選單。共用的 useStackedSheet 管這疊 sheet，Modal、BottomSheet 都已接上。",
             "浮層的遮罩一律蓋滿整個畫面，頂列、安全區都在遮罩底下，遮罩之上只有 sheet 或 dialog 本身。手機 sheet 用 bg-scrim-sheet：上半 scrim 50%，往下到底部漸深成 scrim-deep 88%；桌機置中的 dialog 用 scrim＋模糊。不做讓某些元素留在遮罩之上的例外。",
             "觸控時關掉文字選取與長按選單（select-none、-webkit-touch-callout:none）。",
+            "浮層打開時不搶焦點：觸控或點擊打開的 dialog／sheet，焦點交還頁面（showDialog），只有用鍵盤打開才把焦點放進去。dialog 本身是容器，不畫焦點框、不閃點擊灰底（globals.css），Safari 和加到主畫面的 App 才不會整張 sheet 被框起來；焦點框只出現在裡面的按鈕和列上。",
           ].map((t) => (
             <li key={t} className="flex gap-2.5">
               <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />

@@ -130,6 +130,20 @@ html:lang(ja) body {
 }
 
 /*
+ * A dialog is the box its controls sit in, not a control. WebKit (Safari, a home-screen app) focuses
+ * the dialog itself as it opens and draws its own ring, which on a phone outlined the whole sheet;
+ * and a tap on its blank space flashed the whole box grey. The rows and buttons inside still show
+ * the lime ring for the keyboard.
+ */
+dialog {
+  -webkit-tap-highlight-color: transparent;
+}
+dialog:focus,
+dialog:focus-visible {
+  outline: none;
+}
+
+/*
  * The loading screen's ball bounces on its shadow the way a pickleball does: a hard, dead ball.
  * Dropped from high, it comes back up to only about four tenths of the height each time, with
  * hardly any squash, settles, then pops up and drops again. Falls speed up and rises slow down,
