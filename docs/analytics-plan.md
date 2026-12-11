@@ -13,15 +13,23 @@
 | 工具 | 費用 | 能看什麼 | 不能看什麼 |
 |---|---|---|---|
 | Vercel Web Analytics（Hobby） | 免費 | 瀏覽數、訪客、來源、UTM、國家、裝置；3D 教學每一章各算一頁 | **自訂事件**：Hobby 收不到也查不到（API 回 402，要 Pro） |
+| Google Analytics 4 | 免費 | 自訂事件、漏斗、留存、分群；事件屬性要在 GA 後台註冊成「自訂維度」才看得到 | 量體大時會抽樣；會寫 cookie |
 | Google Search Console | 免費 | 曝光、點擊、排名、查詢字 | 站內行為 |
 | 瀏覽器本機的 `visit` 分組 | 免費 | 新訪客或第幾天回來（隨每個事件送出） | 跨裝置 |
 
-**缺口：** 計分、章節完成、導流點擊這些事件現在送出去了，但 Vercel 免費版不會記下來。要看到它們，二選一：
+**決定（2026-12-11）：** 事件送到 GA4。PostHog 免費版只能開 1 個專案，已經給別的產品用了。
 
-1. 接一個有免費額度的產品分析工具（加在 `lib/analytics.ts` 的 `send()`，其他地方都不用改）。
-2. 升級 Vercel Pro。
+- 程式：`lib/analytics.ts` 的 `send()` 同時送 Vercel 和 GA4；GA4 標籤由 `components/SiteAnalytics.tsx` 載入。
+- 只有設了 `NEXT_PUBLIC_GA_ID`（GA4 評估 ID，`G-` 開頭）才會載入 GA。這個變數只設在 Vercel 的 **Production** 環境，預覽和本機開發都不會送資料。
+- 開發模式會在瀏覽器 console 印出 `[track]`，可以先檢查。
 
-在決定之前，事件照樣在程式裡送出；開發模式會在瀏覽器 console 印出 `[track]`，可以先檢查。
+**GA4 設定（2026-12-11 建好）：**
+
+- 帳戶 SimonLin（89441943）→ 資源 **PickleFun**（569181006），台灣時區、新台幣。
+- 網頁資料串流「PickleFun web」`https://picklefun.app`，評估 ID **`G-7EBKV6J3CR`**，加強型評估保持預設開啟。
+- Vercel `picklefun` 專案的 Production 環境已設 `NEXT_PUBLIC_GA_ID=G-7EBKV6J3CR`。
+- 事件資料保留期改成 14 個月（免費上限，預設只有 2 個月，看不到年度留存）。
+- 已註冊的事件範圍自訂維度（15 個，免費上限 50）：`mode`、`win_at`、`how`、`rallies`、`minutes`、`visit`、`app`、`page_lang`（參數 `lang`）、`chapter`、`from`、`intent`、`slug`、`load_ms`（參數 `ms`）、`level`、`venue`。之後新增事件屬性時，記得也到「管理 → 自訂定義」註冊。
 
 ## 指標樹
 

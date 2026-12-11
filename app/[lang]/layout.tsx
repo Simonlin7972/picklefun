@@ -40,7 +40,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
       <body className="min-h-full flex flex-col">
         {children}
         <QuietScrollbars />
-        <SiteAnalytics skip={[null]} />
+        <SiteAnalytics course={null} />
       </body>
     </html>
   );

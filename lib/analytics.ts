@@ -6,11 +6,19 @@
  * Nothing personal goes out: no player names, no scores, no free text. Event names are
  * object_action in snake_case; the full list is in docs/analytics-plan.md.
  *
- * Vercel Web Analytics records page views on the Hobby plan but keeps custom events for
- * paid plans, so the events below are sent to it and also logged in development. A free
- * events tool can be added in `send` without touching any caller.
+ * Events go to Google Analytics 4, which keeps them for free, and to Vercel Web Analytics,
+ * which records page views on the Hobby plan but keeps custom events only on paid plans.
+ * In development they are also logged to the console. Another tool can be added in `send`
+ * without touching any caller.
  */
 import { track as vercelTrack } from "@vercel/analytics";
+
+declare global {
+  interface Window {
+    /** Set by Google Analytics' tag, only where it is loaded (see components/SiteAnalytics.tsx). */
+    gtag?: (command: "event", name: string, params: Props) => void;
+  }
+}
 
 type Value = string | number | boolean | null;
 export type Props = Record<string, Value>;
@@ -50,6 +58,7 @@ const standalone = () => window.matchMedia?.("(display-mode: standalone)").match
 
 function send(name: string, props: Props) {
   vercelTrack(name, props);
+  window.gtag?.("event", name, props);
   if (process.env.NODE_ENV === "development") console.debug("[track]", name, props);
 }
 
