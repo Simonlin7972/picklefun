@@ -16,7 +16,7 @@ import { Help } from "@/components/ui/Help";
 import * as Icons from "@/components/ui/icons";
 import { Logo, LOGO_HOLES, LogoGame, LogoScore } from "@/components/ui/Logo";
 import { MoreMenu } from "@/components/ui/MoreMenu";
-import { BottomSheet, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
+import { BottomBar, BottomSheet, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
 import { ScenePicker } from "@/components/ui/ScenePicker";
 import { ScoreCall } from "@/components/ui/ScorePanel";
 import { DemoPicker, ToneCard } from "@/components/ui/shared";
@@ -592,6 +592,26 @@ function ControlsSection() {
             </span>
             <span className="text-2xs text-slate-600">—</span>
             <span className="text-2xs text-slate-600">—</span>
+          </div>
+        </div>
+      </Sub>
+
+      <Sub title="底部主按鈕 BottomBar" src="primitives.tsx BottomBar">
+        <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+          <p className="text-sm leading-relaxed text-ink-secondary">
+            頁面很長、主要動作在最下面時用：按鈕固定在畫面底部，內容從它後面捲過去，上緣有一段淡出，下面留手機的 home bar 空間。
+            按鈕後面是實心底色，disabled 的半透明按鈕不會透出後面的內容。一頁只放一個，放在頁面欄位最後（要送出表單就放在 form 裡）。
+            用在：計分器「開始比賽」「開始輪流」、常打的球友「加入 N 人」。
+          </p>
+          <div className="relative h-64 overflow-y-auto rounded-2xl bg-page px-3 ring-1 ring-hairline">
+            <div className="flex flex-col gap-2 pt-3">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} className={`${PANEL} h-10`} />
+              ))}
+            </div>
+            <BottomBar>
+              <button type="button" className={`${PRIMARY} h-12 text-base`}>開始比賽</button>
+            </BottomBar>
           </div>
         </div>
       </Sub>

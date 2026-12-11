@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowsClockwise, ChevronRight, DotsThree, Question } from "@/components/ui/icons";
-import { glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
+import { BottomBar, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { install, useInstall } from "@/components/usePwa";
 import { track } from "@/lib/analytics";
 import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
@@ -113,7 +113,7 @@ export function SetupView({
 
   return (
     <div className={`min-h-dvh ${PAGE}`}>
-      <div className="mx-auto flex w-full max-w-lg flex-col px-edge pt-edge pb-edge">
+      <div className="mx-auto flex w-full max-w-lg flex-col px-edge pt-edge">
         <header className="flex items-center justify-between gap-2">
           <Brand title="計分器" />
           <Menu
@@ -263,9 +263,11 @@ export function SetupView({
 
           {error && <p className="rounded-xl bg-fault/15 px-3 py-2 text-sm text-fault-soft ring-1 ring-fault/40">{error}</p>}
 
-          <button type="submit" className={`${PRIMARY} mt-1 h-14 text-lg`}>
-            開始比賽
-          </button>
+          <BottomBar>
+            <button type="submit" className={`${PRIMARY} h-14 text-lg`}>
+              開始比賽
+            </button>
+          </BottomBar>
         </form>
         )}
 

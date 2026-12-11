@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { sharePicture, tablePicture } from "@/lib/shareImage";
 import { loadNights } from "@/lib/records";
 import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
-import { DialogHeader, Modal, Segmented } from "@/components/ui/primitives";
+import { BottomBar, DialogHeader, Modal, Segmented } from "@/components/ui/primitives";
 import {
   addPlayer,
   begin,
@@ -145,9 +145,11 @@ export function RosterForm({
         <Segmented value={winAt} onChange={onWinAt} options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: `${n} 分` }))} />
       </div>
 
-      <button type="submit" disabled={!ok} className={`${PRIMARY} mt-1 h-14 text-lg disabled:opacity-40`}>
-        開始輪流
-      </button>
+      <BottomBar>
+        <button type="submit" disabled={!ok} className={`${PRIMARY} h-14 text-lg`}>
+          開始輪流
+        </button>
+      </BottomBar>
 
       {choosing && (
         <FriendPicker

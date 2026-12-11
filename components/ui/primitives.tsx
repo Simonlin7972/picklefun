@@ -84,6 +84,22 @@ export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center 
 /** A round control floating over the court or the game: the dark glass of the top bar. */
 export const GLASS_BUTTON = "flex shrink-0 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover active:scale-95";
 
+/**
+ * A page's main action, held at the bottom of the screen while a long page scrolls under it: the
+ * page fades out above it and it clears the phone's home bar. Put it last in the page's column
+ * (inside the form it submits); it sticks while that column is on screen. One per page.
+ */
+export function BottomBar({ children, className = "" }: { children: ReactNode; className?: string }) {
+  // Solid behind the button, so a disabled (faded) one does not show the page through it; the fade sits above.
+  return (
+    <div
+      className={`sticky bottom-0 z-10 flex flex-col gap-2 bg-page pt-2 pb-edge before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-page before:to-transparent ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** The ✕ at the top right of a dialog or sheet: a bare 44px circle that lights up under the pointer. */
 export function CloseButton({ label, onClick, className = "" }: { label: string; onClick: () => void; className?: string }) {
   return (

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, X } from "@/components/ui/icons";
+import { BottomBar } from "@/components/ui/primitives";
 import { lastNight, type Friend } from "@/lib/friends";
 import type { Level } from "@/lib/rotation";
 import { FIELD, LEVEL_LABEL, LevelChip, PRIMARY, SECONDARY, SubPage } from "./ui";
@@ -127,12 +128,12 @@ export function FriendPicker({
         </ul>
 
         {!managing && (
-          <div className="sticky bottom-0 mt-auto -mx-edge bg-gradient-to-t from-page via-page to-transparent px-edge pt-4 pb-edge">
-            {full && room > 0 && <p className="mb-2 text-center text-xs text-warning">{fullHint ?? `名單最多 ${taken.length + room} 人，滿了`}</p>}
+          <BottomBar className="mt-auto">
+            {full && room > 0 && <p className="text-center text-xs text-warning">{fullHint ?? `名單最多 ${taken.length + room} 人，滿了`}</p>}
             <button type="button" disabled={!picked.length} onClick={() => onAdd(picked)} className={`${PRIMARY} h-14 w-full text-lg disabled:opacity-40`}>
               {picked.length ? `加入 ${picked.length} 人` : "點選今天來的人"}
             </button>
-          </div>
+          </BottomBar>
         )}
     </SubPage>
   );
