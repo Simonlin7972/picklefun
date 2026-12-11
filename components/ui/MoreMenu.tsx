@@ -13,11 +13,8 @@ import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { DialogActions, DialogHeader, glassTrigger, Menu, MenuItem, MenuSeparator, PRIMARY, Switch, useLayout } from "./primitives";
 import { SceneSheet } from "./ScenePicker";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, BookOpenText, ChevronRight, DotsThree, DownloadSimple, FileText, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
-import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
-import { articlesIn, learnPath } from "@/lib/learnMeta";
-import { LEARN_COPY } from "../learn/copy";
-import { track } from "@/lib/analytics";
+import { ArrowCounterClockwise, ChevronRight, DotsThree, DownloadSimple, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
+import { formatDate, isChinese, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
@@ -63,7 +60,6 @@ const COPY = {
   },
   install: { zh: "安裝成 App", en: "Install as an app", ja: "アプリとしてインストール", vi: "Cài như ứng dụng", es: "Instalar como app" },
   resetProgress: { zh: "重設學習進度", en: "Reset progress", ja: "学習の進捗をリセット", vi: "Đặt lại tiến độ học", es: "Reiniciar progreso" },
-  rules: { zh: "規則術語速查", en: "Rules and terms", ja: "ルールと用語", vi: "Luật và thuật ngữ", es: "Reglas y términos" },
 } satisfies Record<string, Bilingual>;
 
 /** Jumps to the scoring chapter with its panel open and starts a whole simulated game from 0–0–2. */
@@ -282,26 +278,6 @@ export function MoreMenu() {
             <MenuItem onSelect={() => void install()} className={cell}>
               <DownloadSimple className={cellIcon} />
               <span className={cellLabel}>{tr(COPY.install, lang)}</span>
-            </MenuItem>
-          )}
-
-          {/* A page of its own, so it can be printed or opened on its own. */}
-          <MenuItem href={pathFor(lang, "/rules")} className={cell}>
-            <FileText className={cellIcon} />
-            <span className={cellLabel}>{tr(COPY.rules, lang)}</span>
-          </MenuItem>
-
-          {/* The articles, once there are any in the reader's language. A new tab, so the court keeps its place. */}
-          {articlesIn(lang).length > 0 && (
-            <MenuItem
-              href={pathFor(lang, learnPath())}
-              target="_blank"
-              rel="noopener"
-              onSelect={() => track("open_article", { from: "menu", slug: "" })}
-              className={cell}
-            >
-              <BookOpenText className={cellIcon} />
-              <span className={cellLabel}>{tr(LEARN_COPY.learn, lang)}</span>
             </MenuItem>
           )}
 

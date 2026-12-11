@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleBody, courseHref } from "@/components/learn/Article";
 import { LEARN_COPY } from "@/components/learn/copy";
 import { CLIP_SIZE, clipSrc } from "@/components/learn/clips";
-import { Logo } from "@/components/ui/Logo";
+import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { fill, formatDate, langOfSlug, localeOf, pathFor, switchPathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type ArticleMeta as Article } from "@/lib/learn";
 import { ARTICLES } from "@/content/learn";
@@ -106,14 +106,8 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
     <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <nav className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 text-sm">
-        <Link href={pathFor(lang)} className="flex items-center gap-2 font-brand font-extrabold text-slate-800">
-          <Logo className="h-7 w-7" />
-          Pickle<span className="-ml-2 text-lime-600">Fun</span>
-        </Link>
-        <span aria-hidden className="text-slate-400">/</span>
-        <Link href={pathFor(lang, learnPath())} className="font-semibold text-slate-600 hover:text-slate-900">
-          {tr(LEARN_COPY.learn, lang)}
-        </Link>
+        {/* Its row for the articles leads back to the list. */}
+        <ServiceSwitcher current="read" tone="paper" lang={lang} />
         <span className="flex-1" />
         <a href={courseHref(lang, article.chapter, article.demo)} className={`${CHIP} bg-slate-900 text-white hover:bg-slate-700`}>
           {tr(LEARN_COPY.court, lang)}

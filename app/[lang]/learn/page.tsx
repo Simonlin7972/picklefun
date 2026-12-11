@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LEARN_COPY } from "@/components/learn/copy";
 import { CLIP_SIZE, clipSrc } from "@/components/learn/clips";
-import { Logo } from "@/components/ui/Logo";
+import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { langOfSlug, localeOf, pathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articlesIn, articleText, learnPath } from "@/lib/learn";
 import { ENABLED_LOCALES } from "@/lib/i18n";
@@ -53,10 +53,7 @@ export default async function LearnIndex({ params }: PageProps<"/[lang]/learn">)
     <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <nav className="mx-auto mb-4 flex max-w-3xl items-center gap-2 text-sm">
-        <Link href={pathFor(lang)} className="flex items-center gap-2 font-brand font-extrabold text-slate-800">
-          <Logo className="h-7 w-7" />
-          Pickle<span className="-ml-2 text-lime-600">Fun</span>
-        </Link>
+        <ServiceSwitcher current="read" tone="paper" lang={lang} />
       </nav>
       <main className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold text-slate-950 md:text-4xl">{tr(LEARN_COPY.learn, lang)}</h1>
@@ -81,6 +78,17 @@ export default async function LearnIndex({ params }: PageProps<"/[lang]/learn">)
             );
           })}
         </ul>
+        {/* The one-page rules card: printable, so it has a page of its own rather than an article. */}
+        <Link
+          href={pathFor(lang, "/rules")}
+          className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200 transition hover:ring-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600"
+        >
+          <span className="flex flex-col gap-1">
+            <span className="text-lg font-bold leading-snug text-slate-950">{tr(LEARN_COPY.rulesCard, lang)}</span>
+            <span className="text-[15px] leading-relaxed text-slate-600">{tr(LEARN_COPY.rulesCardSub, lang)}</span>
+          </span>
+          <span aria-hidden className="text-xl text-slate-400">→</span>
+        </Link>
       </main>
     </div>
   );

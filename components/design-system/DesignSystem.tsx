@@ -14,8 +14,9 @@ import { Brand, Confirm, FIELD, PAGE, PANEL } from "@/components/score/ui";
 import { LOOKS } from "@/components/scene/Player";
 import { Help } from "@/components/ui/Help";
 import * as Icons from "@/components/ui/icons";
-import { Logo, LOGO_HOLES, LogoGame, LogoScore } from "@/components/ui/Logo";
+import { Logo, LOGO_HOLES, LogoBook, LogoGame, LogoScore } from "@/components/ui/Logo";
 import { MoreMenu } from "@/components/ui/MoreMenu";
+import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { BottomBar, BottomSheet, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
 import { ScenePicker } from "@/components/ui/ScenePicker";
 import { ScoreCall } from "@/components/ui/ScorePanel";
@@ -173,12 +174,13 @@ function ColorSection() {
       </Sub>
       <Sub
         title="服務標誌 Service marks"
-        src="components/ui/Logo.tsx Logo · LogoScore · LogoGame"
-        note="三個服務各一個標誌，同一組萊姆漸層、同一個左上光源，挖空處透出背景。用在左上角 ServiceSwitcher（28px）與它的選單列（36px）。要新增服務時照這個畫法：實心漸層形狀＋mask 挖空，不加描邊、不用其他顏色。"
+        src="components/ui/Logo.tsx Logo · LogoBook · LogoScore · LogoGame"
+        note="每個服務各一個標誌，同一組萊姆漸層、同一個左上光源，挖空處透出背景。用在左上角 ServiceSwitcher（28px）與它的選單列（36px）。要新增服務時照這個畫法：實心漸層形狀＋mask 挖空，不加描邊、不用其他顏色。"
       >
-        <div className={`${PANEL} grid gap-4 p-4 sm:grid-cols-3`}>
+        <div className={`${PANEL} grid gap-4 p-4 sm:grid-cols-2`}>
           {[
             ["匹克坊 · 3D 教學", Logo],
+            ["學匹克球 · 文章", LogoBook],
             ["計分器", LogoScore],
             ["手指匹克", LogoGame],
           ].map(([name, Mark]) => {
@@ -657,10 +659,24 @@ function ControlsSection() {
         </Sub>
       </div>
 
+      <Sub
+        title="服務切換鈕 ServiceSwitcher（真實元件）"
+        src="components/ui/ServiceSwitcher.tsx"
+        note="每一頁的左上角：標誌＋PickleFun＋目前在哪個部分＋chevron；手機只留標誌和名稱。點開是 Menu（桌機下拉、手機 BottomSheet），列出匹克坊全部內容：3D 教學、學匹克球（文章，該語言有文章才出現）、計分器、手指匹克。tone=glass 用在深色頁（球場、計分器、遊戲），tone=paper 用在淺色頁（文章）；兩種按鈕打開的都是同一個深色選單。要加新的入口就加進這個選單並畫一個服務標誌，不要另外放進 ⋯。"
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className={`flex min-h-64 items-start gap-3 rounded-2xl p-4 ${COURT_BACKDROP}`}>
+            <ServiceSwitcher current="learn" />
+          </div>
+          <div className="flex min-h-64 items-start gap-3 rounded-2xl bg-paper p-4 ring-1 ring-paper-line">
+            <ServiceSwitcher current="read" tone="paper" />
+          </div>
+        </div>
+      </Sub>
+
       <Sub title="導覽 Navigation（頂列，真實元件）" src="ScenePicker.tsx · MoreMenu.tsx · Help.tsx · score/ui.tsx Brand" note="這些都是實際元件，點下去會改到本頁的 store（語言、場景等），不影響正式資料。">
         <div className={`flex flex-wrap items-start gap-3 rounded-2xl p-4 ${COURT_BACKDROP}`}>
           <Brand />
-          <Brand title="即時計分器" />
           <div className="ml-auto flex items-center gap-2">
             <ScenePicker />
             <MoreMenu />
@@ -732,7 +748,7 @@ function ControlsSection() {
           <div>
             <p className="mb-2 text-xs text-ink-caption">手機：最後幾列兩兩成 tile（max-md:grid-cols-2），沒有圖示、置中</p>
             <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900 p-3 ring-1 ring-hairline">
-              {["安裝成 App", "規則術語速查", "重設學習進度", "操作說明", "更新日誌"].map((t, i, all) => (
+              {["安裝成 App", "重設學習進度", "操作說明", "更新日誌", "關於這裡"].map((t, i, all) => (
                 <span key={t} className={`flex h-11 items-center justify-center rounded-xl bg-fill text-base font-medium text-ink-body ${i === all.length - 1 ? "col-span-2" : ""}`}>
                   {t}
                 </span>
@@ -816,7 +832,7 @@ function FeedbackSection() {
 }
 
 const OVERLAY_RULES: [string, string, string, string][] = [
-  ["Menu", "按鈕往下展開（useFold 收合回按鈕）", "BottomSheet", "Language、Service、Scene、⋯、記分器 ⋯"],
+  ["Menu", "按鈕往下展開（useFold 收合回按鈕）", "BottomSheet", "Language、ServiceSwitcher、Scene、⋯、記分器 ⋯"],
   ["Modal", "置中 dialog，寬 sm 22／md 26／lg 30rem", "BottomSheet 型態，按鈕平均寬度", "Confirm、輸入比分、改名、About、Changelog、Welcome"],
   ["BottomSheet", "（只在手機用）", "下方 sheet，往下拉、點背景、✕、Esc 關", "遊戲設定"],
   ["FullScreenDialog", "整頁", "整頁", "常打的球友、手指匹克成績卡"],
@@ -1220,7 +1236,7 @@ function MenuSheetFrame() {
           </span>
           <div className="mx-2 my-1 h-px bg-fill-strong" />
           <div className="grid grid-cols-2 gap-1.5">
-            {["規則術語速查", "重設學習進度", "操作說明", "更新日誌"].map((t) => (
+            {["重設學習進度", "操作說明", "更新日誌", "關於這裡"].map((t) => (
               <span key={t} className="flex h-11 items-center justify-center rounded-xl bg-fill text-base font-medium text-ink-body">
                 {t}
               </span>
@@ -1316,7 +1332,7 @@ function MobileSection() {
             "安全區：HUD 用 pt-edge / pb-edge / px-edge，/game 用 env(safe-area-inset-*)。",
             "sheet 拖曳超過 8px 才算拖，避免誤觸；放開後吞掉那一下 click。",
             "Sheet handle 浮在卡片上方 8px，不放在卡片裡。課程 sheet 一定有（用來拉 peek／half／full）；BottomSheet 只有內容放不下、需要捲動時才出現，標題列一樣可以往下拉關閉。",
-            "左上角一律是服務切換鈕（標誌＋服務名＋chevron），手機點開是 BottomSheet；三個服務都在這裡切換，不再放進 ⋯ 選單。",
+            "左上角一律是服務切換鈕（標誌＋名稱＋chevron），手機點開是 BottomSheet；3D 教學、文章、計分器、手指匹克都在這裡切換，不再放進 ⋯ 選單。",
             "Sheet 換內容：舊內容淡出 110ms → 尺寸動畫 340ms → 新內容淡入 200ms。",
             "一次只有一張 sheet：新的 sheet 上來，底下那張（課程 sheet 也算）滑到畫面外等著、狀態不變；上面那張關掉，底下那張晚 100ms 再滑回來。選單裡會開另一張 sheet 的項目（opens）不關選單，關掉後回到選單。共用的 useStackedSheet 管這疊 sheet，Modal、BottomSheet 都已接上。",
             "手機 sheet 的背景用 bg-scrim-sheet：底部最深（scrim-deep 88%），往上到一半變回 scrim 50%，sheet 比較清楚。桌機置中的 dialog 照舊用 scrim＋模糊。",

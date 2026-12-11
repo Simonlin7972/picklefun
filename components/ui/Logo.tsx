@@ -118,3 +118,37 @@ export function LogoGame({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * The articles' mark: an open book, drawn like the ball. Lines of text are cut through the left
+ * page; the right page has a ball cut out of it, its holes left standing.
+ */
+export function LogoBook({ className = "" }: { className?: string }) {
+  const id = useId();
+  const [bx, by, br] = [34.2, 24, 7.2];
+  const k = br / R;
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
+      <defs>
+        <MarkFill id={`${id}-fill`} />
+        <mask id={`${id}-cut`}>
+          <path d="M23 12.5C17 8.6 9.6 8.2 2.5 10.2V38.6C9.6 36.8 17 37.2 23 40.8Z" fill="white" />
+          <path d="M25 12.5C31 8.6 38.4 8.2 45.5 10.2V38.6C38.4 36.8 31 37.2 25 40.8Z" fill="white" />
+          <g fill="black">
+            <rect x="7" y="16.6" width="12" height="2.4" rx="1.2" />
+            <rect x="7" y="22.6" width="12" height="2.4" rx="1.2" />
+            <rect x="7" y="28.6" width="8" height="2.4" rx="1.2" />
+          </g>
+          <circle cx={bx} cy={by} r={br} fill="black" />
+          {LOGO_HOLES.slice(0, 7).map(([d, deg, rx, ry]) => {
+            const a = (deg * Math.PI) / 180;
+            const x = +(bx + d * k * Math.cos(a)).toFixed(2);
+            const y = +(by + d * k * Math.sin(a)).toFixed(2);
+            return <ellipse key={`${d}-${deg}`} cx={x} cy={y} rx={rx * k * 1.15} ry={ry * k * 1.15} fill="white" transform={`rotate(${deg} ${x} ${y})`} />;
+          })}
+        </mask>
+      </defs>
+      <rect width="48" height="48" fill={`url(#${id}-fill)`} mask={`url(#${id}-cut)`} />
+    </svg>
+  );
+}

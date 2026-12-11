@@ -34,4 +34,12 @@ export const LEARN_COPY = {
   pause: { zh: "暫停", en: "Pause", ja: "一時停止", vi: "Tạm dừng", es: "Pausar" },
   guide: { zh: "看圖文說明", en: "Read the guide", ja: "解説記事を読む", vi: "Đọc bài hướng dẫn", es: "Leer la guía" },
   court: { zh: "3D 球場", en: "3D court", ja: "3Dコート", vi: "Sân 3D", es: "Pista 3D" },
+  rulesCard: { zh: "規則術語速查", en: "Rules and terms", ja: "ルールと用語", vi: "Luật và thuật ngữ", es: "Reglas y términos" },
+  rulesCardSub: {
+    zh: "一頁看完所有規則和術語，可以印出來帶去球場",
+    en: "Every rule and term on one page, ready to print for the court",
+    ja: "ルールと用語を1ページに。印刷してコートへ",
+    vi: "Mọi luật và thuật ngữ trên một trang, in ra mang theo ra sân",
+    es: "Todas las reglas y términos en una página, para imprimir y llevar a la pista",
+  },
 } satisfies Record<string, Text>;
