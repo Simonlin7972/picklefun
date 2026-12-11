@@ -652,6 +652,123 @@ PickleFun 不需要本地網路效應，可以直接賣到國外：
 
 ---
 
+## 10. 遊戲競品：匹克球電玩與 Finger Pickle 的導流定位（2026-12-11 加入）
+
+**一句話**：匹克球遊戲很多但都很小，**沒有一款教規則、用真實的 0-0-2 計分、再把玩家帶去真的打球**；也沒有任何人公開過「玩遊戲 → 去打球」的轉換數據。Finger Pickle 的導流定位是空白市場。
+
+> 研究限制：Roblox 數字取自官方公開 API，Steam 評價取自商店頁（都是 2026-12-11）。Android 安裝數多是第三方估算，標 ⚠。
+
+### 10.1 全部找到的遊戲
+
+**手機（App Store、Google Play）**
+
+| 遊戲 | 操作 | 規則與計分 | 變現 | 熱度 |
+|---|---|---|---|---|
+| Pickleball Stars（Yudiz） | 3D、左手模式 | 評論說發球站位會錯 | 寶石 US$0.99–49.99、去廣告 US$12.99、**轉蛋** | iOS 3.0（30 則）；Android 約 4 萬安裝 ⚠ |
+| Pickleball League（Yudiz） | 手機操作 | **只能截擊、球不能落地**，和真實規則相反 | 包裝 US$4.99–39.99、去廣告 US$9.99 | 評分太少不顯示 |
+| PickleBall 3d（Treeobit） | 支援手把；移動被嫌難懂 | 改版成落地得分制 | 操作區下方放廣告被罵 | 約 7.6K 安裝 ⚠ |
+| **Pikuball**（PikuGames） | 點按切換挑高、dink、抽球 | **廚房、雙彈跳**、旋轉由伺服器判定 | **無廣告**；內購、賽季通行證、會員 | Android 1.56 萬下載，週增 2.26K |
+| **SunPickle**（計分 App 內建 3D 遊戲） | **滑動打出 dink／抽球／放小球／挑高** | 廚房、雙彈跳 | Pro US$4.99／月、US$29.99／年、US$79.99 買斷 | 2026-11 上架，還沒評分 |
+| Pickleball Rivals 3D | 滑動＋點擊 | 有廚房 | 未知 | 1 萬以上安裝 ⚠ |
+| Pickleball Rising Star（香港） | 操作簡單 | 未說明 | 寶石最高 US$99.99 | 3.5（11 則） |
+| Pickleball Anywhere（日本） | 兩種操作 ⚠ | 廚房截擊算失誤 ⚠ | 可能有內購 ⚠ | 剛上架 |
+| Pickleball Game、Pickleball Mobile、Pocket Pickleball | — | 電腦對手不守規則、沒教學 | 遊戲幣或募款 | **停更**（2023–2025） |
+
+**網頁**
+
+| 遊戲 | 操作 | 規則與計分 | 變現 | 熱度 |
+|---|---|---|---|---|
+| **Super Pickleball Adventure** | 方向鍵＋按鍵，**只能用電腦** | 像素風劇情，怪咖對手，不教規則 | 免費 | **Coolmath 4.8 分、3.9 萬票**，品類裡唯一破圈 |
+| Kitchen Kizuna（動漫風） | 觸控、左手、單鍵輔助 | **雙彈跳、發球得分或落地得分可選**；排名賽只用真實規則 | 免費 | 搶先體驗 |
+| Pickle Rally（Playgama、Y8） | **點擊＝dink、上滑＝抽球、下滑＝挑高；預設自動移動** | 7／11／15 分落地得分 | 免費 | 4.2（10 票）；9 種語言含中文 |
+| Pickle Smash（Playgama） | 搖桿＋蓄力滑動 | 提示「別站在廚房」 | 免費 | 4.3（16 票） |
+| PicklePop（Playgama） | 上拖抽球、下拖 dink | 街機 7 分或經典計分 | 免費 | 0 票；8 種語言含中文、日文 |
+| PickleBall Clash（FRVR） | 抓時機選長短球 | 未說明 | 入口站廣告 ⚠ | 未知 |
+
+Poki、CrazyGames、Apple Arcade、LINE／Telegram／微信小遊戲都沒找到匹克球遊戲 ⚠。台日韓越在地的匹克球 App 幾乎都是約球或計分，不是遊戲。
+
+**主機與 PC**
+
+| 遊戲 | 價格 | 重點 | 熱度 |
+|---|---|---|---|
+| PPA Pickleball Tour 2025 | 首發 US$49.99，降到 US$29.99 | **唯一 PPA 官方授權**，16 位職業選手、8 個球拍品牌；只有 2 座場館、沒有線上對戰 | Steam 19 則評論只有 36% 好評；沒有續作 |
+| Pickleball Smash | US$39.99，常打折到 6–20 | 街機風，Switch 體感；玩家反映缺學習模式 | 評分 4.5／10 |
+| Pickleball Pro（Steam） | 免費 | **主打真規則：廚房、雙彈跳、0-0-2** | 2026-11 剛上市 |
+| Picklemania（Steam） | 免費 | 可用 Wi-Fi 連實體球拍；只有發球方得分 | 約 6 則評論 |
+| Pickleball Tycoon（Steam） | US$5.99 | 經營遊戲 | 18 則評論、94% 好評 |
+
+任天堂 Switch Sports 新作沒有匹克球。
+
+**VR 與 Apple Vision Pro**
+
+| 遊戲 | 價格 | 重點 | 熱度 |
+|---|---|---|---|
+| Pickleball One（Quest） | US$24.99 | 擬真、混合實境；和 JOOLA 辦 XP 挑戰 | 4.5 星（536 則），仍在更新 |
+| Eleven Pickleball（Quest、PICO） | US$13.99 | 最硬核的物理模擬，ELO 積分 | 4.1 星（483 則） |
+| Pickleball（Viniot，Quest、Steam、PICO） | US$10.99 | 擬真、重播 | 4.2 星（306 則） |
+| Racket Club（Resolution Games） | US$24.99 | 2025-02 匹克球成為正式項目，改用真實犯規判定 | 4.2 星（966 則，含多種運動） |
+| Pickle Pro（Vision Pro） | US$7.99 | 手勢或 PS VR2 手把 | 無數據 |
+| Pickleball VR、Pickleball Dink | — | — | **已下架**（2025） |
+
+**Roblox 等 UGC 平台**
+
+| 遊戲 | 造訪數 | 同時在線 |
+|---|---|---|
+| Pickleball Legends | 11.7 萬 | 12 |
+| Pickleball Pros | 10.5 萬 | 0 |
+| Pickle Club | 3.6 萬 | — |
+| 其他 5 款 | 1,728–4.3 萬 | 全部 0 |
+| 對照：Racket Rivals（混合球拍、有技能） | **6.32 億** | 3,135 |
+| 對照：US Open Tennis（美國網球協會官方） | 2,416 萬 | — |
+
+Fortnite 只有場景，Minecraft 只有造型包。
+
+### 10.2 共通模式
+
+1. **熱度都很小，網頁反而比手機強**：手機最大的約數萬安裝，主機最好的 Steam 評價不到 20 則；唯一破圈的是網頁上的 Super Pickleball Adventure。它紅的原因：30–45 分鐘破關、角色好笑、免安裝、放在學生常用的遊戲站。
+2. **手機操作已經收斂成「手勢決定球路」**：點擊 dink、上滑抽球、下滑挑高。最常被罵的是移動難懂；Pickle Rally 預設自動移動。
+3. **計分多半簡化**：7／11／15 分落地得分或 3／5 分制。只有 Kitchen Kizuna、Picklemania、Steam 的 Pickleball Pro 有發球得分制；**沒有一款清楚教 0-0-2 的三碼報分**。
+4. **規則不一致最傷口碑**：電腦對手不守規則、發球站位錯、甚至做成「球不能落地」。
+5. **授權救不了弱遊戲**：PPA 官方遊戲有職業選手和品牌，Steam 只有 36% 好評，還降價。
+6. **VR 口碑最好但規模小**：身體真的揮拍，越擬真評價越好；最常見的抱怨是單人內容太少。
+7. **UGC 平台上純匹克球玩不起來**：要加技能、奇幻、收集，像 Racket Rivals。
+8. **手機變現**：免費下載＋寶石＋插頁廣告＋付費去廣告（US$9.99–14.99）；「每場打完就跳廣告」是最常見的抱怨。Pikuball 走無廣告加通行證。
+9. **競爭正在變多**：2026 年第四季 Playgama 一口氣冒出 3 款 HTML5 匹克球遊戲，有的已經有中文、日文。
+
+### 10.3 有人拿遊戲導流嗎
+
+| 案例 | 怎麼做 | 有沒有成效數字 |
+|---|---|---|
+| PPA 官方遊戲 | 遊戲頁連到賽程、購票、商店；帶到 7 站賽事現場試玩 | 沒有 |
+| JOOLA × Pickleball One XP 挑戰 | XP 換虛擬球拍，每點 XP 是一次抽實體球拍的機會 | 沒有 |
+| Gearbox × Playin Pickleball VR 公開賽 | 實體球拍獎品、觀賽旅程、官網 9 折碼 | 沒有，但**折扣碼是唯一能量到線下轉換的設計** |
+| 美國網球協會 Roblox 遊戲 | 贊助商專區、品牌道具、和溫布頓等遊戲互通；賽事現場每天約 1,200 人試玩 | 沒有轉換成實際打球的數據 |
+| SunPickle（計分 App 內建遊戲） | 定位「不能上場的日子玩」，每日挑戰留人，Pro 訂閱收費 | 剛上架 |
+
+**沒有任何遊戲公開過「玩遊戲 → 去打實體球」的轉換數據**；VR 讓人開始打真球也只有開發商說法和評測者感想。
+
+### 10.4 Finger Pickle 已經有的，和還缺的
+
+**已經做對的**（對照競品）：免登入免下載、一滑擊球、自動跑位（競品最常被罵移動難懂）、三種難度、雙打、打擊手感、成績卡帶 QR code、離線可玩、無廣告無內購。
+
+**還缺的**（多數已在 PRD v1.5 規劃）：
+1. **犯規當下教規則**：踩進廚房截擊、沒等雙彈跳就截擊時，暫停一句話說明，附「看 3D 解說」連到對應章節。**市場上沒有人這樣做**，是最大的差異化。
+2. **兩層計分**：快速局用 7 分落地得分；通關後解鎖「真實模式」，用發球得分制並報「0-0-2」，打完導去計分板。
+3. **規則前後一致**：電腦對手和玩家守同一套規則。
+4. **朋友挑戰連結**：成績卡帶 `?challenge=`，朋友打同一局；競品只有排行榜。
+5. **每日挑戰**：一局 2–3 分鐘，每天一題。
+6. **多語言**：遊戲目前只有繁中，全站已有 6 種語言；Playgama 的新作已有 8–9 種。
+7. **導流按鈕**：結算頁只放一個主按鈕（規則課），次要放「開計分板」「附近球場」；對戰中不放任何打斷。
+8. **量轉換**：GA4 追開局 → 完賽 → 點犯規提示 → 完成課程 → 開計分板；結算頁加一題「你打過實體匹克球嗎？想去嗎？」。這份數據產業沒有，可以拿去談合作，也能當公關素材。
+9. **可追蹤的線下兌換**：和台灣球場或體驗課合作，每個合作方一組折扣碼或 QR code。
+10. **在地角色**：Super Pickleball Adventure 靠角色和笑點破圈；可以加公園阿伯、河濱球場這類台灣對手。
+
+**不要做**：轉蛋、寶石、付費去廣告；為了好玩違反真實規則；買聯盟授權；現在投入 Roblox 或 VR；只做電腦版。
+
+**次要管道**：把精簡版放到 itch、Y8、Playgama 等允許外連的入口站，結算頁連回 PickleFun（先確認各站規定）。
+
+---
+
 ## 來源
 
 - PickleTown：<https://pickletown.app/>、<https://pickletown.app/booking>、<https://apps.apple.com/tw/app/id6756803356>
@@ -747,3 +864,11 @@ PickleFun 不需要本地網路效應，可以直接賣到國外：
 - 合作：<https://pickleballunion.com/pickleheads-is-usa-pickleballs-new-official-court-and-game-finder/>、<https://www.pickleheads.com/blog/usa-pickleball-names-pickleheads-an-official-technology-partner-for-rec-play>、<https://www.pickleheads.com/blog/pickleheads-courtreserve-integration-launch>、<https://www.pickleheads.com/mcp>
 - App 與評論：<https://apps.apple.com/us/app/pickleheads-play-pickleball/id6448714446>、<https://play.google.com/store/apps/details?id=com.pickleheads.mobile&hl=en_US&gl=US>
 - 流量：<https://www.semrush.com/website/pickleheads.com/overview/>
+
+**第 10 節：遊戲競品**
+- 手機：<https://apps.apple.com/us/app/pickleball-stars/id6740270726>、<https://apps.apple.com/us/app/-/id6755380479>、<https://apps.apple.com/app/id6745810923>、<https://pikuball.com>、<https://apps.apple.com/app/id6821957808>、<https://apps.apple.com/app/id6762609583>、<https://apps.apple.com/us/app/id6467304843>、<https://pocketpickleball.com/>
+- 網頁：<https://www.coolmathgames.com/0-super-pickleball-adventure>、<https://andrfw.itch.io/super-pickleball-adventure>、<https://kitchenkizuna.com>、<https://playgama.com/game/pickle-rally>、<https://playgama.com/game/pickle-smash>、<https://playgama.com/game/picklepop>、<https://frvr.com/play/pickleballclash/>
+- 主機與 PC：<https://store.steampowered.com/app/2574120>、<https://www.ppatour.com/game/>、<https://www.pcgamer.com/games/sports/ppa-pickleball-tour-2025-announcement>、<https://store.steampowered.com/app/2343740>、<https://opencritic.com/game/15932/pickleball-smash>、<https://store.steampowered.com/app/5471210>、<https://store.steampowered.com/app/4632110>、<https://store.steampowered.com/app/5304770>
+- VR：<https://vrdb.app/game/pickleball-one/5276176159145627>、<https://vrdb.app/game/9971213886254209>、<https://vrdb.app/game/4226087210826343>、<https://www.uploadvr.com/racket-club-pickleball-table-tennis-update/>、<https://www.uploadvr.com/pickle-pro-out-now-on-apple-vision-pro-with-ps-vr2-controller-support/>、<https://gamesbeat.com/pickleball-one-meta-quest-vr-simulation-game/>
+- Roblox：<https://www.roblox.com/games/135074529984350>、<https://www.roblox.com/games/108173171626363>、<https://www.roblox.com/games/85053829021512>、<https://www.roblox.com/games/90906407195271>、<https://www.roblox.com/games/14298053780>
+- 導流案例：<https://joola.com/blogs/updates/joola-enters-vr-with-the-joola-xp-challenge-in-pickleball-one-on-meta-quest>、<https://www.thetechoutlook.com/press-release/gearbox-sports-playin-games-announce-new-strategic-partnership-featuring-upcoming-virtual-pickleball-tournament/>、<https://digiday.com/marketing/why-the-us-open-is-building-a-tennis-metaverse-inside-roblox/>、<https://www.broadcastnow.co.uk/tech-innovation/premier-padel-launches-free-mobile-game-with-red-bull/5217282.article>
