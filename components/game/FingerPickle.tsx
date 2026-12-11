@@ -20,7 +20,7 @@ import { useOffline } from "../score/hooks";
 import { ChevronRight, MusicNotes, Pause, SpeakerHigh } from "../ui/icons";
 import { Logo } from "../ui/Logo";
 import { ServiceSwitcher } from "../ui/ServiceSwitcher";
-import { BottomSheet, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
+import { BottomSheet, FullScreenDialog, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
 import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
 import { PhoneQr, swipeHeight, useFinePointer } from "./desktop";
@@ -617,7 +617,11 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
       )}
 
       {phase === "over" && cardOpen && card?.of === result && (
-        <div role="dialog" aria-modal="true" aria-label={t(COPY.card)} className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-glass-dialog px-6 py-[max(env(safe-area-inset-top),24px)] backdrop-blur-sm">
+        <FullScreenDialog
+          onClose={() => setCardOpen(false)}
+          label={t(COPY.card)}
+          className="flex-col items-center justify-center gap-4 bg-glass-dialog px-6 py-[max(env(safe-area-inset-top),24px)] backdrop-blur-sm open:flex"
+        >
           {/* A picture drawn on the phone, shown as it is: there is nothing for the image optimiser to do. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={card.url} alt={t(COPY.cardAlt, { n: card.of.score })} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-hairline" />
@@ -640,7 +644,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           <button onClick={() => setCardOpen(false)} className="py-1 text-sm text-ink/80 active:text-ink">
             {t(COPY.close)}
           </button>
-        </div>
+        </FullScreenDialog>
       )}
 
       {phase === "menu" && (

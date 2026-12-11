@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
+import { useId, useState, useSyncExternalStore } from "react";
 import { CHANGELOG } from "@/lib/changelog";
 import { useProgress } from "@/lib/progress";
 import { useOnboarding } from "@/lib/onboarding";
@@ -11,7 +10,8 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch, useFold } from "./primitives";
+import { DialogActions, DialogHeader, glassTrigger, Menu, MenuItem, MenuSeparator, PRIMARY, Switch, useLayout } from "./primitives";
+import { SceneSheet } from "./ScenePicker";
 import { Modal } from "./shared";
 import { ArrowCounterClockwise, BookOpenText, ChevronRight, DotsThree, DownloadSimple, FileText, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
@@ -83,46 +83,28 @@ const subscribeNothing = () => () => {};
 const iosBrowser = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator as Navigator & { standalone?: boolean }).standalone;
 
-/** The "about" popup, a native modal dialog so focus and Escape are handled for free. */
+/** The "about" popup. */
 function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
-  const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const ios = useSyncExternalStore(subscribeNothing, iosBrowser, () => false);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) showDialog(d);
-    if (!open && d.open) d.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      // A click on the backdrop lands on the dialog itself, outside its content box.
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="dialog-in m-auto w-[min(92vw,26rem)] rounded-2xl bg-glass-dialog p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim backdrop:backdrop-blur-sm"
-    >
+    <Modal open={open} onClose={onClose} labelledBy={titleId} size="md">
       <div className="flex flex-col gap-4 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-2xl font-bold leading-tight tracking-tight">
+        <DialogHeader
+          id={titleId}
+          title={
+            <>
               <span className="font-brand text-[1.75rem] font-extrabold leading-none">
                 Pickle<span className="text-accent">Fun</span>
               </span>
               {isChinese(lang) && <span className="ml-2 text-lg font-semibold text-ink-secondary">匹克坊</span>}
-            </p>
-            <h2 id={titleId} className="mt-1 text-sm text-ink-caption">
-              {tr(COPY.aboutTitle, lang)}
-            </h2>
-          </div>
-          <CloseButton label={tr(COPY.close, lang)} onClick={onClose} className="-mt-2.5 -mr-2.5" />
-        </div>
+            </>
+          }
+          sub={tr(COPY.aboutTitle, lang)}
+          onClose={onClose}
+          closeLabel={tr(COPY.close, lang)}
+        />
         <p className="text-sm leading-relaxed text-ink-body">{tr(COPY.aboutBody, lang)}</p>
         <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-ink-caption">
           <p>{tr(COPY.aboutTip, lang)}</p>
@@ -133,7 +115,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
           Made by <span className="font-semibold text-accent">Simon Lin</span>
         </p>
       </div>
-    </dialog>
+    </Modal>
   );
 }
 
@@ -142,19 +124,15 @@ function Guide({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
   const titleId = useId();
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-glass-dialog p-0">
+    <Modal open={open} onClose={onClose} labelledBy={titleId}>
       <div className="flex flex-col gap-4 p-5">
-        <h2 id={titleId} className="text-base font-bold">
-          {tr(HELP_TITLE, lang)}
-        </h2>
+        <DialogHeader id={titleId} title={tr(HELP_TITLE, lang)} />
         <HelpRows />
-        <button
-          type="button"
-          onClick={onClose}
-          className={`${PRIMARY} h-11 self-end px-5 text-sm`}
-        >
-          {tr(HELP_OK, lang)}
-        </button>
+        <DialogActions>
+          <button type="button" onClick={onClose} className={`${PRIMARY} h-11 px-5 text-sm`}>
+            {tr(HELP_OK, lang)}
+          </button>
+        </DialogActions>
       </div>
     </Modal>
   );
@@ -165,20 +143,9 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
   const titleId = useId();
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      labelledBy={titleId}
-      className="m-auto w-[min(92vw,30rem)] rounded-2xl bg-glass-dialog p-0 open:flex open:max-h-[min(85dvh,40rem)] open:flex-col"
-    >
-      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-hairline px-6 pb-4 pt-6">
-        <div>
-          <h2 id={titleId} className="text-xl font-bold leading-tight tracking-tight">
-            {tr(COPY.changelog, lang)}
-          </h2>
-          <p className="mt-1 text-sm text-ink-caption">{tr(COPY.changelogSub, lang)}</p>
-        </div>
-        <CloseButton label={tr(COPY.close, lang)} onClick={onClose} className="-mt-2.5 -mr-2.5" />
+    <Modal open={open} onClose={onClose} labelledBy={titleId} size="lg">
+      <div className="shrink-0 border-b border-hairline px-6 pb-4 pt-6">
+        <DialogHeader id={titleId} title={tr(COPY.changelog, lang)} sub={tr(COPY.changelogSub, lang)} onClose={onClose} closeLabel={tr(COPY.close, lang)} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
         {CHANGELOG.map((day, i) => (
@@ -207,21 +174,14 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 /**
- * A phone's lesson sheet, as the menu sees it: whether the menu is showing there, where its rows
- * go, how to show or hide it, and how to turn to its page of locations.
- */
-export type MenuSheet = { open: boolean; slot: HTMLElement | null; show: (open: boolean) => void; scenes: () => void };
-
-/**
  * The ⋯ menu at the top right: sizes on the court, sounds, and the about popup.
  * A phone's menu also holds the locations and the guide, which have their own buttons on a wide screen.
- * A wide screen drops it down from the button. A phone has no room for that, so there the rows
- * go into the lesson's sheet, which the thumb can reach.
+ * A wide screen drops it down from the button; a phone has it in a sheet from the bottom, where the thumb is.
  */
-export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
+export function MoreMenu() {
   const lang = useLang();
+  const phone = useLayout() !== "desk";
   const scene = useApp((s) => s.scene);
-  const [guide, setGuide] = useState(false);
   const showDims = useApp((s) => s.showDims);
   const toggleDims = useApp((s) => s.toggleDims);
   const sound = useSound((s) => s.on);
@@ -230,70 +190,16 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const hasProgress = useProgress((s) => s.done.length > 0);
   const resetProgress = useProgress((s) => s.reset);
   const resetOnboarding = useOnboarding((s) => s.reset);
-  const [dropped, setDropped] = useState(false);
-  const inSheet = sheet !== undefined;
-  const open = sheet ? sheet.open : dropped;
-  const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
-  // The dropdown folds back into the button; in the sheet the rows simply go.
-  const fold = useFold(dropped);
+  const [guide, setGuide] = useState(false);
   const [about, setAbout] = useState(false);
   const [changelog, setChangelog] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const id = useId();
+  const [scenes, setScenes] = useState(false);
 
-  const items = () => Array.from(menu.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]") ?? []);
-
-  // Open on the first item for the keyboard; close on a click anywhere else.
-  useEffect(() => {
-    if (!open) return;
-    focusForKeys(items()[0]);
-    // In the sheet the rows are outside this element, and a tap on the dimmed court is what closes them.
-    // The sheet keeps its scroller between visits, so each one starts from the top.
-    if (inSheet) return void menu.current?.parentElement?.scrollTo({ top: 0 });
-    const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setDropped(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open, inSheet]);
-
-  // However the sheet's menu was closed, the keyboard goes back to the button that opened it.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (inSheet && wasOpen.current && !open) focusForKeys(trigger.current);
-    wasOpen.current = open;
-  }, [open, inSheet]);
-
-  const close = () => {
-    setOpen(false);
-    focusForKeys(trigger.current);
-  };
-
-  const onMenuKey = (e: KeyboardEvent) => {
-    const list = items();
-    const at = list.indexOf(document.activeElement as HTMLButtonElement);
-    const move = (i: number) => list[(i + list.length) % list.length]?.focus();
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") move(at + 1);
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") move(at - 1);
-    else if (e.key === "Home") move(0);
-    else if (e.key === "End") move(list.length - 1);
-    else if (e.key === "Escape") close();
-    else if (e.key === "Tab") {
-      // A dropdown closes behind the keyboard; in the sheet Tab carries on to the close button.
-      if (!inSheet) setOpen(false);
-      return;
-    } else return;
-    e.preventDefault();
-  };
-
-  const line =
-    "flex h-10 w-full shrink-0 break-inside-avoid items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-ink-body outline-none transition hover:bg-fill-strong hover:text-ink focus-visible:bg-fill-strong focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11 max-md:h-11";
-  const row = `${line} max-md:text-base`;
+  // In the sheet on its side, a phone has the width for two columns of rows; a row never breaks across them.
+  const row = "break-inside-avoid";
   // One of the rows that pair up on an upright phone, as small tiles with the name alone so the
   // English ones fit. An odd one out at the end takes the whole width. On its side a phone has them as rows again.
-  const cell = `${line} max-md:justify-center max-md:bg-fill max-md:last:odd:col-span-2 side:justify-between side:bg-transparent side:text-base`;
+  const cell = `${row} max-md:justify-center max-md:bg-fill max-md:text-sm! max-md:last:odd:col-span-2 side:justify-start side:bg-transparent side:text-base!`;
   // A paired tile has no room for its picture.
   const cellIcon = "h-4 w-4 shrink-0 text-ink-caption max-md:hidden side:block";
   // Every row leads with its picture; the name takes the rest of the row, so a switch or a value sits at the end.
@@ -302,214 +208,124 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   // A tile's name is centred, as its picture is hidden.
   const cellLabel = `${label} max-md:text-center side:text-left`;
 
-  const list = (inSheet ? open : fold.shown) && (
-    <div
-      ref={menu}
-      inert={!inSheet && fold.closing}
-      onAnimationEnd={inSheet ? undefined : fold.onAnimationEnd}
-      id={`${id}-menu`}
-      role="menu"
-      aria-label={tr(COPY.more, lang)}
-      onKeyDown={onMenuKey}
-      className={
-        inSheet
-          ? // The sheet scrolls and has the backing. On its side a phone has the width for two columns of rows.
-            "flex flex-col gap-0.5 side:block side:columns-2 side:gap-x-3"
-          : `${fold.fold} absolute right-0 top-full z-40 mt-2 origin-top-right flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-w-56 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md`
-      }
-    >
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          setOpen(false);
-          watchGame();
-        }}
-        className={row}
-      >
-        <Play className={icon} />
-        <span className={label}>{tr(COPY.watchGame, lang)}</span>
-      </button>
-
-
-      {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
-      {sheet && (
-        <button type="button" role="menuitem" aria-haspopup="menu" data-scenes onClick={sheet.scenes} className={row}>
-          <MapPin className={icon} />
-          <span className={label}>{tr(COPY.scene, lang)}</span>
-          <span className="flex min-w-0 items-center gap-1.5 text-ink-caption">
-            <span className="truncate">{tr(SCENES[scene].name, lang)}</span>
-            <ChevronRight className="h-4 w-4 shrink-0" />
-          </span>
-        </button>
-      )}
-
-      <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong side:hidden" role="separator" />
-
-      <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={toggleDims} className={row}>
-        <Ruler className={icon} />
-        <span className={label}>{tr(COPY.dims, lang)}</span>
-        <Switch on={showDims} />
-      </button>
-
-      <button type="button" role="menuitemcheckbox" aria-checked={sound} onClick={toggleSound} className={row}>
-        <SpeakerHigh className={icon} />
-        <span className={label}>{tr(COPY.sound, lang)}</span>
-        <Switch on={sound} />
-      </button>
-
-      <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong side:hidden" role="separator" />
-
-      {/* Where to read more. An upright phone sets these two to a row, which keeps the sheet short; anywhere else they are rows like the rest. */}
-      <div role="none" className="contents max-md:grid max-md:grid-cols-2 max-md:gap-1.5 side:contents">
-        {installable && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              void install();
-            }}
-            className={cell}
-          >
-            <DownloadSimple className={cellIcon} />
-            <span className={cellLabel}>{tr(COPY.install, lang)}</span>
-          </button>
-        )}
-
-        {/* A page of its own, so it can be printed or opened on its own. */}
-        <a href={pathFor(lang, "/rules")} role="menuitem" onClick={() => setOpen(false)} className={cell}>
-          <FileText className={cellIcon} />
-          <span className={cellLabel}>{tr(COPY.rules, lang)}</span>
-        </a>
-
-        {/* The articles, once there are any in the reader's language. A new tab, so the court keeps its place. */}
-        {articlesIn(lang).length > 0 && (
-          <a
-            href={pathFor(lang, learnPath())}
-            target="_blank"
-            rel="noopener"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              track("open_article", { from: "menu", slug: "" });
-            }}
-            className={cell}
-          >
-            <BookOpenText className={cellIcon} />
-            <span className={cellLabel}>{tr(LEARN_COPY.learn, lang)}</span>
-          </a>
-        )}
-
-        {hasProgress && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              // A part of the court still open would tick the tour off again straight away.
-              useApp.setState({ selected: null });
-              resetProgress();
-              // Starting over is a first visit again: the welcome asks once more and the court hints come back.
-              resetOnboarding();
-            }}
-            className={cell}
-          >
-            <ArrowCounterClockwise className={cellIcon} />
-            <span className={cellLabel}>{tr(COPY.resetProgress, lang)}</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            setOpen(false);
-            setGuide(true);
-          }}
-          className={`${cell} md:hidden`}
-        >
-          <Question className={cellIcon} />
-          <span className={cellLabel}>{tr(COPY.guide, lang)}</span>
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            setOpen(false);
-            setChangelog(true);
-          }}
-          className={cell}
-        >
-          <Sparkle className={cellIcon} />
-          <span className={cellLabel}>{tr(COPY.changelog, lang)}</span>
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            setOpen(false);
-            setAbout(true);
-          }}
-          className={cell}
-        >
-          <Info className={cellIcon} />
-          <span className={cellLabel}>{tr(COPY.about, lang)}</span>
-        </button>
-      </div>
-    </div>
-  );
-
   return (
-    <div ref={root} className="relative">
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => setOpen(!open)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={`${id}-menu`}
-        aria-label={tr(COPY.more, lang)}
-        className={`flex h-10 w-10 items-center justify-center rounded-full text-ink ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
-          open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"
-        }`}
+    <>
+      <Menu
+        label={tr(COPY.more, lang)}
+        closeLabel={tr(COPY.close, lang)}
+        sheetClassName="side:block side:columns-2 side:gap-x-3"
+        button={(props, open) => (
+          <button
+            {...props}
+            aria-label={tr(COPY.more, lang)}
+            className={`flex h-10 w-10 items-center justify-center rounded-full pointer-coarse:h-11 pointer-coarse:w-11 ${glassTrigger(open)}`}
+          >
+            <Dots />
+          </button>
+        )}
       >
-        <Dots />
-      </button>
+        <MenuItem onSelect={watchGame} className={row}>
+          <Play className={icon} />
+          <span className={label}>{tr(COPY.watchGame, lang)}</span>
+        </MenuItem>
 
-      {sheet ? list && sheet.slot && createPortal(list, sheet.slot) : list}
+        {/* A phone has no room for the location button in the top bar, so the locations are a sheet of their own. */}
+        {phone && (
+          <MenuItem opens onSelect={() => setScenes(true)} className={row}>
+            <MapPin className={icon} />
+            <span className={label}>{tr(COPY.scene, lang)}</span>
+            <span className="flex min-w-0 items-center gap-1.5 text-ink-caption">
+              <span className="truncate">{tr(SCENES[scene].name, lang)}</span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </span>
+          </MenuItem>
+        )}
 
-      <Guide
-        open={guide}
-        onClose={() => {
-          setGuide(false);
-          focusForKeys(trigger.current);
-        }}
-      />
+        <MenuSeparator className="side:hidden" />
 
-      <Changelog
-        open={changelog}
-        onClose={() => {
-          setChangelog(false);
-          focusForKeys(trigger.current);
-        }}
-      />
+        <MenuItem checked={showDims} keepOpen onSelect={toggleDims} className={row}>
+          <Ruler className={icon} />
+          <span className={label}>{tr(COPY.dims, lang)}</span>
+          <Switch on={showDims} />
+        </MenuItem>
 
-      <About
-        open={about}
-        onClose={() => {
-          setAbout(false);
-          focusForKeys(trigger.current);
-        }}
-      />
-    </div>
+        <MenuItem checked={sound} keepOpen onSelect={toggleSound} className={row}>
+          <SpeakerHigh className={icon} />
+          <span className={label}>{tr(COPY.sound, lang)}</span>
+          <Switch on={sound} />
+        </MenuItem>
+
+        <MenuSeparator className="side:hidden" />
+
+        {/* Where to read more. An upright phone sets these to pairs, which keeps the sheet short; anywhere else they are rows like the rest. */}
+        <div role="none" className="contents max-md:grid max-md:grid-cols-2 max-md:gap-1.5 side:contents">
+          {installable && (
+            <MenuItem onSelect={() => void install()} className={cell}>
+              <DownloadSimple className={cellIcon} />
+              <span className={cellLabel}>{tr(COPY.install, lang)}</span>
+            </MenuItem>
+          )}
+
+          {/* A page of its own, so it can be printed or opened on its own. */}
+          <MenuItem href={pathFor(lang, "/rules")} className={cell}>
+            <FileText className={cellIcon} />
+            <span className={cellLabel}>{tr(COPY.rules, lang)}</span>
+          </MenuItem>
+
+          {/* The articles, once there are any in the reader's language. A new tab, so the court keeps its place. */}
+          {articlesIn(lang).length > 0 && (
+            <MenuItem
+              href={pathFor(lang, learnPath())}
+              target="_blank"
+              rel="noopener"
+              onSelect={() => track("open_article", { from: "menu", slug: "" })}
+              className={cell}
+            >
+              <BookOpenText className={cellIcon} />
+              <span className={cellLabel}>{tr(LEARN_COPY.learn, lang)}</span>
+            </MenuItem>
+          )}
+
+          {hasProgress && (
+            <MenuItem
+              onSelect={() => {
+                // A part of the court still open would tick the tour off again straight away.
+                useApp.setState({ selected: null });
+                resetProgress();
+                // Starting over is a first visit again: the welcome asks once more and the court hints come back.
+                resetOnboarding();
+              }}
+              className={cell}
+            >
+              <ArrowCounterClockwise className={cellIcon} />
+              <span className={cellLabel}>{tr(COPY.resetProgress, lang)}</span>
+            </MenuItem>
+          )}
+
+          {/* A wide screen has the ? button for this. */}
+          {phone && (
+            <MenuItem opens onSelect={() => setGuide(true)} className={cell}>
+              <Question className={cellIcon} />
+              <span className={cellLabel}>{tr(COPY.guide, lang)}</span>
+            </MenuItem>
+          )}
+
+          <MenuItem opens onSelect={() => setChangelog(true)} className={cell}>
+            <Sparkle className={cellIcon} />
+            <span className={cellLabel}>{tr(COPY.changelog, lang)}</span>
+          </MenuItem>
+
+          <MenuItem opens onSelect={() => setAbout(true)} className={cell}>
+            <Info className={cellIcon} />
+            <span className={cellLabel}>{tr(COPY.about, lang)}</span>
+          </MenuItem>
+        </div>
+      </Menu>
+
+      {phone && <SceneSheet open={scenes} onClose={() => setScenes(false)} />}
+      <Guide open={guide} onClose={() => setGuide(false)} />
+      <Changelog open={changelog} onClose={() => setChangelog(false)} />
+      <About open={about} onClose={() => setAbout(false)} />
+    </>
   );
 }

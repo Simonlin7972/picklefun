@@ -1,14 +1,13 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Modal } from "@/components/ui/primitives";
+import { DialogActions, DialogHeader, Modal } from "@/components/ui/primitives";
 import type { Game, Slot, Team } from "@/lib/scoring";
 import { DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, scoreProblem, type Setup } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
 import { FIELD, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
-const BOX = "m-auto w-[min(92vw,24rem)] rounded-2xl bg-glass-dialog p-0";
 
 /** The final score of a game nobody had a free hand to keep, typed in once it is over. */
 export function ScoreDialog({
@@ -27,7 +26,7 @@ export function ScoreDialog({
 }) {
   const titleId = useId();
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} className={BOX}>
+    <Modal open={open} onClose={onClose} labelledBy={titleId} size="md">
       {open && <ScoreForm titleId={titleId} setup={setup} start={start} onSave={onSave} onClose={onClose} />}
     </Modal>
   );
@@ -62,12 +61,7 @@ function ScoreForm({
         onSave(score);
       }}
     >
-      <div>
-        <h2 id={titleId} className="text-base font-bold">
-          輸入比分
-        </h2>
-        <p className="mt-1 text-sm text-ink-caption">打 {setup.winAt} 分。存下後這場就結束了。</p>
-      </div>
+      <DialogHeader id={titleId} title="輸入比分" sub={`打 ${setup.winAt} 分。存下後這場就結束了。`} />
       {TEAMS.map((team) => (
         <div key={team} className="flex items-center gap-2">
           <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
@@ -96,14 +90,14 @@ function ScoreForm({
       <p role="status" className={`min-h-5 text-sm ${problem?.block ? "text-error" : "text-warning"}`}>
         {problem?.text}
       </p>
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <button type="button" onClick={onClose} className={`${SECONDARY} h-11 px-5 text-sm`}>
           取消
         </button>
         <button type="submit" disabled={!filled || problem?.block} className={`${PRIMARY} h-11 px-5 text-sm disabled:opacity-40`}>
           {problem ? "還是儲存" : "儲存"}
         </button>
-      </div>
+      </DialogActions>
     </form>
   );
 }
@@ -124,7 +118,7 @@ export function RenameDialog({
 }) {
   const titleId = useId();
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} className={BOX}>
+    <Modal open={open} onClose={onClose} labelledBy={titleId} size="md">
       {open && <RenameForm titleId={titleId} setup={setup} game={game} onSave={onSave} onClose={onClose} />}
     </Modal>
   );
@@ -166,9 +160,7 @@ function RenameForm({
         onSave({ teamNames, players });
       }}
     >
-      <h2 id={titleId} className="text-base font-bold">
-        改名字
-      </h2>
+      <DialogHeader id={titleId} title="改名字" />
       {TEAMS.map((team) => {
         // Listed by where each player stands now, so the right name goes on the right person.
         const order: Slot[] = [game.right[team], (1 - game.right[team]) as Slot];
@@ -201,14 +193,14 @@ function RenameForm({
           </fieldset>
         );
       })}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <button type="button" onClick={onClose} className={`${SECONDARY} h-11 px-5 text-sm`}>
           取消
         </button>
         <button type="submit" className={`${PRIMARY} h-11 px-5 text-sm`}>
           儲存
         </button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

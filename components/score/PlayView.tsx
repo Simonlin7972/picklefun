@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { ArrowCounterClockwise, DotsThree, Question } from "@/components/ui/icons";
-import { BottomSheet, Switch, useFold, useLayout } from "@/components/ui/primitives";
+import { glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
@@ -43,9 +42,6 @@ type Props = {
 export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename, onBack }: Props) {
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const fold = useFold(menu);
-  const phone = useLayout() !== "desk";
   const [asking, setAsking] = useState(false);
   const running = match.status === "running";
   const now = useNow(running);
@@ -55,83 +51,34 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   /** Until the first rally, tapping the other team's card makes them serve first. */
   const canSwitch = running && match.rallies.length === 0;
 
-  const row =
-    "flex h-11 w-full shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium text-ink-body outline-none transition hover:bg-fill-strong hover:text-ink focus-visible:bg-fill-strong focus-visible:ring-2 focus-visible:ring-accent/70 max-md:text-base";
-
   const rows = (
     <>
-      {onBack && running && (
-        <button
-          type="button"
-          role="menuitem"
-          className={row}
-          onClick={() => {
-            setMenu(false);
-            onBack();
-          }}
-        >
-          回到輪流頁，這場繼續記
-        </button>
-      )}
-      <button
-        type="button"
-        role="menuitem"
-        className={row}
-        onClick={() => {
-          setFlipped((f) => !f);
-          setMenu(false);
-        }}
-      >
-        翻轉球場圖
-      </button>
-      <button type="button" role="menuitemcheckbox" aria-checked={voice} className={row} onClick={() => onVoice(!voice)}>
+      {onBack && running && <MenuItem onSelect={onBack}>回到輪流頁，這場繼續記</MenuItem>}
+      <MenuItem onSelect={() => setFlipped((f) => !f)}>翻轉球場圖</MenuItem>
+      <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)} className="justify-between">
         念出報分
         <Switch on={voice} />
-      </button>
+      </MenuItem>
       {(running || match.final) && (
-        <button
-          type="button"
-          role="menuitem"
-          className={row}
-          onClick={() => {
-            setMenu(false);
-            setScoring(true);
-          }}
-        >
+        <MenuItem opens onSelect={() => setScoring(true)}>
           {match.final ? "改比分" : "直接輸入比分"}
-        </button>
+        </MenuItem>
       )}
       {onRename && (
-        <button
-          type="button"
-          role="menuitem"
-          className={row}
-          onClick={() => {
-            setMenu(false);
-            setRenaming(true);
-          }}
-        >
+        <MenuItem opens onSelect={() => setRenaming(true)}>
           改名字
-        </button>
+        </MenuItem>
       )}
-      <Link role="menuitem" href="/?ch=score" className={row} onClick={() => track("open_3d", { from: "score", chapter: "score", demo: "" })}>
+      <MenuItem href="/?ch=score" onSelect={() => track("open_3d", { from: "score", chapter: "score", demo: "" })} className="justify-between">
         看不懂報分？看 3D 計分教學
         <Question className="h-4 w-4 shrink-0 text-ink-caption" />
-      </Link>
+      </MenuItem>
       {running && (
         <>
-          <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className={`${row} text-error! hover:text-fault-soft!`}
-            onClick={() => {
-              setMenu(false);
-              setAsking(true);
-            }}
-          >
+          <MenuSeparator />
+          <MenuItem opens onSelect={() => setAsking(true)} className="text-error! hover:text-fault-soft!">
             中止這場
-          </button>
+          </MenuItem>
         </>
       )}
     </>
@@ -145,33 +92,19 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           <span className="absolute left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-caption">
             打 {setup.winAt} 分・經過 <span className="font-semibold text-ink-body tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
           </span>
-          <button
-            type="button"
-            aria-label="更多"
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            onClick={() => setMenu((m) => !m)}
-            className={`ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink ring-1 backdrop-blur-md transition ${
-              menu ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"
-            }`}
+          <Menu
+            label="更多"
+            closeLabel="關閉"
+            className="relative ml-auto"
+            panelClassName="min-w-60"
+            button={(props, open) => (
+              <button {...props} aria-label="更多" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
+                <DotsThree className="h-5 w-5" />
+              </button>
+            )}
           >
-            <DotsThree className="h-5 w-5" />
-          </button>
-          {/* A wide screen drops the menu down from its button. */}
-          {fold.shown && !phone && (
-            <>
-              {menu && <button type="button" aria-label="關閉選單" tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMenu(false)} />}
-              <div
-                role="menu"
-                aria-label="更多"
-                inert={fold.closing}
-                onAnimationEnd={fold.onAnimationEnd}
-                className={`${fold.fold} absolute top-full right-0 z-40 mt-2 origin-top-right flex min-w-60 flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 shadow-xl ring-1 shadow-black/30 ring-hairline backdrop-blur-md`}
-              >
-                {rows}
-              </div>
-            </>
-          )}
+            {rows}
+          </Menu>
         </header>
 
         <div className="mt-3 grid shrink-0 grid-cols-2 gap-2 side:mt-2">
@@ -262,13 +195,6 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             </button>
           ))}
       </div>
-
-      {/* A phone brings the menu up from the bottom, where the thumb is. */}
-      <BottomSheet open={menu && phone} onClose={() => setMenu(false)} title="更多" closeLabel="關閉">
-        <div role="menu" aria-label="更多" className="flex flex-col gap-0.5">
-          {rows}
-        </div>
-      </BottomSheet>
 
       <ScoreDialog open={scoring} setup={setup} start={match.final ?? (match.rallies.length ? game.score : null)} onSave={onEnterScore} onClose={() => setScoring(false)} />
       {onRename && <RenameDialog open={renaming} setup={setup} game={game} onSave={onRename} onClose={() => setRenaming(false)} />}

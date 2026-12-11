@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ArrowsClockwise, HandTap, Keyboard, MagnifyingGlassPlus, type Icon } from "./icons";
-import { focusForKeys, PRIMARY } from "./primitives";
+import { focusForKeys, PRIMARY, useDismiss } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -120,23 +120,10 @@ export function Help({ className = "" }: { className?: string }) {
   };
 
   // Close on Escape or a click anywhere else.
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useDismiss(open, root, (how) => {
+    setOpen(false);
+    if (how === "escape") focusForKeys(button.current);
+  });
 
   return (
     <div ref={root} className={`pointer-events-auto relative ${className}`}>

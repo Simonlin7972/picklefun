@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
-import { ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
+import { DialogActions, DialogHeader, ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
 import type { Level } from "@/lib/rotation";
 
 /** The page behind the scoreboard: the loading screen's dark glow, since there is no court behind it. */
@@ -63,13 +63,11 @@ export function Confirm({
 }) {
   const titleId = useId();
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-glass-dialog p-0">
+    <Modal open={open} onClose={onClose} labelledBy={titleId}>
       <div className="flex flex-col gap-4 p-5">
-        <h2 id={titleId} className="text-base font-bold">
-          {title}
-        </h2>
+        <DialogHeader id={titleId} title={title} />
         <p className="text-sm leading-relaxed text-ink-secondary">{children}</p>
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           <button type="button" onClick={onClose} className={`${SECONDARY} h-11 px-5 text-sm`}>
             取消
           </button>
@@ -83,7 +81,7 @@ export function Confirm({
           >
             {confirmLabel}
           </button>
-        </div>
+        </DialogActions>
       </div>
     </Modal>
   );

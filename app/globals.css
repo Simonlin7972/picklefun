@@ -143,6 +143,23 @@ html:lang(ja) body {
   .sheet-in[open] { animation: backdrop-in var(--duration-fade-in) ease-out; }
 }
 
+/*
+ * On the way out (the `closing` class, held by useDialog until this ends) a popup sinks away
+ * and a sheet drops back under the edge, from wherever a pull left it, as the page brightens.
+ */
+@keyframes dialog-out {
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes sheet-out {
+  to { transform: translateY(calc(100% + 2rem)); }
+}
+@keyframes backdrop-out {
+  to { opacity: 0; }
+}
+.dialog-in.closing[open] { animation: dialog-out var(--duration-menu-out) ease-in forwards; pointer-events: none; }
+.sheet-in.closing[open] { animation: sheet-out var(--duration-menu) ease-in forwards; pointer-events: none; }
+.closing[open]::backdrop { animation: backdrop-out var(--duration-menu) ease-in forwards; }
+
 /* A dropdown menu unfolds from the corner of its button, and folds back into it: give it origin-top-left or origin-top-right. */
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(-4px) scale(0.92); }

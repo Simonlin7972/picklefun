@@ -16,7 +16,7 @@ import { Help } from "@/components/ui/Help";
 import * as Icons from "@/components/ui/icons";
 import { Logo, LOGO_HOLES } from "@/components/ui/Logo";
 import { MoreMenu } from "@/components/ui/MoreMenu";
-import { BottomSheet, CloseButton, GLASS_BUTTON, ICON_BUTTON, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
+import { BottomSheet, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
 import { ScenePicker } from "@/components/ui/ScenePicker";
 import { ScoreCall } from "@/components/ui/ScorePanel";
 import { DemoPicker, ToneCard } from "@/components/ui/shared";
@@ -648,43 +648,27 @@ function ControlsSection() {
         <p className="mt-2 text-2xs text-ink-hint">按 Tab 鍵可以看到全站統一的 lime focus ring（globals.css）。左：tabs 的第 1 格 seen、第 2 格 active、第 3 格 hover（模擬）。</p>
       </Sub>
 
-      <Sub title="選單列 Menu rows（樣式快照）" src="components/ui/MoreMenu.tsx line / row / cell">
+      <Sub title="選單列 Menu rows（真實元件）" src="primitives.tsx MenuItem · MenuSeparator · MENU_ROW">
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 ring-1 ring-hairline">
-            {[
-              [Icons.Play, "比賽模擬", null],
-              [Icons.ClipboardText, "即時計分器", null],
-              [Icons.MapPin, "場景", "台北 101"],
-            ].map(([Glyph, label, value], i) => {
-              const G = Glyph as Icons.Icon;
-              return (
-                <div key={i} className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink-body ${i === 1 ? "bg-fill-strong text-ink" : ""}`}>
-                  <G className="h-4 w-4 shrink-0 text-ink-caption" />
-                  <span className="flex-1">{label as string}</span>
-                  {value && (
-                    <span className="flex items-center gap-1.5 text-ink-caption">
-                      {value as string} <Icons.ChevronRight className="h-4 w-4" />
-                    </span>
-                  )}
-                  {i === 1 && <span className="text-3xs text-ink-hint">hover</span>}
-                </div>
-              );
-            })}
-            <div className="mx-2 my-1 h-px bg-fill-strong" />
-            <div className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink-body">
-              <Icons.SpeakerHigh className="h-4 w-4 text-ink-caption" />
-              <span className="flex-1">擊球音效</span>
+          <div role="menu" aria-label="選單列範例" className="flex flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 ring-1 ring-hairline">
+            <MenuItem>
+              <Icons.Play className="h-4 w-4 shrink-0 text-ink-caption" />
+              <span className="min-w-0 flex-1 truncate">比賽模擬</span>
+            </MenuItem>
+            <MenuItem opens>
+              <Icons.MapPin className="h-4 w-4 shrink-0 text-ink-caption" />
+              <span className="min-w-0 flex-1 truncate">場景</span>
+              <span className="flex items-center gap-1.5 text-ink-caption">
+                台北 101 <Icons.ChevronRight className="h-4 w-4" />
+              </span>
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem checked keepOpen>
+              <Icons.SpeakerHigh className="h-4 w-4 shrink-0 text-ink-caption" />
+              <span className="min-w-0 flex-1 truncate">擊球音效</span>
               <Switch on />
-            </div>
-            <div className="flex h-10 items-center gap-3 px-3 text-sm font-medium text-ink-body">
-              <Icons.Translate className="h-4 w-4 text-ink-caption" />
-              <span className="flex-1">語言</span>
-              <div className="flex items-center rounded-full bg-fill-strong p-0.5">
-                <span className="flex h-7 items-center rounded-full bg-white px-3 text-xs font-semibold text-on-accent">中文</span>
-                <span className="flex h-7 items-center rounded-full px-3 text-xs font-semibold text-ink-secondary">EN</span>
-              </div>
-            </div>
-            <div className="flex h-10 items-center rounded-xl px-3 text-sm font-medium text-error">中止這場（危險列）</div>
+            </MenuItem>
+            <MenuItem className="text-error! hover:text-fault-soft!">中止這場（危險列）</MenuItem>
           </div>
           <div>
             <p className="mb-2 text-xs text-ink-caption">手機：最後幾列兩兩成 tile（max-md:grid-cols-2），沒有圖示、置中</p>
@@ -772,13 +756,47 @@ function FeedbackSection() {
   );
 }
 
+const OVERLAY_RULES: [string, string, string, string][] = [
+  ["Menu", "按鈕往下展開（useFold 收合回按鈕）", "BottomSheet", "Language、Service、Scene、⋯、記分器 ⋯"],
+  ["Modal", "置中 dialog，寬 sm 22／md 26／lg 30rem", "BottomSheet 型態，按鈕平均寬度", "Confirm、輸入比分、改名、About、Changelog、Welcome"],
+  ["BottomSheet", "（只在手機用）", "下方 sheet，往下拉、點背景、✕、Esc 關", "遊戲設定"],
+  ["FullScreenDialog", "整頁", "整頁", "常打的球友、手指匹克成績卡"],
+  ["Help 浮窗", "按鈕上方的卡片（useDismiss）", "（手機改放在 ⋯ 裡的操作說明）", "3D 右下 ?"],
+];
+
 function OverlaySection() {
   const [modal, setModal] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [page, setPage] = useState(false);
+  const [picked, setPicked] = useState("中文");
   return (
-    <Section id="overlays" kicker="Components" title="浮層 Overlays" intro="全部是原生 <dialog>：焦點、Esc、點背景關閉都免費。桌機置中 Dialog；手機選單改由下方 BottomSheet 出現（拇指好按）。">
-      <div className="flex flex-wrap gap-3">
+    <Section
+      id="overlays"
+      kicker="Components"
+      title="浮層 Overlays"
+      intro="全部是原生 <dialog>：焦點、Esc、點背景關閉都免費。規則：置中 dialog 和下拉選單只在桌機；手機一律從下方 sheet 出現，按鈕在底部平均寬度。開關都有進出動畫。"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Menu
+          kind="listbox"
+          label="語言"
+          closeLabel="關閉"
+          caption
+          panelClassName="min-w-44"
+          button={(props, open) => (
+            <button {...props} className={`flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium ${glassTrigger(open)}`}>
+              開 Menu：{picked}
+              <Icons.ChevronDown className="h-4 w-4" />
+            </button>
+          )}
+        >
+          {["中文", "English", "日本語"].map((l) => (
+            <MenuItem key={l} selected={l === picked} onSelect={() => setPicked(l)}>
+              {l}
+            </MenuItem>
+          ))}
+        </Menu>
         <button type="button" onClick={() => setModal(true)} className={`${SECONDARY} h-11 px-5 text-sm`}>
           開 Modal
         </button>
@@ -788,22 +806,25 @@ function OverlaySection() {
         <button type="button" onClick={() => setSheet(true)} className={`${SECONDARY} h-11 px-5 text-sm`}>
           開 BottomSheet
         </button>
+        <button type="button" onClick={() => setPage(true)} className={`${SECONDARY} h-11 px-5 text-sm`}>
+          開 FullScreenDialog
+        </button>
       </div>
-      <Modal open={modal} onClose={() => setModal(false)} labelledBy="ds-modal" className="m-auto w-[min(92vw,22rem)] rounded-2xl bg-glass-dialog p-0">
+      <Modal open={modal} onClose={() => setModal(false)} labelledBy="ds-modal">
         <div className="flex flex-col gap-4 p-5">
-          <h2 id="ds-modal" className="text-base font-bold">
-            操作說明
-          </h2>
+          <DialogHeader id="ds-modal" title="操作說明" />
           <p className="text-sm leading-relaxed text-ink-secondary">拖曳旋轉視角、滾輪縮放，右上角可以換場景。</p>
-          <button type="button" onClick={() => setModal(false)} className={`${PRIMARY} h-11 self-end px-5 text-sm`}>
-            知道了
-          </button>
+          <DialogActions>
+            <button type="button" onClick={() => setModal(false)} className={`${PRIMARY} h-11 px-5 text-sm`}>
+              知道了
+            </button>
+          </DialogActions>
         </div>
       </Modal>
       <Confirm open={confirm} title="中止這場比賽？" confirmLabel="中止" onConfirm={() => {}} onClose={() => setConfirm(false)}>
         比分會保存成「未完賽」，不判勝負。
       </Confirm>
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="更多" closeLabel="關閉">
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="設定" closeLabel="關閉">
         <div className="flex flex-col gap-0.5">
           {["比賽模擬", "即時計分器", "手指匹克遊戲", "操作說明"].map((t) => (
             <button key={t} type="button" onClick={() => setSheet(false)} className="flex h-11 items-center rounded-xl px-3 text-base font-medium text-ink-body hover:bg-fill-strong">
@@ -812,11 +833,50 @@ function OverlaySection() {
           ))}
         </div>
       </BottomSheet>
+      {page && (
+        <FullScreenDialog onClose={() => setPage(false)} labelledBy="ds-page" className={PAGE}>
+          <div className="mx-auto flex max-w-lg flex-col gap-4 px-edge pt-edge">
+            <button type="button" onClick={() => setPage(false)} className={`${SECONDARY} flex h-11 w-fit items-center gap-1 pr-4 pl-2 text-sm`}>
+              <Icons.ChevronLeft className="h-5 w-5" />
+              返回
+            </button>
+            <h2 id="ds-page" className="text-2xl font-bold">
+              整頁浮層
+            </h2>
+            <p className="text-sm text-ink-caption">焦點留在裡面、Esc 返回、後面的頁面不會捲動。</p>
+          </div>
+        </FullScreenDialog>
+      )}
+
+      <Sub title="什麼時候用哪個" src="components/ui/primitives.tsx">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <thead className="text-xs text-ink-caption">
+              <tr>
+                <th className="py-2 pr-4 font-medium">元件</th>
+                <th className="py-2 pr-4 font-medium">桌機</th>
+                <th className="py-2 pr-4 font-medium">手機</th>
+                <th className="py-2 font-medium">用在</th>
+              </tr>
+            </thead>
+            <tbody>
+              {OVERLAY_RULES.map(([name, desk, phone, where]) => (
+                <tr key={name} className="border-t border-hairline align-top">
+                  <td className="py-2 pr-4 font-mono text-xs text-accent">{name}</td>
+                  <td className="py-2 pr-4 text-ink-body">{desk}</td>
+                  <td className="py-2 pr-4 text-ink-body">{phone}</td>
+                  <td className="py-2 text-ink-caption">{where}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Sub>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Sub title="Dialog 寬度" note="Confirm／Guide 22rem・計分 Dialog 24rem・About 26rem・Changelog 30rem（都 min(92vw, …)）">
+        <Sub title="Modal 寬度（桌機）" note="size sm 22rem・md 26rem・lg 30rem（都 min(92vw, …)）；手機一律是 sheet">
           <div className="flex flex-col gap-1.5">
-            {[22, 24, 26, 30].map((r) => (
+            {[22, 26, 30].map((r) => (
               <div key={r} className="h-3 rounded-full bg-fill-strong" style={{ width: `${(r / 30) * 100}%` }} />
             ))}
           </div>

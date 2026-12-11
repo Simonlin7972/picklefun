@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { ArrowsClockwise, ChevronRight, X } from "@/components/ui/icons";
 import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
-import { Modal, Segmented } from "@/components/ui/primitives";
+import { DialogHeader, Modal, Segmented } from "@/components/ui/primitives";
 import {
   addPlayer,
   begin,
@@ -548,13 +548,12 @@ function FinishDialog({ game, names, onFinish, onClose }: { game: CourtGame | nu
     onClose();
   };
   return (
-    <Modal open={game !== null} onClose={onClose} labelledBy={titleId} className="m-auto w-[min(92vw,24rem)] rounded-2xl bg-glass-dialog p-0">
+    <Modal open={game !== null} onClose={onClose} labelledBy={titleId} size="md">
       {game && (
         <div className="flex flex-col gap-2 p-5">
-          <h2 id={titleId} className="text-lg font-bold">
-            第 {game.court} 面場打完了，誰贏？
-          </h2>
-          <p className="mb-1 text-sm text-ink-caption">只用在今晚戰績，不影響誰下一場上。</p>
+          <div className="mb-1">
+            <DialogHeader id={titleId} title={`第 ${game.court} 面場打完了，誰贏？`} sub="只用在今晚戰績，不影響誰下一場上。" />
+          </div>
           {TEAMS.map((team) => (
             <button key={team} type="button" onClick={() => done(team)} className={`${SECONDARY} flex h-12 items-center gap-2 px-4 text-left text-base font-semibold`}>
               <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />

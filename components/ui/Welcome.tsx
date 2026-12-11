@@ -213,27 +213,29 @@ export function Welcome() {
         if (shownNow.current && !useOnboarding.getState().intent) pick("skip");
       }}
       labelledBy={`${id}-title`}
-      className="m-auto w-[min(26rem,calc(100vw-1.5rem))] rounded-3xl bg-glass-dialog p-5 backdrop-blur-md md:p-6"
+      size="md"
     >
-      <h2 id={`${id}-title`} className="text-xl font-bold leading-snug">
-        <Greeting />
-        <span className="block">{tr(COPY.question, lang)}</span>
-      </h2>
-      <p className="mt-1 text-sm text-ink-caption">{tr(COPY.sub, lang)}</p>
-      <div className="mt-4 flex flex-col gap-2">
-        <button type="button" autoFocus onClick={() => pick("new")} className={ROW}>
-          <Row icon={Sparkle} title={COPY.newTitle} sub={COPY.newSub} />
+      <div className="p-5 md:p-6">
+        <h2 id={`${id}-title`} className="text-xl font-bold leading-snug">
+          <Greeting />
+          <span className="block">{tr(COPY.question, lang)}</span>
+        </h2>
+        <p className="mt-1 text-sm text-ink-caption">{tr(COPY.sub, lang)}</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <button type="button" autoFocus onClick={() => pick("new")} className={ROW}>
+            <Row icon={Sparkle} title={COPY.newTitle} sub={COPY.newSub} />
+          </button>
+          <button type="button" onClick={() => pick("knows")} className={ROW}>
+            <Row icon={FileText} title={COPY.knowsTitle} sub={COPY.knowsSub} />
+          </button>
+          <Link href="/score" onClick={() => pick("score")} className={ROW}>
+            <Row icon={ClipboardText} title={COPY.scoreTitle} sub={COPY.scoreSub} />
+          </Link>
+        </div>
+        <button type="button" onClick={() => pick("skip")} className={`${SECONDARY} mt-3 h-11 w-full px-5 text-sm`}>
+          {tr(COPY.skip, lang)}
         </button>
-        <button type="button" onClick={() => pick("knows")} className={ROW}>
-          <Row icon={FileText} title={COPY.knowsTitle} sub={COPY.knowsSub} />
-        </button>
-        <Link href="/score" onClick={() => pick("score")} className={ROW}>
-          <Row icon={ClipboardText} title={COPY.scoreTitle} sub={COPY.scoreSub} />
-        </Link>
       </div>
-      <button type="button" onClick={() => pick("skip")} className={`${SECONDARY} mt-3 h-11 w-full px-5 text-sm`}>
-        {tr(COPY.skip, lang)}
-      </button>
     </Modal>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, ChevronLeft, X } from "@/components/ui/icons";
+import { FullScreenDialog } from "@/components/ui/primitives";
 import { lastNight, type Friend } from "@/lib/friends";
 import type { Level } from "@/lib/rotation";
 import { FIELD, LEVEL_LABEL, LevelChip, PAGE, PRIMARY, SECONDARY } from "./ui";
@@ -36,18 +37,6 @@ export function FriendPicker({
   const [query, setQuery] = useState("");
   const [managing, setManaging] = useState(false);
 
-  // The page covers the form: Escape goes back, and the form behind does not scroll.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = overflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
   const q = query.trim().toLowerCase();
   const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
   const free = (name: string) => !taken.includes(name);
@@ -56,7 +45,8 @@ export function FriendPicker({
   const toggle = (name: string) => setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : full ? p : [...p, name]));
 
   return (
-    <div className={`fixed inset-0 z-40 overflow-y-auto ${PAGE}`} role="dialog" aria-modal="true" aria-labelledby="friend-picker-title">
+    // The page covers the form: Escape goes back, and the form behind does not scroll.
+    <FullScreenDialog onClose={onClose} labelledBy="friend-picker-title" className={PAGE}>
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-edge pt-edge">
         <header className="flex items-center justify-between gap-2">
           <button type="button" onClick={onClose} className={`${SECONDARY} flex h-11 items-center gap-1 pr-4 pl-2 text-sm`}>
@@ -145,6 +135,6 @@ export function FriendPicker({
           </div>
         )}
       </div>
-    </div>
+    </FullScreenDialog>
   );
 }

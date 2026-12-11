@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import { CHAPTERS, LESSONS } from "@/lib/chapters";
 import { useProgress } from "@/lib/progress";
-import { SCENE_LIST } from "@/lib/scenes";
 import { SHEETS, useSheet, type Sheet } from "@/lib/sheet";
 import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
@@ -17,7 +16,7 @@ import { PositionPanel } from "./PositionPanel";
 import { StrokesPanel } from "./StrokesPanel";
 import { ServiceSwitcher } from "./ServiceSwitcher";
 import { LanguagePicker } from "./LanguagePicker";
-import { MoreMenu, type MenuSheet } from "./MoreMenu";
+import { MoreMenu } from "./MoreMenu";
 import { NextChapter } from "./NextChapter";
 import { QuizPanel } from "./QuizPanel";
 import { ScenePicker } from "./ScenePicker";
@@ -28,7 +27,7 @@ import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
 import { Welcome } from "./Welcome";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
-import { CloseButton, focusForKeys } from "./primitives";
+import { CloseButton, focusForKeys, followDrag } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -58,18 +57,15 @@ const COPY = {
   },
   doneMark: { zh: "已看完", en: "done", ja: "完了", vi: "đã xem", es: "visto" },
   chapters: { zh: "章節", en: "Chapters", ja: "章", vi: "Chương", es: "Capítulos" },
-  more: { zh: "更多選項", en: "More options", ja: "その他のオプション", vi: "Thêm tùy chọn", es: "Más opciones" },
   chapterList: { zh: "選擇章節", en: "Choose a chapter", ja: "章を選ぶ", vi: "Chọn chương", es: "Elige un capítulo" },
   prevChapter: { zh: "上一章", en: "Previous chapter", ja: "前の章", vi: "Chương trước", es: "Capítulo anterior" },
   nextChapter: { zh: "下一章", en: "Next chapter", ja: "次の章", vi: "Chương sau", es: "Capítulo siguiente" },
   close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
-  back: { zh: "返回", en: "Back", ja: "戻る", vi: "Quay lại", es: "Volver" },
-  scenes: { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" },
   pullUp: { zh: "展開說明", en: "Show more of the lesson", ja: "説明を広げる", vi: "Mở rộng phần giải thích", es: "Ver más de la lección" },
   pullDown: { zh: "收起說明", en: "Show less of the lesson", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ver menos de la lección" },
 } satisfies Record<string, Bilingual>;
 
-function TopBar({ menu, fold, onSwitcher }: { menu?: MenuSheet; fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {
+function TopBar({ fold, onSwitcher }: { fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {
   return (
     <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
@@ -80,12 +76,12 @@ function TopBar({ menu, fold, onSwitcher }: { menu?: MenuSheet; fold?: ReactNode
       {fold && <div className="pointer-events-auto pointer-fine:hidden">{fold}</div>}
       </div>
       <div className="pointer-events-auto flex items-center justify-end gap-1.5 md:gap-2">
-        {/* On a phone the locations are inside the ⋯ menu, and the menu opens in the sheet. */}
+        {/* On a phone the locations are inside the ⋯ menu. */}
         <div className="hidden md:block">
           <ScenePicker />
         </div>
         <LanguagePicker />
-        <MoreMenu sheet={menu} />
+        <MoreMenu />
       </div>
     </header>
   );
@@ -255,23 +251,12 @@ function ProgressLine() {
 }
 
 /**
- * The top of the sheet while it shows the chapters or the menu: what is showing, and the way back
- * to the lesson. A page opened from the menu also has a way back to the menu.
+ * The top of the sheet while it shows the chapters: what is showing, and the way back to the lesson.
  */
-function SheetHead({ title, onClose, onBack }: { title: string; onClose: () => void; onBack?: () => void }) {
+function SheetHead({ title, onClose }: { title: string; onClose: () => void }) {
   const lang = useLang();
   return (
-    <div className={`flex items-center gap-1 ${onBack ? "" : "pl-2.5"}`}>
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={tr(COPY.back, lang)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-body transition hover:bg-fill-strong hover:text-ink"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-      )}
+    <div className="flex items-center gap-1 pl-2.5">
       <h2 className="min-w-0 flex-1 truncate text-lg font-bold leading-tight text-ink">{title}</h2>
       <CloseButton label={tr(COPY.close, lang)} onClick={onClose} />
     </div>
@@ -319,37 +304,6 @@ function ChapterListBody({ onPick }: { onPick: (id: ChapterId) => void }) {
   );
 }
 
-/** The locations, as the menu's second page on a phone. Picking one goes back to the lesson to show it. */
-function SceneListBody({ onPick }: { onPick: (scene: (typeof SCENE_LIST)[number]["id"]) => void }) {
-  const lang = useLang();
-  const scene = useApp((s) => s.scene);
-  return (
-    <ol className="flex flex-col gap-1 side:grid side:grid-flow-col side:grid-cols-2 side:grid-rows-3">
-      {SCENE_LIST.map((s) => {
-        const active = s.id === scene;
-        return (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => onPick(s.id)}
-              aria-current={active ? "true" : undefined}
-              className={`flex h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left transition ${
-                active ? "bg-accent text-on-accent" : "text-ink hover:bg-fill-strong"
-              }`}
-            >
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="text-base font-semibold whitespace-nowrap">{tr(s.name, lang)}</span>
-                {altOf(lang, s.name) && <span className={`truncate text-xs pointer-coarse:hidden ${active ? "text-slate-700" : "text-ink-caption"}`}>{altOf(lang, s.name)}</span>}
-              </span>
-              {active && <Check className="h-4 w-4 shrink-0" />}
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 /** How tall the sheet stands at each stop. The first is as tall as its controls, up to a limit. */
 /** The lesson's card: the panel on a wide screen, the box under the handle on a phone. */
 const CARD = "rounded-2xl bg-glass-sheet ring-1 ring-hairline backdrop-blur-md";
@@ -366,15 +320,13 @@ const SHEET_SIZE: Record<Sheet, string> = {
  */
 const COLUMN_SIZE: Record<Sheet, string> = { peek: "max-h-full", half: "h-full", full: "h-full" };
 
-/** What a phone's sheet is showing: the lesson, the list of chapters, the ⋯ menu, or the menu's page of locations. */
-type View = "lesson" | "list" | "menu" | "scenes";
+/** What a phone's sheet is showing: the lesson, or the list of chapters. */
+type View = "lesson" | "list";
 
 /** The parts of the sheet that fade out and back in when it changes what it shows. */
 const FADING = "[data-fade]";
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A drag has to travel this far before it counts, so a tap on the header stays a tap. */
-const DRAG_START = 8;
 /** A drag this long moves the sheet one stop even if it is let go nearer the stop it came from. */
 const DRAG_COMMIT = 48;
 
@@ -393,13 +345,10 @@ export function Hud() {
   const sheet = useSheet((s) => s.at);
   const setSheet = useSheet((s) => s.set);
   const setChapter = useApp((s) => s.setChapter);
-  const setScene = useApp((s) => s.setScene);
   const [wanted, setWanted] = useState<View>("lesson");
-  // Only a phone's sheet shows anything but the lesson; a wide screen has tabs for the chapters and a popup for the menu.
+  // Only a phone's sheet shows anything but the lesson; a wide screen has tabs for the chapters.
   const view: View = phone ? wanted : "lesson";
   const away = view !== "lesson";
-  // Where the ⋯ menu puts its rows. It is always in the sheet, so the rows arrive in the same pass that shows them.
-  const [menuSlot, setMenuSlot] = useState<HTMLDivElement | null>(null);
   const panel = useRef<HTMLElement>(null);
   // The fades that are clearing the sheet before it changes what it shows.
   const fading = useRef<Animation[]>([]);
@@ -484,11 +433,10 @@ export function Hud() {
     }
   }, [view, settle]);
   useLayoutEffect(() => settle(null), [sheet, settle]);
-  // The menu's own pages step back to the menu; anything else goes back to the lesson.
-  const back = () => showView(view === "scenes" ? "menu" : "lesson");
+  const back = () => showView("lesson");
 
   // The keyboard follows the swap: into a list at the chapter or location in use, and back to
-  // whatever opened it. The menu looks after its own. Escape steps back, as it would from a dialog.
+  // whatever opened it. Escape steps back, as it would from a dialog.
   const onEscape = useEffectEvent(back);
   const lastView = useRef<View>("lesson");
   useEffect(() => {
@@ -500,8 +448,7 @@ export function Hud() {
       if (was === "list") focusForKeys(el.querySelector<HTMLElement>("h1 button"));
       return;
     }
-    if (view === "list" || view === "scenes") focusForKeys(el.querySelector<HTMLElement>("ol [aria-current]"));
-    if (view === "menu" && was === "scenes") focusForKeys(el.querySelector<HTMLElement>("[data-scenes]"));
+    focusForKeys(el.querySelector<HTMLElement>("ol [aria-current]"));
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onEscape();
     };
@@ -514,7 +461,7 @@ export function Hud() {
     const el = panel.current;
     if (!el) return;
     const measure = () => {
-      // The chapter list and the menu are short visits over a dimmed court, so the camera stays where the lesson left it.
+      // The chapter list is a short visit over a dimmed court, so the camera stays where the lesson left it.
       if (el.dataset.view !== undefined) return;
       const box = el.getBoundingClientRect();
       useSheet.setState({ height: box.height, right: box.right });
@@ -531,61 +478,41 @@ export function Hud() {
   };
 
   // Dragging the sheet's header resizes it under the finger; letting go settles on the nearest stop.
-  // The drag is followed on the window, so it carries on when the finger leaves the header.
+  // A small wobble is still a tap on one of the header's buttons.
   const onDragStart = (down: ReactPointerEvent) => {
     const el = panel.current;
     if (!el) return;
-    const startY = down.clientY;
     const startHeight = el.getBoundingClientRect().height;
-    let active = false;
-
-    const move = (e: PointerEvent) => {
-      const dy = e.clientY - startY;
-      if (!active) {
-        // A small wobble is still a tap on one of the header's buttons.
-        if (Math.abs(dy) < DRAG_START) return;
-        active = true;
-        // While it is being pulled the whole lesson shows, so there is something to uncover.
-        if (el.dataset.sheet === "peek") el.dataset.sheet = "half";
-        el.style.maxHeight = "100%";
-      }
-      el.style.height = `${Math.max(96, startHeight - dy)}px`;
-    };
-
-    const end = (e: PointerEvent) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      if (!active) return;
-      // Letting go must not also press whatever is under the finger.
-      const swallow = (click: MouseEvent) => {
-        click.stopPropagation();
-        click.preventDefault();
-      };
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
-
-      const at = useSheet.getState().at;
-      const dy = e.clientY - startY;
-      const now = el.getBoundingClientRect();
-      const half = window.innerHeight * 0.5;
-      const full = el.parentElement?.clientHeight ?? window.innerHeight;
-      let next: Sheet = now.height > (half + full) / 2 ? "full" : now.height > half * 0.7 ? "half" : "peek";
-      if (next === at && Math.abs(dy) > DRAG_COMMIT) {
-        next = SHEETS[Math.min(SHEETS.length - 1, Math.max(0, SHEETS.indexOf(at) + (dy < 0 ? 1 : -1)))];
-      }
-      // A column has two sizes, so the direction of a pull that went far enough picks one.
-      if (column) next = Math.abs(dy) > DRAG_COMMIT ? (dy < 0 ? "half" : "peek") : at;
-      el.style.height = el.style.maxHeight = "";
-      el.dataset.sheet = next;
-      from.current = now;
-      if (next === at) settle(null);
-      else setSheet(next);
-    };
-
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    let started = false;
+    followDrag(
+      down,
+      (dy) => {
+        if (!started) {
+          started = true;
+          // While it is being pulled the whole lesson shows, so there is something to uncover.
+          if (el.dataset.sheet === "peek") el.dataset.sheet = "half";
+          el.style.maxHeight = "100%";
+        }
+        el.style.height = `${Math.max(96, startHeight - dy)}px`;
+      },
+      (dy) => {
+        const at = useSheet.getState().at;
+        const now = el.getBoundingClientRect();
+        const half = window.innerHeight * 0.5;
+        const full = el.parentElement?.clientHeight ?? window.innerHeight;
+        let next: Sheet = now.height > (half + full) / 2 ? "full" : now.height > half * 0.7 ? "half" : "peek";
+        if (next === at && Math.abs(dy) > DRAG_COMMIT) {
+          next = SHEETS[Math.min(SHEETS.length - 1, Math.max(0, SHEETS.indexOf(at) + (dy < 0 ? 1 : -1)))];
+        }
+        // A column has two sizes, so the direction of a pull that went far enough picks one.
+        if (column) next = Math.abs(dy) > DRAG_COMMIT ? (dy < 0 ? "half" : "peek") : at;
+        el.style.height = el.style.maxHeight = "";
+        el.dataset.sheet = next;
+        from.current = now;
+        if (next === at) settle(null);
+        else setSheet(next);
+      },
+    );
   };
 
   // On a phone the lesson is always laid out; a wide screen can fold its panel down to the title.
@@ -593,17 +520,6 @@ export function Hud() {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]">
       <TopBar
-        menu={
-          phone
-            ? {
-                // The menu stays open behind its page of locations, so it keeps its place for the way back.
-                open: view === "menu" || view === "scenes",
-                slot: menuSlot,
-                show: (on) => showView(on ? "menu" : "lesson"),
-                scenes: () => showView("scenes"),
-              }
-            : undefined
-        }
         fold={!phone && open ? <PanelToggle onToggle={toggle} /> : undefined}
         onSwitcher={phone ? undefined : onSwitcher}
       />
@@ -611,7 +527,7 @@ export function Hud() {
       <div className="hidden md:block">
         <ScoreBanner />
       </div>
-      {/* While the sheet shows the chapters or the menu the court dims, and a tap on it goes back to the lesson. */}
+      {/* While the sheet shows the chapters the court dims, and a tap on it goes back to the lesson. */}
       {phone && (
         <div
           aria-hidden
@@ -665,9 +581,8 @@ export function Hud() {
               <div data-fade>
                 {away ? (
                   <SheetHead
-                    title={tr(view === "menu" ? COPY.more : view === "scenes" ? COPY.scenes : COPY.chapters, lang)}
+                    title={tr(COPY.chapters, lang)}
                     onClose={() => showView("lesson")}
-                    onBack={view === "scenes" ? back : undefined}
                   />
                 ) : (
                   <>
@@ -685,10 +600,10 @@ export function Hud() {
                 <ProgressBar />
               </div>
               <div className="flex items-center justify-between gap-3">
-                <h1 className={`min-w-0 font-bold leading-tight text-ink ${open ? "text-2xl" : "text-base"}`}>
+                <h2 className={`min-w-0 font-bold leading-tight text-ink ${open ? "text-2xl" : "text-base"}`}>
                   {/* The chapter's name in the reader's language only; the terms in English stay with the steps. */}
                   {tr(meta.title, lang)}
-                </h1>
+                </h2>
                 {!open && <PanelToggle onToggle={toggle} />}
               </div>
             </>
@@ -710,13 +625,6 @@ export function Hud() {
               <ChapterListBody onPick={(id) => showView("lesson", () => setChapter(id))} />
             </div>
           )}
-          {view === "scenes" && (
-            <div data-fade className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1">
-              <SceneListBody onPick={(id) => showView("lesson", () => setScene(id))} />
-            </div>
-          )}
-          {/* The ⋯ menu fills this in from the top bar, where its button is. */}
-          {phone && <div ref={setMenuSlot} data-fade className={view === "menu" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 side:pb-1" : "hidden"} />}
           </div>
         </section>
         {!phone && open && <EdgeFold onToggle={toggle} />}

@@ -1,8 +1,27 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type AnimationEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type AnimationEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
+} from "react";
 import { layoutOf, type Layout } from "@/lib/sheet";
-import { X } from "./icons";
+import { Check, X } from "./icons";
 
 /*
  * The site's plain controls. They know nothing of the 3D lessons, so any page can use
@@ -78,41 +97,178 @@ export function CloseButton({ label, onClick, className = "" }: { label: string;
   );
 }
 
-/** A popup over the page: a native modal dialog, so focus and Escape are handled for free. */
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Opens and closes a native dialog as `open` says. Closing plays its way out (the `closing`
+ * class, see globals.css) before the dialog really closes, and opening again on the way out
+ * takes it straight back.
+ */
+function useDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean, onShow?: (d: HTMLDialogElement) => void) {
+  const show = useEffectEvent((d: HTMLDialogElement) => onShow?.(d));
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open) {
+      d.classList.remove("closing");
+      if (!d.open) {
+        show(d);
+        showDialog(d);
+      }
+      return;
+    }
+    if (!d.open) return;
+    if (reducedMotion()) return void d.close();
+    d.classList.add("closing");
+    const finish = () => {
+      if (!d.classList.contains("closing")) return;
+      d.classList.remove("closing");
+      d.close();
+    };
+    const onEnd = (e: globalThis.AnimationEvent) => {
+      if (e.target === d) finish();
+    };
+    d.addEventListener("animationend", onEnd);
+    // In case the animation never runs, as in a tab in the background.
+    const late = setTimeout(finish, 400);
+    return () => {
+      d.removeEventListener("animationend", onEnd);
+      clearTimeout(late);
+    };
+  }, [ref, open]);
+}
+
+/** What a native dialog does on its own, told to the page instead: Escape and a click on the dimmed page ask it to close. */
+const dialogEvents = (onClose: () => void) => ({
+  // Escape goes through the page, so the dialog can play its way out.
+  onCancel: (e: SyntheticEvent) => {
+    e.preventDefault();
+    onClose();
+  },
+  onClose,
+  // A click on the dimmed page lands on the dialog itself, outside its content box.
+  onClick: (e: ReactMouseEvent) => {
+    if (e.target === e.currentTarget) onClose();
+  },
+});
+
+/** A phone's sheet: along the bottom, where the thumb is, clear of the home bar. */
+const SHEET_BOX =
+  "sheet-in m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-lg";
+
+const MODAL_WIDTH = { sm: "w-[min(92vw,22rem)]", md: "w-[min(92vw,26rem)]", lg: "w-[min(92vw,30rem)]" } as const;
+
+/**
+ * A popup over the page, as a native modal dialog, so focus and Escape are handled for free.
+ * A wide screen has it in the middle; a phone has it as a sheet from the bottom.
+ * Its buttons go in DialogActions, at its foot.
+ */
 export function Modal({
   open,
   onClose,
   labelledBy,
+  size = "sm",
   className = "",
   children,
 }: {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
+  size?: keyof typeof MODAL_WIDTH;
   className?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) showDialog(d);
-    if (!open && d.open) d.close();
-  }, [open]);
+  const phone = useLayout() !== "desk";
+  useDialog(ref, open);
 
   return (
     <dialog
       ref={ref}
       aria-labelledby={labelledBy}
-      onClose={onClose}
+      {...dialogEvents(onClose)}
       // The HUD lets clicks through to the court everywhere but its own controls, and a dialog
       // opened from inside it would inherit that, so it takes its clicks back.
-      // A click on the backdrop lands on the dialog itself, outside its content box.
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      className={`pointer-events-auto rounded-2xl p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim open:flex open:flex-col ${
+        phone ? `${SHEET_BOX} bg-slate-900` : `dialog-in m-auto max-h-[min(85dvh,40rem)] bg-glass-dialog backdrop:backdrop-blur-sm ${MODAL_WIDTH[size]}`
+      } ${className}`}
+    >
+      {children}
+    </dialog>
+  );
+}
+
+/** A dialog's title, with a line under it and its ✕ if it has them. */
+export function DialogHeader({
+  id,
+  title,
+  sub,
+  onClose,
+  closeLabel = "",
+}: {
+  id: string;
+  title: ReactNode;
+  sub?: ReactNode;
+  onClose?: () => void;
+  closeLabel?: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <h2 id={id} className="text-lg leading-tight font-bold tracking-tight">
+          {title}
+        </h2>
+        {sub && <p className="mt-1 text-sm text-ink-caption">{sub}</p>}
+      </div>
+      {onClose && <CloseButton label={closeLabel} onClick={onClose} className="-mt-2.5 -mr-2.5" />}
+    </div>
+  );
+}
+
+/** A dialog's buttons, at its foot: along the right on a wide screen, sharing the width equally on a phone. */
+export function DialogActions({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`flex gap-2 md:justify-end max-md:*:flex-1 ${className}`}>{children}</div>;
+}
+
+/**
+ * A page over the page, as a native modal dialog: focus stays in it, Escape closes it, and the
+ * page behind does not scroll. Render it while it is open.
+ */
+export function FullScreenDialog({
+  onClose,
+  labelledBy,
+  label,
+  className = "",
+  children,
+}: {
+  onClose: () => void;
+  labelledBy?: string;
+  label?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    showDialog(d);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+      if (d.open) d.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={labelledBy}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
       }}
-      className={`dialog-in pointer-events-auto text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim backdrop:backdrop-blur-sm ${className}`}
+      className={`pointer-events-auto fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain p-0 text-ink backdrop:bg-transparent ${className}`}
     >
       {children}
     </dialog>
@@ -128,10 +284,47 @@ const subscribeResize = (onChange: () => void) => {
 export const useLayout = (): Layout =>
   useSyncExternalStore(subscribeResize, () => layoutOf(window.innerWidth, window.innerHeight), () => "desk");
 
-/** A pull on the sheet's top has to travel this far before it counts, so a tap there stays a tap. */
-const PULL_START = 8;
+/** A pull has to travel this far before it counts, so a tap stays a tap. */
+export const PULL_START = 8;
 /** A pull this far down lets the sheet go. */
 const PULL_DISMISS = 72;
+
+/** After a drag, the click that letting go would make is swallowed, so it does not also press whatever is under the finger. */
+export function swallowNextClick() {
+  const swallow = (click: globalThis.MouseEvent) => {
+    click.stopPropagation();
+    click.preventDefault();
+  };
+  window.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
+/**
+ * Follows a drag that starts on an element, on the window, so it carries on when the finger
+ * leaves it. `move` hears how far it has gone from the start; `end` hears the same when it is let
+ * go. A drag shorter than PULL_START never starts and leaves the tap alone.
+ */
+export function followDrag(down: ReactPointerEvent, move: (dy: number, e: PointerEvent) => void, end: (dy: number, e: PointerEvent) => void) {
+  const startY = down.clientY;
+  let started = false;
+  const onMove = (e: PointerEvent) => {
+    const dy = e.clientY - startY;
+    if (!started && Math.abs(dy) < PULL_START) return;
+    started = true;
+    move(dy, e);
+  };
+  const onEnd = (e: PointerEvent) => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onEnd);
+    window.removeEventListener("pointercancel", onEnd);
+    if (!started) return;
+    swallowNextClick();
+    end(e.clientY - startY, e);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onEnd);
+  window.addEventListener("pointercancel", onEnd);
+}
 
 /**
  * A sheet that comes up from the bottom of a phone, where the thumb reaches: a handle, a
@@ -152,21 +345,15 @@ export function BottomSheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) {
-      // A sheet that was pulled away last time starts back in its place.
-      d.style.transform = d.style.transition = "";
-      showDialog(d);
-    }
-    if (!open && d.open) d.close();
-  }, [open]);
+  const scroller = useRef<HTMLDivElement>(null);
+  useDialog(ref, open, (d) => {
+    // A sheet that was pulled away last time starts back in its place, scrolled to the top.
+    d.style.transform = d.style.transition = "";
+    scroller.current?.scrollTo({ top: 0 });
+  });
 
   // The handle is only for a sheet with more than fits, where it says there is more to pull up
   // and scroll; a short one goes without. Measured while it is open, as its rows come and go.
-  const scroller = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
   useEffect(() => {
     const el = scroller.current;
@@ -179,49 +366,30 @@ export function BottomSheet({
     return () => watch.disconnect();
   }, [open]);
 
-  // The sheet follows a pull on its top. The pull is followed on the window, so it carries on when the finger leaves the sheet.
+  // The sheet follows a pull down on its top.
   const onPull = (down: ReactPointerEvent) => {
     const d = ref.current;
     if (!d) return;
-    const startY = down.clientY;
-    let dy = 0;
-    const move = (e: PointerEvent) => {
-      dy = Math.max(0, e.clientY - startY);
-      if (dy < PULL_START) return;
-      d.style.transition = "none";
-      d.style.transform = `translateY(${dy}px)`;
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      if (dy < PULL_START) return;
-      // Letting go must not also press whatever is under the finger.
-      const swallow = (click: MouseEvent) => {
-        click.stopPropagation();
-        click.preventDefault();
-      };
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
-      if (dy > PULL_DISMISS) return onClose();
-      d.style.transition = "transform 0.2s ease-out";
-      d.style.transform = "";
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    followDrag(
+      down,
+      (dy) => {
+        d.style.transition = "none";
+        d.style.transform = `translateY(${Math.max(0, dy)}px)`;
+      },
+      (dy) => {
+        if (dy > PULL_DISMISS) return onClose();
+        d.style.transition = "transform 0.2s ease-out";
+        d.style.transform = "";
+      },
+    );
   };
 
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
-      // A click on the dimmed page lands on the dialog itself, outside its content.
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="sheet-in pointer-events-auto m-0 mx-auto mt-auto mb-[max(var(--edge),env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] w-[calc(100%-2*var(--edge))] max-w-none flex-col bg-transparent md:max-w-lg p-0 text-ink backdrop:bg-scrim open:flex"
+      {...dialogEvents(onClose)}
+      className={`${SHEET_BOX} pointer-events-auto flex-col bg-transparent p-0 text-ink backdrop:bg-scrim open:flex`}
     >
       {/* The handle floats just above the card, on the dimmed page. The ✕ is the button; the handle is the same thing for a finger. */}
       {scrolls && (
@@ -242,6 +410,301 @@ export function BottomSheet({
       </div>
     </dialog>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Menus: a dropdown from their button on a wide screen, a sheet on a phone. */
+
+/** The glass of a round or pill button in a top bar, lit while what it opens is open. */
+export const glassTrigger = (open: boolean) =>
+  `text-ink ring-1 backdrop-blur-md transition ${open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"}`;
+
+/** A row of a menu or a list to pick from. */
+export const MENU_ROW =
+  "flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11 max-md:h-11 max-md:text-base";
+const ROW_IDLE = "text-ink-body hover:bg-fill-strong hover:text-ink focus-visible:bg-fill-strong";
+const ROW_PICKED = "bg-accent text-on-accent";
+
+/** A menu does things (`menuitem`); a list picks one of its options (`option`). */
+type MenuKind = "menu" | "listbox";
+const MenuContext = createContext<{ kind: MenuKind; close: () => void }>({ kind: "menu", close: () => {} });
+
+const ITEM = "[data-menu-item]:not([disabled])";
+/** The row the keyboard starts on: the one picked or the page in use, or else the first. */
+const startRow = (list: HTMLElement | null) =>
+  list?.querySelector<HTMLElement>(`${ITEM}[aria-selected="true"], ${ITEM}[aria-current]`) ?? list?.querySelector<HTMLElement>(ITEM);
+
+/** The arrow keys move through the rows, Home and End to the ends, and Escape closes. */
+function rowKeys(e: ReactKeyboardEvent<HTMLElement>, close: () => void, onTab: () => void) {
+  const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(ITEM));
+  const at = rows.indexOf(document.activeElement as HTMLElement);
+  const move = (i: number) => rows[(i + rows.length) % rows.length]?.focus();
+  if (e.key === "ArrowDown" || e.key === "ArrowRight") move(at + 1);
+  else if (e.key === "ArrowUp" || e.key === "ArrowLeft") move(at - 1);
+  else if (e.key === "Home") move(0);
+  else if (e.key === "End") move(rows.length - 1);
+  else if (e.key === "Escape") close();
+  else if (e.key === "Tab") return onTab();
+  else return;
+  e.preventDefault();
+}
+
+/** Closes a popup on a press anywhere outside `root`, or on Escape wherever the focus is. */
+export function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, onDismiss: (how: "away" | "escape") => void) {
+  const dismiss = useEffectEvent(onDismiss);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) dismiss("away");
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss("escape");
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open, root]);
+}
+
+/** What a menu's button needs: spread it on the <button>. */
+export type MenuButtonProps = {
+  ref: RefObject<HTMLButtonElement | null>;
+  type: "button";
+  onClick: () => void;
+  onKeyDown: (e: ReactKeyboardEvent) => void;
+  "aria-haspopup": "dialog" | "menu" | "listbox";
+  "aria-expanded": boolean;
+  "aria-controls"?: string;
+};
+
+/**
+ * A button that opens a menu or a list of options: dropped down from the button on a wide
+ * screen, and in a sheet from the bottom on a phone. The rows are MenuItems; the menu closes
+ * on a pick, a press outside it, or Escape, and the keyboard goes back to the button.
+ */
+export function Menu({
+  label,
+  closeLabel,
+  kind = "menu",
+  align = "right",
+  caption = false,
+  className = "relative",
+  panelClassName = "min-w-56",
+  sheetClassName = "",
+  onOpenChange,
+  button,
+  children,
+}: {
+  /** The menu's name: the sheet's title, and what a screen reader calls the list. */
+  label: string;
+  closeLabel: string;
+  kind?: MenuKind;
+  /** Which edge of the button the dropdown lines up with. */
+  align?: "left" | "right";
+  /** Show the name in small type at the top of the dropdown. */
+  caption?: boolean;
+  /** Places the button, and must position it (relative, absolute or fixed) for the dropdown to hang below it. */
+  className?: string;
+  /** The dropdown's width. */
+  panelClassName?: string;
+  /** How the rows are laid out in the sheet. */
+  sheetClassName?: string;
+  /** Told each time the menu opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+  button: (props: MenuButtonProps, open: boolean) => ReactNode;
+  children: ReactNode;
+}) {
+  const phone = useLayout() !== "desk";
+  const [open, setOpen] = useState(false);
+  const fold = useFold(open && !phone);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  const told = useRef(false);
+  const tell = useEffectEvent((o: boolean) => onOpenChange?.(o));
+  useEffect(() => {
+    if (open === told.current) return;
+    told.current = open;
+    tell(open);
+  }, [open]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    focusForKeys(trigger.current);
+  }, []);
+  const ctx = useMemo(() => ({ kind, close }), [kind, close]);
+
+  useDismiss(open && !phone, root, (how) => (how === "escape" ? close() : setOpen(false)));
+  // The keyboard opens on the row in use.
+  useEffect(() => {
+    if (open && !phone) focusForKeys(startRow(list.current));
+  }, [open, phone]);
+
+  const props: MenuButtonProps = {
+    ref: trigger,
+    type: "button",
+    onClick: () => setOpen((o) => !o),
+    onKeyDown: (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      setOpen(true);
+    },
+    "aria-haspopup": phone ? "dialog" : kind,
+    "aria-expanded": open,
+    "aria-controls": phone ? undefined : `${id}-list`,
+  };
+
+  return (
+    <div ref={root} className={className}>
+      {button(props, open)}
+      {!phone && fold.shown && (
+        <MenuContext value={ctx}>
+          <div
+            ref={list}
+            id={`${id}-list`}
+            role={kind}
+            aria-label={label}
+            inert={fold.closing}
+            onAnimationEnd={fold.onAnimationEnd}
+            // A dropdown closes behind the keyboard as it moves on.
+            onKeyDown={(e) => rowKeys(e, close, () => setOpen(false))}
+            className={`${fold.fold} absolute top-full z-40 mt-2 ${align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"} flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl bg-glass-popover p-1.5 shadow-xl shadow-black/30 ring-1 ring-hairline backdrop-blur-md ${panelClassName}`}
+          >
+            {caption && (
+              <div aria-hidden className="px-3 pt-1.5 pb-1 text-xs font-medium text-ink-caption">
+                {label}
+              </div>
+            )}
+            {children}
+          </div>
+        </MenuContext>
+      )}
+      {phone && (
+        <SheetMenu open={open} onClose={() => setOpen(false)} label={label} closeLabel={closeLabel} kind={kind} className={sheetClassName}>
+          {children}
+        </SheetMenu>
+      )}
+    </div>
+  );
+}
+
+/** A menu or list of options in a sheet from the bottom, for a phone, opened by whatever needs it. */
+export function SheetMenu({
+  open,
+  onClose,
+  label,
+  closeLabel,
+  kind = "menu",
+  className = "",
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  label: string;
+  closeLabel: string;
+  kind?: MenuKind;
+  className?: string;
+  children: ReactNode;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const ctx = useMemo(() => ({ kind, close: onClose }), [kind, onClose]);
+  // The keyboard starts on the row in use. The sheet itself takes the focus back to its button when it closes.
+  useEffect(() => {
+    if (open) focusForKeys(startRow(list.current));
+  }, [open]);
+  return (
+    <BottomSheet open={open} onClose={onClose} title={label} closeLabel={closeLabel}>
+      <MenuContext value={ctx}>
+        {/* Tab carries on to the sheet's ✕. */}
+        <div ref={list} role={kind} aria-label={label} onKeyDown={(e) => rowKeys(e, onClose, () => {})} className={`flex flex-col gap-0.5 ${className}`}>
+          {children}
+        </div>
+      </MenuContext>
+    </BottomSheet>
+  );
+}
+
+/**
+ * A row of a Menu or SheetMenu. In a list of options it is picked or not, and the picked one
+ * is lit with a ✓; in a menu it does something, links somewhere, or switches (`checked`).
+ * Choosing it closes the menu first, unless `keepOpen`.
+ */
+export function MenuItem({
+  onSelect,
+  href,
+  target,
+  rel,
+  selected,
+  checked,
+  current,
+  keepOpen,
+  opens,
+  lang,
+  className = "",
+  children,
+}: {
+  onSelect?: () => void;
+  href?: string;
+  target?: string;
+  rel?: string;
+  /** In a list of options: whether this is the one picked. */
+  selected?: boolean;
+  /** A switch in a menu: whether it is on. */
+  checked?: boolean;
+  /** A link to the page already showing. */
+  current?: boolean;
+  keepOpen?: boolean;
+  /** Opens a dialog of its own. */
+  opens?: boolean;
+  lang?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { kind, close } = useContext(MenuContext);
+  const option = kind === "listbox";
+  const props = {
+    role: option ? "option" : checked !== undefined ? "menuitemcheckbox" : "menuitem",
+    "data-menu-item": "",
+    "aria-selected": option ? Boolean(selected) : undefined,
+    "aria-checked": checked,
+    "aria-current": current ? ("page" as const) : undefined,
+    "aria-haspopup": opens ? ("dialog" as const) : undefined,
+    lang,
+    onClick: () => {
+      if (!keepOpen) close();
+      onSelect?.();
+    },
+    className: `${MENU_ROW} ${selected ? ROW_PICKED : ROW_IDLE} ${className}`,
+  };
+  const body = option ? (
+    <>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {selected && <Check className="h-4 w-4 shrink-0" />}
+    </>
+  ) : (
+    children
+  );
+  if (href)
+    return (
+      <Link href={href} target={target} rel={rel} {...props}>
+        {body}
+      </Link>
+    );
+  return (
+    <button type="button" {...props}>
+      {body}
+    </button>
+  );
+}
+
+/** A line between groups of a menu's rows. */
+export function MenuSeparator({ className = "" }: { className?: string }) {
+  return <div role="separator" className={`mx-2 my-1 h-px shrink-0 bg-fill-strong ${className}`} />;
 }
 
 /** Two or more mutually exclusive options shown as one pill. */
