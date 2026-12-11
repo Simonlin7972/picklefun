@@ -219,6 +219,13 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Trên Safari của iPhone hoặc ứng dụng thêm vào màn hình chính, bảng đang mở không còn bị viền quanh, và chạm vào chỗ trống cũng không còn nháy màu xám.",
         es: "En Safari del iPhone, o en la app añadida a la pantalla de inicio, un panel abierto ya no aparece recuadrado entero ni parpadea en gris al tocar su espacio vacío.",
       },
+      {
+        zh: "手指匹克的關卡挑戰固定是一對一的單打：練習模式選了雙打，關卡裡也不會多出隊友。",
+        en: "Finger Pickle's challenges are always one-on-one singles: picking doubles for practice no longer brings a partner into them.",
+        ja: "フィンガーピックルのチャレンジは常に1対1のシングルスです。練習モードでダブルスを選んでも、チャレンジにパートナーは出てきません。",
+        vi: "Các thử thách của Finger Pickle luôn là đánh đơn một chọi một: chọn đánh đôi khi luyện tập sẽ không còn mang đồng đội vào thử thách.",
+        es: "Los desafíos de Finger Pickle son siempre individuales, uno contra uno: elegir dobles en la práctica ya no mete a un compañero en ellos.",
+      },
     ],
   },
   {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COURT } from "../court";
 import { DRILL_IDS, DRILLS, Drills, starsFor, type Call, type DrillId } from "./drills";
+import { LEVELS } from "./practice";
 import type { Swipe } from "./shot";
 
 const H = 800;
@@ -141,6 +142,31 @@ describe("drills", () => {
       expect(s[0]).toBeLessThan(s[1]);
       expect(s[1]).toBeLessThan(s[2]);
     }
+  });
+
+  it("plays every challenge as singles against the same steady opponent, whatever the practice was set to", () => {
+    const p = new Drills();
+    p.setMode("doubles");
+    p.begin(0, 1, LEVELS.hard);
+    for (const id of DRILL_IDS) {
+      p.play(id, 0, 3);
+      expect(p.mode, id).toBe("singles");
+    }
+    // Played after a hard doubles practice or an easy singles one, a challenge goes the same way.
+    const after = (mode: "singles" | "doubles", level: keyof typeof LEVELS) => {
+      const q = new Drills();
+      q.setMode(mode);
+      q.begin(0, 1, LEVELS[level]);
+      q.play("dink", 0, 9);
+      let t = 0;
+      while (!q.over && t < 120) {
+        q.update((t += STEP));
+        const c = q.contact;
+        if (c && q.toYou && !q.swung && t >= c.at) q.swipe(dink(), t);
+      }
+      return [q.count, q.tries, q.lives];
+    };
+    expect(after("doubles", "hard")).toEqual(after("singles", "easy"));
   });
 
   it("goes back to the arcade game when a practice starts", () => {

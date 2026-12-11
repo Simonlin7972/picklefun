@@ -434,7 +434,8 @@ function Game() {
 @keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }
 @keyframes fp-special { from { opacity: 0; transform: scale(2.2) rotate(-4deg); filter: blur(6px) } 45% { opacity: 1; transform: scale(0.94) rotate(1deg); filter: none } 70% { transform: scale(1.04) } to { transform: scale(1) } }`}</style>
       <div className="absolute inset-0">
-        <GameScene game={game} clock={clock} venue={venue} mode={mode} stillsRef={stillsRef} onShown={setShownVenue} />
+        {/* The challenges are always singles: the practice's pick of doubles shows only in practice. */}
+        <GameScene game={game} clock={clock} venue={venue} mode={drill && phase !== "menu" ? "singles" : mode} stillsRef={stillsRef} onShown={setShownVenue} />
       </div>
 
       {/* While the location downloads and builds, a stand-in court shows through this, then the real one fades in. */}
