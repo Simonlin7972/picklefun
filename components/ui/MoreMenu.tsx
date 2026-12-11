@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { CHANGELOG } from "@/lib/changelog";
@@ -12,9 +11,9 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch, useFold, useLayout } from "./primitives";
+import { CloseButton, focusForKeys, PRIMARY, showDialog, Switch, useFold } from "./primitives";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, BookOpenText, ChevronRight, ClipboardText, DotsThree, DownloadSimple, FileText, HandTap, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
+import { ArrowCounterClockwise, BookOpenText, ChevronRight, DotsThree, DownloadSimple, FileText, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, pathFor, tr } from "@/lib/i18n";
 import { articlesIn, learnPath } from "@/lib/learnMeta";
 import { LEARN_COPY } from "../learn/copy";
@@ -25,8 +24,6 @@ const COPY = {
   more: { zh: "更多選項", en: "More options", ja: "その他のオプション", vi: "Thêm tùy chọn", es: "Más opciones" },
   latest: { zh: "最新", en: "Latest", ja: "最新", vi: "Mới nhất", es: "Lo último" },
   watchGame: { zh: "比賽模擬", en: "Simulated game", ja: "試合シミュレーション", vi: "Mô phỏng trận đấu", es: "Partido simulado" },
-  scoreboard: { zh: "即時計分器", en: "Live scoreboard", ja: "ライブスコアボード", vi: "Bảng điểm trực tiếp", es: "Marcador en vivo" },
-  fingerPickle: { zh: "手指匹克遊戲", en: "Finger Pickle game", ja: "「フィンガーピックル」ゲーム", vi: "Trò chơi Finger Pickle", es: "Juego Finger Pickle" },
   scene: { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" },
   guide: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte" },
   dims: { zh: "顯示尺寸", en: "Show sizes", ja: "サイズを表示", vi: "Hiện kích thước", es: "Mostrar medidas" },
@@ -235,7 +232,6 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
   const resetOnboarding = useOnboarding((s) => s.reset);
   const [dropped, setDropped] = useState(false);
   const inSheet = sheet !== undefined;
-  const side = useLayout() === "side";
   const open = sheet ? sheet.open : dropped;
   const setOpen = (next: boolean) => (sheet ? sheet.show(next) : setDropped(next));
   // The dropdown folds back into the button; in the sheet the rows simply go.
@@ -335,20 +331,6 @@ export function MoreMenu({ sheet }: { sheet?: MenuSheet }) {
         <span className={label}>{tr(COPY.watchGame, lang)}</span>
       </button>
 
-      {/* The other services are in the brand's menu in the corner; a phone on its side has no room for that, so they are here. */}
-      {side && (
-        <>
-          <Link href="/score" role="menuitem" onClick={() => setOpen(false)} className={row}>
-            <ClipboardText className={icon} />
-            <span className={label}>{tr(COPY.scoreboard, lang)}</span>
-          </Link>
-
-          <Link href="/game" role="menuitem" onClick={() => setOpen(false)} className={row}>
-            <HandTap className={icon} />
-            <span className={label}>{tr(COPY.fingerPickle, lang)}</span>
-          </Link>
-        </>
-      )}
 
       {/* A phone has no room for the location button in the top bar, so the locations are a page of their own in the sheet. */}
       {sheet && (

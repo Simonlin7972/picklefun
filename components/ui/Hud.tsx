@@ -71,11 +71,11 @@ const COPY = {
 
 function TopBar({ menu, fold, onSwitcher }: { menu?: MenuSheet; fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {
   return (
-    <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0 side:justify-end">
+    <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
       <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
-      {/* The brand, which also switches between PickleFun's services. On its side a phone has no room for a bar at all, and only the menu stays, in the corner. */}
-      <ServiceSwitcher current="learn" onOpenChange={onSwitcher} className="pointer-events-auto relative shrink-0 side:hidden" />
+      {/* The brand, which also switches between PickleFun's services. On its side a phone has it in the top-left corner, over the lesson's column. */}
+      <ServiceSwitcher current="learn" onOpenChange={onSwitcher} className="pointer-events-auto relative shrink-0" />
       {/* With a mouse the panel's edge handle folds it instead. */}
       {fold && <div className="pointer-events-auto pointer-fine:hidden">{fold}</div>}
       </div>
@@ -619,7 +619,7 @@ export function Hud() {
           className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
         />
       )}
-      <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-edge">
+      <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-[calc(max(var(--edge),env(safe-area-inset-top))+3.25rem)]">
         <Help className="hidden md:absolute md:bottom-4 md:right-4 md:block" />
         {/* On a wide screen the panel and its edge handle share a box as tall as the panel, so the handle runs down its whole side. */}
         <div className={phone ? "contents" : "relative flex max-h-full w-fit flex-col"}>
