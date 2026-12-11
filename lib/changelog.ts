@@ -205,6 +205,20 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Trên các trang bài viết và thẻ luật nền trắng, menu chuyển dịch vụ ở góc trên bên trái giờ có màu sáng dễ nhìn, và thẻ luật cũng chuyển sang các dịch vụ khác từ đó được.",
         es: "En las páginas blancas de artículos y de la tarjeta de reglas, el selector de la esquina superior izquierda usa ahora colores claros que se leen mejor, y desde la tarjeta de reglas también puedes cambiar a los otros servicios.",
       },
+      {
+        zh: "手指匹克的鏡頭會跟著斜球轉過去：接球的人被拉到邊線外時，人和擊球點都留在畫面裡，雙打時也更靠向要擊球的那一位。",
+        en: "Finger Pickle's camera now turns after a wide ball: when it pulls the player out past the sideline, they and the point where they hit stay on screen, and in doubles the view leans further toward whoever is about to hit.",
+        ja: "フィンガーピックルのカメラが角度のある球を追うようになりました。サイドラインの外へ振られても、選手と打点が画面に残り、ダブルスでは打つ選手のほうへより大きく向きます。",
+        vi: "Camera của Finger Pickle giờ xoay theo bóng chéo góc: khi người chơi bị kéo ra ngoài đường biên, cả người và điểm đánh vẫn nằm trong màn hình, và khi đánh đôi, góc nhìn nghiêng nhiều hơn về phía người sắp đánh.",
+        es: "La cámara de Finger Pickle ahora gira tras una bola abierta: cuando saca al jugador más allá de la línea lateral, él y el punto de golpe siguen en pantalla, y en dobles la vista se inclina más hacia quien va a golpear.",
+      },
+      {
+        zh: "在 iPhone 的 Safari 或加到主畫面的 App 裡，打開的面板不會再整張被框起來，點到空白處也不會閃灰底。",
+        en: "In Safari on iPhone, or the app added to your home screen, an open panel is no longer outlined all round, and tapping its blank space no longer flashes it grey.",
+        ja: "iPhone の Safari やホーム画面に追加したアプリで、開いたパネル全体に枠が付いたり、空白をタップして灰色に光ったりしなくなりました。",
+        vi: "Trên Safari của iPhone hoặc ứng dụng thêm vào màn hình chính, bảng đang mở không còn bị viền quanh, và chạm vào chỗ trống cũng không còn nháy màu xám.",
+        es: "En Safari del iPhone, o en la app añadida a la pantalla de inicio, un panel abierto ya no aparece recuadrado entero ni parpadea en gris al tocar su espacio vacío.",
+      },
     ],
   },
   {
