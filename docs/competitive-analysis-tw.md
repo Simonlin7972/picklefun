@@ -248,9 +248,9 @@ PickleFun 不需要本地網路效應，可以直接賣到國外：
 
 ---
 
-## 7. 目標市場逐一看：英語、日本、越南（2026-12-10 加入）
+## 7. 目標市場逐一看：英語、日本、越南、韓國、其他英語市場、西語市場（2026-12-10 加入）
 
-三個市場的共同結論：**沒有人做互動式的規則教學；計分 App 都很小，沒有一款累積到夠多評價。** 會贏的不是功能多，而是「規則講得對、在地用語、分享到當地的聊天軟體」。
+所有市場的共同結論：**沒有人做互動式的規則教學；計分 App 都很小，沒有一款累積到夠多評價。** 會贏的不是功能多，而是「規則講得對、在地用語、分享到當地的聊天軟體」。
 
 | | 英語（美國為主） | 日本 | 越南 |
 |---|---|---|---|
@@ -332,7 +332,71 @@ PickleFun 不需要本地網路效應，可以直接賣到國外：
 
 **揪團**：**Reclub** 是越南實際上的主力。胡志明市 Ace Squad 社團 10,823 名成員、2,872 場活動。App 免費，靠廣告和 Supporter 訂閱（US$2.99／月）；4.8 分（887 則）。它已經有循環賽配對、球員自行記分、送 DUPR。App 內不能付款，球員上傳轉帳截圖給主辦。俱樂部在 Reclub 頁面掛 Zalo 群連結，依 DUPR 程度分局（2.8+、3.0+）。網路上有冒充聯合會的 Facebook 詐騙粉專。
 
-### 7.4 各市場值得學的做法
+### 7.4 韓國
+
+- **規模還小但長得快**：大韓匹克球協會估計玩家 1 萬多人、約 100 個俱樂部（協會自估，非官方統計）；2023 年社群估計約 5,000 人。DUPR 韓國用戶 12 個月成長 159%，全球成長第 7 快；2026 年 10 月 Naver「피클볼」搜尋量是前一年的 2.2 倍。
+- **協會在找數位合作**：大韓匹克球協會 2025 年與 AI 轉播平台 POCHAK 合作；2026 年 5 月找了「運動 IT 部門」官方贊助商，計畫做 AR 內容、學校教育和數位平台。沒查到協會分裂的報導。
+- **場地少**：首爾光나루漢江公園 2026 年 4 月啟用 14 面專用球場，平日每小時 ₩4,000、假日 ₩5,200，先搶先贏，一次最多 3 小時。很多俱樂部只能自己租室內體育館。
+- **公部門開課**：陽川區有免費課；釜山開給 50 歲以上的課，每期 ₩30,000。
+- **品牌**：FILA 在樂天世界購物中心開專賣店並附標準球場；HEAD、Skechers、JOOLA 贊助賽事或選手。職業選手不到 10 人。
+- **族群**：原本以熟齡為主，現在多了年輕上班族、外國居民和網球轉來的人；藝人上綜藝打球帶起話題。
+
+**規則教學**：**找不到韓文的官方規則書**，大家多半引用 USA Pickleball 規則。內容以 YouTube 為主，例如조연희 教練的「5 分鐘入門」加 1 分鐘發球 Shorts，都用「和網球比較」來講。Class101 上沒有匹克球課，實體課在 Soomgo 預約。
+
+**用語慣例**：「키친」最常用，常加註「논발리존／노발리 존／비발리존」；「투 바운스 룰」「딩크」「사이드아웃」；報分用「0-0-2」三碼；介紹時幾乎都說「結合網球、羽球、桌球」。
+
+**計分 App**（韓國 App Store）：**找不到韓國本地、韓文介面的匹克球專用計分 App。**
+
+| App | 價格 | 特色 |
+|---|---|---|
+| Pickleball Score Keeper | 買斷 ₩9,900 | 只有英文；Watch、語音報分 |
+| Racketly | 訂閱月 ₩3,400–6,600、年 ₩20,500–49,000、終身 ₩149,000；5.0 分（3 則） | 有韓文（15 種語言），多種球拍運動、Watch、Siri |
+| Baceline 베이스라인 | 免費＋PRO／ULTRA 訂閱；4.6 分（373 則） | 網球、羽球、匹克球的報名、繳費、賽程、訂場、評分 |
+| 스코어밴드 | 免費；3.0 分（6 則） | 羽球俱樂部的排名賽、手環計分、直播 |
+
+**揪團動線**：在**當근（Daangn）**發現球隊 → 導到 **KakaoTalk 開放聊天室**或 Naver Cafe；市級協會在 **Naver Band** 公告。例如有俱樂部標榜「一個人來也能配對、不用帶裝備、歡迎新手」。外國居民靠社群自己做的試算表找場地。
+
+**手機**：Android 62%、iOS 38%（StatCounter 2026 年 9 月）。
+
+### 7.5 美國以外的英語市場
+
+| 國家 | 規模 | 規則依據 | 訂場與揪團 | iOS 佔比 |
+|---|---|---|---|---|
+| 英國（英格蘭） | 協會會員 1.8 萬，估計 6.5 萬人在打；目標 2030 年 100 萬人 | 直接用 USA Pickleball 2026 規則書；寫法「non-volley zone (kitchen)」並列 | ClubSpark（網球協會系統）、Playtomic、Dinks；GLL/Better 連鎖休閒中心 50 多家開匹克球 | 51% |
+| 加拿大 | 約 180 萬人，年增 14%；魁北克 43 萬人；協會付費會員 9.4 萬 | USA Pickleball 2026 規則，**英文和法文版** | 各市政府系統、CourtReserve 的 PickleX Canada | 65% |
+| 澳洲 | 登記 2.8 萬人、425 個俱樂部；國家調查約 15.5 萬人在打（前一年 9.2 萬） | GPF 規則書（摘要感謝 USA Pickleball） | The Picklr 室內連鎖計劃開 50 家；協會和 DUPR 合作 | 61% |
+| 紐西蘭 | 沒有全國統計；太平洋島民社群是成長主力 | — | Hello Club 做協會會員管理；退休村業者當白金贊助 | 49% |
+| 印度 | 活躍球員從約 6 萬長到 15 萬以上；球場 1,200 座以上 | 沒找到 IPA 規則書；**IPA 和 AIPA 爭國家協會資格，還沒定案** | Playo（抽佣訂場）、Hudle、KheloMore、Picklebay；**實際靠 WhatsApp 群組** | **5%** |
+| 新加坡 | 公營 ActiveSG 球場 80 座以上，2023–2025 年訂場量長約 10 倍 | 沒找到協會規則書 | 官方 MyActiveSG+（每小時 S$4.50–9.50，尖峰抽籤）；Reclub 登記出席、PayNow 收錢 | 52% |
+| 菲律賓 | 504 個俱樂部、1,301 座球場 | — | Reclub；GCash、Maya 付款 | **13%** |
+
+**教學**：各國協會都在培養入門教練，例如英格蘭的體驗課與 Leaders 認證、加拿大和網球協會合辦的 Instructor 1、澳洲的 Introductory Coach 和找教練工具、新加坡社區組織每堂約 S$15 的初學課。**沒有一個國家有互動式規則教學。** 加拿大調查中 17% 的人說入門最大障礙是「缺乏資訊」。
+
+**規則更新**：加拿大轉載的 2026 規則寫明，rally 計分已暫定准許，並取消了賽末分「凍結」的限制。
+
+**場地費**：英國散客場 £6–11、新加坡 S$4.50–9.50／小時、孟買 ₹500–1,300／小時。
+
+### 7.6 西班牙語市場
+
+| | 西班牙 | 墨西哥 | 阿根廷、哥倫比亞、智利、秘魯 |
+|---|---|---|---|
+| 規模 | 約 2 萬人（網球總會說法，二手報導）；50 歲以上成長最快 | 球場 200 座以上；美國退休族聚集在聖米格爾、查帕拉湖、巴亞爾塔港 | 都在早期：智利訂場量年增約 200%，哥倫比亞 2024 年 850 多次訂場 |
+| 管理 | 併入皇家西班牙網球總會（RFET），有 DUPR 評級合作、+18／+50 全國賽 | 不明確：墨西哥總會和職業聯盟並存 | 各國總會成立中或剛成立 |
+| 規則 | RFET 有 USA Pickleball 規則的西語版，另有附西語字幕的規則影片清單 | 沿用美國規則 | — |
+| 用語 | pista、pala、cocina；公制 2,13 m | cancha；pala 和 paleta 混用 | 阿根廷說 paleta |
+| 計分 App | 只有英文 App（€0.99）和 Apple Watch App（€1.99），都沒有評分 | 3 款都只有英文：iPickleBall Counter 69 MXN、PickleBoard Pro 99 MXN | — |
+| 揪團與訂場 | **Playtomic 已改名「Padel & pickleball」**，padel 俱樂部加開匹克球場 | Playtomic、Pickleheads、WhatsApp | 布宜諾斯艾利斯多用 WhatsApp 或電話；智利、哥倫比亞用 easycancha |
+| iOS 佔比 | 28.5% | 24% | 阿根廷 13%、哥倫比亞 25% |
+
+**最直接的對手是 VISU**：免費的西語網頁計分板，有 0-0-2 三碼和傳統換發計分，還能嵌入別的網站；另有西語規則文章，但只有靜態圖。
+
+**術語陷阱**：兩跳規則要寫「regla de los dos botes」。「doble bote」在規則裡是另一種失誤（球在同一邊彈兩次），但很多人會用這個詞搜尋。
+
+**padel 是最大的轉換來源**：西班牙 padel 執照約 10.9 萬張，墨西哥 padel 人口超過百萬；俱樂部直接改建球場加開匹克球。
+
+**拉美動向**：DUPR 2026 年和拉美訂場平台 PICKCR、西語媒體 Hablemos De Pickleball 合作。
+
+### 7.7 各市場值得學的做法
 
 **英語市場**
 1. **規則頁就是 SEO 入口，每課結尾給下一步**：找球場、下載計分板。〔Pickleheads、DUPR〕
@@ -371,16 +435,220 @@ PickleFun 不需要本地網路效應，可以直接賣到國外：
 11. **建立信任**：有假聯合會詐騙，網站清楚標示規則出處，不碰收款或報名費。
 12. **菲律賓直接用英文版**，價格要更低。
 
-### 7.5 跨市場的共同做法（優先順序）
+**韓國**
+1. **補上「韓文規則」的空白**：做韓文規則頁，每條標明依據 2026 USA Pickleball 規則。韓國找不到韓文規則書，SEO 機會很大。
+2. **用語以「키친」為主**，第一次出現寫「키친（논발리존／노발리 존）」，三種寫法都搜得到；報分用「0-0-2」。
+3. **用「和網球、羽球、桌球比較」切入**，鎖定網球和羽球轉來的人。〔조연희 教練、韓國媒體〕
+4. **5 分鐘入門加 1 分鐘 Shorts 兩種長度**：3D 動畫剪成直式短片。
+5. **照顧熟齡**：大字、高對比、語音報分。〔釜山 50 歲以上課程〕
+6. **定價 ₩4,400–6,600 買斷加完整韓文**：韓區唯一的買斷 App 要 ₩9,900 且只有英文；有韓文的 Racketly 是訂閱制。
+7. **分享走 KakaoTalk**：比分卡和規則頁一鍵分享到 KakaoTalk，做好預覽圖。〔Daangn 球隊都導到 Kakao 開放聊天室〕
+8. **輪流上場小工具**：韓國場地少、人多，俱樂部要排隊輪換。
+9. **Android 62%**：網頁計分板 `/score` 要好用。
+10. **SEO 同時做 Naver**：到 Naver Search Advisor 登錄，開 Naver 部落格同步發文；社群內容多在 Naver Cafe、Band、Daangn，Google 抓不到。
+11. **找協會和生活體育教室合作**：大韓匹克球協會正在找「運動 IT／教育」夥伴，各區課程也需要教材。
 
-1. **標明規則出處和更新日期**：三個市場都缺「講得對」的規則內容。
-2. **在地用語和報分讀法**：日文片假名、越南文 vùng bếp 和 5-3-1、英文 4-2-1。
-3. **分享到當地聊天軟體**：LINE（日本、台灣）、Zalo（越南）、簡訊（美國）。結果卡和規則卡要針對預覽做好。
-4. **網頁版計分板當入口**：越南 Android 多、日本長輩多，`/score` 不用下載就能用，再導去 iOS。
-5. **iOS 一次買斷，各國用當地錨點定價**：美國 US$1.99–5.99、日本 ¥300–800、越南 49.000–99.000đ。
-6. **計分板差異點**：問 Siri 比分、Live Activity、分享卡、大螢幕模式、rally 制與 15 分局。
-7. **教學變成球會作業**：給球會連結、QR code、講義，並在每課結尾導去計分板。
-8. **短影音**：3D 球場剪成「這球犯規嗎？」短片，三個市場都適用。
+**美國以外的英語市場**
+1. **標明規則來源**：英國、加拿大用 USA Pickleball 2026，澳洲用 GPF。頁尾寫「依 USA Pickleball 2026／GPF 規則」，附各國協會規則頁連結。
+2. **用語並列、拼法在地化**：照英格蘭協會寫「non-volley zone (kitchen)」；英、澳、紐、新、印用英式拼法（centre、colour）；尺寸寫英尺加公尺。
+3. **加拿大做法文**：魁北克 43 萬球員，加拿大協會本身就是英法雙語。
+4. **主打「新手的第一頁」**：加拿大 17% 的人卡在「缺乏資訊」。
+5. **做免費「教學模式」給入門教練**：例如可投影的 3D 球場，直接拿去上體驗課。管道：英格蘭體驗課與 GLL/Better 中心、澳洲 Introductory Coach、加拿大 Instructor 1、新加坡社區初學課。
+6. **不做訂場，連過去就好**：ClubSpark、Playtomic、MyActiveSG+、Playo、Hello Club、Reclub 都已經在地化。
+7. **WhatsApp 分享**：印度靠 WhatsApp 揪團，新加坡靠 Reclub 加 PayNow。
+8. **依 iOS 佔比分配**：iOS App 先主攻加拿大（65%）和澳洲（61%）；印度（Android 95%）、菲律賓（Android 87.5%）主力放免費網頁版。
+9. **買斷價低於打一場的錢**：英國散客場 £6–11、新加坡 S$4.50–9.50。
+10. **計分板跟上規則**：預設傳統換發計分，另提供 rally 計分；2026 規則已取消賽末分凍結。
+11. **老少都照顧**：紐西蘭有退休村贊助、加拿大 Z 世代成長 85%、英國有青少年聯賽。
+12. **印度保持中立**：IPA 和 AIPA 爭議未定，不要自稱官方，也不要只連其中一個協會。
+
+**西班牙語市場**
+1. **術語寫對**：用「regla de los dos botes」，把「doble bote」放進名詞表當常見誤用，搜尋也找得到。〔VISU〕
+2. **分兩個西語版本**：西班牙用 pista、pala、vosotros；拉美用 cancha，球拍寫 pala／paleta。詞彙集中一張表管理。
+3. **「cocina」和「zona de no volea」並列，尺寸用公制**。〔RFET、hola.com〕
+4. **對齊 RFET 西語規則並附連結**，借官方權威。
+5. **西語語音報分「cero, cero, dos」**：西班牙和墨西哥商店裡的計分 App 全是英文，西語化本身就是差異化。
+6. **網頁計分板至少追平 VISU**（免費、0-0-2），再用 3D 和「為什麼是 0-0-2」的互動解說拉開差距。
+7. **定價對齊 €0.99–1.99、69–99 MXN 買斷**。
+8. **拉美 iOS 只有 13–25%**：網頁計分板是主要入口；iOS App 主攻西班牙和墨西哥的外籍族群。
+9. **寫「給 padel 玩家的匹克球」**：哪裡一樣、哪裡不同，對應網站的「和網球哪裡不同」。
+10. **照顧 50 歲以上**：大字、高對比、操作少。
+11. **WhatsApp 分享**：比分卡、規則連結要有好看的預覽圖。
+12. **合作管道**：西語頻道、Hablemos de Pickleball、太陽海岸和聖米格爾的外籍社群（英西雙語）。
+
+### 7.8 跨市場的共同做法（優先順序）
+
+1. **標明規則出處和更新日期**：所有市場都缺「講得對」的規則內容；韓國連韓文規則書都沒有，越南文章互相矛盾。
+2. **在地用語和報分讀法**：英文 4-2-1 與「non-volley zone (kitchen)」並列、日文片假名「スリー・ワン・ツー」、韓文「키친」與 0-0-2、越南文 vùng bếp 與 5-3-1、西語「cero, cero, dos」與 regla de los dos botes、加拿大法文。
+3. **分享到當地聊天軟體**：LINE（台灣、日本）、KakaoTalk（韓國）、Zalo（越南）、WhatsApp（印度、新加坡、西語市場）、簡訊（美國）。結果卡和規則卡要針對預覽做好。
+4. **網頁版計分板當入口**：Android 佔多數的市場很多（印度 95%、阿根廷 87%、菲律賓 87.5%、墨西哥 76%、西班牙 71.5%、韓國 62%、越南約 61%），`/score` 不用下載就能用，再導去 iOS。
+5. **iOS 先打 iPhone 多的市場**：加拿大 65%、澳洲 61%、美國、日本；英國、新加坡、紐西蘭約一半。
+6. **iOS 一次買斷，各國用當地錨點定價**：美國 US$1.99–5.99、日本 ¥300–800、韓國 ₩4,400–6,600、越南 49.000–99.000đ、西班牙 €0.99–1.99、墨西哥 69–99 MXN；原則是低於當地打一場的錢。
+7. **計分板差異點**：問 Siri 比分、Live Activity、分享卡、大螢幕模式、rally 制與 15 分局、輪流上場。
+8. **教學變成球會和入門教練的教材**：給連結、QR code、講義和可投影的教學模式；各國協會都在培養入門教練。
+9. **SEO 不只 Google**：韓國要做 Naver。
+10. **從相近運動轉換**：網球（日本、英語市場）、羽球和桌球（韓國）、padel（西班牙、拉美）。
+11. **短影音**：3D 球場剪成「這球犯規嗎？」直式短片，每個市場都適用。
+
+---
+
+## 8. 目標族群：新手（打不到 10 場）與臨時約打的人（2026-12-10 加入）
+
+**為什麼值得切**：美國 SFIA 2025 年資料，一年打 1–7 次的「休閒」玩家 1,680 萬人，一年 8 次以上的「核心」玩家 748 萬人。**約七成玩家一年打不到 8 次**，正是這兩群人。各國的計分 App 和揪團平台多半做給核心玩家（DUPR、循環賽、評級），這兩群人反而沒人照顧。
+
+> 研究限制：Reddit、AARP、The Villages 論壇擋了自動抓取，所以使用者原話主要來自 App Store 評論、新手第一人稱文章和 pickleball.com 專欄。不少教學文是廠商寫的，引用時已標註。
+
+### 8.1 新手卡在哪裡（依證據強度）
+
+| 類型 | 卡住的點 | 證據 |
+|---|---|---|
+| 規則：計分 | **三個數字、發球員編號、開局 0-0-2** 是最普遍的困惑；新手以為整場都是 1 號發球 | USA Pickleball、The Dink、多篇計分指南 |
+| 規則：得分 | 接發方贏球只換發、不加分，新手以為該加分、甚至以為計分板壞了 | Bounce |
+| 規則：廚房 | 截擊後衝力踩進廚房也算犯規；反過來，以為廚房不能站（「廚房不是岩漿」） | DUPR、PlayPickleball |
+| 規則：兩跳 | 和「double bounce」（同一邊彈兩次）搞混 | Pickleheads |
+| 場上 | 長回合打完就忘了比分；記錯發球員導致站錯格 | Star Player Academy、Selkirk |
+| 社交 | **怕融入不了**：第一次自己去開放場，在停車場差點掉頭；小團體直接說不；球拍架輪替規則各場不同 | pickleball.com 專欄、Pickleball Union、Selkirk |
+| 技術 | 大約要 15–25 小時才開竅；網球的大力揮拍反而扣分 | The Dink |
+
+**退坑的原因**：被排擠、覺得學習過程被人看笑話、進步不如預期、球場太擠（DUPR 調查 44% 提到）。
+**留下來的原因**：被主動邀請（「Hop in!」「下週還來嗎？」）、跟同程度的人玩得開心、看得到自己進步。
+
+### 8.2 臨時約打的人要什麼
+
+1. **打一打就忘了比分，然後吵起來**：評論說計分 App「解決了很多記錯的比分」；休閒場常見做法是小爭議就重打這一球。
+2. **聽不到報分**：「一半的時間聽不到報分」。
+3. **手機不在身上**：「我上場不帶手機」，手機多半在包包裡，想要手錶版。
+4. **誤觸**：錶冠被轉到、誤按「結束比賽」無法復原。
+5. **設定太多**：還沒開打就要註冊帳號、畫面太進階，被點名批評。
+6. **沒人想當記分員**：預設狀況是沒人負責。
+7. **程度混雜**：開放場程度落差大。
+8. **不用 App 時怎麼做**：指定報分員、在場邊放硬幣或石頭、彩色手環標 1 號發球員；開放場常見「打到 11 分、贏家最多留兩場、贏家拆隊重組」。
+9. **落分制越來越常見**：越來越多俱樂部為了讓新手好上手改用落分制（只有兩個數字、打到 15 或 21）；2026 年規則書已寫入落分制，MLP 職業聯賽也用。
+
+### 8.3 從 0 到 10 場的旅程
+
+| 階段 | 他需要 | PickleFun 可以給 |
+|---|---|---|
+| 第一場之前 | 規則大方向、開放場怎麼加入；信心來自「知道會發生什麼事」 | 「第一場前 5 分鐘」路線：廚房、兩跳、只有發球方得分、怎麼加入開放場 |
+| 第一場 | 有人幫忙報分、知道該站哪一格 | 計分板直接開打，球場圖標出四個人的位置 |
+| 第 2–5 場 | 自己學會報分、懂發球員怎麼輪 | 每一球後一行字說明「為什麼」，打幾場後自動淡出 |
+| 第 6–10 場 | 停滯期，需要小成就和下一步 | 打完的分享卡、「下一步練什麼」 |
+
+### 8.4 PickleFun 的 `/score` 已經有的，和還缺的
+
+**已經做對的**（和競品評論裡的好評一致）：
+- 「直接開始」不用填名字就能打，名字之後再補。（競品被批評要先註冊）
+- 每一球後的報分三碼加上「發球方／接球方／第幾發球員」說明，還有小球場圖標出誰發球、誰站哪邊。（Side Out 受好評的就是這個）
+- 「誰贏這一球」兩顆大按鈕，標明發球方或接球方；復原上一球；防連點重複記分。
+- 語音報分、螢幕不會自動關、離線可用。
+- 「輪流打」排隊輪換，對應開放場的球拍架。
+- 7 分短局。
+- 沒人有空記分時，可以打完再補登最終比分。
+
+**還缺的**（依優先順序）：
+1. **每一球後說明原因**：例如「接球方贏 → 換發球，不加分」「換 2 號發球」。計分引擎已經會記錄每一球改變了什麼（給 3D 課程用），計分板還沒顯示。打 5 場後自動改成精簡模式。
+2. **落分制**：兩個數字、打到 11／15／21，給休閒場和家庭。2026 年規則已寫入。
+3. **比分分享卡**：打完產生一張圖分享到 LINE、WhatsApp、KakaoTalk，帶回網站，也製造「下次再約」。
+4. **修正比分**：吵起來時可以直接把比分和發球員調成大家同意的狀態，不只是一球一球復原。
+5. **戶外高對比模式**：日照下看得清楚（推論，證據少）。
+6. **Apple Watch 版**：iOS App 的差異化，網頁做不到；證據是「上場不帶手機」。
+7. **開放場規則可選**：贏家最多留兩場、4 上 4 下、贏家拆隊。
+
+### 8.5 規則網站可以加的
+
+1. **「第一場前 5 分鐘」路線**：只教廚房、兩跳、只有發球方得分、怎麼加入開放場，每項一個 3D 鏡頭。
+2. **0-0-2 互動模擬器**：使用者自己按「這球誰贏」，3D 球場即時顯示誰發球、站哪一格、為什麼是 2 號。網站的計分課程已經接近這個。
+3. **廚房慣性慢動作**：截擊後踩進廚房為什麼犯規，同時說明「站進廚房不算犯規」。
+4. **開放場禮儀圖卡**：球拍架怎麼排、4 上 4 下、贏家留場、怎麼開口加入。可以做成可分享的圖。
+5. **傳統制和落分制對照**：休閒場建議用落分制，連到計分板。
+6. **常見誤解頁**：「double bounce 不是兩跳規則」「接球方贏不加分」「廚房可以站」，這些也是各國語言的搜尋關鍵字。
+
+---
+
+## 9. 重點研究：Pickleheads（美國最大的找球場與揪團平台，2026-12-11 加入）
+
+> pickleheads.com 擋自動抓取，官網、價格頁和 sitemap 是用瀏覽器實際打開讀的（2026-12-11）。標「未驗證」的只有單一或二手來源。
+
+**一句話**：Pickleheads 是「找球場 → 揪團 → 主辦工具」的平台，錢主要向主辦人和場館收；**它沒有單場的即時計分板、沒有互動教學、只有英文**，這三塊正是 PickleFun 的位置。
+
+### 9.1 公司與規模
+
+- **公司**：Dink Technologies, Inc.，總部 Atlanta；三位共同創辦人 Max Ade（CEO）、Ian Langworth（CTO）、Brandon Mackie（COO）。
+- **募資**：2022 年 pre-seed 75 萬美元；2025-02 種子輪 250 萬美元（Overline 領投，65 位以上天使）。累計 325 萬到 393 萬美元，各資料庫不一。團隊 8–14 人（未驗證）。
+- **規模（官網首頁自報，2026-12）**：80.7 萬會員、485 萬場比賽、2.58 萬個場地、1.02 萬個城市。2024 年底是 34.7 萬人，一年長約 2.3 倍。
+- **球場資料**：sitemap 有 25,265 個球場頁、146 國；美國 18,832、加拿大 2,120，**台灣只有 35**。
+- **流量**：Semrush 估 2026 年 10 月 75.3 萬次造訪，83% 來自美國；官方自稱每月近百萬人。
+- **App**：iOS 4.9 分（1.1 萬則）；Android 4.8 分（3,960 則、10 萬次以上下載，含廣告）。
+
+### 9.2 功能地圖
+
+| 功能 | 內容 |
+|---|---|
+| 找球場 | 依室內外、畫線、球網、可否預約篩選；資料由球友回報加人工審核；不能直接訂場，導去場館自己的系統 |
+| 揪團 | 開放場列表、報名、自動候補、每週固定場自動發邀請、群組聊天、依程度邀請、線上收費（自動退款） |
+| 賽制工具 | 循環賽 20 種賽制、聯賽、天梯、小型錦標賽、報到模式、電視看板、觀眾連結、Autopilot 自動開下一輪 |
+| 計分 | **沒有單場即時計分板**；比分是循環賽打完後輸入，再算排名。個人戰績要付費才看得到 |
+| 評級 | 串 DUPR；自家 RateMyGame 上傳影片給教練評等級 |
+| 其他 | 球拍測驗、球拍資料庫、找教練（TeachMe.to）、CourtReserve 訂場系統整合、2026-09 推出 MCP（用 ChatGPT 或 Claude 建賽事） |
+
+### 9.3 商業模式
+
+| 方案 | 月繳 | 年繳 | 主要解鎖 |
+|---|---|---|---|
+| 免費 | 0 | 0 | 找球場、報名；每月 2 次循環賽；只看得到 7 天內的場次 |
+| Plus（球員） | US$2.99 | US$19.99 | 戰績、排行榜、7 天以後的場次、私訊、不限次數 4 人循環賽 |
+| Pro（主辦人） | US$24.99 | US$249.90 | 每月 10 次循環賽、每週自動場次、候補、報到 |
+| Ultra（場館） | US$74.99 | US$749.90 | 不限次數、聯賽與天梯；CourtReserve 整合另加 US$75、場館曝光另加 US$50 |
+
+- **Plus-power（2025-12）**：主辦人把場次設成「Plus 會員才能報名」，主辦工具就全免費，等於把成本轉給球員。
+- **漲價**：Plus 年費從約 US$12 漲到 US$19.99（約 +67%，確切日期未驗證）。2025-12 到 2026-01 iOS 連續出現 1 星評論：「現在連照原本方式用都要收錢」。
+- **其他收入**：活動收費和課程抽成、電子報廣告與贊助、50 多個品牌的導購分潤。
+
+### 9.4 成長策略
+
+- **程式化 SEO**：sitemap 約 4.57 萬個網址，包括 2.5 萬個球場頁、1 萬個城市頁、3,016 個「某城市的課程」頁、5,790 個公開群組頁。城市頁標題像「Houston 最受歡迎的 102 個球場」，帶 FAQ 和麵包屑結構化資料。
+- **關鍵字**：「pickleball courts near me」第 2 名（月搜尋 9 萬）、「pickleball near me」第 1 名、「pickleball」第 6 名。
+- **內容靠導購**：432 篇內容裡 287 篇（66%）是裝備評測。
+- **背書**：2024-04 成為 USA Pickleball 官方找球場工具（2,200 名大使協助更新資料）；GPF 官方找球場工具；2026-05 成為 USA Pickleball 休閒賽官方技術夥伴。
+- **網路效應**：主辦人拉球員進來，Plus-power 再讓球員付費。
+
+### 9.5 怎麼照顧新手
+
+- **免費影片課**：共 15 分鐘、11 支短片，涵蓋規則、計分、站位、發球和基本擊球；標題還寫著「2023」。
+- **規則長文**：「7 條簡單規則」約 4,245 字、22 張圖，和 USA Pickleball 合寫。
+- **程度自評**：導去 USA Pickleball 的自評表。
+- **缺口**：沒有互動或 3D 教學；沒有給休閒球友的即時計分；只有英文；找不到禮儀和「第一次去開放場」的新手內容；有評論說只收北美電話號碼。
+
+### 9.6 版本節奏
+
+| 時間 | 事件 |
+|---|---|
+| 2022-02 | 網頁版找球場上線 |
+| 2023 秋 | App 上架 |
+| 2024-04 | USA Pickleball 官方找球場工具 |
+| 2024-10 | 循環賽工具（6 種賽制） |
+| 2025-02 | 種子輪，開始收費 |
+| 2025-12 | Plus-power、收費牆調整 |
+| 2026-04 | Plus 含不限次數 4 人局 |
+| 2026-05 | USA Pickleball 休閒賽官方技術夥伴 |
+| 2026-06 | v3.0 重寫、CourtReserve 整合 |
+| 2026-09 | MCP、單打賽制 |
+| 2026-12 | v3.8 Autopilot |
+
+2026 年 iOS 發了 20 多個版本，約每 2–3 週一版，**幾乎都是主辦人和場館功能**。
+
+### 9.7 對 PickleFun 的啟示
+
+1. **不碰球場資料庫、揪團、聯賽**：他們有 2.5 萬個場地、USA Pickleball 背書，每 2–3 週一版。
+2. **單場即時計分是他們的空白**：他們打完才輸入比分，戰績和 4 人局要付費。PickleFun 可以直接說「打球當下記分，免註冊、免訂閱」。
+3. **一次買斷對比訂閱**：他們漲價後評論變差，PickleFun 的買斷制本身就是賣點。
+4. **互動規則教學是空白**：他們只有影片和長文。
+5. **非英語市場是空白**：全站英文，台灣只收 35 個場地。
+6. **學 SEO 架構但換題目**：不做城市頁，做「每條規則、每種情境、每個常見爭議」一頁，加 FAQ 結構化資料，連到 `/score`。
+7. **補新手內容**：禮儀、第一次去開放場怎麼排隊、怎麼報分；接上 PickleFun 的「輪流打」。
+8. **互補不對打**：規則頁可以導去 Pickleheads 找球場，甚至談內容或連結交換。
+9. **盯住威脅**：他們從 2026-04 開始往休閒計分延伸（4 人局、戰績）。PickleFun 要靠零設定、語音、離線、不用帳號拉開差距，不拼戰績和社群。
+10. **AI 入口**：他們已有 MCP；PickleFun 可以做 llms.txt 和結構化規則內容，爭取 AI 回答規則問題時引用。
 
 ---
 
@@ -438,4 +706,44 @@ PickleFun 不需要本地網路效應，可以直接賣到國外：
 - 越南手機系統：<https://gs.statcounter.com/os-market-share/mobile/viet-nam>
 - 菲律賓：<https://www.pickleball.ph/2026-ppf-championship-480734-981871.html>、<https://www.philstar.com/bansa/2026/06/11/2531406/sm-active-hub-leads-philippine-pickleball-boom-86-courts-nationwide>
 
+**第 7 節：韓國**
+- 規模：<https://segye.com/newsView/20260808502106>、<https://www.koreaherald.com/article/10760113>
+- 成長：<https://eopla.net/magazines/49060>、<https://www.dupr.com/post/the-10-fastest-growing-pickleball-countries>
+- 協會合作：<https://v.daum.net/v/20250915160613923>、<https://m.go.seoul.co.kr/news/sport/2026/05/19/20260519500201>
+- 光나루球場：<https://mediahub.seoul.go.kr/archives/2017856>
+- 釜山課程：<https://www.busan.go.kr/hahacampus/sportsprogram/1724611>
+- 用語：<https://v.daum.net/v/32pHevoMy5>
+- 教學影片：<https://www.youtube.com/watch?v=e6SPRwKB68g>
+- 計分 App：<https://apps.apple.com/kr/app/id1217654817>、<https://apps.apple.com/kr/app/id6736381821>、<https://apps.apple.com/kr/app/id6741500563>、<https://apps.apple.com/kr/app/id1615905091>
+- 揪團：<https://www.daangn.com/kr/local-profile/힐피클볼-클럽-롤러힐-6qu42fy2t59b/>
+- 手機系統：<https://gs.statcounter.com/os-market-share/mobile/south-korea>
+
+**第 7 節：美國以外的英語市場**
+- 英國：<https://www.pickleball52.com/pickleball-england-announce-new-membership-milestone/>、<https://www.pickleballengland.org/rules/>、<https://www.pickleballengland.org/gll-better/>、<https://www.better.org.uk/leisure-centre/london/enfield/edmonton-leisure-centre/prices>
+- 加拿大：<https://pickleballcanada.org/pickleball-in-canada-2026-survey/>、<https://pickleballcanada.org/play-and-learn/official-pickleball-rules/>、<https://pickleballcanada.org/coaching/>、<https://pickleballcanada.org/wp-content/uploads/2026/03/2026-Official-Rulebook-EN.pdf>
+- 澳洲：<https://en.wikipedia.org/wiki/Pickleball_in_Australia>、<https://www.pickleballaus.org/rules-and-scoring>、<https://www.pickleballaus.org/coaching-faq>、<https://www.ausleisure.com.au/news/hundreds-turn-out-as-picklr-cronulla-opens-australias-first-club>
+- 紐西蘭：<https://www.pnza.org.nz/membership/membership-benefits-1>、<https://helloclub.com/blog/pnza-partners-with-hello-club>、<https://pmn.co.nz/read/sports/pickleball-s-pacific-boom-is-building-sporting-pathway>
+- 印度：<https://upstox.com/news/upstox-originals/latest-updates/from-backyard-pastime-to-professional-leagues-the-rise-of-pickleball-in-india/article-192075>、<https://www.outlookindia.com/sports/others/indian-pickleballs-administrative-tug-of-war-ipa-gains-recognition-aipa-heads-to-court>、<https://blog.playo.co/pickleball-in-india>、<https://www.deccanherald.com/india/karnataka/bengaluru/pickleball-picks-up-in-b-luru-3152259>
+- 新加坡：<https://www.sportsingapore.gov.sg/media-centre/activesg-courts---farrer-park-opens--showcasing-creative-space-optimisation-with-bus-terminal-sports-integration/>、<https://thesmartlocal.com/read/pickleball-courts-singapore/>、<https://www.onepa.gov.sg/courses/pickleball-beginner-healthiersg-c027229326>
+- 手機系統（StatCounter）：<https://gs.statcounter.com/os-market-share/mobile/united-kingdom>、<https://gs.statcounter.com/os-market-share/mobile/canada>、<https://gs.statcounter.com/os-market-share/mobile/australia>、<https://gs.statcounter.com/os-market-share/mobile/new-zealand>、<https://gs.statcounter.com/os-market-share/mobile/india>、<https://gs.statcounter.com/os-market-share/mobile/singapore>、<https://gs.statcounter.com/os-market-share/mobile/philippines>
+
+**第 7 節：西班牙語市場**
+- 西班牙：<https://www.rfet.es/descargar/file-pickleball/1_Adjunto/reglas-oficiales-de-pickleball-2024.pdf>、<https://www.hola.com/al-dia/20250717844364/pickleball-que-es-y-por-que-triunfa-en-espana/>、<https://visu.network/es/herramientas/marcador-online/>、<https://visu.network/es/articulos/como-jugar-pickleball/>、<https://playtomic.com/es/clubs/los-naranjos-padel-club>、<https://apps.apple.com/es/app/id1590181575>、<https://gs.statcounter.com/os-market-share/mobile/spain>
+- 墨西哥：<https://www.clarosports.com/otros-deportes/pickleball-el-deporte-que-esta-revolucionando-mexico-una-cancha-a-la-vez/>、<https://apps.apple.com/mx/app/pickleboard/id1668162566>、<https://apps.apple.com/mx/app/ipickleball-counter/id6754932444>、<https://www.pickleheads.com/courts/mx/jalisco>、<https://gs.statcounter.com/os-market-share/mobile/mexico>
+- 拉美其他：<https://www.timeout.com/es/buenos-aires/canchas-pickleball-donde-jugar>、<https://www.mediabanco.com/el-auge-del-pickleball-en-chile-crece-200-en-reservas-y-se-perfila-como-alternativa-al-padel/>、<https://www.portafolio.co/tendencias/este-deporte-cada-vez-se-vuelve-mas-apreciado-en-colombia-y-es-muy-saludable-630766>、<https://www.dupr.com/post/dupr-and-pickcr-announce-strategic-technology-partnership-to-power-pickleballs-growth-across-latin-america>、<https://gs.statcounter.com/os-market-share/mobile/argentina>
+
 沒有查到的：taipeipickleballbase.app（頁面要登入才看得到）、Gobooking（首頁沒有內容）、PicklePickle 訂場價格（被限流）、PicoDaily LINE 社群（找不到網站）。
+
+**第 8 節：新手與臨時約打的人**
+- 市場規模：<https://pickleball.com/news/sfia-report-confirms-over-24-million-americans-playing-pickleball>
+- 規則困惑：<https://usapickleball.org/blog-category/pickleball-scoring-positioning-side-out-scoring/>、<https://www.thedinkpickleball.com/why-is-pickleball-hard-for-beginners-the-real-reasons/>、<https://www.bounce.game/blog/what-is-a-side-out-in-pickleball>、<https://www.dupr.com/post/pickleball-rules-90-of-players-get-wrong>、<https://www.playpickleball.com/most-confusing-pickleball-rules>、<https://www.pickleheads.com/guides/two-bounce-rule-in-pickleball>
+- 場上與社交：<https://starplayeracademy.com/pickleball-scorekeeping-tricks/>、<https://pickleball.com/culture/facing-my-fears-i-finally-went-to-open-play-alone>、<https://pickleball.com/culture/the-dark-side-of-rec-pickleball-the-clique-court>、<https://pickleballunion.com/new-to-pickleball-and-struggling/>、<https://labs.selkirk.com/blogs/pickleball-education/pickleball-etiquette-how-the-paddle-rack-system-works-during-open-play>、<https://www.sportsdestinations.com/sports/pickleball/pickleball-research-busy-courts-heightened-37042>
+- 計分 App 評論：<https://apps.apple.com/app/id1217654817>、<https://apps.apple.com/us/app/side-out/id1671243214>、<https://apps.apple.com/us/app/-/id6444136685>、<https://apps.apple.com/us/app/picklemate/id6760269168>、<https://dillball.app/guides/best-pickleball-score-apps/>（廠商自家）
+- 落分制：<https://www.pickleheads.com/guides/rally-scoring-in-pickleball>、<https://www.selkirk.com/blogs/pickleball-education/2026-usa-pickleball-rulebook-changes-key-updates-for-the-new-year>
+
+**第 9 節：Pickleheads**
+- 官網與價格：<https://www.pickleheads.com/>、<https://www.pickleheads.com/pricing>、<https://www.pickleheads.com/plus>、<https://www.pickleheads.com/round-robin>、<https://www.pickleheads.com/find-players>、<https://www.pickleheads.com/learn-to-play-pickleball>、<https://www.pickleheads.com/guides/how-to-get-free-pickleheads-pro>、<https://www.pickleheads.com/pickleball-gear/how-we-make-money>、<https://www.pickleheads.com/sitemap.xml?section=courts>
+- 公司與募資：<https://www.pickleheads.com/blog/seed-fund-announcement>、<https://www.ajc.com/news/business/atlanta-pickleball-startup-raises-25-million-to-expand-business/SRVZR6KHKNFL5HN7KQ4VKOUAWQ>、<https://pitchbook.com/profiles/company/515527-03>
+- 合作：<https://pickleballunion.com/pickleheads-is-usa-pickleballs-new-official-court-and-game-finder/>、<https://www.pickleheads.com/blog/usa-pickleball-names-pickleheads-an-official-technology-partner-for-rec-play>、<https://www.pickleheads.com/blog/pickleheads-courtreserve-integration-launch>、<https://www.pickleheads.com/mcp>
+- App 與評論：<https://apps.apple.com/us/app/pickleheads-play-pickleball/id6448714446>、<https://play.google.com/store/apps/details?id=com.pickleheads.mobile&hl=en_US&gl=US>
+- 流量：<https://www.semrush.com/website/pickleheads.com/overview/>
