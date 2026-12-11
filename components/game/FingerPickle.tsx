@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { track } from "@/lib/analytics";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -83,6 +83,9 @@ const BEAT = 800;
 
 /** How a finished game went, for the results. */
 type Result = { mode: Mode; level: Level; venue: SceneId; score: number; record: boolean; best: number; perfect: number; combo: number; rally: number; winners: number };
+/** For useSyncExternalStore when only server against browser matters: nothing to subscribe to. */
+const subscribeNever = () => () => {};
+
 /** How a level went: its score, the stars it earned, and the best there before. */
 type LevelResult = { drill: DrillId; score: number; stars: number; best: number; record: boolean };
 
@@ -142,6 +145,8 @@ function Game() {
   }, [settingsOpen]);
   const music = useMusic((s) => s.on);
   const sound = useSound((s) => s.on);
+  // Whether sound is on is kept in this browser, so the server cannot know it: say it once hydrated.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   // Opened here first, the game still sets up the site's offline copy, so it plays with no signal.
   useOffline();
   const level = useLevel("normal");
@@ -736,7 +741,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{tr(SCENES[venue].name, lang)}</span>
                 <span className="block truncate text-xs text-ink/60">
-                  {music || sound ? [music && t(COPY.music), sound && t(COPY.effects)].filter(Boolean).join(sep(lang)) : t(COPY.muted)}
+                  {!hydrated ? "\u00a0" : music || sound ? [music && t(COPY.music), sound && t(COPY.effects)].filter(Boolean).join(sep(lang)) : t(COPY.muted)}
                 </span>
               </span>
               <span className="shrink-0 text-xs text-ink/60">{t(COPY.change)}</span>
@@ -886,9 +891,11 @@ function SoundSwitches({ venue, className = "" }: { venue: SceneId; className?: 
   const toggleMusic = useMusic((s) => s.toggle);
   const sound = useSound((s) => s.on);
   const toggleSound = useSound((s) => s.toggle);
+  // The switches are kept in this browser, which the server cannot see: off until hydrated, on both.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const rows = [
-    { label: tr(COPY.music, lang), Icon: MusicNotes, on: music, toggle: toggleMusic },
-    { label: tr(COPY.effects, lang), Icon: SpeakerHigh, on: sound, toggle: toggleSound },
+    { label: tr(COPY.music, lang), Icon: MusicNotes, on: hydrated && music, toggle: toggleMusic },
+    { label: tr(COPY.effects, lang), Icon: SpeakerHigh, on: hydrated && sound, toggle: toggleSound },
   ];
   return (
     <div className={`w-full ${className}`}>
