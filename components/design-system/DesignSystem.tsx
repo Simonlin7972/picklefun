@@ -1195,9 +1195,9 @@ function MenuSheetFrame() {
   return (
     <div className="relative h-full">
       <FakeCourt />
-      <div className="absolute inset-0 bg-scrim" />
+      <div className="absolute inset-0 bg-scrim-sheet" />
       <PhoneTop />
-      {/* A BottomSheet: everything fits, so it has no handle. */}
+      {/* A BottomSheet: everything fits, so it has no handle. The lesson sheet has stepped down under it. */}
       <div className="absolute inset-x-3 bottom-[34px] overflow-hidden rounded-2xl bg-slate-900 text-ink ring-1 ring-hairline">
         <div className="px-1.5 pt-3 pb-1">
           <div className="flex items-center gap-1 pl-2.5">
@@ -1318,6 +1318,8 @@ function MobileSection() {
             "Sheet handle 浮在卡片上方 8px，不放在卡片裡。課程 sheet 一定有（用來拉 peek／half／full）；BottomSheet 只有內容放不下、需要捲動時才出現，標題列一樣可以往下拉關閉。",
             "左上角一律是服務切換鈕（標誌＋服務名＋chevron），手機點開是 BottomSheet；三個服務都在這裡切換，不再放進 ⋯ 選單。",
             "Sheet 換內容：舊內容淡出 110ms → 尺寸動畫 340ms → 新內容淡入 200ms。",
+            "一次只有一張 sheet：新的 sheet 上來，底下那張（課程 sheet 也算）滑到畫面外等著、狀態不變；上面那張關掉，底下那張晚 100ms 再滑回來。選單裡會開另一張 sheet 的項目（opens）不關選單，關掉後回到選單。共用的 useStackedSheet 管這疊 sheet，Modal、BottomSheet 都已接上。",
+            "手機 sheet 的背景用 bg-scrim-sheet：底部最深（scrim-deep 88%），往上到一半變回 scrim 50%，sheet 比較清楚。桌機置中的 dialog 照舊用 scrim＋模糊。",
             "觸控時關掉文字選取與長按選單（select-none、-webkit-touch-callout:none）。",
           ].map((t) => (
             <li key={t} className="flex gap-2.5">

@@ -67,7 +67,8 @@ const COPY = {
 
 function TopBar({ fold, onSwitcher }: { fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {
   return (
-    <header className="flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0">
+    // Above the court's dim while the sheet shows the chapters, and above the score banner and coach, as its dropdowns were.
+    <header className="relative z-40 flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
       <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
       {/* The brand, which also switches between PickleFun's services. On its side a phone has it in the top-left corner, over the lesson's column. */}
