@@ -27,7 +27,7 @@ const COPY = {
   dims: { zh: "顯示尺寸", en: "Show sizes", ja: "サイズを表示", vi: "Hiện kích thước", es: "Mostrar medidas" },
   sound: { zh: "擊球音效", en: "Ball sounds", ja: "打球音", vi: "Âm thanh đánh bóng", es: "Sonido de golpes" },
   about: { zh: "關於這裡", en: "About this site", ja: "このサイトについて", vi: "Giới thiệu", es: "Acerca del sitio" },
-  coffee: { zh: "請喝咖啡", en: "Buy me a coffee", ja: "コーヒーをおごる", vi: "Mời cà phê", es: "Invítame a un café" },
+  coffee: { zh: "請我喝咖啡", en: "Buy me a coffee", ja: "コーヒーをおごる", vi: "Mời cà phê", es: "Invítame a un café" },
   changelog: { zh: "更新日誌", en: "What's new", ja: "更新履歴", vi: "Có gì mới", es: "Novedades" },
   changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun", ja: "PickleFunの最近の更新", vi: "Những gì PickleFun mới thêm", es: "Lo nuevo en PickleFun" },
   close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },

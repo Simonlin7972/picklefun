@@ -304,7 +304,7 @@ function Result({ match, game }: { match: Match; game: Game }) {
           {showSponsor("zh") && (
             <button type="button" onClick={() => openSponsor("score")} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
               <Coffee className="h-4 w-4" />
-              請喝咖啡
+              請我喝咖啡
             </button>
           )}
         </div>

@@ -21,7 +21,7 @@ Simon 已經有**澳洲的 Stripe 帳號**。台灣的個人或公司不能直�
 
 - **Buy Me a Coffee**：底層就是 Stripe，直接用 Stripe 比較省，介面也能自己決定。
 - **Ko-fi＋PayPal**：Stripe 已經涵蓋外國訪客，不需要再開一個帳號。
-- **Portaly**：先不用。如果之後有很多台灣訪客想用 LINE Pay，或是 M2 想「不寫程式就能賣序號」，再回頭考慮（見第 6 節）。
+- **Portaly**：先不用。如果之後有很多台灣訪客想用 LINE Pay，或是 M2 想「不寫程式就能賣序號」，再回頭考慮（見第 7 節）。
 
 ### 2.1 Stripe 的設定
 
@@ -93,7 +93,7 @@ Simon 已經有**澳洲的 Stripe 帳號**。台灣的個人或公司不能直�
 | 事件 | 什麼時候送 | 屬性 |
 |---|---|---|
 | `sponsor_open` | 打開贊助視窗 | `from` |
-| `outbound` | 點付款按鈕 | `type: "sponsor"`、`target`（stripe／jkopay）、`from` |
+| `outbound` | 點付款按鈕 | `type: "sponsor"`、`target`（stripe／jkopay／wechat）、`from` |
 | `sponsor_qr` | 手機上點「存下 QR」 | `from` |
 | `sponsor_paid` | 從 Stripe 付款完成後回到網站 | `cur`（twd／jpy／usd） |
 
@@ -101,13 +101,57 @@ Simon 已經有**澳洲的 Stripe 帳號**。台灣的個人或公司不能直�
 - **不送金額**：Stripe 導回網站的網址拿不到金額，也不必拿。收入每月到 Stripe 後台和街口對帳，記在 roadmap「每月看各變現管道收入」那一項。
 - **漏斗**：`sponsor_open` → `outbound`（target=stripe）→ `sponsor_paid`，三個數字依 `from` 和 `lang` 拆開看。
 
-## 5. 跟造型測試的關係
+## 5. 指標與參考線
+
+小工具「請喝咖啡」的公開數據很少，下面的參考線一半來自非營利募款和開源專案的資料，一半是經驗估計。先用來抓方向，跑 4–8 週後改成用自己的數字當基準。
+
+### 5.1 主要指標：每週付款率
+
+**每週付款率 = `sponsor_paid` 的人數 ÷ 每週活躍使用者**
+
+- **活躍使用者**：這一週有 `scene_ready` 或 `score_finish` 的人。只是路過、沒看完 3D 也沒用計分板的人不算。
+- **參考線（經驗估計）**：
+
+  | 每週付款率 | 判斷 |
+  |---|---|
+  | < 0.1% | 偏低，先看漏斗卡在哪一段 |
+  | 0.1%–0.5% | 正常 |
+  | 0.5%–1% | 好 |
+  | > 1% | 很好 |
+
+- **規模感**：每週 1,000 個活躍使用者、付款率 0.3%，大約是每週 3 杯咖啡。
+- **對照的公開數字**：開源軟體 Blender 約 2% 的使用者贊助（來源可信度低）；商業開源軟體付費的比例遠低於下載數的 1%。
+
+### 5.2 輔助指標：漏斗的三段
+
+| 段落 | 算法 | 偏低時代表 |
+|---|---|---|
+| 打開率 | `sponsor_open` ÷ 活躍使用者 | 入口不夠顯眼，或時機不對 |
+| 點出去率 | `outbound`（target=stripe）÷ `sponsor_open` | 視窗的文案沒打動人 |
+| 完成率 | `sponsor_paid` ÷ `outbound`（target=stripe） | Stripe 付款頁、建議金額或幣別有問題 |
+
+- **完成率的對照**：非營利組織的捐款頁，進到頁面的人裡桌機約 11%、手機約 8% 會捐（M+R 2025）。明顯低於這個範圍，先檢查付款頁。
+- 街口走 QR，站內看不到有沒有付，所以不算在完成率裡，另外在街口後台對帳。
+
+### 5.3 一定要拆開看的
+
+- **依入口（`from`）**：計分板（`score`）的使用者最常用工具，付款率應該最高。如果連他們都很低，問題出在價值感，不是入口。
+- **依語言（`lang`）和幣別（`cur`）**：台灣、日本、其他地區的付款習慣不同，不要混在一起算平均。
+- **依新舊訪客（`visit`）**：預期回訪的人（`d8-30`、`30+`）付款率明顯比新訪客高。
+
+### 5.4 注意
+
+- `sponsor_paid` 是大概的完成數，因為那個網址誰都打得開。實際筆數和金額以 Stripe 後台為準，每月對一次。
+- 量小的時候一週只有幾筆，單週數字波動很大。至少跑 4–8 週再下判斷，也不要因為一週的數字就改入口或文案。
+- 到 GA4 建一個「探索」報表，把漏斗三段和每週付款率放在一起，每週看一次（併進 `analytics-plan.md` 的「每週 10 分鐘」）。
+
+## 6. 跟造型測試的關係
 
 - 贊助是現在就能收錢的管道；造型測試（`cosmetics-demand-test.md`）是在問「要不要做加購商品」。兩件事可以同時進行。
 - 兩個視窗可以互相帶一句：贊助視窗底下寫「造型與主題製作中」，造型預告底下寫「等不及？先請我們喝杯咖啡」。
 - `sponsor_paid` 的人數也能拿來回答造型測試的「到底有沒有人願意付錢」，比問卷上勾的價格更準。
 
-## 6. 之後：M2 支持者包
+## 7. 之後：M2 支持者包
 
 有了 Stripe，賣支持者包有兩條路：
 
@@ -118,12 +162,12 @@ Simon 已經有**澳洲的 Stripe 帳號**。台灣的個人或公司不能直�
 
 建議：先看贊助的量和造型測試的結果。量小就用 Portaly 快速上架；量起來了，再改成 Stripe＋Function。
 
-## 7. 順序
+## 8. 順序
 
 1. **今天就能做（不用寫程式）**：在 Stripe 建三條自訂金額連結（TWD、JPY、USD），設定好付款完成後導回網站；把街口收款碼存成圖檔；查完第 2.2 節的待確認事項。
 2. **第一批程式**：贊助視窗、付款完成的感謝視窗、⋯ 選單入口、課程完成入口、計分板結束畫面入口；四個事件；到 GA4 註冊三個維度。
 3. **第二批**：文章結尾、速查卡下載後的入口；如果申請到街口合作店家，換成付款連結。
-4. **M2**：照第 6 節決定支持者包的做法。
+4. **M2**：照第 7 節決定支持者包的做法。
 5. 每一批 push 時，都在 `lib/changelog.ts` 補五種語言的更新說明。
 
 ## 來源（2026-12 查詢）
@@ -133,3 +177,4 @@ Simon 已經有**澳洲的 Stripe 帳號**。台灣的個人或公司不能直�
 - Stripe 是否支援台灣開戶：[alignlabs.dev](https://alignlabs.dev/answers/which-countries-does-stripe-support)
 - 街口收款規則：[收款說明](https://www.jkos.com/instructions/collect_money.html)、[個人收款契約](https://www.jkos.com/legals/2c-user-receipt-rules.html)、[商業收款契約](https://www.jkopay.com/legals/2b-user-receipt-rules.html)
 - Portaly 費率：[方案說明](https://portaly.cc/pricing)
+- 贊助率參考：[M+R 2025 Benchmarks（iDonate 整理）](https://www.idonate.com/blog/2025-mr-benchmarks-what-nonprofits-must-know-about-online-giving-and-donation-pages)、[Blackbaud：捐款表單指標](https://blog.blackbaud.com/two-must-know-metrics-to-supercharge-your-donation-forms/)、[Grokipedia：Donationware](https://grokipedia.com/page/Donationware)、[Wikipedia：開源商業模式](https://en.wikipedia.org/wiki/Business_models_for_open-source_software)、[CMU：開源捐款研究](https://www.cs.cmu.edu/~ckaestne/pdf/icse20-donations.pdf)

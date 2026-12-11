@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyFor, returnedCurrency } from "./sponsor";
+import { currencyFor, returnedCurrency, walletFor } from "./sponsor";
 
 describe("currencyFor", () => {
   it("pays in NT$ on Traditional Chinese pages, yen on Japanese, US$ elsewhere", () => {
@@ -9,6 +9,14 @@ describe("currencyFor", () => {
     expect(currencyFor("en")).toBe("usd");
     expect(currencyFor("vi")).toBe("usd");
     expect(currencyFor("es")).toBe("usd");
+  });
+});
+
+describe("walletFor", () => {
+  it("offers JKoPay on Traditional Chinese pages, WeChat Pay on Simplified, and no QR elsewhere", () => {
+    expect(walletFor("zh")?.id).toBe("jkopay");
+    expect(walletFor("zh-Hans")?.id).toBe("wechat");
+    for (const lang of ["en", "ja", "vi", "es"] as const) expect(walletFor(lang)).toBeNull();
   });
 });
 

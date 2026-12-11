@@ -16,16 +16,24 @@ export type Currency = "twd" | "jpy" | "usd";
 
 /** Paste each Payment Link here once it is made in Stripe. An empty one hides the way to pay in that currency. */
 export const STRIPE_LINKS: Record<Currency, string> = {
-  twd: "",
-  jpy: "",
-  usd: "",
+  twd: "https://buy.stripe.com/28E6oI5C17ti36s0gw2B200",
+  jpy: "https://buy.stripe.com/bJecN60hH3d20Yk7IY2B201",
+  usd: "https://buy.stripe.com/aFa9AU5C17tiayU0gw2B202",
 };
 
+export type WalletId = "jkopay" | "wechat";
+
+/** A wallet paid by scanning a personal collection QR: the picture, and the wallet's own mark for the button. */
+export type Wallet = { id: WalletId; qr: string; mark: string };
+
 /**
- * The JKoPay (街口) collection QR, as a picture in public/, or null until there is one.
- * Offered on Traditional Chinese pages only, as JKoPay is a Taiwanese wallet.
+ * One QR wallet per language at most, the one its readers most likely hold: JKoPay (街口) on
+ * Traditional Chinese pages, WeChat Pay on Simplified. The pictures are in public/sponsor/.
  */
-export const JKOPAY_QR: string | null = null;
+const WALLETS: Partial<Record<Lang, Wallet>> = {
+  zh: { id: "jkopay", qr: "/sponsor/jkopay.jpg", mark: "/sponsor/jkopay-mark.svg" },
+  "zh-Hans": { id: "wechat", qr: "/sponsor/wechat.jpg", mark: "/sponsor/wechat-mark.svg" },
+};
 
 /** Each language pays in the currency its readers most likely hold. */
 export function currencyFor(lang: Lang): Currency {
@@ -34,10 +42,10 @@ export function currencyFor(lang: Lang): Currency {
   return "usd";
 }
 
-export const jkopayFor = (lang: Lang) => (lang === "zh" ? JKOPAY_QR : null);
+export const walletFor = (lang: Lang): Wallet | null => WALLETS[lang] ?? null;
 
 /** Whether a reader in this language has any way to pay, so the ways in are worth showing. */
-export const canSponsor = (lang: Lang) => Boolean(STRIPE_LINKS[currencyFor(lang)] || jkopayFor(lang));
+export const canSponsor = (lang: Lang) => Boolean(STRIPE_LINKS[currencyFor(lang)] || walletFor(lang));
 
 /**
  * Whether to show the ways in at all. In development they always show, so the dialog can be

@@ -3,20 +3,21 @@
 import { useEffect, useId, useState } from "react";
 import { track } from "@/lib/analytics";
 import { tr } from "@/lib/i18n";
-import { currencyFor, jkopayFor, returnedCurrency, STRIPE_LINKS, useSponsor, type Currency } from "@/lib/sponsor";
+import { currencyFor, returnedCurrency, STRIPE_LINKS, useSponsor, walletFor, type Currency, type WalletId } from "@/lib/sponsor";
 import type { Bilingual } from "@/lib/zones";
 import { useLang } from "../useLang";
 import { Coffee, DownloadSimple } from "./icons";
 import { DialogActions, DialogHeader, Modal, PRIMARY, SECONDARY, useLayout } from "./primitives";
 
 const COPY = {
-  title: { zh: "請匹克坊喝杯咖啡", en: "Buy PickleFun a coffee", ja: "PickleFunにコーヒーを1杯", vi: "Mời PickleFun một ly cà phê", es: "Invita a PickleFun a un café" },
+  title: { zh: "請作者喝杯咖啡吧！", en: "Buy the maker a coffee!", ja: "作者にコーヒーをおごろう！", vi: "Mời tác giả một ly cà phê nhé!", es: "¡Invita al autor a un café!" },
+  // Two paragraphs, split on the blank line.
   body: {
-    zh: "匹克坊是一個人做的，3D 教學和計分板都免費。如果它幫上你，請我喝杯咖啡，讓我繼續做下去。",
-    en: "PickleFun is made by one person, and the 3D lessons and the scoreboard are free. If it helped you, buy me a coffee to keep it going.",
-    ja: "PickleFunは一人で作っていて、3Dレッスンもスコアボードも無料です。役に立ったら、コーヒーを1杯おごって応援してください。",
-    vi: "PickleFun do một người làm, bài học 3D và bảng tính điểm đều miễn phí. Nếu nó giúp ích cho bạn, hãy mời mình một ly cà phê để mình làm tiếp nhé.",
-    es: "PickleFun lo hace una sola persona, y las lecciones en 3D y el marcador son gratis. Si te ha servido, invítame a un café para seguir con él.",
+    zh: "PickleFun 目前是我獨立開發的，從 3D 教學、現場即時計分器到手指匹克練習小遊戲都免費。\n\n如果它能幫助你更認識匹克球，甚至開始了你的第一場匹克球，願意的話請我喝杯咖啡，我會把這個產品越做越好！",
+    en: "I build PickleFun on my own, and everything is free: the 3D lessons, the live scoreboard and the Finger Pickle practice game.\n\nIf it helped you get to know pickleball, or even play your first game, buy me a coffee and I'll keep making it better!",
+    ja: "PickleFunは個人で開発していて、3Dレッスン、試合中に使えるスコアボード、練習ミニゲーム「フィンガーピックル」まで全部無料です。\n\nピックルボールを知るきっかけや、初めての試合に役立ったなら、コーヒーを1杯おごってもらえるとうれしいです。もっと良くしていきます！",
+    vi: "PickleFun do mình tự làm, và mọi thứ đều miễn phí: bài học 3D, bảng tính điểm trực tiếp và trò chơi luyện tập Finger Pickle.\n\nNếu nó giúp bạn hiểu pickleball hơn, hay thậm chí chơi trận đầu tiên, hãy mời mình một ly cà phê để mình làm nó ngày càng tốt hơn nhé!",
+    es: "Hago PickleFun por mi cuenta, y todo es gratis: las lecciones en 3D, el marcador en directo y el juego de práctica Finger Pickle.\n\nSi te ha ayudado a conocer el pickleball, o incluso a jugar tu primer partido, invítame a un café y seguiré mejorándolo.",
   },
   pay: { zh: "請一杯咖啡", en: "Buy a coffee", ja: "コーヒーをおごる", vi: "Mời một ly cà phê", es: "Invitar a un café" },
   payNote: {
@@ -26,17 +27,7 @@ const COPY = {
     vi: "Thanh toán qua Stripe: thẻ, Apple Pay hoặc Google Pay.",
     es: "El pago lo gestiona Stripe: tarjeta, Apple Pay o Google Pay.",
   },
-  jkopay: { zh: "用街口", en: "JKoPay", ja: "JKoPay", vi: "JKoPay", es: "JKoPay" },
-  jkoDesk: { zh: "打開街口 App，掃這個 QR code。", en: "Open JKoPay and scan this QR code.", ja: "JKoPayでこのQRコードを読み取ってください。", vi: "Mở JKoPay và quét mã QR này.", es: "Abre JKoPay y escanea este código QR." },
-  jkoPhone: {
-    zh: "存下這張圖，打開街口 App 的掃碼，選「相簿」再挑這張圖。",
-    en: "Save the picture, then in JKoPay's scanner choose your photos and pick it.",
-    ja: "画像を保存し、JKoPayの読み取り画面で写真から選んでください。",
-    vi: "Lưu ảnh này, rồi trong máy quét của JKoPay chọn ảnh từ thư viện.",
-    es: "Guarda la imagen y, en el escáner de JKoPay, elígela desde tus fotos.",
-  },
   saveQr: { zh: "存下 QR 圖片", en: "Save the QR picture", ja: "QR画像を保存", vi: "Lưu ảnh QR", es: "Guardar la imagen QR" },
-  jkoAlt: { zh: "匹克坊的街口收款碼", en: "PickleFun's JKoPay QR code", ja: "PickleFunのJKoPay QRコード", vi: "Mã QR JKoPay của PickleFun", es: "Código QR de JKoPay de PickleFun" },
   back: { zh: "返回", en: "Back", ja: "戻る", vi: "Quay lại", es: "Volver" },
   close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
   thanksTitle: { zh: "謝謝你的咖啡！", en: "Thanks for the coffee!", ja: "コーヒーをありがとう！", vi: "Cảm ơn ly cà phê của bạn!", es: "¡Gracias por el café!" },
@@ -49,6 +40,34 @@ const COPY = {
   },
   ok: { zh: "好", en: "OK", ja: "OK", vi: "OK", es: "Vale" },
 } satisfies Record<string, Bilingual>;
+
+/** What each QR wallet's button and view say. Each is shown on one language's pages only (lib/sponsor.ts). */
+const WALLET_COPY: Record<WalletId, Record<"button" | "desk" | "phone" | "alt", Bilingual>> = {
+  jkopay: {
+    button: { zh: "用街口贊助", en: "JKoPay", ja: "JKoPay", vi: "JKoPay", es: "JKoPay" },
+    desk: { zh: "打開街口 App，掃這個 QR Code 就可以贊助囉！", en: "Open JKoPay and scan this QR code.", ja: "JKoPayでこのQRコードを読み取ってください。", vi: "Mở JKoPay và quét mã QR này.", es: "Abre JKoPay y escanea este código QR." },
+    phone: {
+      zh: "存下這張圖，打開街口 App 的掃碼，選「相簿」再挑這張圖。",
+      en: "Save the picture, then in JKoPay's scanner choose your photos and pick it.",
+      ja: "画像を保存し、JKoPayの読み取り画面で写真から選んでください。",
+      vi: "Lưu ảnh này, rồi trong máy quét của JKoPay chọn ảnh từ thư viện.",
+      es: "Guarda la imagen y, en el escáner de JKoPay, elígela desde tus fotos.",
+    },
+    alt: { zh: "匹克坊的街口收款碼", en: "PickleFun's JKoPay QR code", ja: "PickleFunのJKoPay QRコード", vi: "Mã QR JKoPay của PickleFun", es: "Código QR de JKoPay de PickleFun" },
+  },
+  wechat: {
+    button: { zh: "用微信贊助", en: "WeChat Pay", ja: "WeChat Pay", vi: "WeChat Pay", es: "WeChat Pay" },
+    desk: { zh: "打開微信，掃這個 QR Code 就可以贊助囉！", en: "Open WeChat and scan this QR code.", ja: "WeChatでこのQRコードを読み取ってください。", vi: "Mở WeChat và quét mã QR này.", es: "Abre WeChat y escanea este código QR." },
+    phone: {
+      zh: "存下這張圖，打開微信的「掃一掃」，點右上角的相冊再挑這張圖。",
+      en: "Save the picture, then in WeChat's Scan, open your album at the top right and pick it.",
+      ja: "画像を保存し、WeChatの「スキャン」で右上のアルバムから選んでください。",
+      vi: "Lưu ảnh này, rồi trong mục Quét của WeChat mở album ở góc trên bên phải và chọn ảnh.",
+      es: "Guarda la imagen y, en Escanear de WeChat, abre el álbum arriba a la derecha y elígela.",
+    },
+    alt: { zh: "匹克坊的微信收款碼", en: "PickleFun's WeChat Pay QR code", ja: "PickleFunのWeChat Pay QRコード", vi: "Mã QR WeChat Pay của PickleFun", es: "Código QR de WeChat Pay de PickleFun" },
+  },
+};
 
 /** Shown in development only, where a link may not be pasted in yet. */
 const missingLink = (cur: Currency) => `lib/sponsor.ts 還沒填 STRIPE_LINKS.${cur}`;
@@ -67,7 +86,8 @@ export function SponsorDialog() {
   const open = from !== null;
   const cur = currencyFor(lang);
   const link = STRIPE_LINKS[cur];
-  const jkopay = jkopayFor(lang);
+  const wallet = walletFor(lang);
+  const walletCopy = wallet && WALLET_COPY[wallet.id];
 
   // Each opening starts on the first view, not the QR left open last time.
   const [shown, setShown] = useState(open);
@@ -84,19 +104,19 @@ export function SponsorDialog() {
     <Modal open={open} onClose={close} labelledBy={titleId}>
       <div className="flex flex-col gap-4 p-5">
         <DialogHeader id={titleId} title={tr(COPY.title, lang)} onClose={close} closeLabel={tr(COPY.close, lang)} />
-        {qr && jkopay ? (
+        {qr && wallet && walletCopy ? (
           <>
-            <p className="text-sm leading-relaxed text-ink-body">{tr(phone ? COPY.jkoPhone : COPY.jkoDesk, lang)}</p>
+            <p className="text-sm leading-relaxed text-ink-body">{tr(phone ? walletCopy.phone : walletCopy.desk, lang)}</p>
             {/* eslint-disable-next-line @next/next/no-img-element -- a QR from public/, shown at its own size so it scans */}
-            <img src={jkopay} alt={tr(COPY.jkoAlt, lang)} width={240} height={240} className="mx-auto aspect-square w-60 rounded-xl bg-white p-2 ring-1 ring-hairline" />
+            <img src={wallet.qr} alt={tr(walletCopy.alt, lang)} width={240} height={240} className="mx-auto aspect-square w-60 rounded-xl bg-white p-2 ring-1 ring-hairline" />
             <DialogActions>
               <button type="button" onClick={() => setQr(false)} className={`${SECONDARY} h-11 px-5 text-sm`}>
                 {tr(COPY.back, lang)}
               </button>
               {phone && (
                 <a
-                  href={jkopay}
-                  download="picklefun-jkopay.png"
+                  href={wallet.qr}
+                  download={`picklefun-${wallet.id}${wallet.qr.slice(wallet.qr.lastIndexOf("."))}`}
                   onClick={() => track("sponsor_qr", { from: from ?? "menu" })}
                   className={`${PRIMARY} flex h-11 items-center justify-center gap-2 px-5 text-sm`}
                 >
@@ -108,19 +128,27 @@ export function SponsorDialog() {
           </>
         ) : (
           <>
-            <p className="text-sm leading-relaxed text-ink-body">{tr(COPY.body, lang)}</p>
+            {tr(COPY.body, lang)
+              .split("\n\n")
+              .map((para) => (
+                <p key={para} className="text-sm leading-relaxed text-ink-body">
+                  {para}
+                </p>
+              ))}
             <p className="text-xs leading-relaxed text-ink-caption">{link ? tr(COPY.payNote, lang) : missingLink(cur)}</p>
             <DialogActions>
-              {jkopay && (
+              {wallet && walletCopy && (
                 <button
                   type="button"
                   onClick={() => {
-                    track("outbound", { type: "sponsor", target: "jkopay", from: from ?? "menu" });
+                    track("outbound", { type: "sponsor", target: wallet.id, from: from ?? "menu" });
                     setQr(true);
                   }}
-                  className={`${SECONDARY} h-11 px-5 text-sm`}
+                  className={`${SECONDARY} flex h-11 items-center justify-center gap-2 px-5 text-sm`}
                 >
-                  {tr(COPY.jkopay, lang)}
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the wallet's own mark, from its site, at icon size */}
+                  <img src={wallet.mark} alt="" width={18} height={18} className="h-[18px] w-[18px]" />
+                  {tr(walletCopy.button, lang)}
                 </button>
               )}
               {link ? (
