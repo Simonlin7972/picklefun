@@ -7,6 +7,7 @@ import { CaretDown as CaretDownBase } from "@phosphor-icons/react/dist/ssr/Caret
 import { CaretLeft as CaretLeftBase } from "@phosphor-icons/react/dist/ssr/CaretLeft";
 import { CaretRight as CaretRightBase } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import { Check as CheckBase } from "@phosphor-icons/react/dist/ssr/Check";
+import { Coffee as CoffeeBase } from "@phosphor-icons/react/dist/ssr/Coffee";
 import { DotsThree as DotsThreeBase } from "@phosphor-icons/react/dist/ssr/DotsThree";
 import { DownloadSimple as DownloadSimpleBase } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
 import { Export as ExportBase } from "@phosphor-icons/react/dist/ssr/Export";
@@ -57,6 +58,7 @@ export const ChevronLeft = duotone(CaretLeftBase, "ChevronLeft", "regular");
 export const ChevronRight = duotone(CaretRightBase, "ChevronRight", "regular");
 export const Check = duotone(CheckBase, "Check", "regular");
 export const ClipboardText = duotone(ClipboardTextBase, "ClipboardText");
+export const Coffee = duotone(CoffeeBase, "Coffee");
 export const DotsThree = duotone(DotsThreeBase, "DotsThree", "regular");
 export const DownloadSimple = duotone(DownloadSimpleBase, "DownloadSimple", "regular");
 export const Export = duotone(ExportBase, "Export");

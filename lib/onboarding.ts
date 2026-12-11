@@ -80,10 +80,11 @@ export const useOnboarding = create<Onboarding>((set, get) => ({
 /**
  * The address the page was opened at, read once when this module loads in the browser,
  * before anything tidies the address. A visitor sent to a particular chapter or
- * demonstration (from an article, a shared link) already knows what they came for.
+ * demonstration (from an article, a shared link) already knows what they came for, and one
+ * sent back by Stripe after buying a coffee (`sponsor`) has been here before.
  */
 const arrival = typeof window === "undefined" ? "" : window.location.search;
 export const arrivedWithTarget = () => {
   const q = new URLSearchParams(arrival);
-  return ["ch", "zone", "demo"].some((k) => q.has(k));
+  return ["ch", "zone", "demo", "sponsor"].some((k) => q.has(k));
 };

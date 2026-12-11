@@ -12,6 +12,7 @@ import { Hud } from "./ui/Hud";
 import { Labels } from "./ui/Labels";
 import { Loader } from "./ui/Loader";
 import { SceneCover } from "./ui/SceneCover";
+import { SponsorDialog, SponsorThanks } from "./ui/Sponsor";
 import { useAppState, useRestored } from "./useAppState";
 import { useKeyboard } from "./useKeyboard";
 import { useLessonProgress } from "./useLessonProgress";
@@ -89,6 +90,9 @@ export default function Experience({ lang }: { lang: Lang }) {
             <Hud />
             <Loader />
             <ChapterAnalytics />
+            <SponsorDialog />
+            {/* Inside this component, so it reads the address before useAppState rewrites it. */}
+            <SponsorThanks />
           </>
         )}
       </main>

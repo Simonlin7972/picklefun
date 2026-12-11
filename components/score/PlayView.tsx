@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowCounterClockwise, DotsThree, Export, Question } from "@/components/ui/icons";
+import { ArrowCounterClockwise, Coffee, DotsThree, Export, Question } from "@/components/ui/icons";
+import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
 import { glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
+import { showSponsor, useSponsor } from "@/lib/sponsor";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
 import { COURT_RATIO, CourtMini, TEAM_COLOR } from "./CourtMini";
@@ -200,6 +202,8 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
       <ScoreDialog open={scoring} setup={setup} start={match.final ?? (match.rallies.length ? game.score : null)} onSave={onEnterScore} onClose={() => setScoring(false)} />
       {onRename && <RenameDialog open={renaming} setup={setup} game={game} onSave={onRename} onClose={() => setRenaming(false)} />}
 
+      <SponsorDialog />
+
       <Confirm open={asking} title="中止這場比賽？" confirmLabel="中止" onConfirm={onAbort} onClose={() => setAsking(false)}>
         比分會保存成「未完賽」，不判勝負。
       </Confirm>
@@ -257,6 +261,7 @@ async function shareMatch(match: Match, game: Game) {
 
 function Result({ match, game }: { match: Match; game: Game }) {
   const { setup } = match;
+  const openSponsor = useSponsor((s) => s.open);
   const winner = game.winner;
   return (
     // The panel takes the whole room between the score cards and the buttons, as the score call does.
@@ -290,10 +295,19 @@ function Result({ match, game }: { match: Match; game: Game }) {
           {match.final ? "打完後輸入的比分" : `共 ${match.rallies.length} 球・經過 ${elapsed(match.startedAt, match.endedAt ?? match.startedAt)}（含中斷）`}
         </p>
         <p className="mt-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent-soft ring-1 ring-accent/40">已存在這台手機</p>
-        <button type="button" onClick={() => void shareMatch(match, game)} className={`${SECONDARY} mt-4 flex h-10 items-center gap-2 px-4 text-sm`}>
-          <Export className="h-4 w-4" />
-          分享比分
-        </button>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => void shareMatch(match, game)} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
+            <Export className="h-4 w-4" />
+            分享比分
+          </button>
+          {/* The scoreboard is in Traditional Chinese only, so it always pays in NT$. */}
+          {showSponsor("zh") && (
+            <button type="button" onClick={() => openSponsor("score")} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
+              <Coffee className="h-4 w-4" />
+              請喝咖啡
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

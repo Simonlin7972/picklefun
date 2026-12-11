@@ -29,7 +29,7 @@
 - 網頁資料串流「PickleFun web」`https://picklefun.app`，評估 ID **`G-7EBKV6J3CR`**，加強型評估保持預設開啟。
 - Vercel `picklefun` 專案的 Production 環境已設 `NEXT_PUBLIC_GA_ID=G-7EBKV6J3CR`。
 - 事件資料保留期改成 14 個月（免費上限，預設只有 2 個月，看不到年度留存）。
-- 已註冊的事件範圍自訂維度（15 個，免費上限 50）：`mode`、`win_at`、`how`、`rallies`、`minutes`、`visit`、`app`、`page_lang`（參數 `lang`）、`chapter`、`from`、`intent`、`slug`、`load_ms`（參數 `ms`）、`level`、`venue`。之後新增事件屬性時，記得也到「管理 → 自訂定義」註冊。
+- 已註冊的事件範圍自訂維度（15 個，免費上限 50）：`mode`、`win_at`、`how`、`rallies`、`minutes`、`visit`、`app`、`page_lang`（參數 `lang`）、`chapter`、`from`、`intent`、`slug`、`load_ms`（參數 `ms`）、`level`、`venue`。之後新增事件屬性時，記得也到「管理 → 自訂定義」註冊。**待註冊（請喝咖啡上線時）：**`type`、`target`、`cur`。
 
 **排除自己的測試流量：** 在要排除的瀏覽器打開任何一頁並加上 `?internal=1`（例如 `picklefun.app/?internal=1`），之後這個瀏覽器就不會送任何資料給 GA 和 Vercel，重開也一樣。要恢復就開 `?internal=0`。每台手機、每個瀏覽器各要設一次，清掉網站資料會失效。被排除時，瀏覽器 console 會印一行 `[analytics] This browser is excluded`。沒用 GA 的 IP 篩選，因為家裡的 IP 會變，手機用行動網路也篩不到。
 
@@ -77,7 +77,10 @@
 | | `score_voice` | `on` | ✅ P0 |
 | | `open_3d`（from=score） | 「看不懂報分」連到 3D | ✅ P0 |
 | 手指匹克 | `game_start` / `game_finish` / `card_share` | 照舊 | ✅ |
-| 變現、導流 | `outbound` | `type`（sponsor／affiliate／booking／app_store）、`target` | P1 |
+| 變現、導流 | `outbound` | `type`（sponsor／affiliate／booking／app_store）、`target`；贊助另帶 `from` | ✅ 贊助（2026-12-11），其他 P1 |
+| 請喝咖啡 | `sponsor_open` | `from`（menu／course／score） | ✅ |
+| | `sponsor_qr` | `from`（手機存下街口 QR） | ✅ |
+| | `sponsor_paid` | `cur`（twd／jpy／usd）。Stripe 付款後導回 `/?sponsor=thanks` 時送出；網址誰都打得開，只是大概的完成數，收入以 Stripe 後台為準。計畫見 [`donation-plan.md`](donation-plan.md) | ✅ |
 | 場地（M2） | `court_search` / `booking_click` | `city`、`filter` / `court` | M2 |
 | 球敘（M3） | 開球敘、加入、每輪記分 | 以資料庫為準 | M3 |
 

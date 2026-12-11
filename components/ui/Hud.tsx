@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import { CHAPTERS, LESSONS } from "@/lib/chapters";
 import { useProgress } from "@/lib/progress";
+import { showSponsor, useSponsor } from "@/lib/sponsor";
 import { SHEETS, useSheet, type Sheet } from "@/lib/sheet";
 import { useApp, type ChapterId } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
@@ -26,8 +27,8 @@ import { ServePanel } from "./ServePanel";
 import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
 import { Welcome } from "./Welcome";
-import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
-import { CloseButton, focusForKeys, followDrag, useSheetsOpen } from "./primitives";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Coffee } from "./icons";
+import { CloseButton, focusForKeys, followDrag, SECONDARY, useSheetsOpen } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -55,6 +56,13 @@ const COPY = {
     vi: "Bạn đã xem hết {n} chương, sang phần “Luyện tập” thử sức nhé!",
     es: "Ya viste los {n} capítulos. ¡Ponte a prueba en “Práctica”!",
   },
+  coffee: {
+    zh: "喜歡的話，請我喝杯咖啡",
+    en: "Enjoyed it? Buy me a coffee",
+    ja: "気に入ったらコーヒーで応援",
+    vi: "Thấy hữu ích? Mời mình ly cà phê",
+    es: "¿Te gustó? Invítame a un café",
+  },
   doneMark: { zh: "已看完", en: "done", ja: "完了", vi: "đã xem", es: "visto" },
   chapters: { zh: "章節", en: "Chapters", ja: "章", vi: "Chương", es: "Capítulos" },
   chapterList: { zh: "選擇章節", en: "Choose a chapter", ja: "章を選ぶ", vi: "Chọn chương", es: "Elige un capítulo" },
@@ -67,7 +75,7 @@ const COPY = {
 
 function TopBar({ fold, onSwitcher }: { fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {
   return (
-    // Above the court's dim while the sheet shows the chapters, and above the score banner and coach, as its dropdowns were.
+    // Above the score banner and coach, as its dropdowns are. On a phone the chapters' dim covers it all the same.
     <header className="relative z-40 flex items-start justify-between gap-2 px-edge pb-3 pt-edge md:gap-3 md:pb-2 side:absolute side:inset-x-0 side:top-0">
       {/* With the panel open on a wide screen, its fold button sits up here beside the brand, over the panel's right edge (the panel is 340px wide), so it stays in sight however far the panel scrolls. */}
       <div className={`flex items-center justify-between gap-3 ${fold ? "md:w-[340px]" : ""}`}>
@@ -179,7 +187,20 @@ function ProgressBar() {
   const lang = useLang();
   const done = useProgress((s) => s.done.length);
   const total = LESSONS.length;
-  if (done === total) return <p className="text-xs font-medium text-accent">{tr(COPY.allDone, lang).replace("{n}", String(total))}</p>;
+  const openSponsor = useSponsor((s) => s.open);
+  if (done === total)
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-xs font-medium text-accent">{tr(COPY.allDone, lang).replace("{n}", String(total))}</p>
+        {/* Right after the last lesson is the kindest moment to ask. */}
+        {showSponsor(lang) && (
+          <button type="button" onClick={() => openSponsor("course")} className={`${SECONDARY} flex h-9 items-center gap-2 px-3.5 text-sm pointer-coarse:h-11`}>
+            <Coffee className="h-4 w-4" />
+            {tr(COPY.coffee, lang)}
+          </button>
+        )}
+      </div>
+    );
   return (
     <div className="flex items-center gap-2 text-xs text-ink-caption">
       <span className="shrink-0">{tr(COPY.progress, lang)}</span>
@@ -532,12 +553,12 @@ export function Hud() {
       <div className="hidden md:block">
         <ScoreBanner />
       </div>
-      {/* While the sheet shows the chapters the court dims, and a tap on it goes back to the lesson. */}
+      {/* While the sheet shows the chapters the whole screen dims, the top bar too, and a tap on it goes back to the lesson. Only the sheet stands above it. */}
       {phone && (
         <div
           aria-hidden
           onClick={() => showView("lesson")}
-          className={`absolute inset-0 bg-scrim-sheet transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 z-40 bg-scrim-sheet transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-below-brand">
@@ -551,7 +572,7 @@ export function Hud() {
           inert={covered}
           className={`group/sheet pointer-events-auto relative flex flex-col ${
             phone
-              ? `transition-transform motion-reduce:transition-none ${
+              ? `z-40 transition-transform motion-reduce:transition-none ${
                   covered ? "translate-y-[calc(100%+2rem)] duration-(--duration-menu) ease-in" : "duration-(--duration-sheet) ease-glide delay-100"
                 } `
               : ""

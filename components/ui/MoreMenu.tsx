@@ -6,6 +6,7 @@ import { useProgress } from "@/lib/progress";
 import { useOnboarding } from "@/lib/onboarding";
 import { SCENES } from "@/lib/scenes";
 import { useSound } from "@/lib/sound";
+import { showSponsor, useSponsor } from "@/lib/sponsor";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
@@ -13,7 +14,7 @@ import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { DialogActions, DialogHeader, glassTrigger, Menu, MenuItem, MenuSeparator, PRIMARY, Switch, useLayout } from "./primitives";
 import { SceneSheet } from "./ScenePicker";
 import { Modal } from "./shared";
-import { ArrowCounterClockwise, ChevronRight, DotsThree, DownloadSimple, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
+import { ArrowCounterClockwise, ChevronRight, Coffee, DotsThree, DownloadSimple, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -26,6 +27,7 @@ const COPY = {
   dims: { zh: "顯示尺寸", en: "Show sizes", ja: "サイズを表示", vi: "Hiện kích thước", es: "Mostrar medidas" },
   sound: { zh: "擊球音效", en: "Ball sounds", ja: "打球音", vi: "Âm thanh đánh bóng", es: "Sonido de golpes" },
   about: { zh: "關於這裡", en: "About this site", ja: "このサイトについて", vi: "Giới thiệu", es: "Acerca del sitio" },
+  coffee: { zh: "請喝咖啡", en: "Buy me a coffee", ja: "コーヒーをおごる", vi: "Mời cà phê", es: "Invítame a un café" },
   changelog: { zh: "更新日誌", en: "What's new", ja: "更新履歴", vi: "Có gì mới", es: "Novedades" },
   changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun", ja: "PickleFunの最近の更新", vi: "Những gì PickleFun mới thêm", es: "Lo nuevo en PickleFun" },
   close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
@@ -209,6 +211,7 @@ export function MoreMenu() {
   const [about, setAbout] = useState(false);
   const [changelog, setChangelog] = useState(false);
   const [scenes, setScenes] = useState(false);
+  const openSponsor = useSponsor((s) => s.open);
 
   // In the sheet on its side, a phone has the width for two columns of rows; a row never breaks across them.
   const row = "break-inside-avoid";
@@ -302,6 +305,13 @@ export function MoreMenu() {
             <MenuItem opens onSelect={() => setGuide(true)} className={cell}>
               <Question className={cellIcon} />
               <span className={cellLabel}>{tr(COPY.guide, lang)}</span>
+            </MenuItem>
+          )}
+
+          {showSponsor(lang) && (
+            <MenuItem opens onSelect={() => openSponsor("menu")} className={cell}>
+              <Coffee className={cellIcon} />
+              <span className={cellLabel}>{tr(COPY.coffee, lang)}</span>
             </MenuItem>
           )}
 
