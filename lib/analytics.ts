@@ -10,8 +10,12 @@
  * which records page views on the Hobby plan but keeps custom events only on paid plans.
  * In development they are also logged to the console. Another tool can be added in `send`
  * without touching any caller.
+ *
+ * Our own testing is kept out: open any page with `?internal=1` once in a browser and that
+ * browser sends nothing to either tool until it opens a page with `?internal=0`.
  */
 import { track as vercelTrack } from "@vercel/analytics";
+import type { BeforeSend } from "@vercel/analytics/react";
 
 declare global {
   interface Window {
@@ -26,6 +30,7 @@ export type Props = Record<string, Value>;
 export type Visit = "new" | "d1-7" | "d8-30" | "30+";
 
 const FIRST_SEEN_KEY = "pf-first-seen";
+const INTERNAL_KEY = "pf-internal";
 const DAY_MS = 86_400_000;
 
 /** How long ago a browser first came by, in buckets coarse enough to say nothing about one person. */
@@ -54,12 +59,42 @@ function firstSeen(now: number): number {
   return now;
 }
 
+/**
+ * Whether this browser is one of ours, for testing, and so measures nothing. `?internal=1` on any
+ * page turns it on for good in this browser, `?internal=0` turns it off.
+ */
+export function isInternal(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const flag = new URLSearchParams(window.location.search).get("internal");
+    if (flag === "1") localStorage.setItem(INTERNAL_KEY, "1");
+    if (flag === "0") localStorage.removeItem(INTERNAL_KEY);
+    return localStorage.getItem(INTERNAL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** For Vercel's `<Analytics beforeSend>`: drops our own page views. */
+export const skipInternal: BeforeSend = (event) => (isInternal() ? null : event);
+
+/**
+ * Google Analytics' own opt-out switch. Set as this module loads, before the tag sends its
+ * first page view after hydration (see components/SiteAnalytics.tsx).
+ */
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+if (GA_ID && isInternal()) {
+  (window as unknown as Record<string, boolean>)[`ga-disable-${GA_ID}`] = true;
+  console.info("[analytics] This browser is excluded from analytics. Open any page with ?internal=0 to count it again.");
+}
+
 const standalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 function send(name: string, props: Props) {
+  if (process.env.NODE_ENV === "development") console.debug("[track]", name, props);
+  if (isInternal()) return;
   vercelTrack(name, props);
   window.gtag?.("event", name, props);
-  if (process.env.NODE_ENV === "development") console.debug("[track]", name, props);
 }
 
 export function track(name: string, props: Props = {}) {

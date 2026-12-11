@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { Analytics } from "@vercel/analytics/react";
+import { skipInternal } from "@/lib/analytics";
 import { isCapture } from "@/lib/capture";
 import { unlockAudio } from "@/lib/sound";
 import { useApp } from "@/lib/store";
@@ -41,7 +42,7 @@ function ChapterAnalytics() {
   const restored = useRestored();
   const chapter = useApp((s) => s.chapter);
   if (!restored) return null;
-  return <Analytics route={`/${chapter}`} path={`/${chapter}`} />;
+  return <Analytics route={`/${chapter}`} path={`/${chapter}`} beforeSend={skipInternal} />;
 }
 
 /** Sound can only start after the visitor interacts with the page, so every tap or key press makes sure it is on. */

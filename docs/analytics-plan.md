@@ -31,6 +31,8 @@
 - 事件資料保留期改成 14 個月（免費上限，預設只有 2 個月，看不到年度留存）。
 - 已註冊的事件範圍自訂維度（15 個，免費上限 50）：`mode`、`win_at`、`how`、`rallies`、`minutes`、`visit`、`app`、`page_lang`（參數 `lang`）、`chapter`、`from`、`intent`、`slug`、`load_ms`（參數 `ms`）、`level`、`venue`。之後新增事件屬性時，記得也到「管理 → 自訂定義」註冊。
 
+**排除自己的測試流量：** 在要排除的瀏覽器打開任何一頁並加上 `?internal=1`（例如 `picklefun.app/?internal=1`），之後這個瀏覽器就不會送任何資料給 GA 和 Vercel，重開也一樣。要恢復就開 `?internal=0`。每台手機、每個瀏覽器各要設一次，清掉網站資料會失效。被排除時，瀏覽器 console 會印一行 `[analytics] This browser is excluded`。沒用 GA 的 IP 篩選，因為家裡的 IP 會變，手機用行動網路也篩不到。
+
 ## 指標樹
 
 | 階段 | 指標 | 來源 |
