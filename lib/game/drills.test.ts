@@ -9,8 +9,13 @@ const tap: Swipe = { dx: 0, dy: -10, ms: 90, h: H };
 const drive: Swipe = { dx: 0, dy: -0.35 * H, ms: 130, h: H };
 /** A soft, short swipe: a dink into the kitchen. */
 const dink = (dx = 0): Swipe => ({ dx, dy: -0.1 * H, ms: 220, h: H });
-/** A deep serve across to the diagonal court, from the right (+x) or the left. */
-const serve = (fromRight: boolean): Swipe => ({ dx: (fromRight ? -1 : 1) * 0.09 * H, dy: -0.36 * H, ms: 150, h: H });
+/** A swipe of `len` (share of the screen) leaning `deg` degrees across to the diagonal court, from the right (+x) or the left. */
+const slant = (fromRight: boolean, len: number, deg: number): Swipe => {
+  const a = (deg * Math.PI) / 180;
+  return { dx: (fromRight ? -1 : 1) * Math.sin(a) * len * H, dy: -Math.cos(a) * len * H, ms: 150, h: H };
+};
+/** A deep serve slanted wide across to the diagonal court. */
+const serve = (fromRight: boolean): Swipe => slant(fromRight, 0.42, 25);
 
 type Bot = (p: Drills, volley: boolean) => Swipe | "wait";
 
@@ -48,6 +53,24 @@ describe("drills", () => {
     expect(sides.slice(0, 4)).toEqual([1, -1, 1, -1]);
     expect(calls.every((c) => c.code === "serve" && c.ok && c.verdict)).toBe(true);
     expect(starsFor("serve", p.count)).toBe(3);
+  });
+
+  it("takes any serve from a slight lean to a firm slant across, timed a little off", () => {
+    for (const deg of [10, 18, 28]) {
+      const p = new Drills();
+      let t = 0;
+      p.play("serve", 0, 5);
+      let off = -0.1;
+      while (!p.over && t < 200) {
+        p.update((t += STEP));
+        const c = p.contact;
+        if (c && p.toYou && !p.swung && t >= c.at + off) {
+          p.swipe(slant(p.pos.near[0] > 0, 0.3, deg), t);
+          off = -off;
+        }
+      }
+      expect(p.count, `${deg}°`).toBeGreaterThanOrEqual(10);
+    }
   });
 
   it("calls a serve straight ahead the wrong court, and scores it nothing", () => {
@@ -97,6 +120,11 @@ describe("drills", () => {
     const hard = run("dink", () => drive);
     expect(hard.p.lives).toBe(0);
     expect(hard.p.count).toBe(0);
+  });
+
+  it("lands a natural short flick, a quarter of the screen, in the kitchen at the dinks", () => {
+    const { p } = run("dink", () => ({ dx: 0, dy: -0.24 * H, ms: 160, h: H }));
+    expect(p.count).toBe(15);
   });
 
   it("at the wall, a ball dropping into the kitchen volleyed is a fault, let bounce it is fine", () => {

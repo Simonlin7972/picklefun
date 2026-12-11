@@ -523,9 +523,18 @@ export class Practice {
       this.preview = null;
       return;
     }
-    const intent = swipeToIntent(s);
+    const intent = this.intentOf(s, null);
     const shot = this.charged ? specialShot(specialFor(s, intent), c.pos, s, this.pos.far) : solveShot(c.pos, intent, -1);
     this.preview = { pos: shot.land, outcome: shot.outcome };
+  }
+
+  /**
+   * What a swipe means: the shot meant, spoilt by timing `dt` seconds off the ideal (null for the
+   * preview while the finger is still down). The levels soften or steady some of their shots.
+   */
+  protected intentOf(s: Swipe, dt: number | null): Intent {
+    const intent = swipeToIntent(s);
+    return dt === null ? intent : spoil(intent, dt);
   }
 
   /** The opponent puts a new ball in play. */
@@ -760,7 +769,7 @@ export class Practice {
     const dt = now - c.at;
     if (dt < -IGNORE_BEFORE) return "ignored";
     const grade = gradeOf(dt);
-    const intent = swipeToIntent(s);
+    const intent = this.intentOf(s, null);
     const stroke = strokeFor(intent.kind, c);
     this.swung = true;
 
@@ -780,7 +789,7 @@ export class Practice {
     const ball = this.ball(now);
     // A full meter makes this a power shot: it spends the meter, and timing cannot spoil it.
     const special = this.arcade && this.charged ? specialFor(s, intent) : null;
-    const shot = special ? specialShot(special, ball, s, this.pos.far) : solveShot(ball, spoil(intent, dt), -1);
+    const shot = special ? specialShot(special, ball, s, this.pos.far) : solveShot(ball, this.intentOf(s, dt), -1);
     if (special) {
       this.power = 0;
       this.stats.specials += 1;

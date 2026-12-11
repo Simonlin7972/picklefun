@@ -3,7 +3,7 @@ import { judgeLanding, verdict, type ServeSide, type Verdict } from "../serve";
 import type { ChapterId } from "../store";
 import { arc, at, endOf, G, type V3 } from "../trajectory";
 import { aimFor, between, clampX, LEVELS, LIVES, Practice, solveIn, type Seat, type Tune } from "./practice";
-import type { Contact, Shot, Swipe } from "./shot";
+import { spoil, swipeToIntent, TAP, type Contact, type Intent, type Shot, type Swipe } from "./shot";
 
 /**
  * The levels: five short drills, each about one skill or one rule, scored with stars.
@@ -38,9 +38,9 @@ export type DrillSpec = {
 
 export const DRILLS: Record<DrillId, DrillSpec> = {
   // A serve scores 1, and 1 more each for deep and for wide: 30 at most.
-  serve: { balls: 10, stars: [10, 18, 24], chapter: "serve", serve: true, volley: false },
+  serve: { balls: 10, stars: [8, 16, 24], chapter: "serve", serve: true, volley: false },
   bounce: { balls: 10, stars: [5, 7, 9], chapter: "bounce", serve: true, volley: true },
-  third: { balls: 10, stars: [3, 5, 7], chapter: "strokes", serve: true, volley: false },
+  third: { balls: 10, stars: [5, 7, 9], chapter: "strokes", serve: true, volley: false },
   dink: { balls: null, stars: [5, 10, 15], chapter: "kitchen", serve: false, volley: false },
   wall: { balls: 10, stars: [5, 7, 9], chapter: "kitchen", serve: false, volley: true },
 };
@@ -65,6 +65,18 @@ const SERVE_Z = COURT.halfL + 0.25;
 const IN_KITCHEN = COURT.nvz + 0.22;
 /** Pause after a fault before the next ball. */
 const FAULT_PAUSE = 2.2;
+/**
+ * A drop at the dinks and the third ball goes half as far for the swipe: a finger's natural
+ * flick, up to a quarter of the screen, still lands in the kitchen. A long swipe still sails.
+ */
+const SOFTEN = 0.5;
+/**
+ * A serve turns half as far as the swipe: anything from a slight lean to a firm slant across
+ * lands in the diagonal court, while a swipe straight ahead still goes to the wrong one.
+ */
+const SERVE_AIM = 0.5;
+/** And timing spoils a serve half as much: the server tosses it to themselves. */
+const SERVE_SPOIL = 0.5;
 /** A chance to volley must come this long before the bounce, or there is only the bounce. */
 const VOLLEY_LEAD = 0.55;
 
@@ -317,6 +329,25 @@ export class Drills extends Practice {
       this.ruling(false, foul);
     }
     return result;
+  }
+
+  protected intentOf(s: Swipe, dt: number | null): Intent {
+    if (!this.drill) return super.intentOf(s, dt);
+    if (this.serving) {
+      const meant = swipeToIntent(s);
+      const aimed = { ...meant, aim: meant.aim * SERVE_AIM };
+      if (dt === null) return aimed;
+      const off = spoil(aimed, dt);
+      const ease = (a: number, b: number) => a + (b - a) * SERVE_SPOIL;
+      return { ...off, aim: ease(aimed.aim, off.aim), depth: ease(aimed.depth, off.depth), clearance: ease(aimed.clearance, off.clearance) };
+    }
+    const third = this.drill === "third" && this.mine === "serve";
+    if (this.drill !== "dink" && !third) return super.intentOf(s, dt);
+    // Shorter, but never so short that a swipe becomes a tap.
+    const len = Math.hypot(s.dx, s.dy) / s.h;
+    if (len < TAP) return super.intentOf(s, dt);
+    const k = Math.max(SOFTEN, (TAP * 1.05) / len);
+    return super.intentOf({ ...s, dx: s.dx * k, dy: s.dy * k }, dt);
   }
 
   aim(s: Swipe | null) {

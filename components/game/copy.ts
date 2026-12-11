@@ -306,21 +306,21 @@ export const DRILL_COPY: Record<DrillId, { name: Text; goal: Text }> = {
   third: {
     name: { zh: "第三球吊小球", en: "Third-shot drop", ja: "サードショットドロップ", vi: "Cú thứ ba thả bóng", es: "Dejada de tercer golpe" },
     goal: {
-      zh: "發球後，把第三球輕輕吊進對方廚房",
-      en: "After your serve, drop the third ball softly into their kitchen",
-      ja: "サーブ後、3球目を相手のキッチンにそっと落とす",
-      vi: "Sau khi giao, thả cú thứ ba thật nhẹ vào bếp đối thủ",
-      es: "Tras sacar, deja caer suave el tercer golpe en su cocina",
+      zh: "發球後，把第三球輕輕吊進對方廚房：手指只劃一小段",
+      en: "After your serve, drop the third ball softly into their kitchen: just a short swipe",
+      ja: "サーブ後、3球目を相手のキッチンにそっと落とす。指は短くひと振り",
+      vi: "Sau khi giao, thả cú thứ ba thật nhẹ vào bếp đối thủ: chỉ vuốt một đoạn ngắn",
+      es: "Tras sacar, deja caer suave el tercer golpe en su cocina: solo un deslizamiento corto",
     },
   },
   dink: {
     name: { zh: "Dink 對決", en: "Dink duel", ja: "ディンク対決", vi: "Đấu dink", es: "Duelo de dinks" },
     goal: {
-      zh: "站在廚房線前，只能把球輕輕吊進對方廚房，連續 15 拍",
-      en: "At the kitchen line, nothing but soft dinks into their kitchen, 15 in a row",
-      ja: "キッチンラインからディンクだけ。相手のキッチンへ15本連続",
-      vi: "Đứng ở vạch bếp, chỉ dink nhẹ vào bếp đối thủ, 15 cú liên tiếp",
-      es: "En la línea de cocina, solo dinks suaves a su cocina, 15 seguidos",
+      zh: "站在廚房線前，只能把球輕輕吊進對方廚房，連續 15 拍。手指只劃一小段",
+      en: "At the kitchen line, nothing but soft dinks into their kitchen, 15 in a row. Just short swipes",
+      ja: "キッチンラインからディンクだけ。相手のキッチンへ15本連続。指は短くひと振り",
+      vi: "Đứng ở vạch bếp, chỉ dink nhẹ vào bếp đối thủ, 15 cú liên tiếp. Chỉ vuốt một đoạn ngắn",
+      es: "En la línea de cocina, solo dinks suaves a su cocina, 15 seguidos. Solo deslizamientos cortos",
     },
   },
   wall: {
@@ -372,8 +372,8 @@ export const CALL_COPY: Record<Exclude<CallCode, "serve">, { title: Text; why?: 
 
 /** The words around the levels. */
 export const LEVEL_UI = {
-  levels: { zh: "關卡", en: "Levels", ja: "ステージ", vi: "Màn chơi", es: "Niveles" },
-  levelsTitle: { zh: "關卡挑戰", en: "Levels", ja: "ステージ", vi: "Các màn chơi", es: "Niveles" },
+  levels: { zh: "關卡挑戰", en: "Challenges", ja: "チャレンジ", vi: "Thử thách", es: "Desafíos" },
+  levelsTitle: { zh: "關卡挑戰", en: "Challenges", ja: "チャレンジ", vi: "Thử thách", es: "Desafíos" },
   levelsAbout: {
     zh: "每關練一個技巧或一條規則，拿星星過關",
     en: "Each level is one skill or one rule. Earn stars to clear it",
