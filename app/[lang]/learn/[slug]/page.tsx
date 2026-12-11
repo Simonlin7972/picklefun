@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/learn/[slu
   if (!found) return {};
   const { lang, article, text } = found;
   const title = `${text.title} | PickleFun`;
-  const image = clipSrc(article.cover, "jpg");
+  // The share picture is opengraph-image.tsx beside this page.
   return {
     title,
     description: text.description,
@@ -44,11 +44,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/learn/[slu
       title,
       description: text.description,
       locale: localeOf(lang).og,
-      images: [image],
       publishedTime: article.published,
       modifiedTime: article.updated,
     },
-    twitter: { card: "summary_large_image", title, description: text.description, images: [image] },
+    twitter: { card: "summary_large_image", title, description: text.description },
   };
 }
 

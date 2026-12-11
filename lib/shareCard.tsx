@@ -1,16 +1,35 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { LOGO_HOLES } from "@/components/ui/Logo";
+import { isChinese, type Lang } from "@/lib/i18n";
 import { alpha, BRAND, CARD, COLOR, PALETTE } from "@/lib/tokens";
 
 /**
  * The share picture of a page, in the look of the site's own: the 3D court on the right,
  * fading into the dark on the left, where the logo, the page's name and a line about it sit.
- * The court shots are taken from the running site by promo/tools/og.mjs and kept in assets/og.
+ * Every page's picture is drawn by this one template, so a link from any part of the site
+ * looks like the rest. The court shots are taken from the running site by promo/tools/og.mjs
+ * and kept in assets/og; the articles use their own stills.
  */
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
+/** Sent as a JPEG: the court shot makes a PNG of it close to 1 MB, too big for some chat apps' previews. */
+export const SHARE_TYPE = "image/jpeg";
+
+/**
+ * The face each language is drawn in, as on the rules card: the rounded one, which also has the
+ * Vietnamese and Spanish letters; a rounded Japanese face; a face drawn for Simplified Chinese.
+ */
+const FACE: Record<Lang, string> = {
+  zh: "Chiron GoRound TC",
+  en: "Chiron GoRound TC",
+  vi: "Chiron GoRound TC",
+  es: "Chiron GoRound TC",
+  ja: "M PLUS Rounded 1c",
+  "zh-Hans": "Noto Sans SC",
+};
 
 const INK = CARD.ink;
 const LIME = COLOR.accent;
@@ -52,7 +71,7 @@ function Ball({ size }: { size: number }) {
 }
 
 export type ShareCard = {
-  /** The court shot, a 1200 × 630 JPEG in assets/og. */
+  /** The court shot, a JPEG, from the project's root: a 1200 × 630 one in assets/og, or an article's still. */
   photo: string;
   /** How far right to move the shot, so what it is of sits clear of the words (or of the phone, moved left). */
   shift: number;
@@ -60,8 +79,12 @@ export type ShareCard = {
   line: string;
   /** Small print under the line. */
   note: string;
-  /** A screenshot of the page on a phone (390 pt wide, in assets/og), shown in an iPhone over the court. */
+  /** The language the words are in; Traditional Chinese if not given. */
+  lang?: Lang;
+  /** A screenshot of the page on a phone (390 pt wide, from the project's root), shown in an iPhone over the court. */
   phone?: string;
+  /** A portrait picture of what the page gives you (the rules card), laid over the court like a sheet of paper. */
+  sheet?: Buffer;
 };
 
 /** The phone's screen width in the picture; its frame and corners follow from it. */
@@ -108,23 +131,70 @@ function Phone({ screen }: { screen: string }) {
   );
 }
 
-const asData = async (file: string) => `data:image/jpeg;base64,${await readFile(join(process.cwd(), "assets/og", file), "base64")}`;
+/** A portrait sheet standing at the right, tilted a little, its foot cut off by the bottom edge. */
+function Sheet({ src, ratio }: { src: string; ratio: number }) {
+  const w = 340;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        right: 110,
+        top: 70,
+        display: "flex",
+        borderRadius: 18,
+        overflow: "hidden",
+        transform: "rotate(3deg)",
+        boxShadow: `0 30px 80px ${alpha(PALETTE.black, 0.55)}`,
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- drawn into a picture, not a page */}
+      <img src={src} width={w} height={Math.round(w * ratio)} alt="" />
+    </div>
+  );
+}
 
-export async function shareCard({ photo, shift, title, line, note, phone }: ShareCard) {
-  const [backdrop, screen] = await Promise.all([asData(photo), phone ? asData(phone) : null]);
-  const words = `${title}${line}${note}匹克坊9:41`;
+const asData = async (file: string) => `data:image/jpeg;base64,${await readFile(join(process.cwd(), file), "base64")}`;
+
+/** The court shot, cut to the picture's shape: an article's 16:9 still would otherwise be stretched. */
+const backdropOf = async (file: string) =>
+  `data:image/jpeg;base64,${(await sharp(join(process.cwd(), file)).resize(SHARE_SIZE.width, SHARE_SIZE.height, { fit: "cover" }).jpeg({ quality: 90 }).toBuffer()).toString("base64")}`;
+
+/** Room for the words beside the court: the column's width less its padding. */
+const ROOM = 516;
+
+/** How wide a line is in ems: a Chinese or Japanese character is about as wide as it is tall, a Latin letter a little over half that. */
+const ems = (text: string) => [...text].reduce((n, c) => n + (/[\u2E80-\uFFEF]/.test(c) ? 1 : c === " " ? 0.28 : 0.56), 0);
+
+/** The title as large as fits on one line, up to the most it is ever drawn. */
+const titleSize = (title: string) => Math.max(52, Math.min(76, Math.floor(ROOM / ems(title))));
+
+/**
+ * The line under it a little smaller when that keeps it on one line (a long Chinese question);
+ * a line that would need to shrink much further wraps instead, as English and Spanish do.
+ */
+function lineSize(line: string) {
+  const fit = Math.floor(ROOM / ems(line));
+  return fit >= 32 ? Math.min(38, fit) : 38;
+}
+
+export async function shareCard({ photo, shift, title, line, note, lang = "zh", phone, sheet }: ShareCard): Promise<Response> {
+  const [backdrop, screen] = await Promise.all([backdropOf(photo), phone ? asData(phone) : null]);
+  const brandTag = isChinese(lang) ? "匹克坊" : null;
+  const words = `${title}${line}${note}${brandTag ?? ""}9:41`;
+  const face = FACE[lang];
   const [regular, bold, brand] = await Promise.all([
-    loadFont("Chiron GoRound TC", 500, words),
-    loadFont("Chiron GoRound TC", 800, words),
+    loadFont(face, 500, words),
+    loadFont(face, 800, words),
     loadFont("Baloo 2", 800, "PickleFun"),
   ]);
+  const card = sheet ? await sharp(sheet).resize({ width: 680 }).png().toBuffer({ resolveWithObject: true }) : null;
 
   // Moved left, the shot is drawn larger so it still reaches the right edge.
   const wide = SHARE_SIZE.width + Math.max(0, -shift);
 
-  return new ImageResponse(
+  const picture = new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: INK, fontFamily: "GoRound" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: INK, fontFamily: "Face" }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- drawn into a picture, not a page */}
         <img src={backdrop} width={wide} height={Math.round((wide * SHARE_SIZE.height) / SHARE_SIZE.width)} style={{ position: "absolute", top: 0, left: shift }} alt="" />
         <div
@@ -143,23 +213,26 @@ export async function shareCard({ photo, shift, title, line, note, phone }: Shar
             <div style={{ display: "flex", alignItems: "center", marginLeft: 18 }}>
               <span style={{ fontFamily: "Baloo", fontSize: 44, color: "white" }}>Pickle</span>
               <span style={{ fontFamily: "Baloo", fontSize: 44, color: LIME }}>Fun</span>
-              <span style={{ fontSize: 30, fontWeight: 800, color: PALETTE.slate[300], marginLeft: 14, marginTop: 4 }}>匹克坊</span>
+              {brandTag && <span style={{ fontSize: 30, fontWeight: 800, color: PALETTE.slate[300], marginLeft: 14, marginTop: 4 }}>{brandTag}</span>}
             </div>
           </div>
-          <div style={{ fontSize: 76, fontWeight: 800, color: "white", lineHeight: 1.1, marginTop: 40 }}>{title}</div>
-          <div style={{ fontSize: 38, fontWeight: 800, color: LIME, marginTop: 22 }}>{line}</div>
-          <div style={{ fontSize: 24, fontWeight: 500, color: PALETTE.slate[400], marginTop: 18 }}>{note}</div>
+          <div style={{ fontSize: titleSize(title), fontWeight: 800, color: "white", lineHeight: 1.1, marginTop: 40 }}>{title}</div>
+          <div style={{ fontSize: lineSize(line), fontWeight: 800, color: LIME, lineHeight: 1.25, marginTop: 22 }}>{line}</div>
+          <div style={{ fontSize: 24, fontWeight: 500, color: PALETTE.slate[400], lineHeight: 1.4, marginTop: 18 }}>{note}</div>
         </div>
         {screen && <Phone screen={screen} />}
+        {card && <Sheet src={`data:image/png;base64,${card.data.toString("base64")}`} ratio={card.info.height / card.info.width} />}
       </div>
     ),
     {
       ...SHARE_SIZE,
       fonts: [
-        { name: "GoRound", data: regular, weight: 500, style: "normal" },
-        { name: "GoRound", data: bold, weight: 800, style: "normal" },
+        { name: "Face", data: regular, weight: 500, style: "normal" },
+        { name: "Face", data: bold, weight: 800, style: "normal" },
         { name: "Baloo", data: brand, weight: 800, style: "normal" },
       ],
     },
   );
+  const jpeg = await sharp(Buffer.from(await picture.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpeg), { headers: { "content-type": SHARE_TYPE } });
 }

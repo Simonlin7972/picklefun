@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isCrawler, isFile } from "@/lib/visitor";
 import { DEFAULT_LANG, ENABLED_LOCALES, isLang, LANG_COOKIE, langOfSlug, localeOf, pathFor, type Lang } from "@/lib/i18n";
 
 /**
@@ -19,9 +20,12 @@ export function proxy(request: NextRequest) {
   // The articles' clips and stills (public/learn/media) are files, in no language.
   if (first === "learn" && rest[0] === "media") return NextResponse.next();
 
-  // An address that names its language.
+  // An address that names its language. Next names Traditional Chinese's share pictures
+  // /zh-hant/…/opengraph-image: those are served where they are, not sent to a plain address,
+  // and fetching a picture is no choice of language to remember.
   const named = langOfSlug(first);
   if (named) {
+    if (isFile(url.pathname)) return NextResponse.next();
     const response =
       named === DEFAULT_LANG ? NextResponse.redirect(new URL(`${tail}${url.search}`, url)) : NextResponse.next();
     if (request.cookies.get(LANG_COOKIE)?.value !== named) remember(response, named);
@@ -50,7 +54,11 @@ export function proxy(request: NextRequest) {
   // Simplified Chinese readers are sent on from their plain addresses, and the rest read
   // them in Traditional Chinese rather than land on a missing page.
   const learn = first === "learn";
-  if (wanted !== DEFAULT_LANG && (!learn || wanted === "zh-Hans")) {
+  // A file (the rules card, a share picture) is what its address names, whoever asks. Crawlers
+  // and link previews read the address they were given: a crawler that sends English would
+  // otherwise make a Traditional Chinese link's preview English.
+  const stays = isFile(url.pathname) || isCrawler(request.headers.get("user-agent"));
+  if (!stays && wanted !== DEFAULT_LANG && (!learn || wanted === "zh-Hans")) {
     return NextResponse.redirect(new URL(`${pathFor(wanted, url.pathname)}${url.search}`, url));
   }
   const inner = new URL(url);
