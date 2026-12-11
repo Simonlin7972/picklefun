@@ -24,11 +24,13 @@ function useCalm(): boolean {
  * for each so it is plain there are more. Hovering holds it; a dot jumps to its tip. Screen readers
  * get the whole list at once instead of a line that keeps changing.
  */
-export function TipTicker({ tips, className = "" }: { tips: ReactNode[]; className?: string }) {
+export function TipTicker({ tips, label, wide = false, className = "" }: { tips: ReactNode[]; label: (n: number) => string; wide?: boolean; className?: string }) {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const calm = useCalm();
   const n = tips.length;
+  // Chinese and Japanese fit a phone's line; the other languages run longer and get two.
+  const lines = wide ? 2 : 1;
 
   useEffect(() => {
     if (held) return;
@@ -43,14 +45,14 @@ export function TipTicker({ tips, className = "" }: { tips: ReactNode[]; classNa
           <li key={i}>{tip}</li>
         ))}
       </ul>
-      <div className="relative h-6 overflow-hidden text-center text-sm text-ink/90 md:h-7 md:text-base" aria-hidden>
+      <div className={`relative overflow-hidden text-center text-sm leading-5 text-ink/90 md:text-base md:leading-7 ${lines > 1 ? "h-10 md:h-7" : "h-6 md:h-7"}`} aria-hidden>
         {tips.map((tip, i) => {
           // The tip showing sits in the middle; the one before has rolled up, the rest wait below.
           const offset = i === at ? 0 : i === (at - 1 + n) % n ? -1 : 1;
           return (
             <div
               key={i}
-              className={`absolute inset-0 flex items-center justify-center whitespace-nowrap transition-[transform,opacity] ease-out ${calm ? "duration-300" : "duration-[400ms]"}`}
+              className={`absolute inset-0 flex items-center justify-center text-balance transition-[transform,opacity] ease-out ${calm ? "duration-300" : "duration-[400ms]"}`}
               style={{ transform: calm ? undefined : `translateY(${offset * 100}%)`, opacity: offset === 0 ? 1 : 0 }}
             >
               {tip}
@@ -63,7 +65,7 @@ export function TipTicker({ tips, className = "" }: { tips: ReactNode[]; classNa
           <button
             key={i}
             type="button"
-            aria-label={`第 ${i + 1} 則提示`}
+            aria-label={label(i + 1)}
             aria-current={i === at}
             onClick={() => setAt(i)}
             className="group flex h-4 items-center px-0.5"

@@ -2,7 +2,10 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { encode } from "uqr";
+import { tr } from "@/lib/i18n";
 import { CARD } from "@/lib/tokens";
+import { useLang } from "../useLang";
+import { COPY } from "./copy";
 
 /**
  * How tall a mouse drag's "screen" is taken to be, in CSS pixels. A swipe's length and speed are
@@ -31,6 +34,7 @@ export function useFinePointer(): boolean {
 
 /** A QR code to carry the game over to a phone, where a finger plays it better than a mouse. */
 export function PhoneQr({ className = "" }: { className?: string }) {
+  const lang = useLang();
   const link = `${window.location.origin}/game?from=desktop`;
   const path = useMemo(() => {
     const { data } = encode(link, { ecc: "M", border: 0 });
@@ -41,12 +45,12 @@ export function PhoneQr({ className = "" }: { className?: string }) {
   return (
     <div className={`flex w-44 flex-col items-center gap-2 rounded-2xl bg-glass p-3 text-center ring-1 ring-hairline backdrop-blur-md ${className}`}>
       <div className="rounded-xl bg-white p-2.5">
-        <svg viewBox={`0 0 ${path.n} ${path.n}`} className="h-28 w-28" shapeRendering="crispEdges" role="img" aria-label="手指匹克的 QR code">
+        <svg viewBox={`0 0 ${path.n} ${path.n}`} className="h-28 w-28" shapeRendering="crispEdges" role="img" aria-label={tr(COPY.phoneCode, lang)}>
           <path d={path.d} fill={CARD.ink} />
         </svg>
       </div>
-      <div className="text-sm font-bold">用手機玩更順手</div>
-      <div className="text-balance text-xs leading-snug text-ink/70">掃描直接開始，手指滑比滑鼠拖好打</div>
+      <div className="text-sm font-bold">{tr(COPY.phoneTitle, lang)}</div>
+      <div className="text-balance text-xs leading-snug text-ink/70">{tr(COPY.phoneWhy, lang)}</div>
     </div>
   );
 }

@@ -19,6 +19,8 @@ const LIME = COLOR.accent;
 const WHITE = PALETTE.white;
 
 export type CardData = {
+  /** The game's name, the record badge and the dare, in the player's language. */
+  words: { title: string; record: string; dare: string };
   score: number;
   record: boolean;
   /** Singles or doubles, and the difficulty, as the results name them. */
@@ -119,10 +121,17 @@ function drawCode(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
     for (let c = 0; c < n; c++) if (data[r][c]) ctx.fillRect(x + c * cell, y + r * cell, Math.ceil(cell), Math.ceil(cell));
 }
 
+/** Sets the font at `size`, or smaller if the text would run wider than `room`. */
+function fitFont(ctx: CanvasRenderingContext2D, text: string, room: number, weight: number, size: number, family: string) {
+  ctx.font = `${weight} ${size}px ${family}`;
+  const w = ctx.measureText(text).width;
+  if (w > room) ctx.font = `${weight} ${Math.floor((size * room) / w)}px ${family}`;
+}
+
 /** Draws the card and gives it back as a PNG. */
 export async function drawCard(d: CardData): Promise<Blob> {
   const { round, numbers } = fonts();
-  const words = `手指匹克PickleFun新紀錄！來挑戰我${d.board}${d.venue}${d.stats.map((s) => s.label).join("")}${d.shown}`;
+  const words = `${d.words.title}PickleFun${d.words.record}${d.words.dare}${d.board}${d.venue}${d.stats.map((s) => s.label).join("")}${d.shown}`;
   // The Chinese font comes in slices by character: load the ones the card uses before drawing.
   await Promise.all([
     document.fonts.load(`800 60px ${round}`, words),
@@ -142,9 +151,12 @@ export async function drawCard(d: CardData): Promise<Blob> {
   ctx.textBaseline = "alphabetic";
   drawLogo(ctx, PAD, 64, 84);
   ctx.fillStyle = WHITE;
-  ctx.font = `800 58px ${round}`;
   ctx.textAlign = "left";
-  ctx.fillText("手指匹克", PAD + 108, 120);
+  // A longer name shrinks to stay clear of the location, written after it at the top right.
+  ctx.font = `500 30px ${round}`;
+  const venueRoom = CARD_W - PAD * 2 - 108 - ctx.measureText(d.venue).width - 32;
+  fitFont(ctx, d.words.title, venueRoom, 800, 58, round);
+  ctx.fillText(d.words.title, PAD + 108, 120);
   ctx.font = `800 28px ${round}`;
   ctx.fillText("Pickle", PAD + 110, 160);
   const pickle = ctx.measureText("Pickle").width;
@@ -161,12 +173,12 @@ export async function drawCard(d: CardData): Promise<Blob> {
   let labelY = 600;
   if (d.record) {
     ctx.font = `800 34px ${round}`;
-    const w = ctx.measureText("新紀錄！").width + 56;
+    const w = ctx.measureText(d.words.record).width + 56;
     ctx.fillStyle = LIME;
     roundRect(ctx, mid - w / 2, 520, w, 60, 30);
     ctx.fill();
     ctx.fillStyle = INK;
-    ctx.fillText("新紀錄！", mid, 562);
+    ctx.fillText(d.words.record, mid, 562);
     labelY = 636;
   }
   ctx.fillStyle = alpha(WHITE, 0.8);
@@ -192,7 +204,7 @@ export async function drawCard(d: CardData): Promise<Blob> {
     ctx.font = `800 72px ${numbers}`;
     ctx.fillText(String(s.value), x + tileW / 2, tileY + 74);
     ctx.fillStyle = alpha(WHITE, 0.7);
-    ctx.font = `500 28px ${round}`;
+    fitFont(ctx, s.label, tileW - 20, 500, 28, round);
     ctx.fillText(s.label, x + tileW / 2, tileY + 114);
   });
 
@@ -202,8 +214,8 @@ export async function drawCard(d: CardData): Promise<Blob> {
   drawCode(ctx, d.link, CARD_W - PAD - code, footY, code);
   ctx.textAlign = "left";
   ctx.fillStyle = WHITE;
-  ctx.font = `800 44px ${round}`;
-  ctx.fillText("來挑戰我！", PAD, footY + 64);
+  fitFont(ctx, d.words.dare, CARD_W - PAD * 2 - code - 32, 800, 44, round);
+  ctx.fillText(d.words.dare, PAD, footY + 64);
   ctx.fillStyle = alpha(WHITE, 0.6);
   ctx.font = `500 30px ${round}`;
   ctx.fillText(d.shown, PAD, footY + 110);

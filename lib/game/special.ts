@@ -1,3 +1,4 @@
+import type { Text } from "@/lib/i18n";
 import { COURT } from "../court";
 import { arc, bounce, type Segment, type V3 } from "../trajectory";
 import { bouncesAfter, CENTRE_PULL, solveShot, TAP, type Intent, type Shot, type Swipe } from "./shot";
@@ -132,11 +133,11 @@ export function specialShot(special: Special, from: V3, s: Swipe, them?: V3): Sh
 }
 
 /** What each power shot is called on screen, and the colour of its trail and impact. */
-export const SPECIALS: Record<Special, { name: string; color: string }> = {
-  thunder: { name: "雷霆殺球", color: "#b98cff" },
-  rocket: { name: "火箭直球", color: "#ff7a1f" },
-  ghost: { name: "幽靈吊球", color: "#8fe9ff" },
-  post: { name: "繞柱球", color: "#ffd23f" },
+export const SPECIALS: Record<Special, { name: Text; color: string }> = {
+  thunder: { name: { zh: "雷霆殺球", en: "Thunder Smash", ja: "サンダースマッシュ", vi: "Đập sấm sét", es: "Remate Trueno" }, color: "#b98cff" },
+  rocket: { name: { zh: "火箭直球", en: "Rocket Drive", ja: "ロケットドライブ", vi: "Drive tên lửa", es: "Drive Cohete" }, color: "#ff7a1f" },
+  ghost: { name: { zh: "幽靈吊球", en: "Ghost Dink", ja: "ゴーストディンク", vi: "Dink bóng ma", es: "Dink Fantasma" }, color: "#8fe9ff" },
+  post: { name: { zh: "繞柱球", en: "Round the Post", ja: "ポスト回し", vi: "Vòng cột lưới", es: "Alrededor del poste" }, color: "#ffd23f" },
 };
 
 /** The colour the timing ring and the meter glow once the meter is full. */

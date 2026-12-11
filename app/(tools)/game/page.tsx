@@ -1,5 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
+import { cookies, headers } from "next/headers";
 import FingerPickle from "@/components/game/FingerPickle";
+import { isLang, LANG_COOKIE, localeOf, type Lang } from "@/lib/i18n";
+import { browserLang } from "@/proxy";
 import { COLOR } from "@/lib/tokens";
 
 const TITLE = "手指匹克遊戲 | PickleFun";
@@ -24,6 +28,25 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
+/**
+ * The game has one address in every language. It opens in the language the visitor last picked
+ * on the site (the cookie the language menus set), or on a first visit their browser's.
+ */
+async function gameLang(): Promise<Lang> {
+  const remembered = (await cookies()).get(LANG_COOKIE)?.value;
+  if (isLang(remembered) && localeOf(remembered).enabled) return remembered;
+  return browserLang((await headers()).get("accept-language"));
+}
+
+async function Game() {
+  return <FingerPickle lang={await gameLang()} />;
+}
+
 export default function GamePage() {
-  return <FingerPickle />;
+  // The language is read from the request, so it streams in after the page's empty dark ground.
+  return (
+    <Suspense fallback={<div className="fixed inset-0 bg-slate-900" />}>
+      <Game />
+    </Suspense>
+  );
 }

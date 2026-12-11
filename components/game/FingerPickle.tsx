@@ -12,6 +12,10 @@ import { SCENES, type SceneId } from "@/lib/scenes";
 import { unlockAudio, useSound } from "@/lib/sound";
 import { MUSIC_CREDIT, TRACKS, useCourtMusic, useMusic } from "@/lib/game/music";
 import { useApp } from "@/lib/store";
+import { fill, LANG_COOKIE, localeOf, tr, type Lang, type Text } from "@/lib/i18n";
+import { PageLang, useLang } from "../useLang";
+import { LanguagePicker } from "../ui/LanguagePicker";
+import { COPY, GRADE, KIND, LEVEL_COPY, MODE_COPY, OUTCOME, sep, THEIR_OUTCOME, TIPS } from "./copy";
 import { useOffline } from "../score/hooks";
 import { ChevronRight, MusicNotes, Pause, SpeakerHigh } from "../ui/icons";
 import { Logo } from "../ui/Logo";
@@ -27,42 +31,39 @@ import { alpha, PALETTE } from "@/lib/tokens";
 // three.js needs WebGL and `document`, so the court only renders in the browser.
 const GameScene = dynamic(() => import("./GameScene"), { ssr: false });
 
-const KIND: Record<ShotKind, string> = {
-  dink: "吊小球",
-  drop: "放小球",
-  drive: "抽球",
-  lob: "高吊球",
-  smash: "殺球",
-  block: "擋球",
-};
-
-const GRADE: Record<Feedback["grade"], { text: string; tone: string }> = {
-  perfect: { text: "完美", tone: "text-accent" },
-  good: { text: "不錯", tone: "text-ink" },
-  early: { text: "太早", tone: "text-warning" },
-  late: { text: "太晚", tone: "text-warning" },
-  miss: { text: "沒接到", tone: "text-error" },
-  whiff: { text: "揮空了", tone: "text-error" },
-  winner: { text: "得分", tone: "text-accent" },
-  saved: { text: "被救回了", tone: "text-warning" },
-};
-
-const OUTCOME = { net: "掛網", out: "出界", in: null } as const;
-/** The opponent's error that won you the point. */
-const THEIR_OUTCOME = { net: "對手掛網", out: "對手出界", in: null } as const;
-
-/** The difficulties, with what to expect from each. */
-const LEVEL_COPY: Record<Level, { name: string; about: string }> = {
-  easy: { name: "簡單", about: "對手常失誤，球速慢，適合熟悉手感" },
-  normal: { name: "普通", about: "對手會抓你飄高的球殺下來" },
-  hard: { name: "困難", about: "對手少失誤，專打你的反拍和腳邊" },
-};
 const LEVEL_IDS = Object.keys(LEVEL_COPY) as Level[];
-
-const MODE_COPY: Record<Mode, string> = { singles: "單打", doubles: "雙打" };
 const MODE_IDS = Object.keys(MODE_COPY) as Mode[];
 /** How a record is labelled: the difficulty, and doubles when it is. */
-const boardName = (mode: Mode, level: Level) => (mode === "doubles" ? `雙打・${LEVEL_COPY[level].name}` : LEVEL_COPY[level].name);
+const boardName = (mode: Mode, level: Level, lang: Lang) =>
+  mode === "doubles" ? `${tr(MODE_COPY.doubles, lang)}${sep(lang)}${tr(LEVEL_COPY[level].name, lang)}` : tr(LEVEL_COPY[level].name, lang);
+/** Singles or doubles, always named: for the results and the card. */
+const fullBoard = (mode: Mode, level: Level, lang: Lang) => `${tr(MODE_COPY[mode], lang)}${sep(lang)}${tr(LEVEL_COPY[level].name, lang)}`;
+
+/** A tip's text with its **accent** and ^^gold^^ parts picked out. */
+function Marked({ text }: { text: string }) {
+  return (
+    <span>
+      {text.split(/(\*\*[^*]+\*\*|\^\^[^^]+\^\^)/).map((part, i) =>
+        part.startsWith("**") ? (
+          <b key={i} className="text-accent">
+            {part.slice(2, -2)}
+          </b>
+        ) : part.startsWith("^^") ? (
+          <b key={i} style={{ color: CHARGED }}>
+            {part.slice(2, -2)}
+          </b>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
+}
+
+/** Remembers the language for a year, as the rest of the site does, so the next visit opens in it. */
+const saveLang = (lang: Lang) => {
+  document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+};
 
 const VENUES = Object.keys(SCENES) as SceneId[];
 
@@ -91,7 +92,26 @@ const RESULTS_AFTER = 1100;
 /** What the last swipe measured, shown with ?debug for tuning the feel. */
 type Debug = { len: number; speed: number; ms: number; dt: number | null; kind: ShotKind; depth: number; clearance: number };
 
-export default function FingerPickle() {
+/**
+ * The game in a language: the server picks it from the visitor's remembered language or their
+ * browser's, and the language menu on the start screen changes it in place.
+ */
+export default function FingerPickle({ lang }: { lang: Lang }) {
+  // In the browser the store starts in the page's language before anything reads it, so the
+  // first render matches the server's.
+  useState(() => {
+    if (typeof window !== "undefined") useApp.setState({ lang });
+  });
+  return (
+    <PageLang value={lang}>
+      <Game />
+    </PageLang>
+  );
+}
+
+function Game() {
+  const lang = useLang();
+  const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
   const [game] = useState(() => new Practice());
   const [clock] = useState(() => new GameClock());
   const [phase, setPhase] = useState<Phase>("menu");
@@ -116,7 +136,6 @@ export default function FingerPickle() {
   const down = useRef<{ x: number; y: number; t: number; id: number; h: number } | null>(null);
   // On a computer: the tips say drag rather than swipe, and the menu offers the game on a phone.
   const fine = useFinePointer();
-  const drag = fine ? "拖" : "滑";
   // Until a location is picked here, the game is where the site was.
   const venue = useVenue(useApp((s) => s.scene));
   useCourtMusic(venue, phase === "paused" || phase === "over");
@@ -130,6 +149,17 @@ export default function FingerPickle() {
     const app = useApp.getState();
     if (app.scene !== venue) app.setScene(venue);
   }, [venue]);
+
+  // The page's language and title follow the language menu; a choice made here is remembered.
+  const firstLang = useRef(lang);
+  useEffect(() => {
+    document.documentElement.lang = localeOf(lang).html;
+    document.title = tr(COPY.pageTitle, lang);
+    if (lang !== firstLang.current) {
+      firstLang.current = lang;
+      saveLang(lang);
+    }
+  }, [lang]);
 
   // With ?debug the practice is reachable from the console, to replay swipes while tuning.
   useEffect(() => {
@@ -204,15 +234,16 @@ export default function FingerPickle() {
     (async () => {
       const photo = (await stillsRef.current?.()) ?? null;
       const blob = await drawCard({
+        words: { title: tr(COPY.game, lang), record: tr(COPY.newBest, lang), dare: tr(COPY.dare, lang) },
         score: result.score,
         record: result.record,
-        board: result.mode === "doubles" ? `雙打・${LEVEL_COPY[result.level].name}` : `單打・${LEVEL_COPY[result.level].name}`,
-        venue: SCENES[result.venue].name.zh,
+        board: fullBoard(result.mode, result.level, lang),
+        venue: tr(SCENES[result.venue].name, lang),
         stats: [
-          { label: "致勝球", value: result.winners },
-          { label: "完美擊球", value: result.perfect },
-          { label: "最長連擊", value: result.combo },
-          { label: "最長回合", value: result.rally },
+          { label: tr(COPY.winners, lang), value: result.winners },
+          { label: tr(COPY.perfects, lang), value: result.perfect },
+          { label: tr(COPY.combo, lang), value: result.combo },
+          { label: tr(COPY.rally, lang), value: result.rally },
         ],
         link: cardLink(),
         shown: `${location.host}/game`,
@@ -227,7 +258,7 @@ export default function FingerPickle() {
       gone = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [phase, result]);
+  }, [phase, result, lang]);
 
   // Back from a pause: 3, 2, 1, and the ball moves again.
   useEffect(() => {
@@ -272,7 +303,7 @@ export default function FingerPickle() {
     try {
       await navigator.share({
         files: [cardFile(card.blob, r.score)],
-        text: `我在手指匹克拿了 ${r.score} 分（${boardName(r.mode, r.level)}），來挑戰我！ ${cardLink()}`,
+        text: t(COPY.shareText, { n: r.score, board: fullBoard(r.mode, r.level, lang), link: cardLink() }),
       });
       track("card_share", { method: "share", mode: r.mode, level: r.level, score: r.score });
     } catch {
@@ -340,7 +371,8 @@ export default function FingerPickle() {
   };
 
   const fb = hud.feedback;
-  const outcome = fb?.outcome ? (fb.grade === "winner" ? THEIR_OUTCOME : OUTCOME)[fb.outcome] : null;
+  const outcomeText = fb?.outcome && fb.outcome !== "in" ? (fb.grade === "winner" ? THEIR_OUTCOME : OUTCOME)[fb.outcome] : null;
+  const outcome = outcomeText ? t(outcomeText) : null;
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-slate-900 text-ink" style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
@@ -365,7 +397,7 @@ export default function FingerPickle() {
           <span className="loader-shadow absolute left-1/2 top-11 h-1.5 w-8 -translate-x-1/2 rounded-full bg-black/50 blur-[2px]" />
           <Logo className="loader-ball absolute left-0 top-0 h-12 w-12" />
         </div>
-        <p className="text-sm font-medium text-ink/90 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{SCENES[venue].name.zh}球場準備中…</p>
+        <p className="text-sm font-medium text-ink/90 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{t(COPY.loading, { venue: tr(SCENES[venue].name, lang) })}</p>
       </div>
 
       {/* Everything that is touched lands here, over the court. */}
@@ -407,7 +439,7 @@ export default function FingerPickle() {
       >
         <div>
           <div>
-            <div className="text-xs tracking-widest text-ink/70">分數</div>
+            <div className="text-xs tracking-widest text-ink/70">{t(COPY.score)}</div>
             <div className="flex items-baseline gap-2">
               {/* Keyed on the score, so it bumps each time it goes up. */}
               <div key={hud.score} className={`font-brand text-5xl leading-none drop-shadow ${hud.score ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
@@ -419,9 +451,9 @@ export default function FingerPickle() {
                 </div>
               )}
             </div>
-            <div className="mt-1 text-xs text-ink/70">連續回擊 {hud.streak}</div>
+            <div className="mt-1 text-xs text-ink/70">{t(COPY.streak, { n: hud.streak })}</div>
             {/* The power meter: three bars, filled by returns; full, the next hit is a power shot. */}
-            <div className="mt-2 flex items-center gap-1.5" role="img" aria-label={hud.charged ? "大招就緒" : `大招能量 ${Math.floor(hud.power)} / ${POWER_MAX}`}>
+            <div className="mt-2 flex items-center gap-1.5" role="img" aria-label={hud.charged ? t(COPY.ready) : t(COPY.power, { n: Math.floor(hud.power), max: POWER_MAX })}>
               {Array.from({ length: POWER_MAX }, (_, i) => (
                 <div
                   key={i}
@@ -436,17 +468,21 @@ export default function FingerPickle() {
               ))}
               {hud.charged && (
                 <span className="animate-[fp-pop_0.35s_ease-out_both] text-xs font-bold" style={{ color: CHARGED }}>
-                  大招就緒
+                  {t(COPY.ready)}
                 </span>
               )}
             </div>
           </div>
         </div>
         <div className="flex flex-col items-end">
-          <div className="text-xs tracking-widest text-ink/70">最佳・{boardName(mode, level)}</div>
+          <div className="text-xs tracking-widest text-ink/70">
+            {t(COPY.best)}
+            {sep(lang)}
+            {boardName(mode, level, lang)}
+          </div>
           <div className="font-brand text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
           {/* The balls left, drawn as the site's logo ball: a lost one drains of colour. */}
-          <div className="mt-2 flex gap-1" role="img" aria-label={`剩 ${hud.lives} 顆球`}>
+          <div className="mt-2 flex gap-1" role="img" aria-label={t(COPY.balls, { n: hud.lives })}>
             {Array.from({ length: LIVES }, (_, i) => (
               <Logo
                 key={i < hud.lives ? `on-${i}` : `off-${i}`}
@@ -471,7 +507,7 @@ export default function FingerPickle() {
         <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[26%] flex flex-col items-center gap-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
           {/* The power shot's name as it is struck, and again with the point it wins. */}
           <div className="animate-[fp-special_0.6s_ease-out_both] text-5xl font-black tracking-wider" style={{ color: SPECIALS[fb.special].color }}>
-            {fb.grade === "winner" ? "大招得分" : SPECIALS[fb.special].name}
+            {fb.grade === "winner" ? t(COPY.powerPoint) : t(SPECIALS[fb.special].name)}
           </div>
           {fb.points > 0 && (
             <div className="animate-[fp-pop_0.45s_ease-out_both] font-brand text-3xl text-ink">
@@ -483,15 +519,15 @@ export default function FingerPickle() {
       )}
       {fb && phase === "play" && !(fb.special && fb.grade !== "saved") && (
         <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center gap-1 animate-[fp-pop_0.45s_ease-out_both] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
-          <div className={`text-3xl font-bold ${GRADE[fb.grade].tone}`}>{GRADE[fb.grade].text}</div>
-          {fb.grade === "saved" && fb.special && <div className="text-base text-ink/90">對手救起你的{SPECIALS[fb.special].name}，快補一拍</div>}
+          <div className={`text-3xl font-bold ${GRADE[fb.grade].tone}`}>{t(GRADE[fb.grade].text)}</div>
+          {fb.grade === "saved" && fb.special && <div className="text-base text-ink/90">{t(COPY.savedYour, { shot: t(SPECIALS[fb.special].name) })}</div>}
           {fb.points > 0 && (
             <div className={`font-brand text-2xl ${fb.mult > 1 ? "text-accent" : "text-ink"}`}>
               +{fb.points}
               {fb.mult > 1 && <span className="ml-1 text-base">（×{fb.mult}）</span>}
             </div>
           )}
-          {fb.kind && fb.grade !== "whiff" && <div className="text-base text-ink/90">{KIND[fb.kind]}</div>}
+          {fb.kind && fb.grade !== "whiff" && <div className="text-base text-ink/90">{t(KIND[fb.kind])}</div>}
           {outcome && <div className={`text-xl font-bold ${fb.grade === "winner" ? "text-ink" : "text-error"}`}>{outcome}</div>}
         </div>
       )}
@@ -510,7 +546,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         <button
           type="button"
           onClick={pause}
-          aria-label="暫停"
+          aria-label={t(COPY.pause)}
           className={`${GLASS_BUTTON} absolute bottom-[max(env(safe-area-inset-bottom),16px)] left-4 z-10 h-11 w-11`}
         >
           <Pause className="h-5 w-5" />
@@ -528,15 +564,15 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
 
       {phase === "paused" && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-scrim px-6 backdrop-blur-sm">
-          <h2 className="mb-2 text-3xl font-bold">暫停練習</h2>
+          <h2 className="mb-2 text-3xl font-bold">{t(COPY.paused)}</h2>
           <button onClick={resume} className={`${PRIMARY} w-full max-w-xs py-3 text-lg`}>
-            繼續
+            {t(COPY.resume)}
           </button>
           <button onClick={quit} className={`${SECONDARY} w-full max-w-xs py-3 text-lg`}>
-            結束這局
+            {t(COPY.endGame)}
           </button>
           <button onClick={toMenu} className="mt-1 py-2 text-sm text-ink/80 active:text-ink">
-            回遊戲首頁
+            {t(COPY.toMenu)}
           </button>
           <SoundSwitches venue={venue} className="mt-4 max-w-xs" />
         </div>
@@ -544,22 +580,22 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
 
       {phase === "over" && result && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
-          <div className="text-sm tracking-widest text-ink/70">這局結束・{boardName(result.mode, result.level)}</div>
+          <div className="text-sm tracking-widest text-ink/70">{t(COPY.gameOver, { board: fullBoard(result.mode, result.level, lang) })}</div>
           {result.record && (
-            <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-accent px-3 py-1 text-sm font-bold text-on-accent shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]">新紀錄！</div>
+            <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-accent px-3 py-1 text-sm font-bold text-on-accent shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]">{t(COPY.newBest)}</div>
           )}
           <div className="mt-2 font-brand text-8xl leading-none drop-shadow">{result.score}</div>
-          <div className="mt-1 text-sm text-ink/70">最佳 {result.best}</div>
+          <div className="mt-1 text-sm text-ink/70">{t(COPY.bestN, { n: result.best })}</div>
           <dl className="mt-6 grid w-full max-w-xs grid-cols-4 gap-2 text-center">
             {[
-              ["致勝球", result.winners],
-              ["完美擊球", result.perfect],
-              ["最長連擊", result.combo],
-              ["最長回合", result.rally],
+              [t(COPY.winners), result.winners],
+              [t(COPY.perfects), result.perfect],
+              [t(COPY.combo), result.combo],
+              [t(COPY.rally), result.rally],
             ].map(([label, n]) => (
               // The number shows above its label, but the label comes first, as a list of terms wants.
               <div key={label} className="flex flex-col-reverse rounded-2xl bg-fill-strong py-3 ring-1 ring-hairline">
-                <dt className="mt-1 text-xs text-ink/70">{label}</dt>
+                <dt className="mt-1 px-1 text-xs leading-tight text-ink/70">{label}</dt>
                 <dd className="font-brand text-2xl leading-none">{n}</dd>
               </div>
             ))}
@@ -569,26 +605,26 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
             disabled={card?.of !== result}
             className={`${PRIMARY} mt-6 w-full max-w-xs py-3 text-lg`}
           >
-            {card?.of === result ? "分享成績卡" : "成績卡製作中…"}
+            {card?.of === result ? t(COPY.shareCard) : t(COPY.makingCard)}
           </button>
           <button onClick={start} className="mt-3 w-full max-w-xs rounded-full bg-white py-3 text-lg font-semibold text-on-accent transition hover:bg-slate-100 active:scale-[0.98]">
-            再玩一次
+            {t(COPY.again)}
           </button>
           <button onClick={toMenu} className={`${SECONDARY} mt-3 w-full max-w-xs py-3 text-base`}>
-            回遊戲首頁・換場地
+            {t(COPY.toMenuCourt)}
           </button>
         </div>
       )}
 
       {phase === "over" && cardOpen && card?.of === result && (
-        <div role="dialog" aria-modal="true" aria-label="成績卡" className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-glass-dialog px-6 py-[max(env(safe-area-inset-top),24px)] backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label={t(COPY.card)} className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-glass-dialog px-6 py-[max(env(safe-area-inset-top),24px)] backdrop-blur-sm">
           {/* A picture drawn on the phone, shown as it is: there is nothing for the image optimiser to do. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.url} alt={`成績卡：${card.of.score} 分`} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-hairline" />
+          <img src={card.url} alt={t(COPY.cardAlt, { n: card.of.score })} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-hairline" />
           <div className="flex w-full max-w-xs gap-3">
             {card.shareable && (
               <button onClick={shareCard} className={`${PRIMARY} flex-1 py-3 text-lg`}>
-                分享
+                {t(COPY.share)}
               </button>
             )}
             <a
@@ -597,41 +633,27 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               onClick={() => track("card_share", { method: "save", mode: card.of.mode, level: card.of.level, score: card.of.score })}
               className={`${card.shareable ? SECONDARY : PRIMARY} flex-1 py-3 text-center text-lg`}
             >
-              存圖
+              {t(COPY.saveImage)}
             </a>
           </div>
-          <p className="text-xs text-ink/60">也可以長按圖片儲存</p>
+          <p className="text-xs text-ink/60">{t(COPY.holdToSave)}</p>
           <button onClick={() => setCardOpen(false)} className="py-1 text-sm text-ink/80 active:text-ink">
-            關閉
+            {t(COPY.close)}
           </button>
         </div>
       )}
 
       {phase === "menu" && (
         <div className="absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-glass to-transparent px-6 pb-[max(env(safe-area-inset-bottom),32px)] md:pb-10">
-          <h1 className="text-center text-5xl font-bold leading-tight tracking-tight md:text-6xl">手指匹克</h1>
+          {/* The Japanese name is the longest: a size down keeps it on one line on a phone. */}
+          <h1 className={`whitespace-nowrap text-center font-bold leading-tight tracking-tight md:text-6xl ${lang === "ja" ? "text-[2.1rem]" : "text-5xl"}`}>{t(COPY.game)}</h1>
           <TipTicker
             className="mt-5 w-full max-w-xs md:max-w-2xl"
-            tips={[
-              <>
-                <b className="text-accent">白圈縮到球上</b>時，{fine ? "按住滑鼠往上拖" : "手指往上滑"}回擊
-              </>,
-              <>
-                <b className="text-accent">{drag}越長</b>打越深，輕輕一撥是吊小球
-              </>,
-              <>
-                <b className="text-accent">{drag}越快</b>打越平，慢慢{drag}變高吊球
-              </>,
-              <>
-                <b className="text-accent">往下甩</b>殺高球，<b className="text-accent">點一下</b>擋回去
-              </>,
-              <>
-                連續回擊集滿<b style={{ color: CHARGED }}>大招能量</b>，下一球自動放大招
-              </>,
-              <>
-                大招時<b className="text-accent">往旁邊{drag}</b>，打出繞柱球
-              </>,
-            ]}
+            tips={TIPS.map((tip, i) => (
+              <Marked key={i} text={t(fine ? tip.mouse : tip.touch)} />
+            ))}
+            label={(n) => t(COPY.tip, { n })}
+            wide={lang === "en" || lang === "vi" || lang === "es"}
           />
           <div className="mt-5 flex w-full max-w-xs flex-col gap-5 md:max-w-2xl md:flex-row md:gap-3">
             {/* The settings fold into one line, so the court stays in view; a tap opens them in a sheet. */}
@@ -643,27 +665,27 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">
-                  {SCENES[venue].name.zh}・{MODE_COPY[mode]}・{LEVEL_COPY[level].name}
+                  {[tr(SCENES[venue].name, lang), t(MODE_COPY[mode]), t(LEVEL_COPY[level].name)].join(sep(lang))}
                 </span>
                 <span className="block text-xs text-ink/60">
-                  最佳 <b className="font-brand text-ink">{best}</b>
+                  {t(COPY.best)} <b className="font-brand text-ink">{best}</b>
                 </span>
               </span>
-              <span className="shrink-0 text-xs text-ink/60">更改</span>
+              <span className="shrink-0 text-xs text-ink/60">{t(COPY.change)}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-ink/60" />
             </button>
             <button onClick={start} className={`${PRIMARY} w-full py-3 text-lg md:w-64`}>
-              開始練習
+              {t(COPY.start)}
             </button>
           </div>
         </div>
       )}
 
-      <BottomSheet open={phase === "menu" && settingsOpen} onClose={() => setSettingsOpen(false)} title="比賽設定" closeLabel="關閉">
+      <BottomSheet open={phase === "menu" && settingsOpen} onClose={() => setSettingsOpen(false)} title={t(COPY.settings)} closeLabel={t(COPY.close)}>
         <div className="px-1.5 pb-1 pt-2">
             <div className="w-full">
-              <div className="mb-2 text-xs tracking-widest text-ink/60">場地</div>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="場地">
+              <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.court)}</div>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t(COPY.court)}>
                 {VENUES.map((id) => (
                   <button
                     key={id}
@@ -675,14 +697,14 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                       venue === id ? "bg-white font-semibold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
                     }`}
                   >
-                    {SCENES[id].name.zh}
+                    {tr(SCENES[id].name, lang)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="mt-5 w-full">
-              <div className="mb-2 text-xs tracking-widest text-ink/60">模式</div>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="模式">
+              <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.mode)}</div>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(COPY.mode)}>
                 {MODE_IDS.map((id) => (
                   <button
                     key={id}
@@ -694,20 +716,20 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                       mode === id ? "bg-white font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
                     }`}
                   >
-                    {MODE_COPY[id]}
+                    {t(MODE_COPY[id])}
                   </button>
                 ))}
               </div>
-              {mode === "doubles" && <p className="mt-2 text-xs text-ink/60">你顧右半邊和中間，左半邊交給隊友</p>}
+              {mode === "doubles" && <p className="mt-2 text-xs text-ink/60">{t(COPY.doublesNote)}</p>}
             </div>
             <div className="mt-5 w-full">
               <div className="mb-2 flex justify-between text-xs tracking-widest text-ink/60">
-                <span>難度</span>
+                <span>{t(COPY.difficulty)}</span>
                 <span>
-                  最佳 <b className="font-brand text-sm text-ink">{best}</b>
+                  {t(COPY.best)} <b className="font-brand text-sm text-ink">{best}</b>
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="難度">
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(COPY.difficulty)}>
                 {LEVEL_IDS.map((id) => (
                   <button
                     key={id}
@@ -719,24 +741,31 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                       level === id ? "bg-accent font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
                     }`}
                   >
-                    {LEVEL_COPY[id].name}
+                    {t(LEVEL_COPY[id].name)}
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-ink/60">{LEVEL_COPY[level].about}</p>
+              <p className="mt-2 text-xs text-ink/60">{t(LEVEL_COPY[level].about)}</p>
             </div>
             <div className="mt-5 w-full">
-              <div className="mb-2 text-xs tracking-widest text-ink/60">聲音</div>
+              <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.sound)}</div>
               <SoundSwitches venue={venue} />
             </div>
           <button type="button" onClick={() => setSettingsOpen(false)} className={`${PRIMARY} mt-6 w-full py-3`}>
-            完成
+            {t(COPY.done)}
           </button>
         </div>
       </BottomSheet>
 
       {/* On a computer with room beside the menu: the game is better with a finger, so offer it on a phone. */}
-      {phase === "menu" && fine && <PhoneQr className="absolute right-6 top-6 z-10 hidden md:flex" />}
+      {phase === "menu" && fine && <PhoneQr className="absolute right-[var(--edge)] top-[calc(var(--edge)+56px)] z-10 hidden md:flex" />}
+
+      {/* The language, picked before a game: it changes everything here in place. */}
+      {phase === "menu" && (
+        <div className="absolute right-5 top-[max(env(safe-area-inset-top),16px)] z-20 md:right-[var(--edge)] md:top-[var(--edge)]">
+          <LanguagePicker />
+        </div>
+      )}
 
       {/* The brand, which also switches between PickleFun's services. */}
       {phase === "menu" && (
@@ -745,8 +774,8 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
 
       {/* Held sideways the court does not fit: ask for the phone upright. The game pauses meanwhile. */}
       <div className="absolute inset-0 z-50 hidden flex-col items-center justify-center gap-2 bg-page px-6 text-center [@media(orientation:landscape)_and_(max-height:500px)]:flex">
-        <div className="text-2xl font-bold">請把手機轉成直向</div>
-        <div className="text-sm text-ink/70">手指匹克要直著拿、單手玩</div>
+        <div className="text-2xl font-bold">{t(COPY.upright)}</div>
+        <div className="text-sm text-ink/70">{t(COPY.uprightWhy)}</div>
       </div>
     </div>
   );
@@ -754,13 +783,14 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
 
 /** The music and the game's sounds, each on its own switch, and whose music is playing. */
 function SoundSwitches({ venue, className = "" }: { venue: SceneId; className?: string }) {
+  const lang = useLang();
   const music = useMusic((s) => s.on);
   const toggleMusic = useMusic((s) => s.toggle);
   const sound = useSound((s) => s.on);
   const toggleSound = useSound((s) => s.toggle);
   const rows = [
-    { label: "音樂", Icon: MusicNotes, on: music, toggle: toggleMusic },
-    { label: "音效", Icon: SpeakerHigh, on: sound, toggle: toggleSound },
+    { label: tr(COPY.music, lang), Icon: MusicNotes, on: music, toggle: toggleMusic },
+    { label: tr(COPY.effects, lang), Icon: SpeakerHigh, on: sound, toggle: toggleSound },
   ];
   return (
     <div className={`w-full ${className}`}>
@@ -781,7 +811,10 @@ function SoundSwitches({ venue, className = "" }: { venue: SceneId; className?: 
         ))}
       </div>
       <p className="mt-2 text-balance text-2xs leading-snug text-ink/50">
-        ♪ {TRACKS[venue].title}・{MUSIC_CREDIT}
+        ♪ {TRACKS[venue].title}
+        {sep(lang)}
+        {/* The credit is written the Chinese way; elsewhere its brackets and dot are the Latin ones. */}
+        {sep(lang) === "・" ? MUSIC_CREDIT : MUSIC_CREDIT.replace("（", " (").replace("）", ")").replace("・", " · ")}
       </p>
     </div>
   );
