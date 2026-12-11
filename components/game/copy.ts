@@ -77,11 +77,11 @@ export const COPY = {
   music: { zh: "音樂", en: "Music", ja: "音楽", vi: "Nhạc", es: "Música" },
   effects: { zh: "音效", en: "Effects", ja: "効果音", vi: "Hiệu ứng", es: "Efectos" },
   doublesNote: {
-    zh: "你顧右半邊和中間，左半邊交給隊友",
-    en: "You cover the right half and the middle; your partner takes the left",
-    ja: "右半分と真ん中はあなた、左半分はパートナーに任せよう",
-    vi: "Bạn lo nửa phải và giữa sân, nửa trái để đồng đội lo",
-    es: "Tú cubres la mitad derecha y el centro; tu pareja, la izquierda",
+    zh: "你一人打兩個：球往誰去，誰腳下亮圈，就換他揮拍",
+    en: "You play both players: whoever the ball heads for lights up, and swings",
+    ja: "2人ともあなたが操作。ボールが向かう方の足元が光り、その選手が打ちます",
+    vi: "Bạn điều khiển cả hai: bóng đến ai thì người đó sáng vòng dưới chân và vung vợt",
+    es: "Controlas a los dos: a quien vaya la pelota se le ilumina el suelo y golpea",
   },
   upright: { zh: "請把手機轉成直向", en: "Turn your phone upright", ja: "スマホを縦向きにしてください", vi: "Hãy xoay dọc điện thoại", es: "Pon el móvil en vertical" },
   uprightWhy: {

@@ -195,7 +195,7 @@ describe("opponent", () => {
 });
 
 describe("doubles", () => {
-  /** Plays perfect returns of every ball that comes to you, and counts who took each ball on your side. */
+  /** Plays perfect returns of every ball that comes to your side, and counts which of your two players took each. */
   function doubles(seed: number, seconds = 90, tune: Tune = STEADY) {
     const p = new Practice(seed, tune);
     p.setMode("doubles");
@@ -203,20 +203,19 @@ describe("doubles", () => {
     p.begin(0);
     p.update(0);
     const took = { near: 0, nearMate: 0 };
-    let ignored = 0;
-    let lastShot = null as unknown;
+    let swungBy = { near: 0, nearMate: 0 };
     while (!p.over && t < seconds) {
       p.update((t += 1 / 60));
-      if (p.shot !== lastShot && p.contact && p.hitter === "far") {
-        lastShot = p.shot;
-        took[p.receiver === "near" ? "near" : "nearMate"] += 1;
-        // A swipe at a ball your partner is taking does nothing.
-        if (p.receiver === "nearMate" && p.swipe(drive, p.contact.at) === "ignored") ignored += 1;
-      }
       const c = p.contact;
-      if (c && p.toYou && !p.swung && t >= c.at) p.swipe(p.ball(t)[1] > 1.8 ? smash : drive, t);
+      if (c && p.toYou && !p.swung && t >= c.at) {
+        const seat = p.receiver === "nearMate" ? "nearMate" : "near";
+        took[seat] += 1;
+        p.swipe(p.ball(t)[1] > 1.8 ? smash : drive, t);
+        // The swing is the player's who met the ball.
+        if (p.keys[seat][0]?.t === t) swungBy = { ...swungBy, [seat]: swungBy[seat] + 1 };
+      }
     }
-    return { p, took, ignored };
+    return { p, took, swungBy };
   }
 
   it("puts four players on court, each in their own half", () => {
@@ -230,17 +229,17 @@ describe("doubles", () => {
     expect(p.pos.near[0]).toBe(0);
   });
 
-  it("shares the balls on your side with your partner, who returns theirs", () => {
-    const { p, took, ignored } = doubles(3);
+  it("gives you the balls to both of your players, and each swings at their own", () => {
+    const { p, took, swungBy } = doubles(3);
     expect(took.near).toBeGreaterThan(3);
     expect(took.nearMate).toBeGreaterThan(3);
-    expect(ignored).toBe(took.nearMate);
+    expect(swungBy).toEqual(took);
     // Against an opponent who never misses, with you never missing either, no ball is lost.
     expect(p.lives).toBe(LIVES);
-    expect(p.stats.rally).toBe(took.near);
+    expect(p.stats.rally).toBe(took.near + took.nearMate);
   });
 
-  it("wins points off the opponents' errors after your partner's shots too", () => {
+  it("wins points off the opponents' errors in doubles too", () => {
     const { p } = doubles(4, 120, LEVELS.easy);
     expect(p.stats.winners).toBeGreaterThan(0);
   });

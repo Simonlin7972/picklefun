@@ -33,16 +33,14 @@ import { POWER, POWER_MAX, SPECIAL_MULT, specialFor, specialShot, type Special }
 
 export type Side = "near" | "far";
 
-/** Singles, or doubles: you with a partner beside you against two opponents. */
+/** Singles, or doubles: you play both players on your side against two opponents. */
 export type Mode = "singles" | "doubles";
 /** Where each player stands: you and the opponent, and in doubles each one's partner. */
 export type Seat = "near" | "far" | "nearMate" | "farMate";
 export const sideOf = (s: Seat): Side => (s === "near" || s === "nearMate" ? "near" : "far");
 const MATE: Record<Seat, Seat> = { near: "nearMate", nearMate: "near", far: "farMate", farMate: "far" };
-/** In doubles each player keeps to half the court: you to the right of your side, your partner the left. */
+/** In doubles each player keeps to half the court: on your side you play both, the right one and the left. */
 const LANE: Record<Seat, number> = { near: 1.4, nearMate: -1.4, far: -1.4, farMate: 1.4 };
-/** In doubles a ball up the middle is yours rather than your partner's, by this much. */
-const YOURS = 0.35;
 
 export type Sound =
   | { type: "hit"; strength: number; pan: number; /** Pitch multiplier: the combo climbs in pitch. */ pitch?: number }
@@ -168,7 +166,7 @@ const DEMO_SWIPES: Record<Special, Swipe> = {
   post: { dx: 240, dy: -40, ms: 140, h: 800 },
 };
 
-/** Your partner in doubles: steady, puts away a ball that sits up, never misses. */
+/** Your side on the start screen: steady, puts away a ball that sits up, never misses. */
 const PARTNER: Tune = { err: [0, 0], attack: 0.5, drive: 0.4, away: 0, float: 0.05, save: 0 };
 
 /** Points for a rally won off the opponent's error, before the combo multiplier. */
@@ -354,9 +352,9 @@ export class Practice {
     this.power = Math.max(0, Math.min(POWER_MAX, this.power + amount));
   }
 
-  /** The ball in play is coming to you, rather than to your partner or the other side. */
+  /** The ball in play is coming to your side: in doubles you play whichever of your two players meets it. */
   get toYou(): boolean {
-    return !this.demo && !!this.contact && this.hitter === "far" && this.receiver === "near";
+    return !this.demo && !!this.contact && this.hitter === "far" && sideOf(this.receiver) === "near";
   }
 
   /** Singles or doubles. Everyone goes back to their starting spot. */
@@ -471,12 +469,16 @@ export class Practice {
     }
   }
 
-  /** Who on `side` takes a ball met at `at`: in doubles the one nearer it, you if it is close. */
+  /** Who on `side` takes a ball met at `at`: in doubles the one nearer it. */
   private pick(side: Side, at: V3): Seat {
     if (this.mode === "singles") return side;
     const mate = MATE[side];
-    const bias = side === "near" ? YOURS : 0;
-    return Math.abs(at[0] - this.pos[side][0]) - bias <= Math.abs(at[0] - this.pos[mate][0]) ? side : mate;
+    return Math.abs(at[0] - this.pos[side][0]) <= Math.abs(at[0] - this.pos[mate][0]) ? side : mate;
+  }
+
+  /** Who on your side the opponents play at: in doubles either of your two. */
+  private target(): V3 {
+    return this.mode === "doubles" && this.r() < 0.5 ? this.pos.nearMate : this.pos.near;
   }
 
   /**
@@ -502,7 +504,7 @@ export class Practice {
     const from: V3 = [this.pos.far[0] - 0.3, 0.75, this.pos.far[2] + 0.4];
     this.keys.far = [{ t: now, stand: this.pos.far, contact: from, stroke: "dink", wing: "fore" }];
     this.sounds.push({ type: "hit", strength: 0.45, pan: 0 });
-    this.launch("far", feed(this.r, from, "drop", this.tune, this.pos.near), now);
+    this.launch("far", feed(this.r, from, "drop", this.tune, this.target()), now);
   }
 
   private say(f: Omit<Feedback, "id">) {
@@ -552,10 +554,10 @@ export class Practice {
       this.beaten = false;
       this.winAt = now + 0.35;
       this.restartAt = now + 0.35 + RESTART;
-    } else if (c && now >= c.at && (this.receiver !== "near" || this.demo)) {
-      // The opponents return it, or your partner does, or on the start screen you do.
+    } else if (c && now >= c.at && (sideOf(this.receiver) === "far" || this.demo)) {
+      // The opponents return it, or on the start screen your side does.
       const side = sideOf(this.receiver);
-      const shot = side === "far" ? this.reply(c) : this.demo ? this.show(c, now) : this.assist(c);
+      const shot = side === "far" ? this.reply(c) : this.show(c, now);
       this.sounds.push({ type: "hit", strength: shot.kind === "dink" ? 0.4 : 0.85, pan: c.pos[0] / COURT.halfW });
       this.aimMark = null;
       if (side === "near") {
@@ -585,7 +587,7 @@ export class Practice {
       this.sounds = this.sounds.flatMap((x) => (x.type === "crowd" ? [] : [{ ...x, strength: x.strength * DEMO_VOLUME }]));
   }
 
-  /** Your side's return on the start screen: as your partner would play it, now and then a power shot. */
+  /** Your side's return on the start screen: a steady rally ball, now and then a power shot. */
   private show(c: Contact, now: number): Shot {
     if (this.r() < DEMO_SPECIAL) {
       const kinds: Special[] = c.pos[1] >= SMASH_HEIGHT ? ["thunder"] : ["rocket", "ghost", "post"];
@@ -599,7 +601,7 @@ export class Practice {
     return this.assist(c);
   }
 
-  /** Your partner's return: a ball that sits up is put away at an opponent's feet, otherwise a rally ball. */
+  /** Your side's return on the start screen: a ball that sits up is put away at an opponent's feet, otherwise a rally ball. */
   private assist(c: Contact): Shot {
     const loose = c.volley || (c.pos[1] >= 0.85 && Math.abs(c.pos[2]) < COURT.nvz + 1.2);
     if (loose && this.r() < PARTNER.attack) {
@@ -626,10 +628,10 @@ export class Practice {
     // Up high, or sitting up near the net after a soft shot.
     const loose = c.volley || (c.pos[1] >= 0.85 && Math.abs(c.pos[2]) < COURT.nvz + 1.2);
     if (loose && this.r() < t.attack) {
-      const shot = punish(this.r, c.pos, this.pos.near);
+      const shot = punish(this.r, c.pos, this.target());
       if (shot) return shot;
     }
-    return feed(this.r, c.pos, this.lastKind, t, this.pos.near);
+    return feed(this.r, c.pos, this.lastKind, t, this.target());
   }
 
   /** You win the rally off the opponent's error. The rally count and the combo carry on. */
@@ -700,10 +702,12 @@ export class Practice {
     const stroke = strokeFor(intent.kind, c);
     this.swung = true;
 
+    // In doubles whichever of your two players the ball is coming to swings.
+    const me = this.receiver;
     if (!grade) {
       // Swung well before the ball got there.
-      const key = this.keys.near[0];
-      if (key) this.keys.near = [{ ...key, t: now, stroke }];
+      const key = this.keys[me][0];
+      if (key) this.keys[me] = [{ ...key, t: now, stroke }];
       this.contact = null;
       this.restartAt = this.shotAt + this.shot.segs.reduce((a, x) => a + x.duration, 0) + 0.6;
       this.say({ grade: "whiff", kind: intent.kind, outcome: null, points: 0, mult: 1 });
@@ -720,8 +724,8 @@ export class Practice {
       this.stats.specials += 1;
     }
     this.special = special;
-    const key = this.keys.near[0];
-    this.keys.near = [{ t: now, stand: key?.stand ?? this.pos.near, contact: ball, stroke, wing: key?.wing ?? "fore" }];
+    const key = this.keys[me][0];
+    this.keys[me] = [{ t: now, stand: key?.stand ?? this.pos[me], contact: ball, stroke, wing: key?.wing ?? "fore" }];
     const perfect = grade === "perfect";
     const good = shot.outcome === "in";
     this.perfects = perfect && good ? this.perfects + 1 : 0;

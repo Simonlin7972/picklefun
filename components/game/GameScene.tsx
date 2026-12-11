@@ -250,6 +250,37 @@ function TimingRing({ game, clock }: Props) {
   );
 }
 
+/**
+ * In doubles, where you play both players on your side: a ring at the feet of the one the ball is
+ * coming to, so it is plain who swings. Gold while the meter is full, like the timing ring.
+ */
+function UpRing({ game }: Pick<Props, "game">) {
+  const ref = useRef<THREE.Mesh>(null);
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const shown = useRef(0);
+  useFrame((_, dt) => {
+    const m = ref.current;
+    if (!m || !mat.current) return;
+    const on = game.mode === "doubles" && game.toYou && !game.swung;
+    shown.current += ((on ? 1 : 0) - shown.current) * (1 - Math.exp(-dt * 10));
+    m.visible = shown.current > 0.02;
+    if (!m.visible) return;
+    // Once the swing is made it fades where it was, rather than jumping to whoever hits next.
+    if (on) {
+      const p = game.pos[game.receiver];
+      m.position.set(p[0], 0.02, p[2]);
+      mat.current.color.set(game.charged ? CHARGED : LIME);
+    }
+    mat.current.opacity = 0.9 * shown.current;
+  });
+  return (
+    <mesh ref={ref} rotation-x={-Math.PI / 2} renderOrder={5}>
+      <ringGeometry args={[0.42, 0.56, 48]} />
+      <meshBasicMaterial ref={mat} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 /** How long a power shot's impact ring spreads, in game seconds, and how wide it gets. */
 const WAVE = { seconds: 0.7, radius: 2.4 };
 
@@ -349,6 +380,8 @@ const OVERVIEW = {
 const FOLLOW = { portrait: { back: 5.6, up: 4.1, shoulder: 0.35 }, landscape: { back: 4.4, up: 3.1, shoulder: 0.6 } };
 /** How long before the hit the view stops reacting to the ball (game seconds). */
 const STEADY = 0.45;
+/** In doubles, how far toward the player who is up the view turns: a share of their distance from the middle. */
+const TURN = 0.3;
 /**
  * As the ball comes to you the view leans in, over the second before it steadies, then eases back
  * after the hit. A run of perfect hits brings it lower and closer, a step at a time, up to this
@@ -368,6 +401,8 @@ function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
   const aim = useRef<V3 | null>(null);
   /** How far the view has stepped back for a wide or deep ball, 0 to 1, and where it looks across. */
   const wide = useRef({ back: 0, look: 0 });
+  /** In doubles, how far the view has turned toward the one of your two the ball is coming to. */
+  const turn = useRef(0);
   /** How far the view has leaned in for the ball coming, and dropped for the combo, 0 to 1. */
   const lean = useRef({ in: 0, heat: 0 });
   /** The point win being celebrated, and which way round the view goes. */
@@ -382,7 +417,10 @@ function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
     const f = FOLLOW[portrait ? "portrait" : "landscape"];
     // In doubles it frames your side as a team: between the two of you, and behind the one further back.
     const m = game.mode === "doubles" ? game.pos.nearMate : p;
-    const cx = (p[0] + m[0]) * 0.5 * 0.85;
+    // In doubles it turns a little toward whichever of your two the ball is coming to.
+    const wantTurn = game.mode === "doubles" && game.toYou && !game.swung ? (game.pos[game.receiver][0] - (p[0] + m[0]) * 0.5) * TURN : 0;
+    turn.current += (wantTurn - turn.current) * (1 - Math.exp(-dt * 3));
+    const cx = (p[0] + m[0]) * 0.5 * 0.85 + turn.current;
     const baseZ = Math.max(p[2], m[2], 2.6);
 
     // The ball wide of you, or past you, or long: step back and look its way. Held still near the hit.
@@ -630,6 +668,7 @@ export default function GameScene({
       <GameBall game={game} clock={clock} />
       <BallTrail game={game} clock={clock} juice={juice} />
       <TimingRing game={game} clock={clock} />
+      <UpRing game={game} />
       <Shockwave clock={clock} juice={juice} />
       <AimMark game={game} />
       <AimMark game={game} preview />

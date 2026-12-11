@@ -657,7 +657,6 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               <Marked key={i} text={t(fine ? tip.mouse : tip.touch)} />
             ))}
             label={(n) => t(COPY.tip, { n })}
-            wide={lang === "en" || lang === "vi" || lang === "es"}
           />
           <div className="mt-5 flex w-full max-w-xs flex-col gap-5 md:max-w-2xl md:flex-row md:gap-3">
             {/* The settings fold into one line, so the court stays in view; a tap opens them in a sheet. */}
