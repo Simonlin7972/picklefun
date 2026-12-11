@@ -14,7 +14,7 @@ import { Brand, Confirm, FIELD, PAGE, PANEL } from "@/components/score/ui";
 import { LOOKS } from "@/components/scene/Player";
 import { Help } from "@/components/ui/Help";
 import * as Icons from "@/components/ui/icons";
-import { Logo, LOGO_HOLES } from "@/components/ui/Logo";
+import { Logo, LOGO_HOLES, LogoGame, LogoScore } from "@/components/ui/Logo";
 import { MoreMenu } from "@/components/ui/MoreMenu";
 import { BottomSheet, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
 import { ScenePicker } from "@/components/ui/ScenePicker";
@@ -171,6 +171,29 @@ function ColorSection() {
       <Sub title="品牌 Brand" src="design/tokens.json brand · components/ui/Logo.tsx">
         <TokenSwatches group={TOKENS.brand} prefix="brand-" />
       </Sub>
+      <Sub
+        title="服務標誌 Service marks"
+        src="components/ui/Logo.tsx Logo · LogoScore · LogoGame"
+        note="三個服務各一個標誌，同一組萊姆漸層、同一個左上光源，挖空處透出背景。用在左上角 ServiceSwitcher（28px）與它的選單列（36px）。要新增服務時照這個畫法：實心漸層形狀＋mask 挖空，不加描邊、不用其他顏色。"
+      >
+        <div className={`${PANEL} grid gap-4 p-4 sm:grid-cols-3`}>
+          {[
+            ["匹克坊 · 3D 教學", Logo],
+            ["計分器", LogoScore],
+            ["手指匹克", LogoGame],
+          ].map(([name, Mark]) => {
+            const M = Mark as typeof Logo;
+            return (
+              <div key={name as string} className="flex items-center gap-4">
+                <M className="h-12 w-12" />
+                <M className="h-9 w-9" />
+                <M className="h-7 w-7" />
+                <span className="text-sm font-semibold text-ink-body">{name as string}</span>
+              </div>
+            );
+          })}
+        </div>
+      </Sub>
       <Sub title="文字 Text">
         <div className={`${PANEL} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3`}>
           {[
@@ -272,7 +295,7 @@ function TypeSection() {
           ))}
         </div>
       </Sub>
-      <Sub title="雙語 pattern" src="altOf() in components/ui/shared.tsx" note="中文介面在中文旁附英文術語（slate-400、小一級）；英文介面只有英文。">
+      <Sub title="雙語 pattern" src="altOf() in components/ui/shared.tsx" note="中文介面在中文旁附英文術語（slate-400、小一級）；英文介面只有英文。清單列（場地導覽、步驟、章節、場景）裡的英文只在桌機 hover 或鍵盤 focus 時出現，單行截斷不改列高；觸控螢幕沒有 hover 也沒空間，一律不顯示（pointer-coarse:hidden）。標題與說明文字裡的英文照常顯示。">
         <div className={`${PANEL} flex flex-col gap-2 p-4`}>
           <p className="text-2xl font-bold">
             廚房規則<span className="ml-2 text-sm font-normal text-ink-caption">Kitchen rules</span>
@@ -328,7 +351,11 @@ function ShapeSection() {
           ))}
         </div>
       </Sub>
-      <Sub title="邊距 --edge" src="app/globals.css" note="HUD 與螢幕邊緣的距離：0.75rem，寬螢幕 1rem；遇到瀏海、圓角、home bar 取較大者。utility：pt-edge / pb-edge / px-edge。">
+      <Sub
+        title="邊距 --edge"
+        src="app/globals.css · design/tokens.json size"
+        note="HUD 與螢幕邊緣的距離：0.75rem，寬螢幕 1rem；遇到瀏海、圓角、home bar 取較大者。utility：pt-edge / pb-edge / px-edge。要讓出左上角的服務切換鈕時用 pt-below-brand：edge＋切換鈕高度（--size-touch，44px）＋ 8px 間距，不要另外寫死數字。"
+      >
         <div className={`relative h-40 max-w-md overflow-hidden rounded-2xl ${COURT_BACKDROP}`}>
           <div className="absolute inset-3 rounded-xl border border-dashed border-accent/70" />
           <div className="absolute top-3 left-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md">
@@ -383,15 +410,27 @@ function Replay({ label, cls, spec, children }: { label: string; cls: string; sp
 function MotionSection() {
   const [seg, setSeg] = useState("a");
   return (
-    <Section id="motion" kicker="Tokens" title="動態" intro="一條共用曲線 cubic-bezier(0.22, 1, 0.36, 1)（快進、慢停）。進場 0.32–0.35s，淡出 110ms／淡入 200ms。全部尊重 prefers-reduced-motion。">
+    <Section id="motion" kicker="Tokens" title="動態" intro="一條共用曲線 cubic-bezier(0.22, 1, 0.36, 1)（快進、慢停）。進場 0.32–0.35s，下拉選單 220ms 展開／150ms 收回，淡出 110ms／淡入 200ms。全部尊重 prefers-reduced-motion（只剩淡入淡出）。">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Replay label="dialog-in" cls="animate-[dialog-in_0.32s_cubic-bezier(0.22,1,0.36,1)]" spec="translateY(16px) scale(.98) → 0 · 0.32s">
           <div className="rounded-2xl bg-glass-dialog px-6 py-4 text-sm font-semibold ring-1 ring-hairline">Dialog</div>
         </Replay>
-        <Replay label="sheet-in" cls="absolute inset-x-3 bottom-0 animate-[sheet-in_0.34s_cubic-bezier(0.22,1,0.36,1)]" spec="translateY(100% + 2rem) → 0 · 0.34s">
-          <div className="rounded-t-2xl bg-slate-900 px-4 pt-2 pb-6 ring-1 ring-hairline">
-            <div className="mx-auto h-1 w-9 rounded-full bg-white/30" />
-            <p className="mt-2 text-sm font-bold">Bottom sheet</p>
+        <Replay label="sheet-in" cls="absolute inset-x-3 bottom-3 animate-[sheet-in_0.34s_cubic-bezier(0.22,1,0.36,1)]" spec="translateY(100% + 2rem) → 0 · 0.34s · handle 浮在卡片上方 8px">
+          <Handle />
+          <div className="rounded-2xl bg-slate-900 px-4 pt-3 pb-4 ring-1 ring-hairline">
+            <p className="text-sm font-bold">Bottom sheet</p>
+          </div>
+        </Replay>
+        <Replay label="menu-in" cls="menu-in origin-top-left absolute top-3 left-3" spec="從按鈕那一角：translateY(-4px) scale(.92), opacity 0 → 1 · 220ms · origin-top-left／right">
+          <div className="w-40 rounded-2xl bg-glass-popover p-1.5 text-sm ring-1 ring-hairline">
+            <div className="rounded-xl bg-fill-strong px-3 py-2">選單列</div>
+            <div className="px-3 py-2 text-ink-body">選單列</div>
+          </div>
+        </Replay>
+        <Replay label="menu-out" cls="menu-out origin-top-left absolute top-3 left-3" spec="收回同一角 · 150ms ease-in · useFold 等動畫播完才移除">
+          <div className="w-40 rounded-2xl bg-glass-popover p-1.5 text-sm ring-1 ring-hairline">
+            <div className="rounded-xl bg-fill-strong px-3 py-2">選單列</div>
+            <div className="px-3 py-2 text-ink-body">選單列</div>
           </div>
         </Replay>
         <Replay label="hint-in" cls="hint-in" spec="translateY(8px), opacity 0 → 1 · 0.35s">
@@ -1031,23 +1070,32 @@ function FakeCourt() {
   );
 }
 
-function PhoneTop() {
+/** The phone's top bar: the service switcher (mark, name, chevron) on the left, language and ⋯ on the right. */
+function PhoneTop({ top = 48 }: { top?: number }) {
   return (
-    <div className="absolute inset-x-0 top-0 flex justify-between px-3 pt-12">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-glass ring-1 ring-hairline backdrop-blur-md">
+    <div className="absolute inset-x-0 top-0 flex justify-between px-3" style={{ paddingTop: top }}>
+      <div className="flex h-11 items-center gap-2 rounded-2xl bg-glass pr-2.5 pl-2.5 text-ink ring-1 ring-hairline backdrop-blur-md">
         <Logo className="h-7 w-7" />
+        <span className="text-sm font-semibold">匹克坊</span>
+        <Icons.ChevronDown className="h-4 w-4 text-ink-secondary" />
       </div>
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md">
-        <Icons.DotsThree className="h-5 w-5" />
+      <div className="flex gap-1.5">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md">
+          <Icons.Translate className="h-5 w-5" />
+        </div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md">
+          <Icons.DotsThree className="h-5 w-5" />
+        </div>
       </div>
     </div>
   );
 }
 
+/** The sheet handle floats 8px above its card, on whatever is behind. */
 function Handle() {
   return (
-    <div className="flex h-6 items-center justify-center">
-      <span className="h-1 w-9 rounded-full bg-white/30" />
+    <div className="flex shrink-0 justify-center pb-2">
+      <span className="h-1 w-10 rounded-full bg-white/60" />
     </div>
   );
 }
@@ -1058,9 +1106,10 @@ function LessonSheet({ stop }: { stop: "peek" | "half" | "full" }) {
     <div className="relative h-full">
       <FakeCourt />
       <PhoneTop />
-      <div className="absolute inset-x-3 bottom-[34px] flex flex-col overflow-hidden rounded-2xl bg-glass-sheet text-ink ring-1 ring-hairline backdrop-blur-md" style={{ height }}>
-        <div className="px-1.5 pb-1">
-          <Handle />
+      <div className="absolute inset-x-3 bottom-[34px] flex flex-col text-ink" style={{ height }}>
+        <Handle />
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-glass-sheet ring-1 ring-hairline backdrop-blur-md">
+        <div className="px-1.5 pt-2 pb-1">
           <div className="flex items-center gap-1">
             <span className="flex h-11 w-11 items-center justify-center text-ink-body">
               <Icons.ChevronLeft className="h-5 w-5" />
@@ -1095,21 +1144,23 @@ function LessonSheet({ stop }: { stop: "peek" | "half" | "full" }) {
             </>
           )}
         </div>
+        </div>
       </div>
     </div>
   );
 }
 
 function MenuSheetFrame() {
-  const rows = ["比賽模擬", "即時計分器", "手指匹克遊戲", "場景"];
+  // The other services moved to the switcher in the corner, so the menu starts with the lesson's own things.
+  const rows = ["比賽模擬", "場景"];
   return (
     <div className="relative h-full">
       <FakeCourt />
       <div className="absolute inset-0 bg-scrim" />
       <PhoneTop />
-      <div className="absolute inset-x-3 bottom-[34px] overflow-hidden rounded-2xl bg-glass-sheet text-ink ring-1 ring-hairline backdrop-blur-md">
-        <div className="px-1.5 pb-1">
-          <Handle />
+      {/* A BottomSheet: everything fits, so it has no handle. */}
+      <div className="absolute inset-x-3 bottom-[34px] overflow-hidden rounded-2xl bg-slate-900 text-ink ring-1 ring-hairline">
+        <div className="px-1.5 pt-3 pb-1">
           <div className="flex items-center gap-1 pl-2.5">
             <span className="flex-1 text-lg font-bold">更多選項</span>
             <span className="flex h-11 w-11 items-center justify-center text-ink-body">
@@ -1146,12 +1197,12 @@ function SideColumn() {
   return (
     <div className="relative h-full">
       <FakeCourt />
-      <div className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline">
-        <Icons.DotsThree className="h-5 w-5" />
-      </div>
-      <div className="absolute top-3 bottom-3 left-11 flex w-[20rem] flex-col rounded-2xl bg-glass-sheet text-ink ring-1 ring-hairline backdrop-blur-md">
-        <div className="px-1.5">
-          <Handle />
+      <PhoneTop top={12} />
+      {/* pt-below-brand: 12 edge + 44 switcher + 8 gap = 64px from the top. */}
+      <div className="absolute top-16 bottom-3 left-3 flex w-[20rem] flex-col text-ink">
+        <Handle />
+        <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-glass-sheet ring-1 ring-hairline backdrop-blur-md">
+        <div className="px-1.5 pt-2">
           <p className="pb-2 text-center text-lg font-bold">發球</p>
         </div>
         <div className="flex flex-col gap-3 px-4">
@@ -1163,6 +1214,7 @@ function SideColumn() {
           <ToneCard tone="fault" title="犯規" sub={null}>
             球落在廚房裡。
           </ToneCard>
+        </div>
         </div>
       </div>
     </div>
@@ -1181,9 +1233,9 @@ function MobileSection() {
       <Sub title="版型 Layout model" src="lib/sheet.ts · app/globals.css">
         <div className="grid gap-3 md:grid-cols-3">
           {[
-            ["sheet", "直拿手機", "寬 < 768", "課程是底部 sheet，三段停點 peek / half / full；章節、選單、場景都在同一個 sheet 內換頁。"],
-            ["side", "橫拿手機", "橫向且高 ≤ 500", "課程是左下欄位，兩段：跟控制項一樣高／滿高。頂列消失，只留右上 ⋯。"],
-            ["desk", "桌機・平板", "寬 ≥ 768 且高 > 500", "左側 340px 面板，可收成只剩標題；頂列有 ScenePicker、⋯ 下拉、右下 ? 說明。"],
+            ["sheet", "直拿手機", "寬 < 768", "課程是底部 sheet，三段停點 peek / half / full；章節清單在同一個 sheet 內換頁。左上服務切換鈕、右上語言與 ⋯，點開都是 BottomSheet。"],
+            ["side", "橫拿手機", "橫向且高 ≤ 500", "課程是左側欄位，兩段：跟控制項一樣高／滿高。左上是服務切換鈕、右上語言與 ⋯；欄位從切換鈕下方開始（pt-below-brand）。"],
+            ["desk", "桌機・平板", "寬 ≥ 768 且高 > 500", "左側 340px 面板，可收成只剩標題；左上服務切換鈕（打開時面板自動收起），頂列右側 ScenePicker、語言、⋯ 下拉，右下 ? 說明。"],
           ].map(([id, name, rule, desc]) => (
             <div key={id} className={`${PANEL} p-4`}>
               <p className="font-mono text-xs text-accent">{id}</p>
@@ -1205,12 +1257,12 @@ function MobileSection() {
           <Device w={375} h={812} scale={scale} label="full">
             <LessonSheet stop="full" />
           </Device>
-          <Device w={375} h={812} scale={scale} label="⋯ 選單在 sheet 內">
+          <Device w={375} h={812} scale={scale} label="⋯ 選單（BottomSheet）">
             <MenuSheetFrame />
           </Device>
         </div>
       </Sub>
-      <Sub title="橫拿手機 side" note="課程欄位寬 min(20rem, 46vw)，貼左下。">
+      <Sub title="橫拿手機 side" note="課程欄位寬 min(20rem, 46vw)，貼左下，頂端讓出左上角的服務切換鈕（pt-below-brand）。">
         <div className="overflow-x-auto pb-2">
           <Device w={812} h={375} scale={0.55} label="side · column">
             <SideColumn />
@@ -1224,6 +1276,8 @@ function MobileSection() {
             "常用動作放在下方拇指區：sheet、BottomSheet、計分器贏球按鈕。",
             "安全區：HUD 用 pt-edge / pb-edge / px-edge，/game 用 env(safe-area-inset-*)。",
             "sheet 拖曳超過 8px 才算拖，避免誤觸；放開後吞掉那一下 click。",
+            "Sheet handle 浮在卡片上方 8px，不放在卡片裡。課程 sheet 一定有（用來拉 peek／half／full）；BottomSheet 只有內容放不下、需要捲動時才出現，標題列一樣可以往下拉關閉。",
+            "左上角一律是服務切換鈕（標誌＋服務名＋chevron），手機點開是 BottomSheet；三個服務都在這裡切換，不再放進 ⋯ 選單。",
             "Sheet 換內容：舊內容淡出 110ms → 尺寸動畫 340ms → 新內容淡入 200ms。",
             "觸控時關掉文字選取與長按選單（select-none、-webkit-touch-callout:none）。",
           ].map((t) => (
@@ -1424,6 +1478,9 @@ const FIXED = [
   "浮在畫面上的圓鈕統一 GLASS_BUTTON",
   "所有 ✕ 改用 CloseButton（44px、無底色）",
   "全站 lime focus ring（globals.css :focus-visible）",
+  "所有選單改用 Menu／MenuItem：桌機下拉、手機 BottomSheet，Esc 與點外面關閉一致",
+  "所有 Modal 改用 size＋DialogHeader＋DialogActions；手機一律是 sheet、按鈕平均寬度",
+  "浮層都有退場動畫；整頁浮層改用 FullScreenDialog（球友、成績卡）",
 ];
 
 const FINDINGS: Finding[] = [

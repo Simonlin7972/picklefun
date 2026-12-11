@@ -535,7 +535,7 @@ export function Hud() {
           className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
         />
       )}
-      <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-[calc(max(var(--edge),env(safe-area-inset-top))+3.25rem)]">
+      <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-below-brand">
         <Help className="hidden md:absolute md:bottom-4 md:right-4 md:block" />
         {/* On a wide screen the panel and its edge handle share a box as tall as the panel, so the handle runs down its whole side. */}
         <div className={phone ? "contents" : "relative flex max-h-full w-fit flex-col"}>

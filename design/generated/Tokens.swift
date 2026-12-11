@@ -196,7 +196,7 @@ public enum PFRadius {
 
 /// Lengths in points.
 public enum PFSize {
-    /// The smallest thing a finger is asked to hit
+    /// The smallest thing a finger is asked to hit; also the brand switcher's height on a phone
     public static let touch: CGFloat = 44
     /// The scoreboard's main buttons
     public static let cta: CGFloat = 56

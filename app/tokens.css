@@ -115,6 +115,7 @@
   --duration-fade-out: 110ms;
   --duration-fade-in: 200ms;
   --edge: 0.75rem;
+  --size-touch: 2.75rem;
 }
 @media (min-width: 48rem) {
   :root {

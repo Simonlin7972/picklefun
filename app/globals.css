@@ -45,6 +45,11 @@
   }
 }
 
+/* Clears the brand switcher in the top-left corner of a phone: the edge, the switcher (a touch target tall), and the gap a menu keeps below its button. */
+@utility pt-below-brand {
+  padding-top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--size-touch) + --spacing(2));
+}
+
 @utility pt-edge {
   padding-top: max(var(--edge), env(safe-area-inset-top));
 }

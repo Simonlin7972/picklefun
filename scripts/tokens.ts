@@ -150,7 +150,7 @@ export function css({ base, group }: Tokens): string {
   lines.push("}", "", ":root {");
   for (const t of group("motion").filter((t) => t.path[1] === "duration")) lines.push(`  --duration-${t.path[2]}: ${t.value}ms;`);
   const size = (key: string) => group("size").find((t) => t.path[1] === key)!.value as number;
-  lines.push(`  --edge: ${rem(size("edge"))};`, "}", "@media (min-width: 48rem) {", "  :root {", `    --edge: ${rem(size("edge-wide"))};`, "  }", "}", "");
+  lines.push(`  --edge: ${rem(size("edge"))};`, `  --size-touch: ${rem(size("touch"))};`, "}", "@media (min-width: 48rem) {", "  :root {", `    --edge: ${rem(size("edge-wide"))};`, "  }", "}", "");
   return lines.join("\n");
 }
 
