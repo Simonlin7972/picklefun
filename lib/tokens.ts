@@ -60,6 +60,8 @@ export const COLOR = {
   glassHover: "rgba(15, 23, 43, 0.8)",
   /** Dims what is behind a sheet or a dialog */
   scrim: "rgba(2, 6, 24, 0.5)",
+  /** The foot of a phone sheet's dim (bg-scrim-sheet), darkest under the sheet */
+  scrimDeep: "rgba(2, 6, 24, 0.88)",
   /** A legal play: tinted 15%, ringed 40% */
   ok: "#bbf451",
   /** A fault: tinted 15%, ringed 40% */

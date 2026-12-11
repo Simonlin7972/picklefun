@@ -84,6 +84,7 @@
   --color-glass-dialog: color-mix(in oklab, var(--color-slate-950) 95%, transparent);
   --color-glass-hover: color-mix(in oklab, var(--color-slate-900) 80%, transparent);
   --color-scrim: color-mix(in oklab, var(--color-slate-950) 50%, transparent);
+  --color-scrim-deep: color-mix(in oklab, var(--color-slate-950) 88%, transparent);
   --color-ok: var(--color-lime-300);
   --color-fault: var(--color-red-400);
   --color-fault-soft: var(--color-red-200);

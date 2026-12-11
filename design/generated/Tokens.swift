@@ -102,6 +102,8 @@ public extension ShapeStyle where Self == Color {
     static var pfGlassHover: Color { Color.pfSlate900.opacity(0.8) }
     /// Dims what is behind a sheet or a dialog
     static var pfScrim: Color { Color.pfSlate950.opacity(0.5) }
+    /// The foot of a phone sheet's dim (bg-scrim-sheet), darkest under the sheet
+    static var pfScrimDeep: Color { Color.pfSlate950.opacity(0.88) }
     /// A legal play: tinted 15%, ringed 40%
     static var pfOk: Color { .pfLime300 }
     /// A fault: tinted 15%, ringed 40%

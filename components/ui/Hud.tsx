@@ -27,7 +27,7 @@ import { altOf, useLayout } from "./shared";
 import { TourPanel } from "./TourPanel";
 import { Welcome } from "./Welcome";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "./icons";
-import { CloseButton, focusForKeys, followDrag } from "./primitives";
+import { CloseButton, focusForKeys, followDrag, useSheetsOpen } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -349,6 +349,10 @@ export function Hud() {
   // Only a phone's sheet shows anything but the lesson; a wide screen has tabs for the chapters.
   const view: View = phone ? wanted : "lesson";
   const away = view !== "lesson";
+  // A phone shows one sheet at a time: while a menu or dialog is up as a sheet, the lesson steps
+  // down out of sight, just as it was, and comes back when that closes.
+  const sheetsOpen = useSheetsOpen();
+  const covered = phone && sheetsOpen;
   const panel = useRef<HTMLElement>(null);
   // The fades that are clearing the sheet before it changes what it shows.
   const fading = useRef<Animation[]>([]);
@@ -532,7 +536,7 @@ export function Hud() {
         <div
           aria-hidden
           onClick={() => showView("lesson")}
-          className={`absolute inset-0 bg-scrim transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-scrim-sheet transition-opacity duration-200 ${away ? "pointer-events-auto opacity-100" : "opacity-0"}`}
         />
       )}
       <div className="flex min-h-0 flex-1 flex-col justify-end px-edge pb-edge md:block side:items-start side:pt-below-brand">
@@ -543,7 +547,14 @@ export function Hud() {
           ref={panel}
           data-sheet={phone ? sheet : undefined}
           data-view={away ? view : undefined}
+          inert={covered}
           className={`group/sheet pointer-events-auto relative flex flex-col ${
+            phone
+              ? `transition-transform motion-reduce:transition-none ${
+                  covered ? "translate-y-[calc(100%+2rem)] duration-(--duration-menu) ease-in" : "duration-(--duration-sheet) ease-glide delay-100"
+                } `
+              : ""
+          }${
             phone
               ? `${
                   away

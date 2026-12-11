@@ -39,6 +39,16 @@ export const CHANGELOG: ChangelogDay[] = [
           es: "Toca PickleFun arriba a la izquierda para cambiar entre las lecciones 3D, el marcador y Finger Pickle",
         },
       },
+      {
+        src: "/changelog/2026-12-11-doubles.webp",
+        caption: {
+          zh: "手指匹克雙打：球往誰去，誰腳下就亮圈，換他揮拍",
+          en: "Finger Pickle doubles: whoever the ball heads for lights up and swings",
+          ja: "フィンガーピックルのダブルス：ボールが向かう選手の足元が光り、その選手が打つ",
+          vi: "Finger Pickle chế độ đôi: bóng đến ai thì người đó sáng vòng dưới chân và vung vợt",
+          es: "Dobles de Finger Pickle: a quien vaya la pelota se le ilumina el suelo y golpea",
+        },
+      },
     ],
     items: [
       {

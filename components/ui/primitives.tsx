@@ -8,6 +8,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -97,6 +98,40 @@ export function CloseButton({ label, onClick, className = "" }: { label: string;
   );
 }
 
+/*
+ * A phone shows one sheet at a time. Each open sheet goes on a pile; one that comes up over
+ * another sends it down out of sight, where it keeps everything it had, and when the top one
+ * goes the one below comes back up. The lesson sheet is under them all (useSheetsOpen).
+ */
+let sheetPile: readonly string[] = [];
+const pileWatchers = new Set<() => void>();
+const setPile = (next: readonly string[]) => {
+  sheetPile = next;
+  for (const watcher of pileWatchers) watcher();
+};
+const watchPile = (onChange: () => void) => {
+  pileWatchers.add(onChange);
+  return () => void pileWatchers.delete(onChange);
+};
+const readPile = () => sheetPile;
+const NO_SHEETS: readonly string[] = [];
+
+/** Puts a sheet on the pile while it is open, and says whether another sheet has come up over it. */
+export function useStackedSheet(open: boolean): boolean {
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    setPile([...sheetPile.filter((s) => s !== id), id]);
+    return () => setPile(sheetPile.filter((s) => s !== id));
+  }, [open, id]);
+  const pile = useSyncExternalStore(watchPile, readPile, () => NO_SHEETS);
+  const at = pile.indexOf(id);
+  return at !== -1 && at < pile.length - 1;
+}
+
+/** Whether any sheet is open, for the lesson sheet, which steps down under them all. */
+export const useSheetsOpen = () => useSyncExternalStore(watchPile, () => sheetPile.length > 0, () => false);
+
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -106,6 +141,18 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
  */
 function useDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean, onShow?: (d: HTMLDialogElement) => void) {
   const show = useEffectEvent((d: HTMLDialogElement) => onShow?.(d));
+  // A page left behind stays in the document, hidden (cacheComponents keeps it, see Next's
+  // "Preserving UI state"), and its effects are cleaned up, which drops the timer below. A
+  // dialog still open there, even one on its way out, would stay modal and invisible, and the
+  // next page could not be touched at all. So it closes outright the moment its page hides;
+  // the effect below opens it again if its page comes back with it open.
+  useLayoutEffect(() => {
+    const d = ref.current;
+    return () => {
+      d?.classList.remove("closing");
+      if (d?.open) d.close();
+    };
+  }, [ref]);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -181,16 +228,20 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   const phone = useLayout() !== "desk";
   useDialog(ref, open);
+  const lowered = useStackedSheet(open && phone);
 
   return (
     <dialog
       ref={ref}
       aria-labelledby={labelledBy}
+      data-lowered={lowered || undefined}
       {...dialogEvents(onClose)}
       // The HUD lets clicks through to the court everywhere but its own controls, and a dialog
       // opened from inside it would inherit that, so it takes its clicks back.
-      className={`pointer-events-auto rounded-2xl p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline backdrop:bg-scrim open:flex open:flex-col ${
-        phone ? `${SHEET_BOX} bg-slate-900` : `dialog-in m-auto max-h-[min(85dvh,40rem)] bg-glass-dialog backdrop:backdrop-blur-sm ${MODAL_WIDTH[size]}`
+      className={`pointer-events-auto rounded-2xl p-0 text-ink shadow-2xl shadow-black/40 ring-1 ring-hairline open:flex open:flex-col ${
+        phone
+          ? `${SHEET_BOX} bg-slate-900 backdrop:bg-scrim-sheet`
+          : `dialog-in m-auto max-h-[min(85dvh,40rem)] bg-glass-dialog backdrop:bg-scrim backdrop:backdrop-blur-sm ${MODAL_WIDTH[size]}`
       } ${className}`}
     >
       {children}
@@ -346,6 +397,7 @@ export function BottomSheet({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const scroller = useRef<HTMLDivElement>(null);
+  const lowered = useStackedSheet(open);
   useDialog(ref, open, (d) => {
     // A sheet that was pulled away last time starts back in its place, scrolled to the top.
     d.style.transform = d.style.transition = "";
@@ -388,8 +440,9 @@ export function BottomSheet({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      data-lowered={lowered || undefined}
       {...dialogEvents(onClose)}
-      className={`${SHEET_BOX} pointer-events-auto flex-col bg-transparent p-0 text-ink backdrop:bg-scrim open:flex`}
+      className={`${SHEET_BOX} pointer-events-auto flex-col bg-transparent p-0 text-ink backdrop:bg-scrim-sheet open:flex`}
     >
       {/* The handle floats just above the card, on the dimmed page. The ✕ is the button; the handle is the same thing for a finger. */}
       {scrolls && (
@@ -427,7 +480,8 @@ const ROW_PICKED = "bg-accent text-on-accent";
 
 /** A menu does things (`menuitem`); a list picks one of its options (`option`). */
 type MenuKind = "menu" | "listbox";
-const MenuContext = createContext<{ kind: MenuKind; close: () => void }>({ kind: "menu", close: () => {} });
+/** `sheet`: the menu is a sheet on a phone, where a row that opens another sheet leaves it on the pile to come back to. */
+const MenuContext = createContext<{ kind: MenuKind; close: () => void; sheet: boolean }>({ kind: "menu", close: () => {}, sheet: false });
 
 const ITEM = "[data-menu-item]:not([disabled])";
 /** The row the keyboard starts on: the one picked or the page in use, or else the first. */
@@ -537,7 +591,7 @@ export function Menu({
     setOpen(false);
     focusForKeys(trigger.current);
   }, []);
-  const ctx = useMemo(() => ({ kind, close }), [kind, close]);
+  const ctx = useMemo(() => ({ kind, close, sheet: false }), [kind, close]);
 
   useDismiss(open && !phone, root, (how) => (how === "escape" ? close() : setOpen(false)));
   // The keyboard opens on the row in use.
@@ -612,7 +666,7 @@ export function SheetMenu({
   children: ReactNode;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  const ctx = useMemo(() => ({ kind, close: onClose }), [kind, onClose]);
+  const ctx = useMemo(() => ({ kind, close: onClose, sheet: true }), [kind, onClose]);
   // The keyboard starts on the row in use. The sheet itself takes the focus back to its button when it closes.
   useEffect(() => {
     if (open) focusForKeys(startRow(list.current));
@@ -632,7 +686,8 @@ export function SheetMenu({
 /**
  * A row of a Menu or SheetMenu. In a list of options it is picked or not, and the picked one
  * is lit with a ✓; in a menu it does something, links somewhere, or switches (`checked`).
- * Choosing it closes the menu first, unless `keepOpen`.
+ * Choosing it closes the menu first, unless `keepOpen`, or unless it `opens` a sheet over a
+ * phone's menu sheet: then the menu waits below and comes back when that sheet closes.
  */
 export function MenuItem({
   onSelect,
@@ -659,13 +714,13 @@ export function MenuItem({
   /** A link to the page already showing. */
   current?: boolean;
   keepOpen?: boolean;
-  /** Opens a dialog of its own. */
+  /** Opens a dialog of its own (on a phone, a sheet over the menu's sheet). */
   opens?: boolean;
   lang?: string;
   className?: string;
   children: ReactNode;
 }) {
-  const { kind, close } = useContext(MenuContext);
+  const { kind, close, sheet } = useContext(MenuContext);
   const option = kind === "listbox";
   const props = {
     role: option ? "option" : checked !== undefined ? "menuitemcheckbox" : "menuitem",
@@ -676,7 +731,7 @@ export function MenuItem({
     "aria-haspopup": opens ? ("dialog" as const) : undefined,
     lang,
     onClick: () => {
-      if (!keepOpen) close();
+      if (!keepOpen && !(opens && sheet)) close();
       onSelect?.();
     },
     className: `${MENU_ROW} ${selected ? ROW_PICKED : ROW_IDLE} ${className}`,

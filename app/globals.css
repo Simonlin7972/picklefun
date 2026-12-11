@@ -46,6 +46,11 @@
 }
 
 /* Clears the brand switcher in the top-left corner of a phone: the edge, the switcher (a touch target tall), and the gap a menu keeps below its button. */
+/* What dims the page behind a phone's sheet: darkest at the foot, under the sheet, easing off to the plain scrim halfway up, so the sheet stands clear of the court. */
+@utility bg-scrim-sheet {
+  background-image: linear-gradient(to top, var(--color-scrim-deep), var(--color-scrim) 55%);
+}
+
 @utility pt-below-brand {
   padding-top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--size-touch) + --spacing(2));
 }
@@ -164,6 +169,19 @@ html:lang(ja) body {
 .dialog-in.closing[open] { animation: dialog-out var(--duration-menu-out) ease-in forwards; pointer-events: none; }
 .sheet-in.closing[open] { animation: sheet-out var(--duration-menu) ease-in forwards; pointer-events: none; }
 .closing[open]::backdrop { animation: backdrop-out var(--duration-menu) ease-in forwards; }
+
+/*
+ * A phone shows one sheet at a time (useStackedSheet). A sheet another one comes up over drops
+ * out of sight below the screen, keeping everything it had, and its dim goes with it; once the
+ * top one has gone it comes back up, a beat later, so the two never pass each other.
+ */
+.sheet-in[open] { transition: transform var(--duration-sheet) var(--ease-glide) 100ms; }
+.sheet-in[open]::backdrop { transition: opacity var(--duration-sheet) ease-out 100ms; }
+.sheet-in[data-lowered] { transform: translateY(calc(100% + 2rem)); transition: transform var(--duration-menu) ease-in; pointer-events: none; }
+.sheet-in[data-lowered]::backdrop { opacity: 0; transition: opacity var(--duration-menu) ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in[open], .sheet-in[open]::backdrop, .sheet-in[data-lowered], .sheet-in[data-lowered]::backdrop { transition: none; }
+}
 
 /* A dropdown menu unfolds from the corner of its button, and folds back into it: give it origin-top-left or origin-top-right. */
 @keyframes menu-in {
