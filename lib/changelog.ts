@@ -149,6 +149,27 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Mục Có gì mới giờ có hình: những thay đổi lớn đi kèm ảnh chụp màn hình để bạn thấy ngay điều gì đã thay đổi.",
         es: "Las novedades ahora tienen imágenes: los cambios más importantes vienen con una captura, para ver de un vistazo qué ha cambiado.",
       },
+      {
+        zh: "手機上一次只出現一張面板：打開選單或彈窗時，下面的課程面板先收下去，關掉後再回到原本的位置；從選單打開的頁面關掉後會回到選單。面板後面的背景下方更暗，字看得更清楚，左上和右上的按鈕也不會被壓暗。",
+        en: "Phones show one panel at a time: opening a menu or a popup tucks the lesson panel away, and closing it brings the panel back just as it was. Anything opened from a menu returns you to that menu. The background behind a panel is darker toward the bottom so the panel reads more clearly, and the buttons at the top stay bright.",
+        ja: "スマホではパネルが一度に一枚だけ表示されます。メニューやポップアップを開くとレッスンのパネルが下にしまわれ、閉じると元の状態で戻ります。メニューから開いた画面を閉じるとメニューに戻ります。パネルの背景は下ほど暗くなって読みやすくなり、上のボタンは暗くなりません。",
+        vi: "Trên điện thoại, mỗi lần chỉ hiện một bảng: khi mở menu hay cửa sổ, bảng bài học sẽ thu xuống, đóng lại thì bảng trở về đúng như cũ. Những gì mở từ menu sẽ đưa bạn quay lại menu đó khi đóng. Nền phía sau bảng tối hơn ở phía dưới để bảng dễ đọc hơn, còn các nút ở trên cùng vẫn sáng rõ.",
+        es: "En el móvil se ve un solo panel a la vez: al abrir un menú o una ventana, el panel de la lección se esconde abajo y vuelve tal como estaba al cerrarla. Lo que abres desde un menú te devuelve a ese menú al cerrarlo. El fondo detrás de un panel es más oscuro hacia abajo para que se lea mejor, y los botones de arriba no se oscurecen.",
+      },
+      {
+        zh: "左上角的選單多了「學匹克球」文章，文章頁左上角也能切換回 3D 教學、計分器和手指匹克；規則術語速查移到文章列表最下面。",
+        en: "The switcher in the top-left corner now includes the articles, and the article pages have the same switcher to get back to the 3D lessons, the scoreboard and Finger Pickle. Rules and terms moved to the bottom of the article list.",
+        ja: "左上のメニューに記事が加わり、記事のページからも左上で3Dレッスン、スコアボード、フィンガーピックルに切り替えられます。「ルールと用語」は記事一覧のいちばん下に移りました。",
+        vi: "Menu ở góc trên bên trái giờ có thêm các bài viết, và trang bài viết cũng có menu này để quay lại bài học 3D, bảng điểm và Finger Pickle. Mục Luật và thuật ngữ được chuyển xuống cuối danh sách bài viết.",
+        es: "El selector de la esquina superior izquierda ahora incluye los artículos, y las páginas de artículos tienen el mismo selector para volver a las lecciones en 3D, el marcador y Finger Pickle. Reglas y términos pasa al final de la lista de artículos.",
+      },
+      {
+        zh: "計分器的「開始比賽」和「開始輪流」按鈕固定在畫面底部，名單再長也不用捲到最下面才按得到。",
+        en: "The scoreboard's Start match and Start rotation buttons stay at the bottom of the screen, so a long list of players never pushes them out of reach.",
+        ja: "スコアボードの「試合開始」と「ローテーション開始」のボタンが画面下に固定され、名簿が長くてもスクロールせずに押せます。",
+        vi: "Nút Bắt đầu trận và Bắt đầu xoay vòng của bảng điểm giờ luôn nằm ở cuối màn hình, danh sách người chơi dài đến đâu cũng không phải cuộn xuống mới bấm được.",
+        es: "Los botones Empezar partido y Empezar rotación del marcador se quedan en la parte inferior de la pantalla, así que una lista larga de jugadores nunca los deja fuera de alcance.",
+      },
     ],
   },
   {
