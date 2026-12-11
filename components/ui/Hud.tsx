@@ -212,7 +212,7 @@ function ChapterNav({ onList }: { onList: () => void }) {
       <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label={tr(COPY.prevChapter, lang)} className={arrow}>
         <ChevronLeft className="h-5 w-5" />
       </button>
-      <h1 className="min-w-0 flex-1">
+      <h2 className="min-w-0 flex-1">
         <button
           type="button"
           onClick={onList}
@@ -223,7 +223,7 @@ function ChapterNav({ onList }: { onList: () => void }) {
           <span className="truncate text-lg font-bold leading-tight text-ink">{tr(CHAPTERS[at].title, lang)}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-ink-caption" />
         </button>
-      </h1>
+      </h2>
       <button type="button" onClick={() => go(1)} disabled={at === CHAPTERS.length - 1} aria-label={tr(COPY.nextChapter, lang)} className={arrow}>
         <ChevronRight className="h-5 w-5" />
       </button>

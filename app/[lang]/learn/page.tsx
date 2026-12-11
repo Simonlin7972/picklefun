@@ -7,6 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { langOfSlug, localeOf, pathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articlesIn, articleText, learnPath } from "@/lib/learn";
 import { ENABLED_LOCALES } from "@/lib/i18n";
+import { graph, jsonLd, ORGANIZATION_REF, SITE_URL, WEBSITE_REF } from "@/lib/schema";
 
 /** The languages /learn is built in: those with at least one article. */
 const indexLangs = (): Lang[] => ENABLED_LOCALES.map((l) => l.id).filter((l) => articlesIn(l).length > 0);
@@ -28,9 +29,29 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/learn">): 
 export default async function LearnIndex({ params }: PageProps<"/[lang]/learn">) {
   const lang = langOfSlug((await params).lang);
   if (!lang || !indexLangs().includes(lang)) notFound();
+  const articles = articlesIn(lang);
+  const data = graph({
+    "@type": "CollectionPage",
+    name: tr(LEARN_COPY.learn, lang),
+    description: tr(LEARN_COPY.learnDescription, lang),
+    url: `${SITE_URL}${pathFor(lang, learnPath())}`,
+    inLanguage: localeOf(lang).html,
+    isPartOf: WEBSITE_REF,
+    publisher: ORGANIZATION_REF,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: articles.map((article, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${SITE_URL}${pathFor(lang, learnPath(article.slug))}`,
+        name: articleText(article, lang)!.title,
+      })),
+    },
+  });
 
   return (
     <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <nav className="mx-auto mb-4 flex max-w-3xl items-center gap-2 text-sm">
         <Link href={pathFor(lang)} className="flex items-center gap-2 font-brand font-extrabold text-slate-800">
           <Logo className="h-7 w-7" />
@@ -41,7 +62,7 @@ export default async function LearnIndex({ params }: PageProps<"/[lang]/learn">)
         <h1 className="text-3xl font-bold text-slate-950 md:text-4xl">{tr(LEARN_COPY.learn, lang)}</h1>
         <p className="mt-3 text-[17px] leading-relaxed text-slate-600">{tr(LEARN_COPY.learnDescription, lang)}</p>
         <ul className="mt-8 grid gap-4">
-          {articlesIn(lang).map((article) => {
+          {articles.map((article) => {
             const text = articleText(article, lang)!;
             return (
               <li key={article.slug}>

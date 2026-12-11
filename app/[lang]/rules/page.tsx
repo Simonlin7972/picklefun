@@ -9,6 +9,7 @@ import { LEARN_COPY } from "@/components/learn/copy";
 import { articleFor, learnPath } from "@/lib/learnMeta";
 import { alternatesFor, ENABLED_LOCALES, langOfSlug, localeOf, pathFor, switchPathFor, tr } from "@/lib/i18n";
 import type { Bilingual } from "@/lib/zones";
+import { graph, jsonLd, ORGANIZATION_REF, SITE_URL, WEBSITE_REF } from "@/lib/schema";
 
 const COPY = {
   print: { zh: "列印／存成 PDF", en: "Print / save as PDF", ja: "印刷／PDFで保存", vi: "In / lưu PDF", es: "Imprimir / guardar PDF" },
@@ -45,9 +46,24 @@ const BUTTON =
 export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) {
   const lang = langOfSlug((await params).lang);
   if (!lang) notFound();
+  const data = graph({
+    "@type": "LearningResource",
+    name: tr(PAGE_TITLE, lang),
+    description: tr(COPY.description, lang),
+    url: `${SITE_URL}${pathFor(lang, "/rules")}`,
+    image: `${SITE_URL}${pathFor(lang, "/rules/card.png")}`,
+    inLanguage: localeOf(lang).html,
+    learningResourceType: "Cheat sheet",
+    educationalLevel: "Beginner",
+    about: "Pickleball rules",
+    isAccessibleForFree: true,
+    isPartOf: WEBSITE_REF,
+    publisher: ORGANIZATION_REF,
+  });
 
   return (
     <div className="min-h-dvh bg-paper px-4 py-6 text-paper-ink md:py-10 print:bg-paper-card print:p-0">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <nav className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center gap-2 print:hidden">
         <Link href={pathFor(lang)} className={`${BUTTON} bg-slate-900 text-white hover:bg-slate-700`}>
           ← {tr(COPY.back, lang)}

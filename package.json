@@ -9,6 +9,7 @@
     "i18n": "node scripts/i18n-coverage.mjs",
     "capture": "node scripts/capture.ts",
     "tokens": "node scripts/tokens.ts",
+    "indexnow": "node scripts/indexnow.mjs",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run"

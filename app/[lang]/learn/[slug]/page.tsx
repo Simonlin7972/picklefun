@@ -8,8 +8,8 @@ import { Logo } from "@/components/ui/Logo";
 import { fill, formatDate, langOfSlug, localeOf, pathFor, switchPathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type ArticleMeta as Article } from "@/lib/learn";
 import { ARTICLES } from "@/content/learn";
+import { jsonLd, ORGANIZATION, SITE_URL, WEBSITE_REF } from "@/lib/schema";
 
-const SITE = "https://picklefun.app";
 
 export function generateStaticParams({ params }: { params: { lang: string } }) {
   const lang = langOfSlug(params.lang);
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/learn/[slu
 
 /** What search engines read beside the page: the article, its questions and where it sits in the site. */
 function structuredData(article: Article, lang: Lang, title: string, description: string, faq: { q: string; a: string }[]) {
-  const url = `${SITE}${pathFor(lang, learnPath(article.slug))}`;
+  const url = `${SITE_URL}${pathFor(lang, learnPath(article.slug))}`;
   return [
     {
       "@context": "https://schema.org",
@@ -62,12 +62,13 @@ function structuredData(article: Article, lang: Lang, title: string, description
       headline: title,
       description,
       inLanguage: localeOf(lang).html,
-      image: `${SITE}${clipSrc(article.cover, "jpg")}`,
+      image: `${SITE_URL}${clipSrc(article.cover, "jpg")}`,
       datePublished: article.published,
       dateModified: article.updated,
       mainEntityOfPage: url,
-      author: { "@type": "Organization", name: "PickleFun", url: SITE },
-      publisher: { "@type": "Organization", name: "PickleFun", url: SITE },
+      author: { "@type": "Organization", name: "PickleFun", url: SITE_URL },
+      publisher: ORGANIZATION,
+      isPartOf: WEBSITE_REF,
     },
     {
       "@context": "https://schema.org",
@@ -78,8 +79,8 @@ function structuredData(article: Article, lang: Lang, title: string, description
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "PickleFun", item: `${SITE}${pathFor(lang)}` },
-        { "@type": "ListItem", position: 2, name: tr(LEARN_COPY.learn, lang), item: `${SITE}${pathFor(lang, learnPath())}` },
+        { "@type": "ListItem", position: 1, name: "PickleFun", item: `${SITE_URL}${pathFor(lang)}` },
+        { "@type": "ListItem", position: 2, name: tr(LEARN_COPY.learn, lang), item: `${SITE_URL}${pathFor(lang, learnPath())}` },
         { "@type": "ListItem", position: 3, name: title, item: url },
       ],
     },
@@ -103,7 +104,7 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
 
   return (
     <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <nav className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 text-sm">
         <Link href={pathFor(lang)} className="flex items-center gap-2 font-brand font-extrabold text-slate-800">
           <Logo className="h-7 w-7" />
