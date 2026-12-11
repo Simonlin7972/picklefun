@@ -943,6 +943,25 @@ function OverlaySection() {
           </div>
         </Sub>
       </div>
+
+      <Sub
+        title="更新日誌配圖 What's new shots（樣式快照）"
+        src="lib/changelog.ts ChangelogShot · MoreMenu.tsx Changelog"
+        note="只給看得到的大改動配圖，每天最多 2 張（2 張時並排），放在日期下、條列上。1280 × 800 截圖存成 800 × 500 WebP、每張 100 KB 內，放 public/changelog/，檔名 日期-主題。優先拍場景、球場這種不靠文字的畫面；介面圖用繁中拍。每張附五種語言的一行圖說，就是 figcaption，圖本身 alt 留空。lazy 載入，離線快取不收。"
+      >
+        <figure className="flex max-w-sm flex-col gap-1.5">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a still from public/, already sized */}
+          <img
+            src="/changelog/2026-12-08-scenes.webp"
+            alt=""
+            width={800}
+            height={500}
+            loading="lazy"
+            className="aspect-[16/10] w-full rounded-xl bg-white/5 object-cover ring-1 ring-hairline"
+          />
+          <figcaption className="text-xs leading-snug text-ink-caption">五個真實地標場景之一：東京鐵塔下的芝公園</figcaption>
+        </figure>
+      </Sub>
     </Section>
   );
 }

@@ -102,10 +102,12 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  // Other sites, Vercel's analytics, and Next.js data requests always go to the network.
+  // Other sites, Vercel's analytics, Next.js data requests and the what's-new pictures always go
+  // to the network: the pictures are only looked at once, so they are not worth a place in the cache.
   if (
     url.origin !== self.location.origin ||
     url.pathname === "/sw.js" ||
+    url.pathname.startsWith("/changelog/") ||
     url.pathname.startsWith("/_vercel/") ||
     url.searchParams.has("_rsc")
   )

@@ -158,6 +158,25 @@ function Changelog({ open, onClose }: { open: boolean; onClose: () => void }) {
                 </span>
               )}
             </h3>
+            {day.shots && (
+              <div className={`mt-3 grid gap-2 ${day.shots.length > 1 ? "grid-cols-2" : ""}`}>
+                {day.shots.map((shot) => (
+                  <figure key={shot.src} className="flex flex-col gap-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a still from public/, already sized; the caption below says what it shows */}
+                    <img
+                      src={shot.src}
+                      alt=""
+                      width={800}
+                      height={500}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-[16/10] w-full rounded-xl bg-white/5 object-cover ring-1 ring-hairline"
+                    />
+                    <figcaption className="text-xs leading-snug text-ink-caption">{tr(shot.caption, lang)}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
             <ul className="mt-2.5 flex flex-col gap-2.5">
               {day.items.map((item) => (
                 <li key={item.en} className="flex gap-2.5 text-sm leading-relaxed text-ink-body">

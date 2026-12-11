@@ -1,9 +1,23 @@
 import type { Bilingual } from "./zones";
 
+/**
+ * A picture of one of the day's biggest changes: a 1280 × 800 screenshot saved as an 800 × 500
+ * WebP of 100 KB at most, in public/changelog/. A scene or the court says it in every language, so
+ * those are the best; a shot of the interface is taken in Traditional Chinese.
+ */
+export type ChangelogShot = {
+  /** The file's path under public/, such as /changelog/2026-12-11-switcher.webp. */
+  src: string;
+  /** What the picture shows, in a line: it is the caption under it, and what a screen reader says. */
+  caption: Bilingual;
+};
+
 /** One day's updates, as a visitor would want to hear about them. */
 export type ChangelogDay = {
   /** YYYY-MM-DD */
   date: string;
+  /** One or two pictures of the changes worth seeing; most days have none. */
+  shots?: ChangelogShot[];
   items: Bilingual[];
 };
 
@@ -14,6 +28,18 @@ export type ChangelogDay = {
 export const CHANGELOG: ChangelogDay[] = [
   {
     date: "2026-12-11",
+    shots: [
+      {
+        src: "/changelog/2026-12-11-switcher.webp",
+        caption: {
+          zh: "點左上角的 PickleFun，在 3D 教學、計分器和手指匹克之間切換",
+          en: "Tap PickleFun at the top left to switch between the 3D lessons, the scoreboard and Finger Pickle",
+          ja: "左上の PickleFun から、3Dレッスン、スコアボード、フィンガーピックルを切り替え",
+          vi: "Nhấn PickleFun ở góc trên bên trái để chuyển giữa bài học 3D, bảng điểm và Finger Pickle",
+          es: "Toca PickleFun arriba a la izquierda para cambiar entre las lecciones 3D, el marcador y Finger Pickle",
+        },
+      },
+    ],
     items: [
       {
         zh: "電腦版左上角的 PickleFun 可以點開，在 3D 教學、計分器和手指匹克之間切換；計分器和手指匹克也有了自己的圖示。",
@@ -71,10 +97,74 @@ export const CHANGELOG: ChangelogDay[] = [
         vi: "Khi cầm điện thoại nằm ngang, bạn vẫn chuyển dịch vụ được ở góc trên bên trái.",
         es: "Con el móvil en horizontal, el selector de servicios también se queda en la esquina superior izquierda.",
       },
+      {
+        zh: "計分器右上角多了「⋯」選單：看每位球友的戰績、最近的比賽、常打的球友、備份資料、報分語音、加到主畫面，還有 3D 計分教學。輪流打的每一晚打完也會留下紀錄，算進戰績。",
+        en: "The scoreboard has a ⋯ menu at the top right: each player's record, recent matches, regular players, backup, spoken score calls, add to home screen, and the 3D scoring lesson. Every rotation night is kept when it ends and counts toward the records.",
+        ja: "スコアボードの右上に「⋯」メニューができました：プレーヤーごとの戦績、最近の試合、いつものメンバー、バックアップ、スコアの読み上げ、ホーム画面に追加、3Dのスコアレッスン。ローテーションの夜も終わると記録に残り、戦績に数えられます。",
+        vi: "Bảng điểm có menu ⋯ ở góc trên bên phải: thành tích từng người, các trận gần đây, bạn chơi quen, sao lưu, đọc điểm bằng giọng nói, thêm vào màn hình chính và bài học tính điểm 3D. Mỗi buổi chơi xoay vòng cũng được lưu lại khi kết thúc và tính vào thành tích.",
+        es: "El marcador tiene un menú ⋯ arriba a la derecha: el historial de cada jugador, los partidos recientes, los jugadores habituales, copia de seguridad, el marcador en voz alta, añadir a la pantalla de inicio y la lección de puntuación en 3D. Cada noche de rotación se guarda al terminar y cuenta para el historial.",
+      },
+      {
+        zh: "比賽結果、今晚的輪流打排名和整季戰績，都可以做成一張圖分享出去。",
+        en: "Share a finished match, tonight's rotation table or the season's records as a picture.",
+        ja: "試合の結果、今夜のローテーションの順位、シーズンの戦績を、1枚の画像にしてシェアできます。",
+        vi: "Có thể chia sẻ kết quả trận đấu, bảng xếp hạng buổi chơi xoay vòng tối nay hoặc thành tích cả mùa dưới dạng một bức ảnh.",
+        es: "Comparte un partido terminado, la tabla de la rotación de esta noche o el historial de la temporada como una imagen.",
+      },
+      {
+        zh: "計分器的資料可以備份成檔案，換手機時再加回來，不會重複也不會弄丟。",
+        en: "Back up the scoreboard's data to a file and add it back on a new phone, with nothing lost or doubled.",
+        ja: "スコアボードのデータをファイルにバックアップし、機種変更のときに戻せます。重複も消失もありません。",
+        vi: "Sao lưu dữ liệu bảng điểm thành tệp và thêm lại khi đổi điện thoại, không bị mất hay trùng lặp.",
+        es: "Haz una copia de seguridad de los datos del marcador en un archivo y recupérala en otro móvil, sin perder ni duplicar nada.",
+      },
+      {
+        zh: "手機上的彈窗都改從下方滑出，按鈕排在底部、一樣寬，拇指好按；關掉時也有收起動畫。",
+        en: "On phones, every popup now slides up from the bottom with equal-width buttons at its foot, where the thumb is, and slides away when it closes.",
+        ja: "スマホではポップアップがすべて下から出るようになり、ボタンは下に同じ幅で並んで親指で押しやすくなりました。閉じるときもアニメーションします。",
+        vi: "Trên điện thoại, mọi cửa sổ bật lên giờ trượt lên từ phía dưới, các nút nằm ở đáy và rộng bằng nhau để ngón cái dễ bấm, và trượt xuống khi đóng.",
+        es: "En el móvil, todas las ventanas emergentes salen desde abajo, con botones del mismo ancho al pie, donde llega el pulgar, y se recogen al cerrarse.",
+      },
+      {
+        zh: "手指匹克的雙打改成你一個人打兩個：球往誰去，誰腳下就亮圈、換他揮拍，鏡頭也會稍微轉過去。玩法提示在每種語言都完整顯示，不會被切掉。",
+        en: "In Finger Pickle doubles you now play both players on your side: whoever the ball heads for gets a glowing ring at their feet and swings, and the view turns their way a little. The tips on the start screen now show in full in every language.",
+        ja: "フィンガーピックルのダブルスは、自分側の2人をどちらもあなたが操作するようになりました。ボールが向かう選手の足元が光り、その選手が打ちます。カメラも少しそちらを向きます。スタート画面のヒントは、どの言語でも最後まで表示されます。",
+        vi: "Ở chế độ đôi của Finger Pickle, giờ bạn điều khiển cả hai người bên mình: bóng đến ai thì người đó sáng vòng dưới chân và vung vợt, góc nhìn cũng xoay nhẹ về phía đó. Mẹo trên màn hình bắt đầu giờ hiện đầy đủ ở mọi ngôn ngữ.",
+        es: "En los dobles de Finger Pickle ahora controlas a los dos jugadores de tu lado: a quien vaya la pelota se le ilumina un anillo a los pies y golpea, y la cámara gira un poco hacia él. Los consejos de la pantalla de inicio se ven completos en todos los idiomas.",
+      },
+      {
+        zh: "更新日誌有圖了：重點改動會附一張截圖，一眼看出改了什麼。",
+        en: "What's new has pictures now: the biggest changes come with a screenshot, so you can see what changed at a glance.",
+        ja: "更新履歴に画像が付きました。大きな変更にはスクリーンショットが付くので、何が変わったかがひと目でわかります。",
+        vi: "Mục Có gì mới giờ có hình: những thay đổi lớn đi kèm ảnh chụp màn hình để bạn thấy ngay điều gì đã thay đổi.",
+        es: "Las novedades ahora tienen imágenes: los cambios más importantes vienen con una captura, para ver de un vistazo qué ha cambiado.",
+      },
     ],
   },
   {
     date: "2026-12-10",
+    shots: [
+      {
+        src: "/changelog/2026-12-10-finger.webp",
+        caption: {
+          zh: "新遊戲「手指匹克」：手指一滑，把球打回去",
+          en: "New game, Finger Pickle: swipe to hit the ball back",
+          ja: "新しいゲーム「フィンガーピックル」：指でスワイプしてボールを打ち返す",
+          vi: "Trò chơi mới Finger Pickle: vuốt ngón tay để đánh bóng trở lại",
+          es: "Nuevo juego, Finger Pickle: desliza el dedo para devolver la bola",
+        },
+      },
+      {
+        src: "/changelog/2026-12-10-languages.webp",
+        caption: {
+          zh: "右上角的語言按鈕：繁中、簡中、英、日、越、西六種語言",
+          en: "The language button at the top right: six languages to choose from",
+          ja: "右上の言語ボタンから、6つの言語を選べます",
+          vi: "Nút ngôn ngữ ở góc trên bên phải: chọn một trong sáu ngôn ngữ",
+          es: "El botón de idioma, arriba a la derecha: seis idiomas para elegir",
+        },
+      },
+    ],
     items: [
       {
         zh: "新遊戲「手指匹克」：手指一滑把球打回去，滑越長打越深、滑越快打越平。有單打和雙打、簡單到困難三種難度，五個場地都能打，沒網路也能玩。",
@@ -82,6 +172,13 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "新ゲーム「フィンガーピックル」：指でスワイプしてボールを打ち返します。長くスワイプするほど深く、速くスワイプするほどフラットな球になります。シングルスとダブルス、かんたんからむずかしいまで3段階の難易度があり、5つのコートすべてで遊べて、オフラインでもプレイできます。",
         vi: "Trò chơi mới Finger Pickle: vuốt ngón tay để đánh bóng trở lại, vuốt càng dài bóng càng sâu, vuốt càng nhanh bóng càng thẳng. Có đánh đơn và đánh đôi, ba mức độ từ dễ đến khó, chơi được ở cả năm sân và không cần mạng.",
         es: "Nuevo juego, Finger Pickle: desliza el dedo para devolver la pelota; cuanto más largo, más profunda, y cuanto más rápido, más plana. Individuales o dobles, tres niveles de dificultad de fácil a difícil, las cinco pistas, y funciona sin conexión.",
+      },
+      {
+        zh: "網站有六種語言了：繁體中文、簡體中文、英文、日文、越南文和西班牙文。右上角的語言按鈕可以切換；第一次來會照你的瀏覽器語言打開，網址也帶著語言，分享出去對方看到的是同一種語言。",
+        en: "The site now speaks six languages: Traditional and Simplified Chinese, English, Japanese, Vietnamese and Spanish. Switch with the language button at the top right. On your first visit it opens in your browser's language, and the address carries the language, so a shared link opens in the same one.",
+        ja: "サイトが6つの言語に対応しました：繁体字中国語、簡体字中国語、英語、日本語、ベトナム語、スペイン語。右上の言語ボタンで切り替えられます。初めて開いたときはブラウザの言語で表示され、URLにも言語が入るので、共有したリンクも同じ言語で開きます。",
+        vi: "Trang web giờ có sáu ngôn ngữ: tiếng Trung phồn thể, tiếng Trung giản thể, tiếng Anh, tiếng Nhật, tiếng Việt và tiếng Tây Ban Nha. Đổi ngôn ngữ bằng nút ở góc trên bên phải. Lần đầu vào, trang mở theo ngôn ngữ của trình duyệt, và địa chỉ trang mang theo ngôn ngữ nên liên kết bạn chia sẻ sẽ mở đúng ngôn ngữ đó.",
+        es: "El sitio ya está en seis idiomas: chino tradicional y simplificado, inglés, japonés, vietnamita y español. Cámbialo con el botón de idioma, arriba a la derecha. La primera vez se abre en el idioma de tu navegador, y la dirección lleva el idioma, así que un enlace compartido se abre en el mismo.",
       },
       {
         zh: "手指匹克打完一局可以分享成績卡：球場照片、大比分、數據和 QR code，一鍵傳到 LINE、IG 或存圖。",
@@ -199,6 +296,18 @@ export const CHANGELOG: ChangelogDay[] = [
   },
   {
     date: "2026-12-09",
+    shots: [
+      {
+        src: "/changelog/2026-12-09-practice.webp",
+        caption: {
+          zh: "第 8 章「練習」：看一球，判斷是好球、失誤還是重發",
+          en: "Chapter 8, Practice: watch a rally and call it good, a fault or a replay",
+          ja: "第8章「練習」：ラリーを見て、有効、フォルト、やり直しを判定",
+          vi: "Chương 8, Luyện tập: xem một pha bóng và phán quyết bóng tốt, lỗi hay đánh lại",
+          es: "Capítulo 8, Práctica: mira el punto y decide si es buena, falta o se repite",
+        },
+      },
+    ],
     items: [
       {
         zh: "新增第 8 章「練習」：看一球判斷好球、犯規或重打，還有看完一分後喊出下一個比分，答完會慢動作重播並說明原因。",
@@ -267,6 +376,18 @@ export const CHANGELOG: ChangelogDay[] = [
   },
   {
     date: "2026-12-08",
+    shots: [
+      {
+        src: "/changelog/2026-12-08-scenes.webp",
+        caption: {
+          zh: "五個真實地標場景之一：東京鐵塔下的芝公園",
+          en: "One of five real landmark locations: Shiba Park, under Tokyo Tower",
+          ja: "実在の名所5か所のひとつ：東京タワーのふもとの芝公園",
+          vi: "Một trong năm bối cảnh địa danh thật: công viên Shiba dưới chân tháp Tokyo",
+          es: "Uno de los cinco lugares emblemáticos reales: el parque Shiba, bajo la Torre de Tokio",
+        },
+      },
+    ],
     items: [
       {
         zh: "正式命名「匹克坊 PickleFun」，換上新 Logo 與圖示，課程面板可以收合。",
