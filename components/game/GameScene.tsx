@@ -5,6 +5,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
+import { keepInFrame } from "@/lib/game/frame";
 import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
 import { CHARGED, SPECIALS } from "@/lib/game/special";
@@ -381,7 +382,12 @@ const FOLLOW = { portrait: { back: 5.6, up: 4.1, shoulder: 0.35 }, landscape: { 
 /** How long before the hit the view stops reacting to the ball (game seconds). */
 const STEADY = 0.45;
 /** In doubles, how far toward the player who is up the view turns: a share of their distance from the middle. */
-const TURN = 0.3;
+const TURN = 0.6;
+/**
+ * Whoever is about to hit, and where they meet the ball, stay within this share of the frame's
+ * half-width: a ball pulling them out past the sideline turns the view after them.
+ */
+const IN_FRAME = 0.72;
 /**
  * As the ball comes to you the view leans in, over the second before it steadies, then eases back
  * after the hit. A run of perfect hits brings it lower and closer, a step at a time, up to this
@@ -500,6 +506,12 @@ function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
       }
     } else {
       juice.cut();
+    }
+
+    // A wide ball can pull the one hitting it off a tall screen, which sees little across: turn
+    // after them, so both they and the point where they meet it stay in view.
+    if (!game.demo && !juice.cine && !orbit.current && game.toYou && !game.swung && c) {
+      wantLook = keepInFrame(want, wantLook, [game.pos[game.receiver], c.pos], fov, size.width / size.height, IN_FRAME);
     }
 
     const s = (smooth.current ??= [...want]);
