@@ -46,19 +46,11 @@
 }
 
 /*
- * What dims the page behind a phone's sheet: darkest at the foot, under the sheet, easing off to
- * the plain scrim halfway up, so the sheet stands clear of the court. The top bar's row (the edge,
- * a touch target, its gap below) is left clear, fading in under it, so its buttons stay in plain sight.
+ * What dims the page behind a phone's sheet: the whole screen, top bar and all, so only the sheet
+ * stands above it. Darkest at the foot, under the sheet, easing off to the plain scrim halfway up.
  */
 @utility bg-scrim-sheet {
-  --top-bar: calc(max(var(--edge), env(safe-area-inset-top)) + var(--size-touch) + --spacing(3));
-  background-image: linear-gradient(
-    to bottom,
-    transparent var(--top-bar),
-    var(--color-scrim) calc(var(--top-bar) + 4rem),
-    var(--color-scrim) 45%,
-    var(--color-scrim-deep)
-  );
+  background-image: linear-gradient(to bottom, var(--color-scrim) 45%, var(--color-scrim-deep));
 }
 
 /* Clears the brand switcher in the top-left corner of a phone: the edge, the switcher (a touch target tall), and the gap a menu keeps below its button. */
