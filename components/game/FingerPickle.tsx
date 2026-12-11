@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { track } from "@/lib/analytics";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { GameClock } from "@/lib/game/clock";
-import { LEVELS, LIVES, multFor, Practice, type Feedback, type Level, type Mode } from "@/lib/game/practice";
-import { readBest, saveBest, useBest } from "@/lib/game/record";
+import { DRILL_IDS, DRILLS, Drills, starsFor, type Call, type DrillId } from "@/lib/game/drills";
+import { LEVELS, LIVES, multFor, type Feedback, type Level, type Mode } from "@/lib/game/practice";
+import { readBest, readDrill, saveBest, saveDrill, useBest, useDrillBest } from "@/lib/game/record";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
 import { pickLevel, pickMode, pickVenue, useLevel, useMode, useVenue } from "@/lib/game/venue";
 import { SCENES, type SceneId } from "@/lib/scenes";
@@ -15,9 +17,9 @@ import { useApp } from "@/lib/store";
 import { fill, LANG_COOKIE, localeOf, tr, type Lang, type Text } from "@/lib/i18n";
 import { PageLang, useLang } from "../useLang";
 import { LanguagePicker } from "../ui/LanguagePicker";
-import { COPY, GRADE, KIND, LEVEL_COPY, MODE_COPY, OUTCOME, sep, THEIR_OUTCOME, TIPS } from "./copy";
+import { CALL_COPY, COPY, DRILL_COPY, GRADE, KIND, LEVEL_COPY, LEVEL_UI, MODE_COPY, OUTCOME, sep, THEIR_OUTCOME, TIPS } from "./copy";
 import { useOffline } from "../score/hooks";
-import { ChevronRight, MusicNotes, Pause, SpeakerHigh } from "../ui/icons";
+import { ChevronRight, MusicNotes, Pause, SpeakerHigh, Star } from "../ui/icons";
 import { Logo } from "../ui/Logo";
 import { ServiceSwitcher } from "../ui/ServiceSwitcher";
 import { BottomSheet, FullScreenDialog, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
@@ -81,6 +83,8 @@ const BEAT = 800;
 
 /** How a finished game went, for the results. */
 type Result = { mode: Mode; level: Level; venue: SceneId; score: number; record: boolean; best: number; perfect: number; combo: number; rally: number; winners: number };
+/** How a level went: its score, the stars it earned, and the best there before. */
+type LevelResult = { drill: DrillId; score: number; stars: number; best: number; record: boolean };
 
 /** Where the score card's code and message lead: the game, marked so its visits can be counted. */
 const cardLink = () => `${location.origin}/game?from=card`;
@@ -112,10 +116,14 @@ export default function FingerPickle({ lang }: { lang: Lang }) {
 function Game() {
   const lang = useLang();
   const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
-  const [game] = useState(() => new Practice());
+  const [game] = useState(() => new Drills());
   const [clock] = useState(() => new GameClock());
   const [phase, setPhase] = useState<Phase>("menu");
   const [result, setResult] = useState<Result | null>(null);
+  const [levelResult, setLevelResult] = useState<LevelResult | null>(null);
+  // The level being played, or null for the practice game; and the menu's list of levels.
+  const [drill, setDrill] = useState<DrillId | null>(null);
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const [count, setCount] = useState(0);
   // The score card for the results on screen, drawn as they come up so sharing it is instant.
   const stillsRef: StillsRef = useRef(null);
@@ -123,12 +131,23 @@ function Game() {
   const [cardOpen, setCardOpen] = useState(false);
   // The menu's settings sheet.
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  // The court picked is scrolled into the row's view when the settings open.
+  const courtRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = courtRow.current;
+    const on = row?.querySelector<HTMLElement>("[data-on]");
+    if (!settingsOpen || !row || !on) return;
+    row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2;
+  }, [settingsOpen]);
+  const music = useMusic((s) => s.on);
+  const sound = useSound((s) => s.on);
   // Opened here first, the game still sets up the site's offline copy, so it plays with no signal.
   useOffline();
   const level = useLevel("normal");
   const mode = useMode("singles");
   const best = useBest(mode, level);
-  const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null, power: 0, charged: false });
+  const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null, power: 0, charged: false, call: null as Call | null, tries: 0 });
   const [trail, setTrail] = useState<Trail | null>(null);
   const [debug, setDebug] = useState<Debug | null>(null);
   // Only ever shown after a swipe, so reading the address here cannot differ from the server's render.
@@ -177,6 +196,8 @@ function Game() {
           feedback: game.feedback,
           power: game.power,
           charged: game.charged,
+          call: game.call,
+          tries: game.tries,
         }),
       ),
     [game],
@@ -184,6 +205,17 @@ function Game() {
 
   /** The game is over, its balls all lost or ended from the pause menu: keep the record, and show how it went. */
   const finish = (how: "out" | "quit") => {
+    const d = game.drill;
+    if (d) {
+      const score = game.count;
+      const before = readDrill(d);
+      const record = saveDrill(d, score);
+      const stars = starsFor(d, score);
+      track("level_star", { drill: d, stars, score, how });
+      setLevelResult({ drill: d, score, stars, best: Math.max(before, score), record });
+      setPhase("over");
+      return;
+    }
     track("game_finish", { mode, level, venue, how, score: game.score, rally: game.stats.rally, perfect: game.stats.perfect, winners: game.stats.winners });
     const before = readBest(mode, level);
     const record = saveBest(mode, level, game.score);
@@ -280,15 +312,27 @@ function Game() {
     return () => clearTimeout(id);
   }, [trail]);
 
-  const start = () => {
+  /** Starts the practice game, or with `d` that level. */
+  const start = (d: DrillId | null = null) => {
     unlockAudio();
     clock.resume();
     setResult(null);
+    setLevelResult(null);
     setCardOpen(false);
+    setLevelsOpen(false);
+    setPracticeOpen(false);
+    setDrill(d);
     setPhase("play");
+    const now = clock.at(performance.now() / 1000);
+    const seed = Math.floor(Math.random() * 1e9);
+    if (d) {
+      track("game_start", { drill: d, venue });
+      game.play(d, now, seed);
+      return;
+    }
     track("game_start", { mode, level, venue });
     game.setMode(mode);
-    game.begin(clock.at(performance.now() / 1000), Math.floor(Math.random() * 1e9), LEVELS[level]);
+    game.begin(now, seed, LEVELS[level]);
   };
 
   const pause = () => {
@@ -327,7 +371,8 @@ function Game() {
   /** Back to the game's start screen, to pick a location or start over. A game left mid-way still keeps its record. */
   const toMenu = () => {
     if (!game.over) {
-      saveBest(mode, level, game.score);
+      // A level left half way is not scored: its stars are for finishing it.
+      if (!game.drill) saveBest(mode, level, game.score);
       game.end();
     }
     clock.resume();
@@ -336,7 +381,8 @@ function Game() {
   };
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (phase !== "play") return;
+    // On the start screen a finger only draws: the trail says the game is played by swiping.
+    if (phase !== "play" && phase !== "menu") return;
     // Keeps the swipe ours if the finger slides off an edge. A pointer the browser no longer tracks cannot be captured.
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -349,6 +395,7 @@ function Game() {
     const d = down.current;
     if (!d || d.id !== e.pointerId) return;
     setTrail((t) => (t ? { ...t, points: [...t.points.slice(-24), [e.clientX, e.clientY]] } : t));
+    if (phase !== "play") return;
     // Where it would land if the finger lifted now, drawn faintly on the court.
     game.aim({ dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h });
   };
@@ -357,6 +404,7 @@ function Game() {
     const d = down.current;
     if (!d || d.id !== e.pointerId) return;
     down.current = null;
+    if (phase !== "play") return setTrail((t) => (t ? { ...t, live: false } : t));
     const swipe: Swipe = { dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h };
     // The hit happens when the finger lifts, judged on the game's clock, which a hit-stop can pause.
     const at = clock.at(e.timeStamp / 1000);
@@ -437,60 +485,66 @@ function Game() {
         aria-hidden={phase === "menu"}
         className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between transition-opacity ${phase === "menu" ? "opacity-0" : ""} bg-gradient-to-b from-black/45 via-black/15 to-transparent px-5 pb-10 [text-shadow:0_1px_3px_rgba(0,0,0,0.85)] pt-[max(env(safe-area-inset-top),16px)]`}
       >
-        <div>
-          <div>
-            <div className="text-xs tracking-widest text-ink/70">{t(COPY.score)}</div>
-            <div className="flex items-baseline gap-2">
-              {/* Keyed on the score, so it bumps each time it goes up. */}
-              <div key={hud.score} className={`font-brand text-5xl leading-none drop-shadow ${hud.score ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
-                {hud.score}
+        {drill ? (
+          <LevelHud drill={drill} score={hud.score} streak={hud.streak} tries={hud.tries} lives={hud.lives} />
+        ) : (
+          <>
+            <div>
+              <div>
+                <div className="text-xs tracking-widest text-ink/70">{t(COPY.score)}</div>
+                <div className="flex items-baseline gap-2">
+                  {/* Keyed on the score, so it bumps each time it goes up. */}
+                  <div key={hud.score} className={`font-brand text-5xl leading-none drop-shadow ${hud.score ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
+                    {hud.score}
+                  </div>
+                  {hud.mult > 1 && (
+                    <div key={hud.mult} className="animate-[fp-pop_0.35s_ease-out_both] rounded-full bg-accent px-2 py-0.5 font-brand text-lg leading-tight text-on-accent shadow-[0_0_16px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]">
+                      ×{hud.mult}
+                    </div>
+                  )}
+                </div>
+                <div className="mt-1 text-xs text-ink/70">{t(COPY.streak, { n: hud.streak })}</div>
+                {/* The power meter: three bars, filled by returns; full, the next hit is a power shot. */}
+                <div className="mt-2 flex items-center gap-1.5" role="img" aria-label={hud.charged ? t(COPY.ready) : t(COPY.power, { n: Math.floor(hud.power), max: POWER_MAX })}>
+                  {Array.from({ length: POWER_MAX }, (_, i) => (
+                    <div
+                      key={i}
+                      className={`h-1.5 w-7 overflow-hidden rounded-full bg-fill-hover ${hud.charged ? "shadow-[0_0_10px_var(--charged)]" : ""}`}
+                      style={{ "--charged": CHARGED } as React.CSSProperties}
+                    >
+                      <div
+                        className="h-full rounded-full transition-[width] duration-300"
+                        style={{ width: `${Math.min(Math.max(hud.power - i, 0), 1) * 100}%`, background: hud.charged ? CHARGED : alpha(PALETTE.white, 0.85) }}
+                      />
+                    </div>
+                  ))}
+                  {hud.charged && (
+                    <span className="animate-[fp-pop_0.35s_ease-out_both] text-xs font-bold" style={{ color: CHARGED }}>
+                      {t(COPY.ready)}
+                    </span>
+                  )}
+                </div>
               </div>
-              {hud.mult > 1 && (
-                <div key={hud.mult} className="animate-[fp-pop_0.35s_ease-out_both] rounded-full bg-accent px-2 py-0.5 font-brand text-lg leading-tight text-on-accent shadow-[0_0_16px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]">
-                  ×{hud.mult}
-                </div>
-              )}
             </div>
-            <div className="mt-1 text-xs text-ink/70">{t(COPY.streak, { n: hud.streak })}</div>
-            {/* The power meter: three bars, filled by returns; full, the next hit is a power shot. */}
-            <div className="mt-2 flex items-center gap-1.5" role="img" aria-label={hud.charged ? t(COPY.ready) : t(COPY.power, { n: Math.floor(hud.power), max: POWER_MAX })}>
-              {Array.from({ length: POWER_MAX }, (_, i) => (
-                <div
-                  key={i}
-                  className={`h-1.5 w-7 overflow-hidden rounded-full bg-fill-hover ${hud.charged ? "shadow-[0_0_10px_var(--charged)]" : ""}`}
-                  style={{ "--charged": CHARGED } as React.CSSProperties}
-                >
-                  <div
-                    className="h-full rounded-full transition-[width] duration-300"
-                    style={{ width: `${Math.min(Math.max(hud.power - i, 0), 1) * 100}%`, background: hud.charged ? CHARGED : alpha(PALETTE.white, 0.85) }}
+            <div className="flex flex-col items-end">
+              <div className="text-xs tracking-widest text-ink/70">
+                {t(COPY.best)}
+                {sep(lang)}
+                {boardName(mode, level, lang)}
+              </div>
+              <div className="font-brand text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
+              {/* The balls left, drawn as the site's logo ball: a lost one drains of colour. */}
+              <div className="mt-2 flex gap-1" role="img" aria-label={t(COPY.balls, { n: hud.lives })}>
+                {Array.from({ length: LIVES }, (_, i) => (
+                  <Logo
+                    key={i < hud.lives ? `on-${i}` : `off-${i}`}
+                    className={`h-5 w-5 ${i < hud.lives ? "drop-shadow-[0_0_6px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]" : "animate-[fp-lose_0.5s_ease-out] opacity-35 grayscale"}`}
                   />
-                </div>
-              ))}
-              {hud.charged && (
-                <span className="animate-[fp-pop_0.35s_ease-out_both] text-xs font-bold" style={{ color: CHARGED }}>
-                  {t(COPY.ready)}
-                </span>
-              )}
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-        <div className="flex flex-col items-end">
-          <div className="text-xs tracking-widest text-ink/70">
-            {t(COPY.best)}
-            {sep(lang)}
-            {boardName(mode, level, lang)}
-          </div>
-          <div className="font-brand text-2xl leading-none drop-shadow">{Math.max(best, hud.score)}</div>
-          {/* The balls left, drawn as the site's logo ball: a lost one drains of colour. */}
-          <div className="mt-2 flex gap-1" role="img" aria-label={t(COPY.balls, { n: hud.lives })}>
-            {Array.from({ length: LIVES }, (_, i) => (
-              <Logo
-                key={i < hud.lives ? `on-${i}` : `off-${i}`}
-                className={`h-5 w-5 ${i < hud.lives ? "drop-shadow-[0_0_6px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]" : "animate-[fp-lose_0.5s_ease-out] opacity-35 grayscale"}`}
-              />
-            ))}
-          </div>
-        </div>
+          </>
+        )}
       </div>
 
       {/* The meter is full: the edges glow gold until the power shot goes. */}
@@ -529,6 +583,16 @@ function Game() {
           )}
           {fb.kind && fb.grade !== "whiff" && <div className="text-base text-ink/90">{t(KIND[fb.kind])}</div>}
           {outcome && <div className={`text-xl font-bold ${fb.grade === "winner" ? "text-ink" : "text-error"}`}>{outcome}</div>}
+        </div>
+      )}
+
+      {/* A level's ruling on your ball, and before the first one what the level is about. */}
+      {drill && phase === "play" && hud.call && !fb && <CallNote key={hud.call.id} call={hud.call} />}
+      {drill && phase === "play" && !hud.call && !fb && hud.tries <= 1 && (
+        <div className="pointer-events-none absolute inset-x-0 top-[26%] flex animate-[fp-pop_0.45s_ease-out_both] flex-col items-center gap-1 px-8 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
+          <div className="text-sm tracking-widest text-ink/70">{t(LEVEL_UI.levelN, { n: DRILL_IDS.indexOf(drill) + 1 })}</div>
+          <div className="text-3xl font-bold">{t(DRILL_COPY[drill].name)}</div>
+          <div className="max-w-xs text-balance text-base text-ink/90">{t(DRILL_COPY[drill].goal)}</div>
         </div>
       )}
 
@@ -578,6 +642,8 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         </div>
       )}
 
+      {phase === "over" && levelResult && <LevelOver r={levelResult} onStart={(d) => start(d)} onMenu={toMenu} />}
+
       {phase === "over" && result && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
           <div className="text-sm tracking-widest text-ink/70">{t(COPY.gameOver, { board: fullBoard(result.mode, result.level, lang) })}</div>
@@ -607,7 +673,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           >
             {card?.of === result ? t(COPY.shareCard) : t(COPY.makingCard)}
           </button>
-          <button onClick={start} className="mt-3 w-full max-w-xs rounded-full bg-white py-3 text-lg font-semibold text-on-accent transition hover:bg-slate-100 active:scale-[0.98]">
+          <button onClick={() => start()} className="mt-3 w-full max-w-xs rounded-full bg-white py-3 text-lg font-semibold text-on-accent transition hover:bg-slate-100 active:scale-[0.98]">
             {t(COPY.again)}
           </button>
           <button onClick={toMenu} className={`${SECONDARY} mt-3 w-full max-w-xs py-3 text-base`}>
@@ -648,17 +714,18 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
       )}
 
       {phase === "menu" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-glass to-transparent px-6 pb-[max(env(safe-area-inset-bottom),32px)] md:pb-10">
+        // Touches on the open court fall through to it, to draw; the title, tips and buttons keep theirs.
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-glass to-transparent px-6 pb-[max(env(safe-area-inset-bottom),32px)] md:pb-10">
           {/* The Japanese name is the longest: a size down keeps it on one line on a phone. */}
           <h1 className={`whitespace-nowrap text-center font-bold leading-tight tracking-tight md:text-6xl ${lang === "ja" ? "text-[2.1rem]" : "text-5xl"}`}>{t(COPY.game)}</h1>
           <TipTicker
-            className="mt-5 w-full max-w-xs md:max-w-2xl"
+            className="pointer-events-auto mt-5 w-full max-w-xs md:max-w-2xl"
             tips={TIPS.map((tip, i) => (
               <Marked key={i} text={t(fine ? tip.mouse : tip.touch)} />
             ))}
             label={(n) => t(COPY.tip, { n })}
           />
-          <div className="mt-5 flex w-full max-w-xs flex-col gap-5 md:max-w-2xl md:flex-row md:gap-3">
+          <div className="pointer-events-auto mt-5 flex w-full max-w-xs flex-col gap-5 md:max-w-2xl md:flex-row md:gap-3">
             {/* The settings fold into one line, so the court stays in view; a tap opens them in a sheet. */}
             <button
               type="button"
@@ -667,19 +734,23 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               className="flex w-full items-center gap-3 rounded-2xl bg-fill-strong py-2.5 pl-4 pr-3 text-left ring-1 ring-hairline-strong transition hover:bg-white/15 active:scale-[0.98] md:flex-1"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">
-                  {[tr(SCENES[venue].name, lang), t(MODE_COPY[mode]), t(LEVEL_COPY[level].name)].join(sep(lang))}
-                </span>
-                <span className="block text-xs text-ink/60">
-                  {t(COPY.best)} <b className="font-brand text-ink">{best}</b>
+                <span className="block truncate text-sm font-semibold">{tr(SCENES[venue].name, lang)}</span>
+                <span className="block truncate text-xs text-ink/60">
+                  {music || sound ? [music && t(COPY.music), sound && t(COPY.effects)].filter(Boolean).join(sep(lang)) : t(COPY.muted)}
                 </span>
               </span>
               <span className="shrink-0 text-xs text-ink/60">{t(COPY.change)}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-ink/60" />
             </button>
-            <button onClick={start} className={`${PRIMARY} w-full py-3 text-lg md:w-64`}>
-              {t(COPY.start)}
-            </button>
+            {/* The levels beside the practice, the same size: two ways into the game. */}
+            <div className="grid grid-cols-2 gap-3 md:w-[26rem] md:shrink-0">
+              <button type="button" onClick={() => setLevelsOpen(true)} aria-haspopup="dialog" className={`${SECONDARY} py-3 text-lg`}>
+                {t(LEVEL_UI.levels)}
+              </button>
+              <button type="button" onClick={() => setPracticeOpen(true)} aria-haspopup="dialog" className={`${PRIMARY} py-3 text-lg`}>
+                {t(COPY.practice)}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -688,7 +759,13 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         <div className="px-1.5 pb-1 pt-2">
             <div className="w-full">
               <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.court)}</div>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t(COPY.court)}>
+              {/* One row that scrolls sideways, running out to the sheet's edges so a cut-off pill says there are more. */}
+              <div
+                ref={courtRow}
+                className="-mx-[1.125rem] flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-[1.125rem] px-[1.125rem] pb-1"
+                role="radiogroup"
+                aria-label={t(COPY.court)}
+              >
                 {VENUES.map((id) => (
                   <button
                     key={id}
@@ -696,7 +773,8 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                     role="radio"
                     aria-checked={venue === id}
                     onClick={() => pickVenue(id)}
-                    className={`min-h-9 rounded-full px-3 text-sm transition active:scale-95 ${
+                    data-on={venue === id || undefined}
+                    className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-sm transition active:scale-95 ${
                       venue === id ? "bg-white font-semibold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
                     }`}
                   >
@@ -706,6 +784,18 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               </div>
             </div>
             <div className="mt-5 w-full">
+              <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.sound)}</div>
+              <SoundSwitches venue={venue} />
+            </div>
+          <button type="button" onClick={() => setSettingsOpen(false)} className={`${PRIMARY} mt-6 w-full py-3`}>
+            {t(COPY.done)}
+          </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={phase === "menu" && practiceOpen} onClose={() => setPracticeOpen(false)} title={t(COPY.practice)} closeLabel={t(COPY.close)}>
+        <div className="px-1.5 pb-1 pt-2">
+            <div className="w-full">
               <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.mode)}</div>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(COPY.mode)}>
                 {MODE_IDS.map((id) => (
@@ -750,13 +840,18 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               </div>
               <p className="mt-2 text-xs text-ink/60">{t(LEVEL_COPY[level].about)}</p>
             </div>
-            <div className="mt-5 w-full">
-              <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.sound)}</div>
-              <SoundSwitches venue={venue} />
-            </div>
-          <button type="button" onClick={() => setSettingsOpen(false)} className={`${PRIMARY} mt-6 w-full py-3`}>
-            {t(COPY.done)}
+          <button type="button" onClick={() => start()} className={`${PRIMARY} mt-6 w-full py-3`}>
+            {t(COPY.start)}
           </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={phase === "menu" && levelsOpen} onClose={() => setLevelsOpen(false)} title={t(LEVEL_UI.levelsTitle)} closeLabel={t(COPY.close)}>
+        <p className="px-1.5 pb-3 text-sm text-ink/70">{t(LEVEL_UI.levelsAbout)}</p>
+        <div className="flex flex-col gap-2 px-1.5 pb-1">
+          {DRILL_IDS.map((id, i) => (
+            <LevelRow key={id} id={id} n={i + 1} onPick={(id) => start(id)} />
+          ))}
         </div>
       </BottomSheet>
 
@@ -819,6 +914,140 @@ function SoundSwitches({ venue, className = "" }: { venue: SceneId; className?: 
         {/* The credit is written the Chinese way; elsewhere its brackets and dot are the Latin ones. */}
         {sep(lang) === "・" ? MUSIC_CREDIT : MUSIC_CREDIT.replace("（", " (").replace("）", ")").replace("・", " · ")}
       </p>
+    </div>
+  );
+}
+
+/** A level's three stars, filled as earned; with `goals`, what each one takes under it. */
+function StarRow({ stars, goals, size = "h-5 w-5", className = "" }: { stars: number; goals?: readonly number[]; size?: string; className?: string }) {
+  const lang = useLang();
+  return (
+    <div className={`flex gap-1.5 ${className}`} role="img" aria-label={fill(tr(LEVEL_UI.stars, lang), { n: stars })}>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex flex-col items-center">
+          <Star weight={i < stars ? "fill" : "duotone"} className={`${size} ${i < stars ? "" : "text-ink/35"}`} style={i < stars ? { color: CHARGED } : undefined} />
+          {goals && <span className="font-brand text-2xs leading-tight text-ink/60">{goals[i]}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The top bar while a level is played: its count and the stars it is on for, and the balls to go or left. */
+function LevelHud({ drill, score, streak, tries, lives }: { drill: DrillId; score: number; streak: number; tries: number; lives: number }) {
+  const lang = useLang();
+  const spec = DRILLS[drill];
+  const dinks = drill === "dink";
+  // At the dink duel the run now is the big number; the stars are for the longest.
+  const big = dinks ? streak : score;
+  const label = drill === "serve" ? COPY.score : dinks ? LEVEL_UI.inARow : LEVEL_UI.made;
+  return (
+    <>
+      <div>
+        <div className="text-xs tracking-widest text-ink/70">{tr(label, lang)}</div>
+        <div key={big} className={`font-brand text-5xl leading-none drop-shadow ${big ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
+          {big}
+        </div>
+        <StarRow stars={starsFor(drill, score)} goals={spec.stars} className="mt-2" />
+      </div>
+      <div className="flex flex-col items-end">
+        <div className="text-xs tracking-widest text-ink/70">{tr(DRILL_COPY[drill].name, lang)}</div>
+        {spec.balls ? (
+          <div className="font-brand text-2xl leading-none drop-shadow" aria-label={fill(tr(LEVEL_UI.ballOf, lang), { n: Math.min(Math.max(tries, 1), spec.balls), total: spec.balls })}>
+            {Math.min(Math.max(tries, 1), spec.balls)}
+            <span className="text-base text-ink/60"> / {spec.balls}</span>
+          </div>
+        ) : (
+          <div className="mt-1 flex gap-1" role="img" aria-label={fill(tr(COPY.balls, lang), { n: lives })}>
+            {Array.from({ length: LIVES }, (_, i) => (
+              <Logo
+                key={i < lives ? `on-${i}` : `off-${i}`}
+                className={`h-5 w-5 ${i < lives ? "drop-shadow-[0_0_6px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]" : "animate-[fp-lose_0.5s_ease-out] opacity-35 grayscale"}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** A level's ruling on your ball: a serve's verdict, a fault and why, or one that counted. */
+function CallNote({ call }: { call: Call }) {
+  const lang = useLang();
+  const title = call.code === "serve" ? call.verdict!.title : CALL_COPY[call.code].title;
+  const why = call.ok ? null : call.code === "serve" ? call.verdict!.desc : CALL_COPY[call.code].why;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[30%] flex animate-[fp-pop_0.45s_ease-out_both] flex-col items-center gap-1 px-8 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
+      <div className={`text-3xl font-bold ${call.ok ? "text-accent" : "text-error"}`}>{tr(title, lang)}</div>
+      {call.points > 0 && <div className="font-brand text-2xl text-ink">+{call.points}</div>}
+      {why && <div className="max-w-xs text-balance text-base text-ink/90">{tr(why, lang)}</div>}
+    </div>
+  );
+}
+
+/** One level in the menu's list: its number, name and goal, and the stars earned there. */
+function LevelRow({ id, n, onPick }: { id: DrillId; n: number; onPick: (id: DrillId) => void }) {
+  const lang = useLang();
+  const best = useDrillBest(id);
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(id)}
+      className="flex w-full items-center gap-3 rounded-2xl bg-fill-strong py-3 pl-3 pr-4 text-left ring-1 ring-hairline-strong transition hover:bg-fill-hover active:scale-[0.98]"
+    >
+      <span className="w-7 shrink-0 text-center font-brand text-2xl text-ink/60">{n}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{tr(DRILL_COPY[id].name, lang)}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-ink/60">{tr(DRILL_COPY[id].goal, lang)}</span>
+      </span>
+      <StarRow stars={starsFor(id, best)} size="h-4 w-4" className="shrink-0 gap-0.5" />
+    </button>
+  );
+}
+
+/** How a level went: its stars and score, and on to the next level, again, or the rule in 3D. */
+function LevelOver({ r, onStart, onMenu }: { r: LevelResult; onStart: (d: DrillId) => void; onMenu: () => void }) {
+  const lang = useLang();
+  const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
+  const next = DRILL_IDS[DRILL_IDS.indexOf(r.drill) + 1];
+  const onward = next && r.stars > 0;
+  const unit = r.drill === "serve" ? COPY.score : r.drill === "dink" ? LEVEL_UI.longestRun : LEVEL_UI.made;
+  const chapter = DRILLS[r.drill].chapter;
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
+      <div className="text-sm tracking-widest text-ink/70">{t(LEVEL_UI.levelOver, { name: t(DRILL_COPY[r.drill].name) })}</div>
+      {r.record && (
+        <div className="mt-3 animate-[fp-pop_0.45s_ease-out_both] rounded-full bg-accent px-3 py-1 text-sm font-bold text-on-accent shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent)_60%,transparent)]">{t(COPY.newBest)}</div>
+      )}
+      <StarRow stars={r.stars} size="h-12 w-12" className="mt-4 animate-[fp-pop_0.45s_ease-out_both] gap-3" />
+      <div className="mt-3 font-brand text-8xl leading-none drop-shadow">{r.score}</div>
+      <div className="mt-1 text-sm text-ink/70">
+        {t(unit)}
+        {sep(lang)}
+        {t(COPY.bestN, { n: r.best })}
+      </div>
+      <div className="mt-2 text-xs text-ink/60">
+        {t(LEVEL_UI.starGoals)} {DRILLS[r.drill].stars.map((n, i) => `${"★".repeat(i + 1)} ${n}`).join(sep(lang))}
+      </div>
+      <button onClick={() => onStart(onward ? next : r.drill)} className={`${PRIMARY} mt-6 w-full max-w-xs py-3 text-lg`}>
+        {onward ? t(LEVEL_UI.nextLevel) : t(COPY.again)}
+      </button>
+      {onward && (
+        <button onClick={() => onStart(r.drill)} className={`${SECONDARY} mt-3 w-full max-w-xs py-3 text-base`}>
+          {t(COPY.again)}
+        </button>
+      )}
+      <Link
+        href={`/?ch=${chapter}`}
+        onClick={() => track("learn_link_click", { from: "game", drill: r.drill, chapter })}
+        className={`${SECONDARY} mt-3 w-full max-w-xs py-3 text-center text-base`}
+      >
+        {t(LEVEL_UI.learnRule)}
+      </Link>
+      <button onClick={onMenu} className="mt-2 py-2 text-sm text-ink/80 active:text-ink">
+        {t(COPY.toMenu)}
+      </button>
     </div>
   );
 }

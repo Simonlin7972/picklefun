@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { DrillId } from "./drills";
 import type { Level, Mode } from "./practice";
 
 /** The best score at Finger Pickle on this device for singles and doubles at each difficulty, kept between visits. */
@@ -49,6 +50,38 @@ export function useBest(mode: Mode, level: Level): number {
   return useSyncExternalStore(
     subscribe,
     () => readBest(mode, level),
+    () => 0,
+  );
+}
+
+/* The levels: the best score at each, on this device. Its stars follow from it (starsFor). */
+
+const drillKey = (id: DrillId) => `picklefun.game.drill.${id}`;
+
+export function readDrill(id: DrillId): number {
+  const k = drillKey(id);
+  return Math.max(memory[k] ?? 0, stored(k));
+}
+
+/** Keeps `score` if it beats the best at level `id`, and says whether it did. */
+export function saveDrill(id: DrillId, score: number): boolean {
+  if (score <= readDrill(id)) return false;
+  const k = drillKey(id);
+  memory[k] = score;
+  try {
+    localStorage.setItem(k, String(score));
+  } catch {
+    // Storage blocked: the record lasts until the page is closed.
+  }
+  listeners.forEach((fn) => fn());
+  return true;
+}
+
+/** The best score at level `id`; 0 on the server. */
+export function useDrillBest(id: DrillId): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => readDrill(id),
     () => 0,
   );
 }

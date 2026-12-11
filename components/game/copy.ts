@@ -1,3 +1,4 @@
+import type { CallCode, DrillId } from "@/lib/game/drills";
 import type { Feedback, Level, Mode } from "@/lib/game/practice";
 import type { ShotKind } from "@/lib/game/shot";
 import { isChinese, type Lang, type Text } from "@/lib/i18n";
@@ -68,7 +69,9 @@ export const COPY = {
 
   change: { zh: "更改", en: "Change", ja: "変更", vi: "Đổi", es: "Cambiar" },
   start: { zh: "開始練習", en: "Start", ja: "スタート", vi: "Bắt đầu", es: "Empezar" },
-  settings: { zh: "比賽設定", en: "Game settings", ja: "ゲーム設定", vi: "Cài đặt ván chơi", es: "Ajustes de la partida" },
+  settings: { zh: "設定", en: "Settings", ja: "設定", vi: "Cài đặt", es: "Ajustes" },
+  practice: { zh: "練習模式", en: "Practice", ja: "練習モード", vi: "Luyện tập", es: "Práctica" },
+  muted: { zh: "靜音", en: "Muted", ja: "ミュート", vi: "Tắt tiếng", es: "Silencio" },
   done: { zh: "完成", en: "Done", ja: "完了", vi: "Xong", es: "Listo" },
   court: { zh: "場地", en: "Court", ja: "コート", vi: "Sân", es: "Pista" },
   mode: { zh: "模式", en: "Mode", ja: "モード", vi: "Chế độ", es: "Modo" },
@@ -277,3 +280,115 @@ export const MODE_COPY: Record<Mode, Text> = {
 
 /** Between the parts of a label: Chinese and Japanese run them together with a middle dot. */
 export const sep = (lang: Lang) => (isChinese(lang) || lang === "ja" ? "・" : " · ");
+
+/** The levels: each one's name and what to do. */
+export const DRILL_COPY: Record<DrillId, { name: Text; goal: Text }> = {
+  serve: {
+    name: { zh: "發球 10 球", en: "Serve 10", ja: "サーブ10本", vi: "Giao 10 quả", es: "10 saques" },
+    goal: {
+      zh: "下手發到對角發球區，越深、越靠邊線分數越高",
+      en: "Serve underhand into the diagonal court: deeper and closer to the sideline scores more",
+      ja: "対角のサービスコートへアンダーサーブ。深く、サイドライン寄りほど高得点",
+      vi: "Giao bóng thấp tay vào ô chéo góc: càng sâu, càng sát biên càng nhiều điểm",
+      es: "Saca por abajo al cuadro en diagonal: cuanto más profundo y más cerca de la línea, más puntos",
+    },
+  },
+  bounce: {
+    name: { zh: "雙彈跳", en: "Double bounce", ja: "ツーバウンドルール", vi: "Luật hai lần nảy", es: "Doble bote" },
+    goal: {
+      zh: "發完球往前幾步，接發球會從空中飛過來：先讓它彈一次再打",
+      en: "After your serve you step in and the return flies at you: let it bounce once before you hit it",
+      ja: "サーブ後に少し前へ。返球はノーバウンドで来るので、一度バウンドさせてから打つ",
+      vi: "Giao xong bạn tiến lên vài bước, bóng trả giao bay tới: để nó nảy một lần rồi mới đánh",
+      es: "Tras sacar das unos pasos y el resto te llega por el aire: déjalo botar una vez antes de golpear",
+    },
+  },
+  third: {
+    name: { zh: "第三球吊小球", en: "Third-shot drop", ja: "サードショットドロップ", vi: "Cú thứ ba thả bóng", es: "Dejada de tercer golpe" },
+    goal: {
+      zh: "發球後，把第三球輕輕吊進對方廚房",
+      en: "After your serve, drop the third ball softly into their kitchen",
+      ja: "サーブ後、3球目を相手のキッチンにそっと落とす",
+      vi: "Sau khi giao, thả cú thứ ba thật nhẹ vào bếp đối thủ",
+      es: "Tras sacar, deja caer suave el tercer golpe en su cocina",
+    },
+  },
+  dink: {
+    name: { zh: "Dink 對決", en: "Dink duel", ja: "ディンク対決", vi: "Đấu dink", es: "Duelo de dinks" },
+    goal: {
+      zh: "站在廚房線前，只能把球輕輕吊進對方廚房，連續 15 拍",
+      en: "At the kitchen line, nothing but soft dinks into their kitchen, 15 in a row",
+      ja: "キッチンラインからディンクだけ。相手のキッチンへ15本連続",
+      vi: "Đứng ở vạch bếp, chỉ dink nhẹ vào bếp đối thủ, 15 cú liên tiếp",
+      es: "En la línea de cocina, solo dinks suaves a su cocina, 15 seguidos",
+    },
+  },
+  wall: {
+    name: { zh: "廚房線守備", en: "Kitchen-line wall", ja: "キッチンライン守備", vi: "Giữ vạch bếp", es: "Muro en la cocina" },
+    goal: {
+      zh: "站在廚房線前擋 10 球：快球直接擋回去，掉進廚房的球要等它彈地",
+      en: "Block 10 at the kitchen line: volley the fast ones, let balls dropping into the kitchen bounce first",
+      ja: "キッチンラインで10球ブロック。速い球はボレー、キッチンに落ちる球はバウンドを待つ",
+      vi: "Chặn 10 quả ở vạch bếp: bóng nhanh thì vô lê, bóng rơi vào bếp thì chờ nảy",
+      es: "Bloquea 10 en la línea de cocina: volea las rápidas y deja botar las que caen en la cocina",
+    },
+  },
+};
+
+/** A ruling in a level: its headline, and why. A serve's own verdict comes from lib/serve.ts. */
+export const CALL_COPY: Record<Exclude<CallCode, "serve">, { title: Text; why?: Text }> = {
+  made: { title: { zh: "成功", en: "Made it", ja: "成功", vi: "Thành công", es: "¡Bien!" } },
+  bounce: {
+    title: { zh: "犯規：雙彈跳", en: "Fault: double bounce", ja: "フォルト：ツーバウンド", vi: "Lỗi: hai lần nảy", es: "Falta: doble bote" },
+    why: {
+      zh: "發球後，接發球和第三球都要先彈一次才能打",
+      en: "After the serve, the return and the third ball must each bounce before they are hit",
+      ja: "サーブ後、リターンと3球目はバウンドしてから打つ",
+      vi: "Sau giao bóng, cú trả giao và cú thứ ba đều phải nảy một lần mới được đánh",
+      es: "Tras el saque, el resto y el tercer golpe deben botar antes de golpearlos",
+    },
+  },
+  kitchen: {
+    title: { zh: "犯規：在廚房裡截擊", en: "Fault: volley in the kitchen", ja: "フォルト：キッチン内でボレー", vi: "Lỗi: vô lê trong bếp", es: "Falta: volea en la cocina" },
+    why: {
+      zh: "球還沒落地就打，腳不能在廚房裡。等它彈地再打就沒事",
+      en: "To hit it before it lands, your feet can't be in the kitchen. Let it bounce and it's fine",
+      ja: "ノーバウンドで打つなら足はキッチンの外に。バウンド後なら大丈夫",
+      vi: "Đánh khi bóng chưa chạm đất thì chân không được ở trong bếp. Đợi bóng nảy thì không sao",
+      es: "Para golpearla sin bote no puedes pisar la cocina. Si la dejas botar, vale",
+    },
+  },
+  notKitchen: {
+    title: { zh: "沒進廚房", en: "Not in the kitchen", ja: "キッチンに入らず", vi: "Không vào bếp", es: "No entró en la cocina" },
+    why: {
+      zh: "要輕輕落進對方廚房，他們才沒辦法殺球",
+      en: "Land it softly in their kitchen, so they can't attack it",
+      ja: "相手のキッチンにそっと落とせば、強打されない",
+      vi: "Thả nhẹ vào bếp đối thủ thì họ không thể tấn công",
+      es: "Déjala suave en su cocina y no podrán atacarla",
+    },
+  },
+};
+
+/** The words around the levels. */
+export const LEVEL_UI = {
+  levels: { zh: "關卡", en: "Levels", ja: "ステージ", vi: "Màn chơi", es: "Niveles" },
+  levelsTitle: { zh: "關卡挑戰", en: "Levels", ja: "ステージ", vi: "Các màn chơi", es: "Niveles" },
+  levelsAbout: {
+    zh: "每關練一個技巧或一條規則，拿星星過關",
+    en: "Each level is one skill or one rule. Earn stars to clear it",
+    ja: "1ステージに1つの技かルール。星を集めてクリア",
+    vi: "Mỗi màn là một kỹ năng hoặc một luật. Kiếm sao để qua màn",
+    es: "Cada nivel es una técnica o una regla. Gana estrellas para superarlo",
+  },
+  levelN: { zh: "第 {n} 關", en: "Level {n}", ja: "ステージ{n}", vi: "Màn {n}", es: "Nivel {n}" },
+  ballOf: { zh: "第 {n} / {total} 球", en: "Ball {n} of {total}", ja: "{n} / {total}球目", vi: "Quả {n}/{total}", es: "Pelota {n} de {total}" },
+  made: { zh: "成功", en: "Made", ja: "成功", vi: "Thành công", es: "Logradas" },
+  inARow: { zh: "連續", en: "In a row", ja: "連続", vi: "Liên tiếp", es: "Seguidos" },
+  longestRun: { zh: "最長連續", en: "Longest run", ja: "最長連続", vi: "Chuỗi dài nhất", es: "Mejor racha" },
+  stars: { zh: "{n} 顆星", en: "{n} of 3 stars", ja: "星{n}つ", vi: "{n} sao", es: "{n} de 3 estrellas" },
+  starGoals: { zh: "過關門檻", en: "Stars at", ja: "星の目標", vi: "Mốc sao", es: "Estrellas con" },
+  nextLevel: { zh: "下一關", en: "Next level", ja: "次のステージ", vi: "Màn tiếp theo", es: "Siguiente nivel" },
+  learnRule: { zh: "到 3D 教學看這條規則", en: "See this rule in 3D", ja: "3Dでこのルールを見る", vi: "Xem luật này bằng 3D", es: "Ver esta regla en 3D" },
+  levelOver: { zh: "關卡結束・{name}", en: "Level over · {name}", ja: "ステージ終了・{name}", vi: "Hết màn · {name}", es: "Fin del nivel · {name}" },
+} satisfies Record<string, Text>;

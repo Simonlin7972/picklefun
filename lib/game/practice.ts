@@ -95,14 +95,14 @@ export const LIVES = 3;
 /** Before the ideal moment by more than this, a swipe is ignored rather than a swing and a miss. */
 const IGNORE_BEFORE = 0.55;
 /** Pause before the partner puts a new ball in play. */
-const RESTART = 1.3;
+export const RESTART = 1.3;
 /** How fast the players run, m/s. */
 const RUN = 6;
 const RECOVER = 3;
 
-const FACING: Record<Side, Facing> = { near: -1, far: 1 };
+export const FACING: Record<Side, Facing> = { near: -1, far: 1 };
 /** Which way is each player's right, in x. */
-const RIGHT: Record<Side, 1 | -1> = { near: 1, far: -1 };
+export const RIGHT: Record<Side, 1 | -1> = { near: 1, far: -1 };
 const SIGN: Record<Side, 1 | -1> = { near: 1, far: -1 };
 
 /** Small, seedable random numbers, so a test can replay a session. */
@@ -117,7 +117,7 @@ export function rng(seed: number) {
   };
 }
 
-const between = (r: () => number, lo: number, hi: number) => lo + (hi - lo) * r();
+export const between = (r: () => number, lo: number, hi: number) => lo + (hi - lo) * r();
 
 /** The stroke a player's body makes for a kind of shot hit at a given height. */
 export function strokeFor(kind: ShotKind | null, contact: Contact | V3): Stroke {
@@ -173,13 +173,13 @@ const PARTNER: Tune = { err: [0, 0], attack: 0.5, drive: 0.4, away: 0, float: 0.
 export const WINNER = 3;
 
 /** The aim, for a hitter at `from` hitting `toward` a side, that sends the ball to `tx` across. */
-const aimFor = (from: V3, tx: number, depth: number, toward: -1 | 1 = 1) =>
+export const aimFor = (from: V3, tx: number, depth: number, toward: -1 | 1 = 1) =>
   Math.atan2(-toward * (tx - from[0] * CENTRE_PULL), Math.abs(from[2] - toward * depth));
 
-const clampX = (x: number) => Math.max(-COURT.halfW + 0.35, Math.min(COURT.halfW - 0.35, x));
+export const clampX = (x: number) => Math.max(-COURT.halfW + 0.35, Math.min(COURT.halfW - 0.35, x));
 
 /** Solves a shot, lifting it over the net and in from short of the baseline until it goes in. */
-function solveIn(from: V3, intent: Intent, toward: -1 | 1 = 1): Shot | null {
+export function solveIn(from: V3, intent: Intent, toward: -1 | 1 = 1): Shot | null {
   let shot = solveShot(from, intent, toward);
   for (let i = 0; i < 4 && shot.outcome !== "in"; i++) {
     intent = { ...intent, clearance: intent.clearance + 0.3, depth: Math.min(intent.depth, COURT.halfL - 0.4) };
@@ -316,19 +316,26 @@ export class Practice {
   sounds: Sound[] = [];
   fx: Fx[] = [];
 
-  private r: () => number;
-  private restartAt: number | null = null;
+  protected r: () => number;
+  protected restartAt: number | null = null;
   private landings: number[] = [];
-  private verdictAt: number | null = null;
-  private lastKind: ShotKind | null = null;
+  protected verdictAt: number | null = null;
+  protected lastKind: ShotKind | null = null;
   private lastGrade: Grade | null = null;
   /** How far the opponent has to run for the ball in play. */
   private run = 0;
   /** When the opponent's error is dead, and the point is yours. */
   private winAt: number | null = null;
-  private home: Record<Seat, V3> = { ...this.pos };
+  protected home: Record<Seat, V3> = { ...this.pos };
   /** The last hit each player's ready spot was moved for. */
-  private homed: Partial<Record<Seat, number>> = {};
+  protected homed: Partial<Record<Seat, number>> = {};
+  /** Later chances at the ball coming to you, after the one in `contact`: the bounce, after a chance to volley it. */
+  protected later: (Contact & { at: number })[] = [];
+  /**
+   * The arcade game: hits score, the meter fills, power shots go off and the crowd joins in.
+   * The drills keep their own count instead.
+   */
+  protected arcade = true;
   private lastT = 0;
   private nextId = 1;
   private listeners = new Set<() => void>();
@@ -349,6 +356,7 @@ export class Practice {
   }
 
   private charge(amount: number) {
+    if (!this.arcade) return;
     this.power = Math.max(0, Math.min(POWER_MAX, this.power + amount));
   }
 
@@ -419,7 +427,7 @@ export class Practice {
     return () => void this.listeners.delete(fn);
   }
 
-  private changed() {
+  protected changed() {
     this.listeners.forEach((fn) => fn());
   }
 
@@ -430,7 +438,7 @@ export class Practice {
   }
 
   /** Put a shot in the air. */
-  private launch(hitter: Side, shot: Shot, at: number) {
+  protected launch(hitter: Side, shot: Shot, at: number) {
     this.shot = shot;
     this.shotAt = at;
     this.hitter = hitter;
@@ -442,23 +450,25 @@ export class Practice {
       this.beaten = false;
     }
     const side: Side = hitter === "near" ? "far" : "near";
+    this.later = [];
     if (shot.outcome === "in") {
-      const c = contactOn(shot);
-      this.contact = { ...c, at: at + c.t };
-      const receiver = this.pick(side, c.pos);
+      const bounced = contactOn(shot);
+      const receiver = this.pick(side, bounced.pos);
       this.receiver = receiver;
-      const wing: Wing = (c.pos[0] - this.pos[receiver][0]) * RIGHT[side] >= -0.15 ? "fore" : "back";
-      const stroke = strokeFor(null, c);
-      const stand = standFor(FACING[side], c.pos, stroke, wing);
+      const [c, ...later] = side === "near" ? this.chances(shot, bounced, this.pos[receiver]) : [bounced];
+      this.later = later.map((x) => ({ ...x, at: at + x.t }));
+      this.meet(c, at + c.t);
+      const stand = this.keys[receiver][0].stand;
       this.run = Math.hypot(stand[0] - this.pos[receiver][0], stand[2] - this.pos[receiver][2]);
-      this.keys[receiver] = [{ t: at + c.t, stand, contact: c.pos, stroke, wing }];
       if (hitter === "near" && this.special) {
+        const c = this.contact!;
+        const { stroke, wing } = this.keys[receiver][0];
         // Against a power shot the opponent mostly lunges and comes up short.
         this.beaten = this.r() >= this.tune.save;
         if (this.beaten) {
           const p = this.pos[receiver];
           const short: V3 = [p[0] + (stand[0] - p[0]) * 0.55, 0, p[2] + (stand[2] - p[2]) * 0.55];
-          this.keys[receiver] = [{ t: at + c.t, stand: short, contact: c.pos, stroke, wing }];
+          this.keys[receiver] = [{ t: c.at, stand: short, contact: c.pos, stroke, wing }];
         }
       }
     } else {
@@ -467,6 +477,28 @@ export class Practice {
       // The opponent's error: the point is yours once the ball is dead.
       if (hitter === "far") this.winAt = at + shot.landT;
     }
+  }
+
+  /**
+   * The moments a ball coming to you can be hit, in order: in the arcade game the one after
+   * the bounce (or a high lob out of the air). The drills add a chance to volley it first.
+   * Times are from when the shot was struck.
+   */
+  // The shot and where you stand are for the drills, which look at them.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected chances(shot: Shot, bounced: Contact, you: V3): Contact[] {
+    return [bounced];
+  }
+
+  /** Makes `c`, at game time `t`, the moment the receiver meets the ball, and sends them to it. */
+  private meet(c: Contact, t: number) {
+    const receiver = this.receiver;
+    const side = sideOf(receiver);
+    this.contact = { ...c, at: t };
+    const wing: Wing = (c.pos[0] - this.pos[receiver][0]) * RIGHT[side] >= -0.15 ? "fore" : "back";
+    const stroke = strokeFor(null, c);
+    const stand = standFor(FACING[side], c.pos, stroke, wing);
+    this.keys[receiver] = [{ t, stand, contact: c.pos, stroke, wing }];
   }
 
   /** Who on `side` takes a ball met at `at`: in doubles the one nearer it. */
@@ -497,7 +529,7 @@ export class Practice {
   }
 
   /** The opponent puts a new ball in play. */
-  private start(now: number) {
+  protected start(now: number) {
     this.restartAt = null;
     this.aimMark = null;
     this.lastKind = "drop";
@@ -507,13 +539,13 @@ export class Practice {
     this.launch("far", feed(this.r, from, "drop", this.tune, this.target()), now);
   }
 
-  private say(f: Omit<Feedback, "id">) {
+  protected say(f: Omit<Feedback, "id">) {
     this.feedback = { ...f, id: this.nextId++ };
     this.changed();
   }
 
   /** The rally is lost: the combo goes, and a ball with it. The score stays for the game. */
-  private lose() {
+  protected lose() {
     if (this.over || this.demo) return;
     if (this.streak >= 3) this.sounds.push({ type: "crowd", mood: "aww" });
     this.streak = 0;
@@ -524,6 +556,14 @@ export class Practice {
       this.over = true;
       this.restartAt = null;
     }
+    this.changed();
+  }
+
+  /** Your ball comes down: the rally is lost if it is not in. */
+  protected judge(shot: Shot) {
+    if (!this.feedback) return;
+    this.feedback = { ...this.feedback, outcome: shot.outcome };
+    if (shot.outcome !== "in") this.lose();
     this.changed();
   }
 
@@ -540,11 +580,7 @@ export class Practice {
 
     if (this.verdictAt !== null && now >= this.verdictAt) {
       this.verdictAt = null;
-      if (this.feedback && this.shot) {
-        this.feedback = { ...this.feedback, outcome: this.shot.outcome };
-        if (this.shot.outcome !== "in") this.lose();
-        this.changed();
-      }
+      if (this.feedback && this.shot) this.judge(this.shot);
     }
 
     const c = this.contact;
@@ -558,6 +594,12 @@ export class Practice {
       // The opponents return it, or on the start screen your side does.
       const side = sideOf(this.receiver);
       const shot = side === "far" ? this.reply(c) : this.show(c, now);
+      if (!shot) {
+        // The drills end the point here: the opponent lets your ball go by.
+        this.contact = null;
+        this.restartAt = now + RESTART;
+        return this.settle(now, dt);
+      }
       this.sounds.push({ type: "hit", strength: shot.kind === "dink" ? 0.4 : 0.85, pan: c.pos[0] / COURT.halfW });
       this.aimMark = null;
       if (side === "near") {
@@ -565,6 +607,11 @@ export class Practice {
         this.lastGrade = "good";
       }
       this.launch(side, shot, c.at);
+    } else if (c && this.toYou && !this.swung && now > c.at + WINDOW && this.later.length) {
+      // Let the chance to volley it go by: the next is after the bounce.
+      const [next, ...rest] = this.later;
+      this.later = rest;
+      this.meet(next, next.at);
     } else if (c && this.toYou && !this.swung && now > c.at + WINDOW) {
       this.swung = true;
       this.contact = null;
@@ -579,7 +626,11 @@ export class Practice {
     }
 
     if (this.restartAt !== null && now >= this.restartAt) this.start(now);
+    this.settle(now, dt);
+  }
 
+  /** The end of each update: everyone moves, and the start screen's rally keeps quiet. */
+  private settle(now: number, dt: number) {
     for (const seat of this.seats) this.move(seat, now, dt);
     if (this.preview && (!this.toYou || this.swung)) this.preview = null;
     // The start screen's rally plays quietly under the music, and the crowd keeps still.
@@ -615,7 +666,7 @@ export class Practice {
    * The opponent's answer to your ball: an error, more likely the harder it was to return; a
    * put-away if it sat up for them; otherwise a rally ball.
    */
-  private reply(c: Contact): Shot {
+  protected reply(c: Contact): Shot | null {
     const t = this.tune;
     if (this.special) {
       // A power shot dug out: it comes back high and soft.
@@ -655,6 +706,12 @@ export class Practice {
     this.say({ grade: "winner", kind: null, outcome: this.shot.outcome, points, mult, special });
   }
 
+  /** Where a player waits after hitting at `contact`, when a drill keeps them to one spot. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected readyAt(seat: Seat, contact: V3): V3 | null {
+    return null;
+  }
+
   /** Each player runs to where they will meet the ball, or drifts back to a ready spot. */
   private move(seat: Seat, now: number, dt: number) {
     const side = sideOf(seat);
@@ -681,6 +738,11 @@ export class Practice {
     // keeps to their own half.
     if (!coming && key && now >= key.t && key.contact && this.homed[seat] !== key.t) {
       this.homed[seat] = key.t;
+      const ready = this.readyAt(seat, key.contact);
+      if (ready) {
+        this.home[seat] = ready;
+        return;
+      }
       const z = SIGN[side] * (Math.abs(key.contact[2]) < 3.5 ? 2.5 : 5.3);
       if (this.mode === "singles") this.home[seat] = [key.contact[0] * 0.4, 0, z];
       else {
@@ -717,7 +779,7 @@ export class Practice {
 
     const ball = this.ball(now);
     // A full meter makes this a power shot: it spends the meter, and timing cannot spoil it.
-    const special = this.charged ? specialFor(s, intent) : null;
+    const special = this.arcade && this.charged ? specialFor(s, intent) : null;
     const shot = special ? specialShot(special, ball, s, this.pos.far) : solveShot(ball, spoil(intent, dt), -1);
     if (special) {
       this.power = 0;
@@ -730,7 +792,7 @@ export class Practice {
     const good = shot.outcome === "in";
     this.perfects = perfect && good ? this.perfects + 1 : 0;
     const mult = multFor(this.perfects);
-    const points = good ? (perfect ? 2 : 1) * mult : 0;
+    const points = good && this.arcade ? (perfect ? 2 : 1) * mult : 0;
 
     const strength = special ? 1 : intent.kind === "smash" ? 1 : intent.kind === "drive" ? 0.9 : intent.kind === "lob" ? 0.7 : 0.4;
     // Each perfect hit in a run rings a little higher, up to a fifth above.
@@ -758,7 +820,9 @@ export class Practice {
       this.stats.rally = Math.max(this.stats.rally, this.streak);
       this.score += points;
       this.best = Math.max(this.best, this.score);
-      if (this.streak % CHEER_EVERY === 0) this.sounds.push({ type: "crowd", mood: "cheer" });
+      if (!this.arcade) {
+        // The drills cheer for themselves.
+      } else if (this.streak % CHEER_EVERY === 0) this.sounds.push({ type: "crowd", mood: "cheer" });
       else if (this.perfects > 0 && this.perfects % COMBO_STEP === 0) this.sounds.push({ type: "crowd", mood: "ooh" });
     }
     this.say({ grade, kind: special ? shot.kind : intent.kind, outcome: null, points, mult, special: special ?? undefined });

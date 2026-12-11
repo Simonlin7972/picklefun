@@ -114,7 +114,8 @@ const VERDICTS: Record<VerdictCode, Omit<Verdict, "code">> = {
   },
 };
 
-const verdict = (code: VerdictCode): Verdict => ({ code, ...VERDICTS[code] });
+/** The ruling for a code, with its words. */
+export const verdict = (code: VerdictCode): Verdict => ({ code, ...VERDICTS[code] });
 
 /** The far-side x direction of the legal court: a serve from the right goes to x < 0. */
 const legalSign = (side: ServeSide) => (side === "right" ? -1 : 1);
