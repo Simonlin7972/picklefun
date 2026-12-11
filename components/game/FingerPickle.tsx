@@ -765,10 +765,12 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         <div className="px-1.5 pb-1 pt-2">
             <div className="w-full">
               <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.court)}</div>
-              {/* One row that scrolls sideways, running out to the sheet's edges so a cut-off pill says there are more. */}
+              {/* One row that scrolls sideways, running out to the sheet's edges so a cut-off pill says there are more.
+                  A row that scrolls sideways clips up and down too: room above and below, taken back by the margin,
+                  keeps the pills' rings and the keyboard's focus ring whole. */}
               <div
                 ref={courtRow}
-                className="-mx-[1.125rem] flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-[1.125rem] px-[1.125rem] pb-1"
+                className="-mx-[1.125rem] -my-1.5 flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain scroll-px-[1.125rem] px-[1.125rem] py-1.5"
                 role="radiogroup"
                 aria-label={t(COPY.court)}
               >
