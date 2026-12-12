@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CARD_FOOTER, CARD_SUB, CARD_TITLE, cardText, RULE_SECTIONS } from "@/lib/rulesCard";
 import { ENABLED_LOCALES, langOfSlug, tr, type Lang } from "@/lib/i18n";
+import { koreanFont } from "@/lib/koreanFont";
 import { BRAND, COLOR, PALETTE } from "@/lib/tokens";
 
 const WIDTH = 1080;
@@ -9,8 +10,8 @@ const HEIGHT: Record<Lang, number> = { zh: 1440, "zh-Hans": 1440, en: 1600, vi: 
 
 /**
  * The face each card is drawn in, as on the site: the rounded one, which also has the
- * Vietnamese and Spanish letters; a rounded Japanese face for Japanese; and for
- * Simplified Chinese and Korean a face drawn for each.
+ * Vietnamese and Spanish letters; a rounded Japanese face for Japanese; a face drawn for
+ * Simplified Chinese; and for Korean the site's NanumSquareRound, read from the project.
  */
 const FONT: Record<Lang, string> = {
   zh: "Chiron GoRound TC",
@@ -19,7 +20,7 @@ const FONT: Record<Lang, string> = {
   es: "Chiron GoRound TC",
   ja: "M PLUS Rounded 1c",
   "zh-Hans": "Noto Sans SC",
-  ko: "Noto Sans KR",
+  ko: "NanumSquareRound",
 };
 
 // Every language's card is drawn at build time.
@@ -45,7 +46,11 @@ export async function GET(_request: Request, { params }: RouteContext<"/[lang]/r
   const lang = langOfSlug((await params).lang);
   if (!lang) return new Response("Not found", { status: 404 });
   const text = cardText(lang);
-  const [regular, bold] = await Promise.all([loadFont(FONT[lang], text, 500), loadFont(FONT[lang], text, 800)]);
+  const [regular, bold] = await Promise.all(
+    lang === "ko"
+      ? [koreanFont(500), koreanFont(800)]
+      : [loadFont(FONT[lang], text, 500), loadFont(FONT[lang], text, 800)],
+  );
 
   return new ImageResponse(
     (

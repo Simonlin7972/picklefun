@@ -120,9 +120,40 @@ html:lang(ja) body {
   font-family: var(--font-rounded-ja), "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
 }
 
-/* Korean takes a sans drawn for Hangul, with the system's Korean face as the stand-in while it loads. */
+/*
+ * Korean takes NanumSquareRound, a rounded Korean face (NAVER, OFL; see public/fonts), with the
+ * system's Korean face as the stand-in while it loads. A browser fetches a face only when a page
+ * uses it, so other languages never download these. Its Bold is light next to the site's other
+ * faces, so semibold already takes Bold and bold and up take ExtraBold.
+ */
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("/fonts/nanum-square-round/NanumSquareRoundR.woff2") format("woff2");
+  font-weight: 100 550;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("/fonts/nanum-square-round/NanumSquareRoundB.woff2") format("woff2");
+  font-weight: 551 650;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("/fonts/nanum-square-round/NanumSquareRoundEB.woff2") format("woff2");
+  font-weight: 651 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans-ko: "NanumSquareRound";
+}
+
 html:lang(ko) body {
-  font-family: var(--font-sans-ko), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-family: var(--font-sans-ko), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   word-break: keep-all;
   overflow-wrap: break-word;
 }

@@ -229,8 +229,25 @@ function ColorSection() {
       <Sub title="手指匹克 Game" src="design/tokens.json game · components/game/GameScene.tsx">
         <TokenSwatches group={TOKENS.game} prefix="game." />
       </Sub>
-      <Sub title="成績卡・分享圖 Card" src="design/tokens.json card · components/game/card.ts · lib/shareCard.tsx">
+      <Sub
+        title="成績卡・分享圖 Card"
+        src="design/tokens.json card · components/game/card.ts · lib/shareCard.tsx · lib/shareCopy.ts"
+        note="分享圖（og:image）全站一套版型：lib/shareCard.tsx 畫，各頁的 opengraph-image.tsx 只給文字和背景，twitter-image.tsx 轉出同一張。1200 × 630 橫式，每頁一張、每種語言一張，不共用。左邊 logo＋PickleFun（中文頁加「匹克坊」）、白色大標（一行放不下就縮，最小 52）、lime 副標（中文長句縮成一行，西文改換行）、slate-400 小字；右邊 3D 球場往左漸暗成 card.ink。右側最多再放一個物件：計分器放手機，規則速查斜放該語言的規則卡。字體跟頁面語言走：繁中、英、越、西用圓體，日文 M PLUS Rounded 1c，簡中 Noto Sans SC，韓文 NanumSquareRound；PickleFun 一律 Baloo 2。一律輸出 JPEG（品質 84），每張 100 KB 內；不出 PNG，有球場照片的 PNG 會到將近 1 MB，部分聊天軟體不顯示預覽。文案放 lib/shareCopy.ts，文章的圖直接拆文章標題。"
+      >
         <TokenSwatches group={TOKENS.card} prefix="card." />
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[
+            ["/zh-hant/opengraph-image/card", "首頁"],
+            ["/zh-hant/rules/opengraph-image/card", "規則速查：右側疊規則卡"],
+            ["/zh-hant/learn/two-bounce-rule/opengraph-image/card", "文章：標題拆成大標＋副標"],
+          ].map(([src, caption]) => (
+            <figure key={src} className="flex flex-col gap-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the site's own share picture, drawn by its route */}
+              <img src={src} alt="" width={1200} height={630} loading="lazy" className="aspect-[1200/630] w-full rounded-xl bg-white/5 object-cover ring-1 ring-hairline" />
+              <figcaption className="text-xs leading-snug text-ink-caption">{caption}</figcaption>
+            </figure>
+          ))}
+        </div>
       </Sub>
       <Sub title="3D 世界的顏色（不在 token）" src="lib/scenes.ts · components/scene/Player.tsx" note="場景、服裝是 3D 美術資料，iOS 第一版用不到，沒有放進 token。">
         <Grid>
@@ -250,7 +267,7 @@ const LANG_FACES: [string, string, string, string | null][] = [
   ["繁中 · 英 · 越 · 西", "--font-goround", "匹克坊 Pickleball Aa", null],
   ["簡中", "PingFang SC / Noto Sans SC + Geist", "匹克坊 简体", '"PingFang SC", "Noto Sans SC", sans-serif'],
   ["日本語", "--font-rounded-ja (M PLUS Rounded 1c)", "ピックルボール 練習", "var(--font-rounded-ja)"],
-  ["한국어", "--font-sans-ko (Noto Sans KR)", "피클볼 키친 서브", "var(--font-sans-ko)"],
+  ["한국어", "--font-sans-ko (NanumSquareRound，自架)", "피클볼 키친 서브", "var(--font-sans-ko)"],
 ];
 
 const TYPE_SCALE: [string, string, string][] = [
@@ -307,7 +324,7 @@ function TypeSection() {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-ink-caption">韓文沒有合適的 Google 圓體（要 400–800 字重），改用 Noto Sans KR，並以 word-break: keep-all 讓詞不從中間斷。</p>
+        <p className="mt-2 text-xs text-ink-caption">韓文用 NAVER 的 NanumSquareRound 圓體（OFL，woff2 自架在 public/fonts，只有韓文頁會下載）。它的 Bold 偏細，所以 600 對應 Bold、700–800 對應 ExtraBold；並以 word-break: keep-all 讓詞不從中間斷。規則卡與分享圖讀 assets/fonts 的 woff。</p>
       </Sub>
       <Sub title="字級 Scale（實際用到的）">
         <div className={`${PANEL} divide-y divide-fill`}>

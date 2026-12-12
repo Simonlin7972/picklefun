@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { LOGO_HOLES } from "@/components/ui/Logo";
 import { isChinese, type Lang } from "@/lib/i18n";
+import { koreanFont } from "@/lib/koreanFont";
 import { alpha, BRAND, CARD, COLOR, PALETTE } from "@/lib/tokens";
 
 /**
@@ -20,7 +21,8 @@ export const SHARE_TYPE = "image/jpeg";
 
 /**
  * The face each language is drawn in, as on the rules card: the rounded one, which also has the
- * Vietnamese and Spanish letters; a rounded Japanese face; faces drawn for Simplified Chinese and Korean.
+ * Vietnamese and Spanish letters; a rounded Japanese face; a face drawn for Simplified Chinese;
+ * and the site's rounded Korean face, read from the project rather than Google.
  */
 const FACE: Record<Lang, string> = {
   zh: "Chiron GoRound TC",
@@ -29,7 +31,7 @@ const FACE: Record<Lang, string> = {
   es: "Chiron GoRound TC",
   ja: "M PLUS Rounded 1c",
   "zh-Hans": "Noto Sans SC",
-  ko: "Noto Sans KR",
+  ko: "NanumSquareRound",
 };
 
 const INK = CARD.ink;
@@ -184,8 +186,8 @@ export async function shareCard({ photo, shift, title, line, note, lang = "zh", 
   const words = `${title}${line}${note}${brandTag ?? ""}9:41`;
   const face = FACE[lang];
   const [regular, bold, brand] = await Promise.all([
-    loadFont(face, 500, words),
-    loadFont(face, 800, words),
+    lang === "ko" ? koreanFont(500) : loadFont(face, 500, words),
+    lang === "ko" ? koreanFont(800) : loadFont(face, 800, words),
     loadFont("Baloo 2", 800, "PickleFun"),
   ]);
   const card = sheet ? await sharp(sheet).resize({ width: 680 }).png().toBuffer({ resolveWithObject: true }) : null;
