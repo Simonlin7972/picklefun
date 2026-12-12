@@ -761,8 +761,9 @@ ${CUT_IN_KEYFRAMES}`}</style>
 
       {/* A level's ruling on your ball, and before the first one what the level is about. */}
       {(drill || inMatch) && phase === "play" && hud.call && !fb && <CallNote key={hud.call.id} call={hud.call} />}
-      {/* Before each serve the score is called, with who serves and from where. */}
-      {inMatch && phase === "play" && hud.board && !hud.call && !hud.over && hud.pointNo > 0 && (
+      {/* Before each serve the score is called, with who serves and from where. The middle of the
+          screen says one thing at a time: the call gives way to a ruling or to the first hit. */}
+      {inMatch && phase === "play" && hud.board && !hud.call && !fb && !hud.over && hud.pointNo > 0 && (
         <ScoreCall key={hud.pointNo} board={hud.board} server={hud.server} first={hud.pointNo === 1} />
       )}
       {drill && phase === "play" && !hud.call && !fb && hud.tries <= 1 && (

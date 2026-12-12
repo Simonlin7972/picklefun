@@ -46,8 +46,8 @@ const SEATS: Record<Team, [Seat, Seat]> = { A: ["near", "nearMate"], B: ["far", 
 const POINT_PAUSE = 1.6;
 /** A beat more before the results, once the match is won. */
 const LAST_PAUSE = 0.8;
-/** The opponent holds the ball this long before serving, while the score is called. */
-const SERVE_WAIT = 0.9;
+/** The opponent holds the ball this long before serving, while the score is called: long enough to read it. */
+const SERVE_WAIT = 1.4;
 /** Before the first serve: the coin toss is shown. */
 const FIRST_WAIT = 1.8;
 /** How often the opponent faults a serve. */
