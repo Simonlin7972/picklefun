@@ -15,13 +15,13 @@ function Chevron({ open }: { open: boolean }) {
   return <ChevronDown className={`h-4 w-4 shrink-0 text-ink-secondary transition-transform ${open ? "rotate-180" : ""}`} />;
 }
 
-/** Every court, the one in use picked. */
-function SceneRows() {
+/** Every court, the one in use picked. With `keepOpen` the list stays up after a pick, to try another. */
+function SceneRows({ keepOpen = false }: { keepOpen?: boolean }) {
   const lang = useLang();
   const scene = useApp((s) => s.scene);
   const setScene = useApp((s) => s.setScene);
   return SCENE_LIST.map((s) => (
-    <MenuItem key={s.id} selected={s.id === scene} onSelect={() => setScene(s.id)}>
+    <MenuItem key={s.id} selected={s.id === scene} keepOpen={keepOpen} onSelect={() => setScene(s.id)}>
       {tr(s.name, lang)}
     </MenuItem>
   ));
@@ -54,12 +54,16 @@ export function ScenePicker() {
   );
 }
 
-/** The same list of courts in a sheet, for a phone, whose top bar has no room for the button. */
+/**
+ * The same list of courts in a sheet, for a phone, whose top bar has no room for the button.
+ * It stays up after a pick, with the court changing above it, so one location after another can be
+ * tried; ✕ or a tap on the court goes back to the menu.
+ */
 export function SceneSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
   return (
     <SheetMenu kind="listbox" open={open} onClose={onClose} label={tr(LABEL, lang)} closeLabel={tr(CLOSE, lang)}>
-      <SceneRows />
+      <SceneRows keepOpen />
     </SheetMenu>
   );
 }
