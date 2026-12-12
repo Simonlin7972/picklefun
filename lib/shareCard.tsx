@@ -20,7 +20,7 @@ export const SHARE_TYPE = "image/jpeg";
 
 /**
  * The face each language is drawn in, as on the rules card: the rounded one, which also has the
- * Vietnamese and Spanish letters; a rounded Japanese face; a face drawn for Simplified Chinese.
+ * Vietnamese and Spanish letters; a rounded Japanese face; faces drawn for Simplified Chinese and Korean.
  */
 const FACE: Record<Lang, string> = {
   zh: "Chiron GoRound TC",
@@ -29,6 +29,7 @@ const FACE: Record<Lang, string> = {
   es: "Chiron GoRound TC",
   ja: "M PLUS Rounded 1c",
   "zh-Hans": "Noto Sans SC",
+  ko: "Noto Sans KR",
 };
 
 const INK = CARD.ink;

@@ -8,8 +8,8 @@ import { glassTrigger, Menu, MenuItem, SheetMenu } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
-const LABEL: Bilingual = { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" };
-const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" };
+const LABEL: Bilingual = { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar", ko: "장소" };
+const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" };
 
 function Chevron({ open }: { open: boolean }) {
   return <ChevronDown className={`h-4 w-4 shrink-0 text-ink-secondary transition-transform ${open ? "rotate-180" : ""}`} />;

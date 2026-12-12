@@ -2,6 +2,8 @@
 
 > 寫於 2026-12-11。狀態：**計劃，還沒做**。第 7 節有三件事要先決定，決定後才動工。
 >
+> **2026-12-12 更新**：整體付費方向改寫在 [`paid-plan.md`](paid-plan.md)。跟本文不同的地方：計分器的完整紀錄變成買斷功能（網頁和 iOS 一樣，用帳號解鎖）；場景同時解鎖 3D 教學和手指匹克；金流用澳洲 Stripe 帳號。
+>
 > 相關文件：[`analytics-plan.md`](analytics-plan.md)（事件與 GA4）、[`competitive-analysis-tw.md`](competitive-analysis-tw.md)（各國買斷價格）、[`character-plan.md`](character-plan.md)（人物外觀）、[`scene-expansion.md`](scene-expansion.md)（新場地）。
 
 ## 1. 背景

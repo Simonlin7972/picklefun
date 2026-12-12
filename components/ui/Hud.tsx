@@ -45,16 +45,17 @@ const PANEL: Record<ChapterId, ComponentType> = {
 };
 
 const COPY = {
-  collapse: { zh: "收起", en: "Hide", ja: "たたむ", vi: "Thu gọn", es: "Ocultar" },
-  collapseLong: { zh: "收起說明", en: "Hide the panel", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ocultar el panel" },
-  expandLong: { zh: "展開說明", en: "Show the panel", ja: "説明を開く", vi: "Mở phần giải thích", es: "Mostrar el panel" },
-  progress: { zh: "學習進度", en: "Progress", ja: "学習の進捗", vi: "Tiến độ học", es: "Progreso" },
+  collapse: { zh: "收起", en: "Hide", ja: "たたむ", vi: "Thu gọn", es: "Ocultar", ko: "접기" },
+  collapseLong: { zh: "收起說明", en: "Hide the panel", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ocultar el panel", ko: "설명 접기" },
+  expandLong: { zh: "展開說明", en: "Show the panel", ja: "説明を開く", vi: "Mở phần giải thích", es: "Mostrar el panel", ko: "설명 펼치기" },
+  progress: { zh: "學習進度", en: "Progress", ja: "学習の進捗", vi: "Tiến độ học", es: "Progreso", ko: "학습 진도" },
   allDone: {
     zh: "{n} 章都看完了，去「練習」試試身手！",
     en: "All lessons done. Try the practice!",
     ja: "全{n}章を見終わりました。「練習」で腕試しをしましょう！",
     vi: "Bạn đã xem hết {n} chương, sang phần “Luyện tập” thử sức nhé!",
     es: "Ya viste los {n} capítulos. ¡Ponte a prueba en “Práctica”!",
+    ko: "{n}개 챕터를 모두 봤어요. '연습'에서 실력을 확인해 보세요!",
   },
   coffee: {
     zh: "喜歡的話，請我喝杯咖啡",
@@ -62,15 +63,16 @@ const COPY = {
     ja: "気に入ったらコーヒーで応援",
     vi: "Thấy hữu ích? Mời mình ly cà phê",
     es: "¿Te gustó? Invítame a un café",
+    ko: "마음에 들면 커피로 응원하기",
   },
-  doneMark: { zh: "已看完", en: "done", ja: "完了", vi: "đã xem", es: "visto" },
-  chapters: { zh: "章節", en: "Chapters", ja: "章", vi: "Chương", es: "Capítulos" },
-  chapterList: { zh: "選擇章節", en: "Choose a chapter", ja: "章を選ぶ", vi: "Chọn chương", es: "Elige un capítulo" },
-  prevChapter: { zh: "上一章", en: "Previous chapter", ja: "前の章", vi: "Chương trước", es: "Capítulo anterior" },
-  nextChapter: { zh: "下一章", en: "Next chapter", ja: "次の章", vi: "Chương sau", es: "Capítulo siguiente" },
-  close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
-  pullUp: { zh: "展開說明", en: "Show more of the lesson", ja: "説明を広げる", vi: "Mở rộng phần giải thích", es: "Ver más de la lección" },
-  pullDown: { zh: "收起說明", en: "Show less of the lesson", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ver menos de la lección" },
+  doneMark: { zh: "已看完", en: "done", ja: "完了", vi: "đã xem", es: "visto", ko: "완료" },
+  chapters: { zh: "章節", en: "Chapters", ja: "章", vi: "Chương", es: "Capítulos", ko: "챕터" },
+  chapterList: { zh: "選擇章節", en: "Choose a chapter", ja: "章を選ぶ", vi: "Chọn chương", es: "Elige un capítulo", ko: "챕터 선택" },
+  prevChapter: { zh: "上一章", en: "Previous chapter", ja: "前の章", vi: "Chương trước", es: "Capítulo anterior", ko: "이전 챕터" },
+  nextChapter: { zh: "下一章", en: "Next chapter", ja: "次の章", vi: "Chương sau", es: "Capítulo siguiente", ko: "다음 챕터" },
+  close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" },
+  pullUp: { zh: "展開說明", en: "Show more of the lesson", ja: "説明を広げる", vi: "Mở rộng phần giải thích", es: "Ver más de la lección", ko: "설명 더 보기" },
+  pullDown: { zh: "收起說明", en: "Show less of the lesson", ja: "説明をたたむ", vi: "Thu gọn phần giải thích", es: "Ver menos de la lección", ko: "설명 줄이기" },
 } satisfies Record<string, Bilingual>;
 
 function TopBar({ fold, onSwitcher }: { fold?: ReactNode; onSwitcher?: (open: boolean) => void }) {

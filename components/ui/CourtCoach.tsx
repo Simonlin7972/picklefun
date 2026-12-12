@@ -18,6 +18,7 @@ const COPY = {
     ja: "コートのどこかをクリックしてみよう",
     vi: "Thử nhấp vào một vùng bất kỳ trên sân",
     es: "Haz clic en cualquier zona de la pista",
+    ko: "코트 아무 곳이나 클릭해 보세요",
   },
   tapTouch: {
     zh: "點球場上任何一塊看看",
@@ -25,6 +26,7 @@ const COPY = {
     ja: "コートのどこかをタップしてみよう",
     vi: "Thử chạm vào một vùng bất kỳ trên sân",
     es: "Toca cualquier zona de la pista",
+    ko: "코트 아무 곳이나 탭해 보세요",
   },
   dragMouse: {
     zh: "按住拖曳，換個角度看",
@@ -32,6 +34,7 @@ const COPY = {
     ja: "ドラッグして別の角度から見てみよう",
     vi: "Kéo để xem từ góc khác",
     es: "Arrastra para verla desde otro ángulo",
+    ko: "드래그해서 다른 각도로 보세요",
   },
   dragTouch: {
     zh: "單指拖曳，換個角度看",
@@ -39,6 +42,7 @@ const COPY = {
     ja: "1本指でドラッグして別の角度から見てみよう",
     vi: "Kéo một ngón để xem từ góc khác",
     es: "Arrastra con un dedo para verla desde otro ángulo",
+    ko: "한 손가락으로 드래그해 다른 각도로 보세요",
   },
 } satisfies Record<string, Bilingual>;
 

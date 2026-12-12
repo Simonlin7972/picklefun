@@ -5,10 +5,10 @@ import { toHans } from "./hans";
  * content is written in; Simplified Chinese is made from it, and every other
  * language falls back to English for anything not yet translated.
  */
-export type Lang = "zh" | "zh-Hans" | "en" | "ja" | "vi" | "es";
+export type Lang = "zh" | "zh-Hans" | "en" | "ja" | "vi" | "es" | "ko";
 
 /** A translated language, written next to the Traditional Chinese and English. */
-export type Translated = "ja" | "vi" | "es";
+export type Translated = "ja" | "vi" | "es" | "ko";
 
 /**
  * A piece of text in every language. Traditional Chinese and English are always
@@ -42,6 +42,7 @@ export const LOCALES: Locale[] = [
   { id: "ja", slug: "ja", html: "ja", og: "ja_JP", name: "日本語", enabled: true },
   { id: "vi", slug: "vi", html: "vi", og: "vi_VN", name: "Tiếng Việt", enabled: true },
   { id: "es", slug: "es", html: "es", og: "es_ES", name: "Español", enabled: true },
+  { id: "ko", slug: "ko", html: "ko", og: "ko_KR", name: "한국어", enabled: true },
 ];
 
 /** Traditional Chinese lives at the plain address (/, /rules); the others under their slug. */
@@ -113,6 +114,8 @@ export function formatDate(iso: string, lang: Lang): string {
       return `${y} 年 ${m} 月 ${d} 日`;
     case "ja":
       return `${y}年${m}月${d}日`;
+    case "ko":
+      return `${y}년 ${m}월 ${d}일`;
     case "vi":
       return `${d} tháng ${m}, ${y}`;
     case "es":

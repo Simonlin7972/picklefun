@@ -54,8 +54,8 @@ export type Demo = {
 
 /** The roles for examples that are about one player rather than about serving. */
 export const YOU_AND_OPPONENT: Rally["roles"] = {
-  near: { zh: "你", en: "You", ja: "あなた", vi: "Bạn", es: "Tú" },
-  far: { zh: "對手", en: "Opponent", ja: "相手", vi: "Đối thủ", es: "Rival" },
+  near: { zh: "你", en: "You", ja: "あなた", vi: "Bạn", es: "Tú", ko: "나" },
+  far: { zh: "對手", en: "Opponent", ja: "相手", vi: "Đối thủ", es: "Rival", ko: "상대" },
 };
 
 /** The near player faces -z, toward the far side; the far player faces +z. */

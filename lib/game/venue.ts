@@ -16,3 +16,8 @@ export const useLevel = level.usePref;
 const mode = pref<Mode>("picklefun.game.mode", ["singles", "doubles"]);
 export const pickMode = mode.pick;
 export const useMode = mode.usePref;
+
+/** How long a match is: to 7 points or to 11. */
+const matchTo = pref<"7" | "11">("picklefun.game.matchTo", ["7", "11"]);
+export const pickMatchTo = matchTo.pick;
+export const useMatchTo = matchTo.usePref;

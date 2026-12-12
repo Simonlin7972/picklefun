@@ -23,6 +23,7 @@ const COPY = {
     ja: "{brand} へようこそ！",
     vi: "Chào mừng đến với {brand}!",
     es: "¡Te damos la bienvenida a {brand}!",
+    ko: "{brand}에 오신 걸 환영해요!",
   },
   question: {
     zh: "你今天想做什麼呢？",
@@ -30,6 +31,7 @@ const COPY = {
     ja: "今日は何をしますか？",
     vi: "Hôm nay bạn muốn làm gì?",
     es: "¿Qué quieres hacer hoy?",
+    ko: "오늘은 뭘 해 볼까요?",
   },
   sub: {
     zh: "選一個，我們帶你去對的地方。",
@@ -37,22 +39,25 @@ const COPY = {
     ja: "ひとつ選ぶと、ぴったりの場所へご案内します。",
     vi: "Chọn một mục, chúng tôi sẽ đưa bạn đến đúng chỗ.",
     es: "Elige una opción y te llevamos al lugar indicado.",
+    ko: "하나를 고르면 딱 맞는 곳으로 안내해 드려요.",
   },
-  newTitle: { zh: "完全沒打過", en: "I've never played", ja: "まったくの初めて", vi: "Tôi chưa chơi bao giờ", es: "Nunca he jugado" },
+  newTitle: { zh: "完全沒打過", en: "I've never played", ja: "まったくの初めて", vi: "Tôi chưa chơi bao giờ", es: "Nunca he jugado", ko: "처음이에요" },
   newSub: {
     zh: "從認識球場開始，一章一章看",
     en: "Start with the court, one chapter at a time",
     ja: "コートを知るところから、一章ずつ",
     vi: "Bắt đầu từ sân, từng chương một",
     es: "Empieza por la pista, capítulo a capítulo",
+    ko: "코트부터, 한 챕터씩 시작해요",
   },
-  knowsTitle: { zh: "打過幾次，想弄懂規則", en: "I've played, I want the rules", ja: "何度か打った、ルールを知りたい", vi: "Đã chơi vài lần, muốn hiểu luật", es: "Ya he jugado, quiero entender las reglas" },
+  knowsTitle: { zh: "打過幾次，想弄懂規則", en: "I've played, I want the rules", ja: "何度か打った、ルールを知りたい", vi: "Đã chơi vài lần, muốn hiểu luật", es: "Ya he jugado, quiero entender las reglas", ko: "쳐 본 적 있어요, 규칙이 궁금해요" },
   knowsSub: {
     zh: "跳過場地介紹，從發球開始",
     en: "Skip the court tour and start with the serve",
     ja: "コート案内をとばして、サーブから",
     vi: "Bỏ qua phần giới thiệu sân, bắt đầu từ giao bóng",
     es: "Sáltate el recorrido y empieza por el saque",
+    ko: "코트 둘러보기는 건너뛰고 서브부터",
   },
   scoreTitle: {
     zh: "我要現場計分",
@@ -60,6 +65,7 @@ const COPY = {
     ja: "試合のスコアをその場でつけたい",
     vi: "Tôi cần tính điểm tại sân",
     es: "Quiero llevar el marcador en la pista",
+    ko: "경기 점수를 기록하고 싶어요",
   },
   scoreSub: {
     zh: "打開即時計分器，會幫你念出報分",
@@ -67,8 +73,9 @@ const COPY = {
     ja: "ライブスコアボードを開く。コールも読み上げます",
     vi: "Mở bảng điểm trực tiếp, đọc điểm giúp bạn",
     es: "Abre el marcador en vivo, que canta el tanteo por ti",
+    ko: "실시간 점수판을 열어요. 스코어 콜도 읽어 줘요",
   },
-  skip: { zh: "先隨便看看", en: "Just look around", ja: "とりあえず見てみる", vi: "Cứ xem thử trước", es: "Solo quiero mirar" },
+  skip: { zh: "先隨便看看", en: "Just look around", ja: "とりあえず見てみる", vi: "Cứ xem thử trước", es: "Solo quiero mirar", ko: "그냥 둘러볼게요" },
 } satisfies Record<string, Bilingual>;
 
 /** After the loading screen has gone, the court has the screen to itself this long before the welcome comes up. */

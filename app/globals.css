@@ -120,6 +120,13 @@ html:lang(ja) body {
   font-family: var(--font-rounded-ja), "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
 }
 
+/* Korean takes a sans drawn for Hangul, with the system's Korean face as the stand-in while it loads. */
+html:lang(ko) body {
+  font-family: var(--font-sans-ko), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /*
  * Every control shows the same lime ring when reached by keyboard. It is zero-specificity, so a
  * control that draws its own focus (a ring class, or the light rules page's darker outline) keeps it.

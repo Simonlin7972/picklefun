@@ -8,12 +8,12 @@ import { ChevronRight } from "../ui/icons";
 import { englishBeside, pathFor, tr } from "@/lib/i18n";
 
 const COPY = {
-  heading: { zh: "術語", en: "Terms", ja: "用語", vi: "Thuật ngữ", es: "Términos" },
-  search: { zh: "搜尋術語（中文或英文）", en: "Search terms", ja: "用語を検索", vi: "Tìm thuật ngữ", es: "Buscar términos" },
-  all: { zh: "全部", en: "All", ja: "すべて", vi: "Tất cả", es: "Todos" },
-  show: { zh: "在球場上看", en: "Show on the court", ja: "コートで見る", vi: "Xem trên sân", es: "Ver en la pista" },
-  demo: { zh: "看示範：{chapter}", en: "Watch: {chapter}", ja: "お手本を見る：{chapter}", vi: "Xem minh họa: {chapter}", es: "Ver demo: {chapter}" },
-  none: { zh: "找不到符合的術語。", en: "No terms match.", ja: "一致する用語が見つかりません。", vi: "Không tìm thấy thuật ngữ phù hợp.", es: "No hay términos que coincidan." },
+  heading: { zh: "術語", en: "Terms", ja: "用語", vi: "Thuật ngữ", es: "Términos", ko: "용어" },
+  search: { zh: "搜尋術語（中文或英文）", en: "Search terms", ja: "用語を検索", vi: "Tìm thuật ngữ", es: "Buscar términos", ko: "용어 검색" },
+  all: { zh: "全部", en: "All", ja: "すべて", vi: "Tất cả", es: "Todos", ko: "전체" },
+  show: { zh: "在球場上看", en: "Show on the court", ja: "コートで見る", vi: "Xem trên sân", es: "Ver en la pista", ko: "코트에서 보기" },
+  demo: { zh: "看示範：{chapter}", en: "Watch: {chapter}", ja: "お手本を見る：{chapter}", vi: "Xem minh họa: {chapter}", es: "Ver demo: {chapter}", ko: "시범 보기: {chapter}" },
+  none: { zh: "找不到符合的術語。", en: "No terms match.", ja: "一致する用語が見つかりません。", vi: "Không tìm thấy thuật ngữ phù hợp.", es: "No hay términos que coincidan.", ko: "일치하는 용어가 없어요." },
 } satisfies Record<string, Bilingual>;
 
 /** A search matches the language on screen, Traditional Chinese or English, whichever the reader types. */

@@ -16,7 +16,7 @@ describe("walletFor", () => {
   it("offers JKoPay on Traditional Chinese pages, WeChat Pay on Simplified, and no QR elsewhere", () => {
     expect(walletFor("zh")?.id).toBe("jkopay");
     expect(walletFor("zh-Hans")?.id).toBe("wechat");
-    for (const lang of ["en", "ja", "vi", "es"] as const) expect(walletFor(lang)).toBeNull();
+    for (const lang of ["en", "ja", "vi", "es", "ko"] as const) expect(walletFor(lang)).toBeNull();
   });
 });
 

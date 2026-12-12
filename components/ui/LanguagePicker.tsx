@@ -7,8 +7,8 @@ import { glassTrigger, Menu, MenuItem } from "./primitives";
 import { ENABLED_LOCALES, localeOf, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
-const LABEL: Bilingual = { zh: "語言", en: "Language", ja: "言語", vi: "Ngôn ngữ", es: "Idioma" };
-const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" };
+const LABEL: Bilingual = { zh: "語言", en: "Language", ja: "言語", vi: "Ngôn ngữ", es: "Idioma", ko: "언어" };
+const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" };
 
 /**
  * The language menu: a round button beside the location menu, opening a list of every

@@ -190,7 +190,7 @@ function voices(
  * The crowd round the court: "ooh" a gasp at a run of perfect hits, "cheer" a shout and
  * applause at a long rally, "aww" a groan when a good rally is lost.
  */
-export function playCrowd(mood: "ooh" | "cheer" | "aww") {
+export function playCrowd(mood: "ooh" | "cheer" | "aww" | "roar") {
   const c = ready();
   if (!c) return;
   const t = c.currentTime + 0.01;
@@ -199,6 +199,25 @@ export function playCrowd(mood: "ooh" | "cheer" | "aww") {
     voices(c, out, t, { from: [320, 760], to: [420, 900], peak: 0.35, length: 1.3, gain: 0.9 });
   } else if (mood === "aww") {
     voices(c, out, t, { from: [820, 1250], to: [380, 820], peak: 0.2, length: 1.1, gain: 0.8 });
+  } else if (mood === "roar") {
+    // A power point: the whole crowd on its feet, louder and longer, a whistle and heavy applause.
+    voices(c, out, t, { from: [620, 1100], to: [760, 1250], peak: 0.12, length: 2.4, gain: 1 });
+    voices(c, out, t + 0.05, { from: [380, 900], to: [450, 980], peak: 0.2, length: 2.2, gain: 0.7 });
+    const whistle = c.createOscillator();
+    whistle.frequency.setValueAtTime(2200, t + 0.25);
+    whistle.frequency.linearRampToValueAtTime(3100, t + 0.45);
+    whistle.frequency.linearRampToValueAtTime(2400, t + 0.75);
+    const env = c.createGain();
+    env.gain.setValueAtTime(0.0001, t + 0.25);
+    env.gain.exponentialRampToValueAtTime(0.12, t + 0.3);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    whistle.connect(env).connect(out);
+    whistle.start(t + 0.25);
+    whistle.stop(t + 0.85);
+    for (let i = 0; i < 48; i++) {
+      const when = t + 0.05 + Math.pow(Math.random(), 1.4) * 2.1;
+      burst(c, out, when, { freq: 1400 * vary(0.3), q: 1.2, gain: 0.4 * vary(0.4), decay: 0.03 });
+    }
   } else {
     voices(c, out, t, { from: [700, 1150], to: [640, 1050], peak: 0.15, length: 1.7, gain: 0.7 });
     // Applause: claps scattered over a second and a half, thinning out.
@@ -304,4 +323,199 @@ export function playChime() {
   [880, 1320, 1760, 2640].forEach((freq, i) => {
     ring(c, out, t + i * 0.09, { freq, drop: 0.998, gain: 0.5 / (i + 1), decay: 2.2 - i * 0.3 });
   });
+}
+
+/** A tone that slides from `from` to `to` hertz over `length` seconds, swelling in and dying away. */
+function sweep(
+  c: AudioContext,
+  out: AudioNode,
+  at: number,
+  { from, to, length, gain, type = "sine", attack = 0.01 }: { from: number; to: number; length: number; gain: number; type?: OscillatorType; attack?: number },
+) {
+  const osc = c.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, at);
+  osc.frequency.exponentialRampToValueAtTime(to, at + length);
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(gain, at + attack);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(env).connect(out);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+/** Noise through a filter whose frequency slides from `from` to `to`: a whoosh, a gust. */
+function whoosh(
+  c: AudioContext,
+  out: AudioNode,
+  at: number,
+  { from, to, length, gain, q = 1.2, type = "bandpass" }: { from: number; to: number; length: number; gain: number; q?: number; type?: BiquadFilterType },
+) {
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, at);
+  f.frequency.exponentialRampToValueAtTime(to, at + length);
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(gain, at + length * 0.3);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  src.connect(f).connect(env).connect(out);
+  src.start(at, Math.random() * 0.4);
+  src.stop(at + length + 0.05);
+}
+
+/** The power shots, as the sounds know them. */
+export type PowerSound = "thunder" | "rocket" | "ghost" | "post" | "meteor" | "blink" | "split" | "erne" | "tweener" | "duo";
+
+/**
+ * A power shot struck: each has its own sound on top of the hit. Thunder cracks, the rocket
+ * roars off, the ghost whispers, the post shot whistles round in the wind, the meteor screams
+ * up, the blink zaps, the split rings three times, the Erne and the tweener swish, and the team-up
+ * strikes a chord.
+ */
+export function playPowerShot(kind: PowerSound, pan = 0, volume = 1) {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.005;
+  const out = bus(c, 0.7 * volume, pan, 40);
+  // Every one hits harder than a hit: a deep thump under it.
+  ring(c, out, t, { freq: 140, drop: 0.5, gain: 0.9, decay: 0.22 });
+  switch (kind) {
+    case "thunder":
+      burst(c, out, t, { freq: 3000, q: 0.7, gain: 1, decay: 0.08 });
+      rumble(c, out, t + 0.02, { type: "lowpass", freq: 180, gain: 0.9, decay: 1.2 });
+      break;
+    case "rocket":
+      whoosh(c, out, t, { from: 300, to: 3200, length: 0.6, gain: 0.8 });
+      rumble(c, out, t, { type: "lowpass", freq: 120, gain: 0.6, decay: 0.7 });
+      break;
+    case "ghost":
+      whoosh(c, out, t, { from: 1800, to: 900, length: 1.1, gain: 0.35, q: 6 });
+      sweep(c, out, t, { from: 660, to: 520, length: 1.2, gain: 0.12, attack: 0.15 });
+      sweep(c, out, t, { from: 668, to: 526, length: 1.2, gain: 0.12, attack: 0.15 });
+      break;
+    case "post":
+      whoosh(c, out, t, { from: 500, to: 1800, length: 0.8, gain: 0.5, q: 2 });
+      sweep(c, out, t + 0.05, { from: 1400, to: 2100, length: 0.5, gain: 0.08 });
+      break;
+    case "meteor":
+      sweep(c, out, t, { from: 600, to: 2600, length: 0.7, gain: 0.14, type: "triangle" });
+      whoosh(c, out, t, { from: 400, to: 2400, length: 0.8, gain: 0.6 });
+      break;
+    case "blink":
+      sweep(c, out, t, { from: 300, to: 2800, length: 0.12, gain: 0.25, type: "square" });
+      break;
+    case "split":
+      [0, 0.07, 0.14].forEach((d, i) => ring(c, out, t + d, { freq: 1320 * (1 + i * 0.26), drop: 0.98, gain: 0.25, decay: 0.5 }));
+      whoosh(c, out, t, { from: 900, to: 2600, length: 0.5, gain: 0.4 });
+      break;
+    case "erne":
+    case "tweener":
+      whoosh(c, out, t - 0.004, { from: kind === "erne" ? 600 : 1200, to: kind === "erne" ? 2400 : 500, length: 0.45, gain: 0.7 });
+      burst(c, out, t, { freq: 2600, q: 1, gain: 0.8, decay: 0.04 });
+      break;
+    case "duo":
+      // Two paddles at once, and a power chord under them.
+      burst(c, out, t, { freq: 4000, q: 1.4, gain: 1, decay: 0.02 });
+      burst(c, out, t + 0.03, { freq: 3400, q: 1.4, gain: 0.9, decay: 0.02 });
+      [110, 165, 220].forEach((f) => sweep(c, out, t, { from: f, to: f * 0.98, length: 0.9, gain: 0.16, type: "sawtooth" }));
+      whoosh(c, out, t, { from: 300, to: 3000, length: 0.6, gain: 0.6 });
+      break;
+  }
+}
+
+/** A power shot coming down: the thunderclap, the meteor's crash, a boom, or for the soft ones a sigh. */
+export function playPowerLand(kind: PowerSound, pan = 0, volume = 1) {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.005;
+  const out = bus(c, 0.75 * volume, pan, 30);
+  switch (kind) {
+    case "thunder":
+      burst(c, out, t, { freq: 2200, q: 0.5, gain: 1, decay: 0.12 });
+      rumble(c, out, t + 0.04, { type: "lowpass", freq: 140, gain: 1, decay: 2.2 });
+      rumble(c, out, t + 0.5, { type: "lowpass", freq: 90, gain: 0.7, decay: 1.6 });
+      break;
+    case "meteor":
+      ring(c, out, t, { freq: 90, drop: 0.4, gain: 1, decay: 0.6 });
+      rumble(c, out, t, { type: "lowpass", freq: 220, gain: 1, decay: 1.4 });
+      for (let i = 0; i < 10; i++) burst(c, out, t + 0.05 + Math.random() * 0.5, { freq: 1800 * vary(0.4), q: 2, gain: 0.25, decay: 0.03 });
+      break;
+    case "rocket":
+    case "duo":
+    case "erne":
+      ring(c, out, t, { freq: 110, drop: 0.45, gain: 0.9, decay: 0.4 });
+      rumble(c, out, t, { type: "lowpass", freq: 260, gain: 0.7, decay: 0.7 });
+      break;
+    case "ghost":
+      whoosh(c, out, t, { from: 1200, to: 500, length: 0.9, gain: 0.25, q: 5 });
+      break;
+    default:
+      ring(c, out, t, { freq: 160, drop: 0.5, gain: 0.7, decay: 0.3 });
+      burst(c, out, t, { freq: 1600, q: 1, gain: 0.4, decay: 0.05 });
+  }
+}
+
+/** The blink: the ball gone with a zap, back with another. */
+export function playWarp(pan = 0) {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.005;
+  const out = bus(c, 0.5, pan, 200);
+  sweep(c, out, t, { from: 2600, to: 400, length: 0.09, gain: 0.3, type: "square" });
+  sweep(c, out, t + 0.1, { from: 400, to: 3200, length: 0.1, gain: 0.3, type: "square" });
+}
+
+/** The meter full: a bright chord rising, the moment a power shot is ready. */
+export function playCharged() {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  const out = bus(c, 0.35, 0, 200);
+  [523, 659, 784, 1047].forEach((freq, i) => ring(c, out, t + i * 0.06, { freq, drop: 1.0, gain: 0.45, decay: 0.7 - i * 0.08, type: "triangle" }));
+}
+
+let hum: { stop: () => void } | null = null;
+
+/** A low hum under everything while the meter is full, fading in and out. */
+export function chargeHum(on: boolean) {
+  if (!on) {
+    hum?.stop();
+    hum = null;
+    return;
+  }
+  if (hum) return;
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.05, t + 0.6);
+  const low = c.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.value = 420;
+  low.connect(gain).connect(c.destination);
+  // Two tones a hair apart beat slowly against each other: a throb.
+  const oscs = [110, 110.8, 220.5].map((f) => {
+    const o = c.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = f;
+    o.connect(low);
+    o.start(t);
+    return o;
+  });
+  hum = {
+    stop: () => {
+      const now = c.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      oscs.forEach((o) => o.stop(now + 0.3));
+    },
+  };
 }

@@ -27,6 +27,19 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-12",
+    items: [
+      {
+        zh: "新增韓文版：3D 教學、規則卡和手指匹克都能用韓文看，右上角的語言選單選「한국어」就行。",
+        en: "PickleFun now speaks Korean: the 3D lessons, the rules card and Finger Pickle are all in Korean. Pick 한국어 from the language menu at the top right.",
+        ja: "韓国語に対応しました。3Dレッスン、ルールカード、フィンガーピックルを韓国語で見られます。右上の言語メニューから「한국어」を選んでください。",
+        vi: "PickleFun đã có tiếng Hàn: bài học 3D, thẻ luật và Finger Pickle đều có bản tiếng Hàn. Chọn 한국어 trong menu ngôn ngữ ở góc trên bên phải.",
+        es: "PickleFun ya habla coreano: las lecciones 3D, la tarjeta de reglas y Finger Pickle están en coreano. Elige 한국어 en el menú de idioma, arriba a la derecha.",
+        ko: "PickleFun이 한국어를 지원해요. 3D 레슨, 규칙 카드, 핑거 피클을 모두 한국어로 볼 수 있어요. 오른쪽 위 언어 메뉴에서 한국어를 고르세요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-11",
     shots: [
       {
@@ -37,6 +50,7 @@ export const CHANGELOG: ChangelogDay[] = [
           ja: "左上の PickleFun から、3Dレッスン、スコアボード、フィンガーピックルを切り替え",
           vi: "Nhấn PickleFun ở góc trên bên trái để chuyển giữa bài học 3D, bảng điểm và Finger Pickle",
           es: "Toca PickleFun arriba a la izquierda para cambiar entre las lecciones 3D, el marcador y Finger Pickle",
+          ko: "왼쪽 위 PickleFun을 눌러 3D 레슨, 점수판, 핑거 피클 사이를 전환",
         },
       },
       {
@@ -47,6 +61,7 @@ export const CHANGELOG: ChangelogDay[] = [
           ja: "フィンガーピックルのダブルス：ボールが向かう選手の足元が光り、その選手が打つ",
           vi: "Finger Pickle chế độ đôi: bóng đến ai thì người đó sáng vòng dưới chân và vung vợt",
           es: "Dobles de Finger Pickle: a quien vaya la pelota se le ilumina el suelo y golpea",
+          ko: "핑거 피클 복식: 공이 향하는 선수의 발밑이 빛나고, 그 선수가 스윙",
         },
       },
     ],
@@ -57,6 +72,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルに5つのチャレンジが加わりました。サーブ10本、ツーバウンドルール、サードショットドロップ、ディンク対決、キッチンライン守備です。サービスコート違い、ツーバウンド、キッチン内ボレーを本物のルールで判定し、各ステージ最大3つ星。終わったらそのルールの3Dレッスンへすぐ移れます。",
         vi: "Finger Pickle có thêm năm Thử thách: Giao 10 quả, Luật hai lần nảy, Cú thứ ba thả bóng, Đấu dink và Giữ vạch bếp. Trò chơi bắt lỗi theo luật thật (giao sai ô, hai lần nảy, vô lê trong bếp), mỗi màn tối đa ba sao, và chơi xong có thể mở ngay luật đó trong bài học 3D.",
         es: "Finger Pickle estrena cinco Desafíos: 10 saques, Doble bote, Dejada de tercer golpe, Duelo de dinks y Muro en la cocina. Se pitan las reglas de verdad (saque al cuadro equivocado, doble bote, volea en la cocina), cada uno da hasta tres estrellas y al terminar te lleva directo a esa regla en las lecciones 3D.",
+        ko: "핑거 피클에 챌린지 5개가 추가됐어요. 서브 10개, 더블 바운스, 서드 샷 드롭, 딩크 대결, 키친 라인 수비예요. 서비스 코트 실수, 더블 바운스, 키친 안 발리를 실제 규칙대로 판정하고, 스테이지마다 별을 최대 3개까지 받을 수 있어요. 끝나면 3D 레슨의 해당 규칙으로 바로 이동할 수 있어요.",
       },
       {
         zh: "手指匹克首頁改成兩個入口：「關卡挑戰」和「練習模式」，單打雙打和難度改在按「練習模式」後選；設定裡的場地排成一排，可以左右滑。在首頁的球場上用手指滑一滑，會畫出揮拍的軌跡。",
@@ -64,6 +80,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルのスタート画面は「チャレンジ」と「練習モード」の2つの入口になりました。シングルス・ダブルスと難易度は「練習モード」を押してから選びます。設定のコートは1列に並び、横にスワイプできます。スタート画面のコートを指でなぞると、スイングの軌跡が描かれます。",
         vi: "Màn hình đầu của Finger Pickle có hai lối vào: Thử thách và Luyện tập; chọn đánh đơn hay đôi và độ khó sau khi nhấn Luyện tập. Các sân trong Cài đặt nằm trên một hàng, vuốt ngang để xem. Vẽ ngón tay trên sân ở màn hình đầu sẽ để lại vệt vung vợt.",
         es: "La pantalla de inicio de Finger Pickle tiene dos entradas, Desafíos y Práctica; individuales o dobles y la dificultad se eligen después de tocar Práctica. Las pistas de los Ajustes van en una sola fila que se desliza de lado. Dibuja sobre la pista en la pantalla de inicio y tu dedo deja la estela del golpe.",
+        ko: "핑거 피클 시작 화면이 ‘챌린지’와 ‘연습 모드’ 두 가지 입구로 바뀌었어요. 단식·복식과 난이도는 ‘연습 모드’를 누른 뒤에 골라요. 설정의 코트는 한 줄로 놓여 있어 좌우로 스와이프할 수 있어요. 시작 화면의 코트를 손가락으로 그으면 스윙 궤적이 그려져요.",
       },
       {
         zh: "電腦版左上角的 PickleFun 可以點開，在 3D 教學、計分器和手指匹克之間切換；計分器和手指匹克也有了自己的圖示。",
@@ -71,6 +88,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "パソコンでは左上の PickleFun をクリックすると、3Dレッスン、スコアボード、フィンガーピックルを切り替えられます。スコアボードとフィンガーピックルにも専用のアイコンができました。",
         vi: "Trên máy tính, nhấp vào PickleFun ở góc trên bên trái để chuyển giữa bài học 3D, bảng điểm và Finger Pickle. Bảng điểm và Finger Pickle giờ cũng có biểu tượng riêng.",
         es: "En el ordenador, haz clic en PickleFun, en la esquina superior izquierda, para cambiar entre las lecciones en 3D, el marcador y Finger Pickle. El marcador y Finger Pickle ahora también tienen su propio icono.",
+        ko: "컴퓨터에서는 왼쪽 위의 PickleFun을 클릭하면 3D 레슨, 점수판, 핑거 피클 사이를 전환할 수 있어요. 점수판과 핑거 피클에도 전용 아이콘이 생겼어요.",
       },
       {
         zh: "選單打開和收起都有展開動畫；清單旁的英文改成滑鼠移上去才出現，手機上不顯示，讓畫面更清爽。",
@@ -78,6 +96,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "メニューの開閉がなめらかなアニメーションになりました。リストの英語表記はマウスを乗せたときだけ表示され、スマホでは表示しないので、すっきり読めます。",
         vi: "Các menu giờ mở ra và thu lại mượt mà. Phần tiếng Anh bên cạnh các mục trong danh sách chỉ hiện khi bạn rê chuột vào, và được ẩn trên điện thoại để danh sách gọn gàng hơn.",
         es: "Los menús ahora se despliegan y se recogen con suavidad. El inglés junto a los elementos de las listas aparece al pasar el ratón y no se muestra en el móvil, para que las listas se lean mejor.",
+        ko: "메뉴가 부드럽게 열리고 닫혀요. 목록 옆의 영어 표기는 마우스를 올렸을 때만 나타나고 휴대폰에서는 보이지 않아서, 더 깔끔하게 읽혀요.",
       },
       {
         zh: "手機上也能切換服務了：點左上角的圖示和名稱，從下方打開選單，在 3D 教學、計分器和手指匹克之間切換。語言選單在手機上也改從下方打開，拇指更好按。",
@@ -85,6 +104,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スマホでもサービスを切り替えられるようになりました。左上のアイコンと名前をタップすると下からメニューが開き、3Dレッスン、スコアボード、フィンガーピックルを行き来できます。言語メニューもスマホでは下から開くので、親指で押しやすくなりました。",
         vi: "Giờ bạn cũng có thể chuyển dịch vụ trên điện thoại: chạm vào biểu tượng và tên ở góc trên bên trái để mở menu từ phía dưới, chuyển giữa bài học 3D, bảng điểm và Finger Pickle. Menu ngôn ngữ trên điện thoại cũng mở từ phía dưới, dễ bấm bằng ngón cái hơn.",
         es: "Ahora también puedes cambiar de servicio en el móvil: toca el icono y el nombre de la esquina superior izquierda para abrir un menú desde abajo y moverte entre las lecciones en 3D, el marcador y Finger Pickle. En el móvil, el menú de idiomas también se abre desde abajo, al alcance del pulgar.",
+        ko: "휴대폰에서도 서비스를 전환할 수 있어요. 왼쪽 위의 아이콘과 이름을 탭하면 아래에서 메뉴가 열리고, 3D 레슨, 점수판, 핑거 피클을 오갈 수 있어요. 휴대폰에서는 언어 메뉴도 아래에서 열려 엄지로 누르기 편해요.",
       },
       {
         zh: "「更多」選單變精簡了：計分器和手指匹克改從左上角切換。",
@@ -92,6 +112,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "「その他」メニューがすっきりしました。スコアボードとフィンガーピックルは左上から切り替えます。",
         vi: "Menu \"Thêm\" gọn hơn: bảng điểm và Finger Pickle giờ được chuyển từ góc trên bên trái.",
         es: "El menú «Más» es más corto: el marcador y Finger Pickle ahora se cambian desde la esquina superior izquierda.",
+        ko: "‘더 보기’ 메뉴가 간결해졌어요. 점수판과 핑거 피클은 이제 왼쪽 위에서 전환해요.",
       },
       {
         zh: "計分器的輪流打多了「交流」：每場換人搭檔，打最少的人先上，最多可以同時開 4 面場，每面場各自記分。原本的「贏的留下」也還在。",
@@ -99,6 +120,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スコアボードの交代制に「交流」が加わりました。毎試合ペアが入れ替わり、試合数の少ない人から先に入ります。最大4面を同時に回せて、コートごとにスコアをつけられます。これまでの「勝ち残り」も使えます。",
         vi: "Chế độ thay phiên trên bảng điểm có thêm kiểu giao lưu: mỗi trận đổi người đánh cặp, ai chơi ít nhất được vào trước, và có thể chạy tối đa 4 sân cùng lúc, mỗi sân tính điểm riêng. Kiểu thắng ở lại vẫn còn.",
         es: "Los turnos del marcador tienen un nuevo modo mixto: la pareja cambia en cada partido, entra primero quien menos ha jugado y se pueden llevar hasta 4 pistas a la vez, cada una con su propio marcador. El modo «el que gana se queda» sigue disponible.",
+        ko: "점수판 로테이션에 ‘교류’ 모드가 추가됐어요. 게임마다 파트너가 바뀌고, 경기 수가 가장 적은 사람이 먼저 들어가요. 최대 4면을 동시에 돌릴 수 있고 코트마다 점수를 따로 기록해요. 기존의 ‘승자 잔류’도 그대로 쓸 수 있어요.",
       },
       {
         zh: "輪流打可以幫每個人標程度（新手、中等、強），排場時會盡量讓程度接近的人同場、兩隊實力平均。常打的球友會記在手機裡，下次直接點名字加進來。",
@@ -106,6 +128,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "交代制では、一人ひとりにレベル（初心者・中級・上級）をつけられます。レベルの近い人同士が同じコートになり、両チームの実力がそろうように組み合わせます。よく一緒に打つ仲間はスマホに保存され、次回は名前をタップするだけで追加できます。",
         vi: "Khi thay phiên, bạn có thể gắn trình độ cho từng người (mới chơi, trung bình, mạnh), và các trận được xếp để người cùng trình độ gặp nhau, hai đội cân sức. Những người hay chơi cùng được lưu trên điện thoại, lần sau chỉ cần chạm vào tên.",
         es: "En los turnos puedes marcar el nivel de cada jugador (principiante, medio o fuerte), y los partidos se arman para que se enfrenten jugadores de nivel parecido y los dos equipos queden igualados. Tus compañeros habituales se guardan en el móvil, así que la próxima vez basta con tocar su nombre.",
+        ko: "로테이션에서는 사람마다 실력(초보·중급·상급)을 표시할 수 있어요. 실력이 비슷한 사람끼리 같은 코트에 서고, 두 팀 전력이 고르게 맞도록 짝을 지어요. 자주 함께 치는 멤버는 휴대폰에 저장돼서 다음에는 이름만 탭하면 바로 추가돼요.",
       },
       {
         zh: "手指匹克有英文、日文、越南文和西班牙文了，分享的成績卡也跟著換語言；會用你在網站上選的語言打開。",
@@ -113,6 +136,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルが英語、日本語、ベトナム語、スペイン語に対応しました。シェアするスコアカードも同じ言語になり、サイトで選んだ言語で開きます。",
         vi: "Finger Pickle giờ có tiếng Anh, tiếng Nhật, tiếng Việt và tiếng Tây Ban Nha, cả thẻ kết quả cũng đổi theo, và mở bằng ngôn ngữ bạn đã chọn trên trang.",
         es: "Finger Pickle ya está en inglés, japonés, vietnamita y español, también la tarjeta de resultados, y se abre en el idioma que elegiste en la web.",
+        ko: "핑거 피클이 영어, 일본어, 베트남어, 스페인어를 지원해요. 공유하는 점수 카드도 같은 언어로 바뀌고, 사이트에서 고른 언어로 열려요.",
       },
       {
         zh: "手機橫拿時，左上角也能切換服務。",
@@ -120,6 +144,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スマホを横向きにしても、左上からサービスを切り替えられます。",
         vi: "Khi cầm điện thoại nằm ngang, bạn vẫn chuyển dịch vụ được ở góc trên bên trái.",
         es: "Con el móvil en horizontal, el selector de servicios también se queda en la esquina superior izquierda.",
+        ko: "휴대폰을 가로로 들어도 왼쪽 위에서 서비스를 전환할 수 있어요.",
       },
       {
         zh: "計分器右上角多了「⋯」選單：看每位球友的戰績、最近的比賽、常打的球友、備份資料、報分語音、加到主畫面，還有 3D 計分教學。輪流打的每一晚打完也會留下紀錄，算進戰績。",
@@ -127,6 +152,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スコアボードの右上に「⋯」メニューができました：プレーヤーごとの戦績、最近の試合、いつものメンバー、バックアップ、スコアの読み上げ、ホーム画面に追加、3Dのスコアレッスン。ローテーションの夜も終わると記録に残り、戦績に数えられます。",
         vi: "Bảng điểm có menu ⋯ ở góc trên bên phải: thành tích từng người, các trận gần đây, bạn chơi quen, sao lưu, đọc điểm bằng giọng nói, thêm vào màn hình chính và bài học tính điểm 3D. Mỗi buổi chơi xoay vòng cũng được lưu lại khi kết thúc và tính vào thành tích.",
         es: "El marcador tiene un menú ⋯ arriba a la derecha: el historial de cada jugador, los partidos recientes, los jugadores habituales, copia de seguridad, el marcador en voz alta, añadir a la pantalla de inicio y la lección de puntuación en 3D. Cada noche de rotación se guarda al terminar y cuenta para el historial.",
+        ko: "점수판 오른쪽 위에 ‘⋯’ 메뉴가 생겼어요. 선수별 전적, 최근 경기, 자주 치는 멤버, 백업, 스코어 콜 음성, 홈 화면에 추가, 3D 점수 레슨까지 들어 있어요. 로테이션도 그날 밤이 끝나면 기록으로 남고 전적에 반영돼요.",
       },
       {
         zh: "比賽結果、今晚的輪流打排名和整季戰績，都可以做成一張圖分享出去。",
@@ -134,6 +160,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "試合の結果、今夜のローテーションの順位、シーズンの戦績を、1枚の画像にしてシェアできます。",
         vi: "Có thể chia sẻ kết quả trận đấu, bảng xếp hạng buổi chơi xoay vòng tối nay hoặc thành tích cả mùa dưới dạng một bức ảnh.",
         es: "Comparte un partido terminado, la tabla de la rotación de esta noche o el historial de la temporada como una imagen.",
+        ko: "경기 결과, 오늘 밤 로테이션 순위, 시즌 전적을 이미지 한 장으로 만들어 공유할 수 있어요.",
       },
       {
         zh: "計分器的資料可以備份成檔案，換手機時再加回來，不會重複也不會弄丟。",
@@ -141,6 +168,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スコアボードのデータをファイルにバックアップし、機種変更のときに戻せます。重複も消失もありません。",
         vi: "Sao lưu dữ liệu bảng điểm thành tệp và thêm lại khi đổi điện thoại, không bị mất hay trùng lặp.",
         es: "Haz una copia de seguridad de los datos del marcador en un archivo y recupérala en otro móvil, sin perder ni duplicar nada.",
+        ko: "점수판 데이터를 파일로 백업해 두었다가 휴대폰을 바꿀 때 다시 불러올 수 있어요. 중복되거나 사라지는 일은 없어요.",
       },
       {
         zh: "手機上的彈窗都改從下方滑出，按鈕排在底部、一樣寬，拇指好按；關掉時也有收起動畫。",
@@ -148,6 +176,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スマホではポップアップがすべて下から出るようになり、ボタンは下に同じ幅で並んで親指で押しやすくなりました。閉じるときもアニメーションします。",
         vi: "Trên điện thoại, mọi cửa sổ bật lên giờ trượt lên từ phía dưới, các nút nằm ở đáy và rộng bằng nhau để ngón cái dễ bấm, và trượt xuống khi đóng.",
         es: "En el móvil, todas las ventanas emergentes salen desde abajo, con botones del mismo ancho al pie, donde llega el pulgar, y se recogen al cerrarse.",
+        ko: "휴대폰에서는 모든 팝업이 아래에서 올라오고, 버튼은 아래쪽에 같은 너비로 놓여 엄지로 누르기 편해요. 닫을 때도 부드럽게 내려가요.",
       },
       {
         zh: "手指匹克的雙打改成你一個人打兩個：球往誰去，誰腳下就亮圈、換他揮拍，鏡頭也會稍微轉過去。玩法提示在每種語言都完整顯示，不會被切掉。",
@@ -155,6 +184,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルのダブルスは、自分側の2人をどちらもあなたが操作するようになりました。ボールが向かう選手の足元が光り、その選手が打ちます。カメラも少しそちらを向きます。スタート画面のヒントは、どの言語でも最後まで表示されます。",
         vi: "Ở chế độ đôi của Finger Pickle, giờ bạn điều khiển cả hai người bên mình: bóng đến ai thì người đó sáng vòng dưới chân và vung vợt, góc nhìn cũng xoay nhẹ về phía đó. Mẹo trên màn hình bắt đầu giờ hiện đầy đủ ở mọi ngôn ngữ.",
         es: "En los dobles de Finger Pickle ahora controlas a los dos jugadores de tu lado: a quien vaya la pelota se le ilumina un anillo a los pies y golpea, y la cámara gira un poco hacia él. Los consejos de la pantalla de inicio se ven completos en todos los idiomas.",
+        ko: "핑거 피클 복식에서는 이제 내 쪽 선수 두 명을 모두 직접 조작해요. 공이 향하는 선수의 발밑에 빛나는 링이 생기고 그 선수가 스윙하며, 카메라도 살짝 그쪽으로 돌아가요. 시작 화면의 팁은 어느 언어에서든 잘리지 않고 끝까지 보여요.",
       },
       {
         zh: "更新日誌有圖了：重點改動會附一張截圖，一眼看出改了什麼。",
@@ -162,6 +192,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "更新履歴に画像が付きました。大きな変更にはスクリーンショットが付くので、何が変わったかがひと目でわかります。",
         vi: "Mục Có gì mới giờ có hình: những thay đổi lớn đi kèm ảnh chụp màn hình để bạn thấy ngay điều gì đã thay đổi.",
         es: "Las novedades ahora tienen imágenes: los cambios más importantes vienen con una captura, para ver de un vistazo qué ha cambiado.",
+        ko: "새로운 소식에 이미지가 생겼어요. 큰 변경 사항에는 스크린샷이 붙어서 무엇이 바뀌었는지 한눈에 알 수 있어요.",
       },
       {
         zh: "手機上一次只出現一張面板：打開選單或彈窗時，下面的課程面板先收下去，關掉後再回到原本的位置；從選單打開的頁面關掉後會回到選單。面板打開時整個畫面一起變暗，連上方的按鈕也是，只有面板留在最上面，字看得更清楚。",
@@ -169,6 +200,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スマホではパネルが一度に一枚だけ表示されます。メニューやポップアップを開くとレッスンのパネルが下にしまわれ、閉じると元の状態で戻ります。メニューから開いた画面を閉じるとメニューに戻ります。パネルを開くと、上のボタンも含めて画面全体が暗くなり、パネルだけが浮かび上がって読みやすくなります。",
         vi: "Trên điện thoại, mỗi lần chỉ hiện một bảng: khi mở menu hay cửa sổ, bảng bài học sẽ thu xuống, đóng lại thì bảng trở về đúng như cũ. Những gì mở từ menu sẽ đưa bạn quay lại menu đó khi đóng. Khi bảng mở, toàn bộ màn hình phía sau tối lại, kể cả các nút ở trên cùng, để chỉ bảng nổi bật và dễ đọc.",
         es: "En el móvil se ve un solo panel a la vez: al abrir un menú o una ventana, el panel de la lección se esconde abajo y vuelve tal como estaba al cerrarla. Lo que abres desde un menú te devuelve a ese menú al cerrarlo. Con un panel abierto, toda la pantalla se oscurece detrás, también los botones de arriba, para que solo destaque el panel.",
+        ko: "휴대폰에서는 패널이 한 번에 하나만 보여요. 메뉴나 팝업을 열면 레슨 패널이 아래로 내려가고, 닫으면 원래 상태로 돌아와요. 메뉴에서 연 화면을 닫으면 그 메뉴로 돌아가요. 패널이 열려 있으면 위쪽 버튼까지 포함해 화면 전체가 어두워져서 패널만 또렷하게 보여요.",
       },
       {
         zh: "左上角的選單多了「學匹克球」文章，文章頁左上角也能切換回 3D 教學、計分器和手指匹克；規則術語速查移到文章列表最下面。",
@@ -176,6 +208,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "左上のメニューに記事が加わり、記事のページからも左上で3Dレッスン、スコアボード、フィンガーピックルに切り替えられます。「ルールと用語」は記事一覧のいちばん下に移りました。",
         vi: "Menu ở góc trên bên trái giờ có thêm các bài viết, và trang bài viết cũng có menu này để quay lại bài học 3D, bảng điểm và Finger Pickle. Mục Luật và thuật ngữ được chuyển xuống cuối danh sách bài viết.",
         es: "El selector de la esquina superior izquierda ahora incluye los artículos, y las páginas de artículos tienen el mismo selector para volver a las lecciones en 3D, el marcador y Finger Pickle. Reglas y términos pasa al final de la lista de artículos.",
+        ko: "왼쪽 위 메뉴에 글이 추가됐고, 글 페이지에서도 왼쪽 위에서 3D 레슨, 점수판, 핑거 피클로 전환할 수 있어요. ‘규칙과 용어’는 글 목록 맨 아래로 옮겼어요.",
       },
       {
         zh: "計分器的「開始比賽」和「開始輪流」按鈕固定在畫面底部，名單再長也不用捲到最下面才按得到。",
@@ -183,6 +216,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スコアボードの「試合開始」と「ローテーション開始」のボタンが画面下に固定され、名簿が長くてもスクロールせずに押せます。",
         vi: "Nút Bắt đầu trận và Bắt đầu xoay vòng của bảng điểm giờ luôn nằm ở cuối màn hình, danh sách người chơi dài đến đâu cũng không phải cuộn xuống mới bấm được.",
         es: "Los botones Empezar partido y Empezar rotación del marcador se quedan en la parte inferior de la pantalla, así que una lista larga de jugadores nunca los deja fuera de alcance.",
+        ko: "점수판의 ‘경기 시작’과 ‘로테이션 시작’ 버튼이 화면 아래에 고정돼서, 명단이 길어도 스크롤하지 않고 바로 누를 수 있어요.",
       },
       {
         zh: "可以請作者喝杯咖啡了：從「⋯」選單、看完全部課程後，或計分器的比賽結果打開，用台幣、日圓或美元刷卡；繁中頁面也能用街口支付，簡中頁面能用微信支付。",
@@ -190,6 +224,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "作者にコーヒーをおごれるようになりました。「⋯」メニュー、全レッスン修了後、スコアボードの試合結果から開き、台湾ドル・円・米ドルのカードで支払えます。繁体字中国語のページでは JKoPay、簡体字中国語のページでは WeChat Pay も使えます。",
         vi: "Giờ bạn có thể mời tác giả một ly cà phê: từ menu ⋯, sau khi học xong mọi bài, hoặc từ kết quả trận trên bảng điểm. Thanh toán bằng thẻ với Đài tệ, yên hoặc đô la Mỹ; trang tiếng Trung phồn thể còn nhận JKoPay, trang tiếng Trung giản thể nhận WeChat Pay.",
         es: "Ya puedes invitar al autor a un café: desde el menú ⋯, al terminar todas las lecciones o desde el resultado de un partido en el marcador. Paga con tarjeta en NT$, yenes o US$; las páginas en chino tradicional también aceptan JKoPay y las de chino simplificado, WeChat Pay.",
+        ko: "이제 만든 사람에게 커피 한 잔 후원할 수 있어요. ‘⋯’ 메뉴, 모든 레슨을 마친 뒤, 또는 점수판의 경기 결과에서 열 수 있고, 대만 달러·엔·미국 달러로 카드 결제할 수 있어요. 번체 중국어 페이지에서는 JKoPay, 간체 중국어 페이지에서는 WeChat Pay도 쓸 수 있어요.",
       },
       {
         zh: "把網站連結貼到聊天軟體時，預覽圖會用你的語言寫出頁面名稱：首頁、每篇文章、規則卡、計分器和手指匹克都有自己的圖。",
@@ -197,6 +232,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "チャットアプリにリンクを貼ると、プレビュー画像にページ名があなたの言語で入ります。トップ、各記事、ルールカード、スコアボード、フィンガーピックルにそれぞれ専用の画像があります。",
         vi: "Khi bạn dán liên kết vào ứng dụng chat, ảnh xem trước sẽ ghi tên trang bằng ngôn ngữ của bạn: trang chủ, từng bài viết, thẻ luật, bảng điểm và Finger Pickle đều có ảnh riêng.",
         es: "Al pegar un enlace en una app de chat, la imagen de vista previa nombra la página en tu idioma: la portada, cada artículo, la tarjeta de reglas, el marcador y Finger Pickle tienen la suya.",
+        ko: "채팅 앱에 링크를 붙여 넣으면 미리보기 이미지에 페이지 이름이 내 언어로 들어가요. 홈, 각 글, 규칙 카드, 점수판, 핑거 피클마다 전용 이미지가 있어요.",
       },
       {
         zh: "白底的文章和規則卡頁面，左上角的切換選單改成白底配色，看得更清楚；規則卡也能從左上角切換到其他服務。",
@@ -204,6 +240,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "白い背景の記事とルールカードのページでは、左上の切り替えメニューが明るい配色になり見やすくなりました。ルールカードからも左上で他のサービスへ切り替えられます。",
         vi: "Trên các trang bài viết và thẻ luật nền trắng, menu chuyển dịch vụ ở góc trên bên trái giờ có màu sáng dễ nhìn, và thẻ luật cũng chuyển sang các dịch vụ khác từ đó được.",
         es: "En las páginas blancas de artículos y de la tarjeta de reglas, el selector de la esquina superior izquierda usa ahora colores claros que se leen mejor, y desde la tarjeta de reglas también puedes cambiar a los otros servicios.",
+        ko: "흰 배경의 글과 규칙 카드 페이지에서는 왼쪽 위 전환 메뉴가 밝은 색으로 바뀌어 더 잘 보여요. 규칙 카드에서도 왼쪽 위에서 다른 서비스로 전환할 수 있어요.",
       },
       {
         zh: "手指匹克的鏡頭會跟著斜球轉過去：接球的人被拉到邊線外時，人和擊球點都留在畫面裡，雙打時也更靠向要擊球的那一位。",
@@ -211,6 +248,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルのカメラが角度のある球を追うようになりました。サイドラインの外へ振られても、選手と打点が画面に残り、ダブルスでは打つ選手のほうへより大きく向きます。",
         vi: "Camera của Finger Pickle giờ xoay theo bóng chéo góc: khi người chơi bị kéo ra ngoài đường biên, cả người và điểm đánh vẫn nằm trong màn hình, và khi đánh đôi, góc nhìn nghiêng nhiều hơn về phía người sắp đánh.",
         es: "La cámara de Finger Pickle ahora gira tras una bola abierta: cuando saca al jugador más allá de la línea lateral, él y el punto de golpe siguen en pantalla, y en dobles la vista se inclina más hacia quien va a golpear.",
+        ko: "핑거 피클 카메라가 각도 깊은 공을 따라 돌아가요. 사이드라인 밖으로 끌려 나가도 선수와 타점이 화면 안에 남고, 복식에서는 칠 선수 쪽으로 더 많이 향해요.",
       },
       {
         zh: "在 iPhone 的 Safari 或加到主畫面的 App 裡，打開的面板不會再整張被框起來，點到空白處也不會閃灰底。",
@@ -218,6 +256,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "iPhone の Safari やホーム画面に追加したアプリで、開いたパネル全体に枠が付いたり、空白をタップして灰色に光ったりしなくなりました。",
         vi: "Trên Safari của iPhone hoặc ứng dụng thêm vào màn hình chính, bảng đang mở không còn bị viền quanh, và chạm vào chỗ trống cũng không còn nháy màu xám.",
         es: "En Safari del iPhone, o en la app añadida a la pantalla de inicio, un panel abierto ya no aparece recuadrado entero ni parpadea en gris al tocar su espacio vacío.",
+        ko: "iPhone의 Safari나 홈 화면에 추가한 앱에서, 열린 패널 전체에 테두리가 생기거나 빈 곳을 탭할 때 회색으로 깜빡이지 않아요.",
       },
       {
         zh: "手指匹克的關卡挑戰固定是一對一的單打：練習模式選了雙打，關卡裡也不會多出隊友。",
@@ -225,6 +264,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルのチャレンジは常に1対1のシングルスです。練習モードでダブルスを選んでも、チャレンジにパートナーは出てきません。",
         vi: "Các thử thách của Finger Pickle luôn là đánh đơn một chọi một: chọn đánh đôi khi luyện tập sẽ không còn mang đồng đội vào thử thách.",
         es: "Los desafíos de Finger Pickle son siempre individuales, uno contra uno: elegir dobles en la práctica ya no mete a un compañero en ellos.",
+        ko: "핑거 피클 챌린지는 항상 1대1 단식이에요. 연습 모드에서 복식을 골라도 챌린지에는 파트너가 나오지 않아요.",
       },
     ],
   },
@@ -239,6 +279,7 @@ export const CHANGELOG: ChangelogDay[] = [
           ja: "新しいゲーム「フィンガーピックル」：指でスワイプしてボールを打ち返す",
           vi: "Trò chơi mới Finger Pickle: vuốt ngón tay để đánh bóng trở lại",
           es: "Nuevo juego, Finger Pickle: desliza el dedo para devolver la bola",
+          ko: "새 게임 ‘핑거 피클’: 손가락으로 스와이프해 공을 받아치기",
         },
       },
       {
@@ -249,6 +290,7 @@ export const CHANGELOG: ChangelogDay[] = [
           ja: "右上の言語ボタンから、6つの言語を選べます",
           vi: "Nút ngôn ngữ ở góc trên bên phải: chọn một trong sáu ngôn ngữ",
           es: "El botón de idioma, arriba a la derecha: seis idiomas para elegir",
+          ko: "오른쪽 위 언어 버튼에서 6개 언어를 고를 수 있어요",
         },
       },
     ],
@@ -259,6 +301,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "新ゲーム「フィンガーピックル」：指でスワイプしてボールを打ち返します。長くスワイプするほど深く、速くスワイプするほどフラットな球になります。シングルスとダブルス、かんたんからむずかしいまで3段階の難易度があり、5つのコートすべてで遊べて、オフラインでもプレイできます。",
         vi: "Trò chơi mới Finger Pickle: vuốt ngón tay để đánh bóng trở lại, vuốt càng dài bóng càng sâu, vuốt càng nhanh bóng càng thẳng. Có đánh đơn và đánh đôi, ba mức độ từ dễ đến khó, chơi được ở cả năm sân và không cần mạng.",
         es: "Nuevo juego, Finger Pickle: desliza el dedo para devolver la pelota; cuanto más largo, más profunda, y cuanto más rápido, más plana. Individuales o dobles, tres niveles de dificultad de fácil a difícil, las cinco pistas, y funciona sin conexión.",
+        ko: "새 게임 ‘핑거 피클’: 손가락으로 스와이프해 공을 받아쳐요. 길게 그을수록 깊게, 빠르게 그을수록 더 플랫하게 날아가요. 단식과 복식, 쉬움부터 어려움까지 3단계 난이도가 있고, 5개 코트 모두에서 즐길 수 있으며 오프라인에서도 플레이할 수 있어요.",
       },
       {
         zh: "網站有六種語言了：繁體中文、簡體中文、英文、日文、越南文和西班牙文。右上角的語言按鈕可以切換；第一次來會照你的瀏覽器語言打開，網址也帶著語言，分享出去對方看到的是同一種語言。",
@@ -266,6 +309,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "サイトが6つの言語に対応しました：繁体字中国語、簡体字中国語、英語、日本語、ベトナム語、スペイン語。右上の言語ボタンで切り替えられます。初めて開いたときはブラウザの言語で表示され、URLにも言語が入るので、共有したリンクも同じ言語で開きます。",
         vi: "Trang web giờ có sáu ngôn ngữ: tiếng Trung phồn thể, tiếng Trung giản thể, tiếng Anh, tiếng Nhật, tiếng Việt và tiếng Tây Ban Nha. Đổi ngôn ngữ bằng nút ở góc trên bên phải. Lần đầu vào, trang mở theo ngôn ngữ của trình duyệt, và địa chỉ trang mang theo ngôn ngữ nên liên kết bạn chia sẻ sẽ mở đúng ngôn ngữ đó.",
         es: "El sitio ya está en seis idiomas: chino tradicional y simplificado, inglés, japonés, vietnamita y español. Cámbialo con el botón de idioma, arriba a la derecha. La primera vez se abre en el idioma de tu navegador, y la dirección lleva el idioma, así que un enlace compartido se abre en el mismo.",
+        ko: "사이트가 6개 언어를 지원해요: 번체 중국어, 간체 중국어, 영어, 일본어, 베트남어, 스페인어. 오른쪽 위 언어 버튼으로 바꿀 수 있어요. 처음 방문하면 브라우저 언어로 열리고, 주소에도 언어가 담겨 있어서 공유한 링크도 같은 언어로 열려요.",
       },
       {
         zh: "手指匹克打完一局可以分享成績卡：球場照片、大比分、數據和 QR code，一鍵傳到 LINE、IG 或存圖。",
@@ -273,6 +317,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルの1ゲームが終わったら、スコアカードをシェアできます。コートの写真、大きなスコア、データ、QRコード入りで、ワンタップでLINEやInstagramに送ったり、画像として保存したりできます。",
         vi: "Chơi xong một ván Finger Pickle, bạn có thể chia sẻ thẻ kết quả gồm ảnh sân, tỷ số cỡ lớn, thông số và mã QR, gửi ngay lên LINE, IG hoặc lưu thành ảnh chỉ với một chạm.",
         es: "Al terminar una partida de Finger Pickle, puedes compartir una tarjeta con tu resultado: foto de la pista, el marcador en grande, estadísticas y un código QR. Envíala a LINE o IG con un toque, o guárdala como imagen.",
+        ko: "핑거 피클 한 게임이 끝나면 점수 카드를 공유할 수 있어요. 코트 사진, 큼직한 점수, 기록, QR 코드가 들어 있고, 탭 한 번으로 채팅이나 스토리에 보내거나 이미지로 저장할 수 있어요.",
       },
       {
         zh: "手指匹克每個場地都有自己的背景音樂，音樂和音效可以分開開關。",
@@ -280,6 +325,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルはコートごとに専用のBGMがあり、音楽と効果音は別々にオン／オフできます。",
         vi: "Mỗi sân trong Finger Pickle có nhạc nền riêng, và bạn có thể bật/tắt nhạc và hiệu ứng âm thanh riêng biệt.",
         es: "Cada pista de Finger Pickle tiene su propia música, y puedes activar o desactivar la música y los efectos de sonido por separado.",
+        ko: "핑거 피클은 코트마다 전용 배경 음악이 있고, 음악과 효과음을 따로 켜고 끌 수 있어요.",
       },
       {
         zh: "手指匹克的開始畫面後面，兩邊會自己對打給你看，偶爾放大招；玩法提示一行一行輪流出現。",
@@ -287,6 +333,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルのスタート画面の後ろで、両サイドが自動でラリーを見せてくれるようになりました。ときどき必殺ショットも出ます。遊び方のヒントは1行ずつ切り替わって表示されます。",
         vi: "Phía sau màn hình bắt đầu của Finger Pickle, hai bên giờ tự đánh qua lại cho bạn xem, thỉnh thoảng tung cú đánh đặc biệt; các mẹo cách chơi lần lượt hiện từng dòng.",
         es: "Detrás de la pantalla de inicio de Finger Pickle, los dos lados juegan ahora un peloteo solos, con algún golpe especial de vez en cuando, mientras los consejos de juego van apareciendo de uno en uno.",
+        ko: "핑거 피클 시작 화면 뒤에서 양쪽 선수가 알아서 랠리를 보여 줘요. 가끔 필살 샷도 터져요. 플레이 방법 팁은 한 줄씩 번갈아 나타나요.",
       },
       {
         zh: "在電腦上玩手指匹克：用滑鼠拖曳擊球，手感跟手機上手指一滑差不多；右上角有 QR code，掃了就能換到手機玩。",
@@ -294,6 +341,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "パソコンでもフィンガーピックルを快適に：マウスのドラッグで打ち返せて、スマホで指をスワイプするのと同じ感覚に調整しました。右上のQRコードを読み取れば、スマホでそのまま遊べます。",
         vi: "Chơi Finger Pickle trên máy tính: kéo chuột để đánh bóng, cảm giác gần giống vuốt ngón tay trên điện thoại; quét mã QR ở góc trên bên phải để chuyển sang chơi trên điện thoại.",
         es: "Finger Pickle en el ordenador: arrastra con el ratón para golpear, ajustado para que se sienta como deslizar el dedo en el móvil, y escanea el código QR de la esquina para seguir jugando en el móvil.",
+        ko: "컴퓨터에서 핑거 피클 즐기기: 마우스로 드래그해서 치면 휴대폰에서 손가락으로 스와이프하는 느낌과 거의 같아요. 오른쪽 위 QR 코드를 스캔하면 휴대폰으로 이어서 플레이할 수 있어요.",
       },
       {
         zh: "手指匹克的鏡頭會跟著比賽動：從你肩膀後面跟著跑，球飛來時往前靠，連續完美擊球越多鏡頭越低；放大招時跟著球飛，得分時繞到你身邊轉一圈。",
@@ -301,6 +349,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "フィンガーピックルのカメラが試合に合わせて動くようになりました。肩越しにあなたを追いかけ、ボールが飛んでくると前に寄り、パーフェクトが続くほど低くなります。必殺ショットではボールと一緒に飛び、得点するとあなたの周りをぐるっと回ります。",
         vi: "Camera trong Finger Pickle giờ chuyển động theo trận đấu: theo sau bạn từ phía sau vai, tiến lại gần khi bóng bay tới, và hạ thấp dần với mỗi cú đánh hoàn hảo liên tiếp. Khi tung cú đánh đặc biệt, camera bay theo bóng, còn khi ghi điểm thì xoay một vòng quanh bạn.",
         es: "La cámara de Finger Pickle ahora se mueve con el juego: te sigue por encima del hombro, se acerca cuando llega la pelota y baja un poco más con cada golpe perfecto seguido. Un golpe especial viaja junto a la pelota, y al ganar un punto la vista gira a tu alrededor.",
+        ko: "핑거 피클 카메라가 경기에 맞춰 움직여요. 어깨 너머로 나를 따라가고, 공이 날아오면 앞으로 다가가며, 퍼펙트 샷이 이어질수록 낮아져요. 필살 샷 때는 공과 함께 날아가고, 득점하면 내 주위를 한 바퀴 빙 돌아요.",
       },
       {
         zh: "新增即時計分器：打球時幫你記雙打比分，可以直接輸入最終比分，也有一個球場多人輪替的模式。",
@@ -308,6 +357,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "ライブスコアボードを追加：プレー中にダブルスのスコアを記録します。最終スコアを直接入力することもでき、1面のコートで大人数がローテーションするモードもあります。",
         vi: "Thêm bảng điểm trực tiếp: ghi điểm đánh đôi giúp bạn trong lúc chơi. Bạn có thể nhập thẳng tỷ số cuối cùng, và có chế độ cho nhiều người luân phiên trên một sân.",
         es: "Nuevo marcador en vivo: lleva la puntuación de dobles mientras juegas. Puedes escribir directamente el resultado final, y hay un modo para que un grupo se turne en una sola pista.",
+        ko: "실시간 점수판 추가: 경기하는 동안 복식 점수를 기록해 줘요. 최종 점수를 바로 입력할 수도 있고, 코트 하나에서 여러 명이 돌아가며 치는 모드도 있어요.",
       },
       {
         zh: "場景加入地標彩蛋：101 與雪梨港灣大橋的跨年煙火、東京鐵塔點燈、雪梨燈光節、滿月、鑽石富士、渡輪與電車鳴笛等。",
@@ -315,6 +365,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "シーンにランドマークの隠し要素を追加：台北101とシドニー・ハーバーブリッジの年越し花火、東京タワーのライトアップ、ビビッド・シドニー、満月、ダイヤモンド富士、フェリーや電車の汽笛など。",
         vi: "Thêm easter egg về địa danh vào bối cảnh: pháo hoa đêm giao thừa ở Taipei 101 và cầu Cảng Sydney, Tháp Tokyo lên đèn, lễ hội ánh sáng Vivid Sydney, trăng tròn, Fuji kim cương (Diamond Fuji), tiếng còi phà và tàu điện, và nhiều hơn nữa.",
         es: "Sorpresas ocultas (easter eggs) en los escenarios: fuegos artificiales de Año Nuevo en Taipei 101 y el puente de la bahía de Sídney, la Torre de Tokio iluminada, Vivid Sydney, la luna llena, el Fuji de diamante, bocinas de ferris y trenes, y más.",
+        ko: "장면에 랜드마크 이스터 에그 추가: 타이베이 101과 시드니 하버 브리지의 새해 불꽃놀이, 도쿄 타워 점등, 비비드 시드니, 보름달, 다이아몬드 후지, 페리와 전차 경적 등.",
       },
       {
         zh: "台北 101 與信義區天際線依照實景重建，夜晚會點燈，天空有星星和月亮。",
@@ -322,6 +373,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "台北101と信義エリアのスカイラインを実際の景色をもとに再現しました。夜はライトアップされ、空には星と月が出ます。",
         vi: "Tòa Taipei 101 và đường chân trời quận Tín Nghĩa (Xinyi) được dựng lại theo cảnh thật, lên đèn vào ban đêm, trên trời có sao và trăng.",
         es: "Taipei 101 y el horizonte de Xinyi, reconstruidos a partir de la realidad: se iluminan de noche, bajo las estrellas y la luna.",
+        ko: "타이베이 101과 신이 지구 스카이라인을 실제 모습대로 재현했어요. 밤에는 불이 켜지고 하늘에 별과 달이 떠요.",
       },
       {
         zh: "場景更生動：草地和樹隨風擺動、球網會被球打動、擊球揚起灰塵，地面與水面細節更真實。",
@@ -329,6 +381,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "シーンがより生き生きと：草や木が風に揺れ、ボールが当たるとネットが動き、ショットで土ぼこりが舞い上がります。地面や水面もよりリアルになりました。",
         vi: "Bối cảnh sinh động hơn: cỏ và cây đung đưa theo gió, lưới rung khi bóng chạm vào, cú đánh làm bụi bay lên, mặt đất và mặt nước chân thực hơn.",
         es: "Escenarios más vivos: la hierba y los árboles se mecen con el viento, la red se mueve cuando la golpea la pelota, los golpes levantan polvo, y el suelo y el agua se ven más reales.",
+        ko: "더 생생해진 장면: 풀과 나무가 바람에 흔들리고, 공이 맞으면 네트가 움직이고, 샷을 치면 먼지가 일어요. 바닥과 수면도 더 사실적이에요.",
       },
       {
         zh: "場景光影與材質大升級：球場有半霧面塗層反光、大樓玻璃帷幕會倒映天空、台北頂樓與雪梨廣場有雨後與石材倒影、東京與台北的照明燈打出光束。",
@@ -336,6 +389,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "光と質感を大幅にアップグレード：コートにはつや消しコーティングの反射、ビルのガラスカーテンウォールには空が映り、台北の屋上とシドニーの広場には雨上がりや石畳の映り込みが加わり、東京と台北の照明からは光の筋が伸びます。",
         vi: "Nâng cấp lớn về ánh sáng và chất liệu: mặt sân có lớp phủ bán mờ phản chiếu ánh sáng, mặt kính các tòa nhà phản chiếu bầu trời, sân thượng Đài Bắc và quảng trường Sydney phản chiếu như mặt đất sau mưa và đá mài bóng, đèn sân ở Tokyo và Đài Bắc chiếu thành những luồng sáng trong không khí ban đêm.",
         es: "Gran mejora de luz y materiales: las pistas tienen un brillo satinado, el cristal de los rascacielos refleja el cielo, la azotea de Taipéi y la explanada de Sídney reflejan las luces como suelo mojado y granito pulido, y los focos de Tokio y Taipéi proyectan haces de luz en el aire nocturno.",
+        ko: "빛과 재질 대폭 업그레이드: 코트에는 반무광 코팅 반사가 생기고, 빌딩 유리 외벽에는 하늘이 비치고, 타이베이 옥상과 시드니 광장에는 비 온 뒤의 물기와 돌바닥 반사가 더해지고, 도쿄와 타이베이의 조명에서는 빛줄기가 뻗어 나와요.",
       },
       {
         zh: "新北大都會公園的天空與三重大樓更有層次：分層的雲、飛機、遠山與更細緻的大樓；富士山加了雲，湖面有隨風流動的漣漪，逆光時樹葉會透光。",
@@ -343,6 +397,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "新北大都会公園の空と三重のビル群に奥行きを：重なり合う雲、飛行機、遠くの山並み、より細かなビル。富士山にも雲が加わり、湖面は風にさざ波が立ち、逆光では木の葉が透けて光ります。",
         vi: "Công viên Đô thị Tân Bắc có chiều sâu hơn: mây nhiều tầng, máy bay, núi xa và các tòa nhà chi tiết hơn. Núi Phú Sĩ cũng có thêm mây, mặt hồ gợn sóng theo gió, và lá cây ánh lên khi ngược sáng.",
         es: "Más profundidad en el Parque Metropolitano de Nuevo Taipéi: nubes en capas, aviones, montañas lejanas y edificios más detallados. El Fuji también tiene nubes, su lago se riza con la brisa y las hojas brillan a contraluz.",
+        ko: "신베이 메트로폴리탄 파크의 하늘과 싼충 빌딩이 더 입체적으로: 겹겹의 구름, 비행기, 먼 산, 더 섬세한 빌딩. 후지산에도 구름이 생기고, 호수에는 바람 따라 잔물결이 일며, 역광에서는 나뭇잎 사이로 빛이 비쳐요.",
       },
       {
         zh: "新增規則文章：雙彈跳、基本規則、計分、廚房、發球與犯規，各有 3D 球場短片示範，並依 2026 年最新規則撰寫。",
@@ -350,6 +405,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "ルール解説記事を追加（現在は中国語のみ）：ツーバウンドルール、基本ルール、スコアリング、キッチン、サーブ、フォルト。それぞれ3Dコートの短い動画つきで、2026年の最新ルールに沿って書かれています。",
         vi: "Thêm các bài viết về luật (hiện chỉ có tiếng Trung): luật hai lần nảy, luật cơ bản, cách tính điểm, khu bếp, giao bóng và lỗi, mỗi bài có video ngắn minh họa trên sân 3D và được viết theo luật mới nhất năm 2026.",
         es: "Nuevos artículos de reglas (por ahora solo en chino): la regla de los dos botes, lo básico, la puntuación, la cocina, el saque y las faltas, cada uno con vídeos cortos de la pista 3D y escritos según las reglas de 2026.",
+        ko: "규칙 글 추가(현재는 중국어만): 더블 바운스 룰, 기본 규칙, 점수 계산, 키친, 서브와 폴트. 글마다 3D 코트 짧은 영상이 있고, 2026년 최신 규칙에 맞춰 썼어요.",
       },
       {
         zh: "手機上的選單和章節列表改成從底部滑出，右上選單每一項都有圖示。",
@@ -357,6 +413,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スマホでは、メニューと章の一覧が画面の下からスライドして出てくるようになりました。右上のメニューは全項目にアイコンが付きました。",
         vi: "Trên điện thoại, menu và danh sách chương giờ trượt lên từ cạnh dưới màn hình, và mọi mục trong menu góc trên bên phải đều có biểu tượng.",
         es: "En teléfonos, los menús y la lista de capítulos se deslizan desde abajo, y cada opción del menú de arriba a la derecha tiene un icono.",
+        ko: "휴대폰에서는 메뉴와 챕터 목록이 아래에서 올라오고, 오른쪽 위 메뉴의 모든 항목에 아이콘이 생겼어요.",
       },
       {
         zh: "電腦上可以從面板右側的把手收合面板；切換場景時的過場畫面不再被面板擋住。",
@@ -364,6 +421,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "パソコンでは、パネル右側のハンドルからパネルを折りたためます。シーン切り替え時の画面がパネルに隠れなくなりました。",
         vi: "Trên máy tính, bạn có thể thu gọn bảng bằng tay nắm ở cạnh phải; màn hình chuyển cảnh không còn bị bảng che nữa.",
         es: "En la versión de escritorio, puedes plegar el panel con el tirador de su borde derecho; la pantalla de transición al cambiar de escenario ya no queda tapada por los paneles.",
+        ko: "컴퓨터에서는 패널 오른쪽의 손잡이로 패널을 접을 수 있어요. 장면을 바꿀 때 나오는 전환 화면이 더 이상 패널에 가려지지 않아요.",
       },
       {
         zh: "新的載入動畫：球像真的匹克球一樣彈幾下，最後被球拍一打，衝過畫面、從球洞穿進球場。",
@@ -371,6 +429,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "新しい読み込みアニメーション：ボールが本物のピックルボールのように弾み、最後にパドルで打たれてこちらへ飛んできます。そのままボールの穴をくぐってコートに入ります。",
         vi: "Hiệu ứng tải trang mới: quả bóng nảy như bóng pickleball thật, rồi bị vợt đánh lao thẳng về phía bạn, và bạn bay xuyên qua một lỗ trên bóng để vào sân.",
         es: "Nueva animación de carga: la pelota bota como una pelota de pickleball de verdad, una pala la golpea hacia ti y entras en la pista a través de uno de sus agujeros.",
+        ko: "새 로딩 애니메이션: 공이 진짜 피클볼처럼 몇 번 튀다가 패들에 맞아 화면 쪽으로 날아오고, 공 구멍을 통과해 코트로 들어가요.",
       },
       {
         zh: "第一次來的時候，會先讓你看清楚整座球場，再問你想做什麼；點一下球場，說明面板就會打開。",
@@ -378,6 +437,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "初めて訪れたときは、まずコート全体を見てから、何をしたいか聞かれるようになりました。コートをタップすると説明パネルが開きます。",
         vi: "Lần đầu ghé thăm, bạn sẽ được xem toàn bộ sân trước khi được hỏi muốn làm gì; chạm vào sân là bảng hướng dẫn sẽ mở ra.",
         es: "En tu primera visita ves primero toda la pista antes de que te preguntemos qué quieres hacer, y el panel de la lección se abre en cuanto tocas la pista.",
+        ko: "처음 방문하면 먼저 코트 전체를 보여 준 다음 무엇을 하고 싶은지 물어봐요. 코트를 탭하면 설명 패널이 열려요.",
       },
     ],
   },
@@ -392,6 +452,7 @@ export const CHANGELOG: ChangelogDay[] = [
           ja: "第8章「練習」：ラリーを見て、有効、フォルト、やり直しを判定",
           vi: "Chương 8, Luyện tập: xem một pha bóng và phán quyết bóng tốt, lỗi hay đánh lại",
           es: "Capítulo 8, Práctica: mira el punto y decide si es buena, falta o se repite",
+          ko: "챕터 8 ‘연습’: 랠리를 보고 유효, 폴트, 다시 하기를 판정",
         },
       },
     ],
@@ -402,6 +463,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "第8章「練習」を追加：1球を見て「有効」「フォルト」「やり直し」を判定したり、1ラリーを見て次のスコアコールを答えたりします。答えるとスロー再生で理由を解説します。",
         vi: "Thêm chương 8 “Luyện tập”: xem một pha rồi phán đoán bóng tốt, lỗi hay đánh lại, hoặc xem hết một pha bóng rồi chọn cách hô điểm tiếp theo. Trả lời xong sẽ phát lại quay chậm kèm lý do.",
         es: "Nuevo capítulo 8, Práctica: mira una jugada y decide si es buena, falta o se repite, o mira un punto y elige cómo se canta el siguiente marcador. Cada respuesta se repite en cámara lenta con la explicación.",
+        ko: "챕터 8 ‘연습’ 추가: 플레이를 보고 유효·폴트·다시 하기를 판정하거나, 랠리를 보고 다음 스코어 콜을 골라요. 답하면 슬로 모션으로 다시 보여 주며 이유를 설명해요.",
       },
       {
         zh: "學習進度：看完的章節會打勾，章節列下方顯示完成幾章，右上選單可以重設。",
@@ -409,6 +471,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "学習の進み具合：見終わった章にはチェックが付き、章タブの下に何章終わったかが表示されます。右上のメニューからリセットできます。",
         vi: "Tiến độ học: chương đã xem xong được đánh dấu tích, bên dưới danh sách chương hiện số chương đã hoàn thành, và có thể đặt lại trong menu góc trên bên phải.",
         es: "Progreso de las lecciones: los capítulos que terminas se marcan, una barra bajo las pestañas muestra cuántos llevas, y puedes reiniciarlo desde el menú de arriba a la derecha.",
+        ko: "학습 진행도: 다 본 챕터에는 체크 표시가 붙고, 챕터 탭 아래에 몇 챕터를 끝냈는지 보여요. 오른쪽 위 메뉴에서 초기화할 수 있어요.",
       },
       {
         zh: "右上選單新增「模擬比賽」，一鍵看完整一局雙打。",
@@ -416,6 +479,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "右上のメニューに「模擬試合」を追加。ワンタップでダブルスの1ゲームを最後まで見られます。",
         vi: "Menu góc trên bên phải có thêm mục “Trận đấu mô phỏng”, chạm một lần để xem trọn một ván đánh đôi.",
         es: "Nueva opción “Ver un partido” en el menú de arriba a la derecha: mira un partido completo de dobles con un toque.",
+        ko: "오른쪽 위 메뉴에 ‘모의 경기’가 추가됐어요. 탭 한 번으로 복식 한 게임을 끝까지 볼 수 있어요.",
       },
       {
         zh: "計分章節收起面板時，比分會用大字顯示在球場上方。",
@@ -423,6 +487,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スコアの章でパネルを閉じると、スコアコールがコートの上に大きく表示されます。",
         vi: "Ở chương tính điểm, khi thu gọn bảng, điểm số sẽ hiện chữ lớn phía trên sân.",
         es: "En el capítulo de puntuación, al plegar el panel, el marcador aparece en grande sobre la pista.",
+        ko: "점수 챕터에서 패널을 접으면 스코어 콜이 코트 위에 크게 표시돼요.",
       },
       {
         zh: "加入擊球音效：擊球、落地、掛網各有聲音，擊球越快越響。不想聽可以在選單關掉。",
@@ -430,6 +495,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "打球音を追加：ショット、バウンド、ネットにそれぞれ音があり、速いショットほど大きく鳴ります。聞きたくないときはメニューでオフにできます。",
         vi: "Thêm âm thanh bóng: cú đánh, bóng nảy và chạm lưới đều có tiếng riêng, đánh càng nhanh tiếng càng to. Không muốn nghe thì tắt trong menu.",
         es: "Sonidos de la pelota: los golpes, los botes y la red tienen cada uno su sonido, más fuerte cuanto más rápido es el golpe. Si no quieres oírlos, desactívalos en el menú.",
+        ko: "타구음 추가: 샷, 바운드, 네트에 각각 소리가 있고, 빠른 샷일수록 크게 울려요. 듣고 싶지 않으면 메뉴에서 끌 수 있어요.",
       },
       {
         zh: "球在遠景和手機上更容易看清楚，夜景也不會暗掉。",
@@ -437,6 +503,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "遠くからのアングルやスマホでもボールが見やすくなり、夜のシーンでも暗くなりません。",
         vi: "Bóng dễ nhìn hơn khi xem từ xa và trên điện thoại, cảnh đêm cũng không bị tối.",
         es: "La pelota se ve mejor de lejos y en teléfonos, y no se oscurece de noche.",
+        ko: "멀리서 볼 때나 휴대폰에서도 공이 더 잘 보이고, 밤 장면에서도 어두워지지 않아요.",
       },
       {
         zh: "畫面只顯示正在飛的那一球的軌跡，不再留下一堆舊路線。",
@@ -444,6 +511,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "画面には今飛んでいるボールの軌道だけを表示し、古い軌道が残らなくなりました。",
         vi: "Màn hình chỉ hiện đường bay của quả bóng đang bay, không còn để lại một loạt đường cũ.",
         es: "Solo se muestra la trayectoria de la pelota en juego, sin dejar un montón de trayectorias anteriores.",
+        ko: "지금 날아가는 공의 궤적만 화면에 보여 주고, 예전 궤적은 남기지 않아요.",
       },
       {
         zh: "修正視角拉遠時球場地面會閃爍的問題。",
@@ -451,6 +519,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "カメラを引いたときにコートの地面がちらつく問題を修正しました。",
         vi: "Sửa lỗi mặt sân bị nhấp nháy khi kéo góc nhìn ra xa.",
         es: "Corregido el parpadeo del suelo de la pista al alejar la cámara.",
+        ko: "카메라를 멀리 당겼을 때 코트 바닥이 깜빡이던 문제를 고쳤어요.",
       },
       {
         zh: "全站換上一致的新圖示，箭頭統一成細線條。",
@@ -458,6 +527,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "サイト全体のアイコンを統一感のある新デザインに変更し、矢印は細い線に揃えました。",
         vi: "Toàn bộ trang dùng bộ biểu tượng mới đồng nhất, các mũi tên đều chuyển thành nét mảnh.",
         es: "Nuevos iconos coherentes en todo el sitio, con todas las flechas en trazo fino.",
+        ko: "사이트 전체 아이콘을 통일감 있는 새 디자인으로 바꾸고, 화살표는 가는 선으로 맞췄어요.",
       },
     ],
   },
@@ -472,6 +542,7 @@ export const CHANGELOG: ChangelogDay[] = [
           ja: "実在の名所5か所のひとつ：東京タワーのふもとの芝公園",
           vi: "Một trong năm bối cảnh địa danh thật: công viên Shiba dưới chân tháp Tokyo",
           es: "Uno de los cinco lugares emblemáticos reales: el parque Shiba, bajo la Torre de Tokio",
+          ko: "실제 랜드마크 장소 5곳 중 하나: 도쿄 타워 아래 시바 공원",
         },
       },
     ],
@@ -482,6 +553,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "正式名称を「PickleFun」に決定し、新しいロゴとアイコンに変更。レッスンパネルを折りたためるようになりました。",
         vi: "Chính thức đặt tên PickleFun, đổi logo và biểu tượng mới, bảng bài học có thể thu gọn.",
         es: "Ahora se llama oficialmente PickleFun, con logo e iconos nuevos, y el panel de lecciones se puede plegar.",
+        ko: "정식 이름을 ‘PickleFun’으로 정하고 새 로고와 아이콘으로 바꿨어요. 레슨 패널도 접을 수 있어요.",
       },
       {
         zh: "五個真實地標場景：新北大都會公園、東京鐵塔下的芝公園、雪梨歌劇院、台北 101 旁的頂樓、富士山下的湖畔，還有散步、野餐、放風箏的路人。",
@@ -489,6 +561,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "実在するランドマークの5つのシーン：新北メトロポリタンパーク、東京タワーのふもとの芝公園、シドニー・オペラハウス、台北101のそばの屋上、富士山のふもとの湖畔。散歩やピクニック、凧揚げをする人たちもいます。",
         vi: "Năm bối cảnh địa danh có thật: Công viên Đô thị Tân Bắc, công viên Shiba dưới chân Tháp Tokyo, Nhà hát Opera Sydney, sân thượng cạnh Taipei 101 và bờ hồ dưới chân núi Phú Sĩ, cùng người đi dạo, picnic và thả diều.",
         es: "Cinco escenarios en lugares reales: el Parque Metropolitano de Nuevo Taipéi, el parque Shiba bajo la Torre de Tokio, la Ópera de Sídney, una azotea junto a Taipei 101 y la orilla de un lago a los pies del monte Fuji, con gente paseando, de pícnic y volando cometas.",
+        ko: "실제 랜드마크 장면 5곳: 신베이 메트로폴리탄 파크, 도쿄 타워 아래 시바 공원, 시드니 오페라 하우스, 타이베이 101 옆 옥상, 후지산 아래 호숫가. 산책하고 피크닉하고 연을 날리는 사람들도 있어요.",
       },
       {
         zh: "畫面質感升級：更自然的光影、光暈與每個場景專屬的色調。",
@@ -496,6 +569,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "画質を向上：より自然な光と影、グロー効果、シーンごとの色調を加えました。",
         vi: "Nâng cấp hình ảnh: ánh sáng và bóng đổ tự nhiên hơn, hiệu ứng phát sáng và tông màu riêng cho từng bối cảnh.",
         es: "Mejor calidad de imagen: luces y sombras más naturales, resplandor y una gama de color propia para cada escenario.",
+        ko: "화질 업그레이드: 더 자연스러운 빛과 그림자, 글로우 효과, 장면마다 다른 색감.",
       },
       {
         zh: "計分章節可以看完整的雙打模擬比賽，四位球員會發球、放小球、截擊、殺球，附上講解和每分紀錄。",
@@ -503,6 +577,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "スコアの章で、ダブルスの模擬試合を最後まで見られます。4人の選手がサーブ、ディンク、ボレー、スマッシュを打ち、解説と1ポイントごとの記録が付きます。",
         vi: "Chương tính điểm có trận đánh đôi mô phỏng trọn vẹn: bốn người chơi giao bóng, dink, vô-lê và đập bóng, kèm lời bình và nhật ký từng điểm.",
         es: "El capítulo de puntuación muestra un partido de dobles simulado completo: cuatro jugadores sacan, hacen dinks, voleas y remates, con comentarios y un registro de cada punto.",
+        ko: "점수 챕터에서 복식 모의 경기를 끝까지 볼 수 있어요. 네 명의 선수가 서브, 딩크, 발리, 스매시를 치고, 해설과 포인트별 기록이 함께 나와요.",
       },
       {
         zh: "新增廚房、計分、常見情況與名詞解釋四章。",
@@ -510,6 +585,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "キッチン、スコア、よくある場面、用語解説の4つの章を追加しました。",
         vi: "Thêm bốn chương: bếp, tính điểm, tình huống thường gặp và giải thích thuật ngữ.",
         es: "Cuatro capítulos nuevos: la cocina, la puntuación, situaciones comunes y un glosario.",
+        ko: "키친, 점수, 자주 나오는 상황, 용어집 챕터 4개를 추가했어요.",
       },
       {
         zh: "第一版上線：在照真實比例做的 3D 球場上，學球場導覽、發球和雙彈跳規則。",
@@ -517,6 +593,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "最初のバージョンを公開：実際の比率で作った3Dコートで、コートの案内、サーブ、ツーバウンドルールを学べます。",
         vi: "Ra mắt phiên bản đầu tiên: học về sân, giao bóng và luật hai lần nảy trên sân 3D dựng đúng tỷ lệ thật.",
         es: "Primera versión: una pista 3D a escala real, con capítulos sobre la pista, el saque y la regla del doble bote.",
+        ko: "첫 버전 공개: 실제 비율로 만든 3D 코트에서 코트 안내, 서브, 더블 바운스 룰을 배울 수 있어요.",
       },
       {
         zh: "會記住你的語言、場景和章節；分享網址就能直接打開同一章。",
@@ -524,6 +601,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "言語、シーン、章を覚えておきます。URLをシェアすれば、同じ章をそのまま開けます。",
         vi: "Ghi nhớ ngôn ngữ, bối cảnh và chương của bạn; chia sẻ đường link là mở ngay đúng chương đó.",
         es: "Recuerda tu idioma, escenario y capítulo; al compartir el enlace se abre directamente el mismo capítulo.",
+        ko: "언어, 장면, 챕터를 기억해요. 링크를 공유하면 같은 챕터가 바로 열려요.",
       },
       {
         zh: "可以安裝成 App，沒網路也能看；手機會自動調整畫質，跑起來更順。",
@@ -531,6 +609,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "アプリとしてインストールでき、オフラインでも見られます。スマホでは画質を自動調整して、よりスムーズに動きます。",
         vi: "Có thể cài đặt như một ứng dụng và xem khi không có mạng; điện thoại tự điều chỉnh chất lượng hình ảnh để chạy mượt hơn.",
         es: "Puedes instalarla como app y usarla sin conexión; en teléfonos la calidad de imagen se ajusta sola para que vaya más fluida.",
+        ko: "앱으로 설치하면 오프라인에서도 볼 수 있어요. 휴대폰에서는 화질을 자동으로 조절해 더 부드럽게 움직여요.",
       },
       {
         zh: "新增操作說明與鍵盤快捷鍵：← → 換章，空白鍵播放／暫停。",
@@ -538,6 +617,7 @@ export const CHANGELOG: ChangelogDay[] = [
         ja: "操作ガイドとキーボードショートカットを追加：← → で章を切り替え、スペースキーで再生／一時停止。",
         vi: "Thêm hướng dẫn sử dụng và phím tắt: ← → để chuyển chương, phím cách (Space) để phát / tạm dừng.",
         es: "Nueva guía de uso y atajos de teclado: ← → cambia de capítulo y la barra espaciadora reproduce o pausa.",
+        ko: "사용 안내와 키보드 단축키 추가: ← → 로 챕터 이동, 스페이스 키로 재생/일시정지.",
       },
     ],
   },

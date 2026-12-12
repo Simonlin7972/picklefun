@@ -21,7 +21,8 @@ const WHITE = PALETTE.white;
 export type CardData = {
   /** The game's name, the record badge and the dare, in the player's language. */
   words: { title: string; record: string; dare: string };
-  score: number;
+  /** The score: a practice game's points, or a match's final score written out, such as 11–7. */
+  score: number | string;
   record: boolean;
   /** Singles or doubles, and the difficulty, as the results name them. */
   board: string;
@@ -185,7 +186,8 @@ export async function drawCard(d: CardData): Promise<Blob> {
   ctx.font = `500 36px ${round}`;
   ctx.fillText(d.board, mid, labelY);
   ctx.fillStyle = WHITE;
-  ctx.font = `800 300px ${numbers}`;
+  // A match's score is two numbers and a dash: smaller, to fit.
+  ctx.font = `800 ${String(d.score).length > 3 ? 230 : 300}px ${numbers}`;
   ctx.shadowColor = alpha(PALETTE.black, 0.45);
   ctx.shadowBlur = 30;
   ctx.fillText(String(d.score), mid, labelY + 270);

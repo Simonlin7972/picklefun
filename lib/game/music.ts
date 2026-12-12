@@ -107,6 +107,19 @@ function fadeTo(level: number, seconds = FADE) {
   gain.gain.linearRampToValueAtTime(level, now + seconds);
 }
 
+let ducking: ReturnType<typeof setTimeout> | null = null;
+
+/** Steps the music back for `seconds`, under a power shot, then brings it back as it was. */
+export function duckMusic(seconds: number) {
+  if (!want || !gain) return;
+  fadeTo(want.level * 0.3, 0.08);
+  if (ducking) clearTimeout(ducking);
+  ducking = setTimeout(() => {
+    ducking = null;
+    if (want) fadeTo(want.level, 0.8);
+  }, seconds * 1000);
+}
+
 /** Browsers start sound only from a tap: the first one wakes the player. */
 function unlock() {
   if (unlocked) return;

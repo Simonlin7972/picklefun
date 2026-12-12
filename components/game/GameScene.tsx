@@ -6,21 +6,25 @@ import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GameClock } from "@/lib/game/clock";
 import { keepInFrame } from "@/lib/game/frame";
-import { COMBO_STEP, type Mode, type Practice, type Seat } from "@/lib/game/practice";
+import { COMBO_STEP, type Mode, type Practice, type Replay, type Seat, type Stunt } from "@/lib/game/practice";
 import { PERFECT, WINDOW } from "@/lib/game/shot";
-import { CHARGED, SPECIALS } from "@/lib/game/special";
+import { CHARGED, SPECIALS, type Special } from "@/lib/game/special";
+import { duckMusic } from "@/lib/game/music";
 import { LIME } from "@/lib/brand";
 import { GAME, PALETTE } from "@/lib/tokens";
 import { QUALITY, useQuality } from "@/lib/quality";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { COURT } from "@/lib/court";
-import { playBounce, playCrowd, playHit, playNet } from "@/lib/sound";
+import { chargeHum, playBounce, playCharged, playCrowd, playHit, playNet } from "@/lib/sound";
+import { toWorld } from "@/lib/motion";
+import { RIG } from "@/lib/athlete";
 import type { V3 } from "@/lib/trajectory";
 import { Athlete, type AthleteFrame } from "../scene/Athlete";
 import { Ball } from "../scene/Ball";
 import { Net } from "../scene/Net";
 import { LOOKS } from "../scene/Player";
 import { FAR, World } from "../scene/Scene";
+import { beatsOf, flyingSpecial, PowerEffects, PowerFx, replayBeats } from "./powerFx";
 
 /** Seconds on the page's clock, the same one pointer events are stamped with. */
 export const nowS = () => performance.now() / 1000;
@@ -38,8 +42,8 @@ class Juice {
   hot = false;
   /** A power shot's trail: its own colour, and wider. */
   color: string | null = null;
-  /** A power shot's impact: where it lands, when (game time), and its colour. */
-  wave: { pos: V3; at: number; color: string } | null = null;
+  /** The power shot whose trail it is: each has its own. */
+  special: Special | null = null;
   /** A power shot's camera: low, riding behind the ball until this game time. */
   cine: { until: number; side: 1 | -1; fresh: boolean } | null = null;
 
@@ -49,10 +53,6 @@ class Juice {
 
   settle(dt: number) {
     this.shake *= Math.exp(-dt * 10);
-  }
-
-  impact(pos: V3, at: number, color: string) {
-    this.wave = { pos, at, color };
   }
 
   /** Cuts to ride behind a power shot, off to the side it lands on. */
@@ -72,11 +72,12 @@ class Juice {
     return true;
   }
 
-  trail(from: number, until: number, hot: boolean, color: string | null = null) {
+  trail(from: number, until: number, hot: boolean, color: string | null = null, special: Special | null = null) {
     this.trailFrom = from;
     this.trailUntil = until;
     this.hot = hot;
     this.color = color;
+    this.special = special;
   }
 }
 
@@ -95,7 +96,9 @@ const WIND_UP = { scale: 0.55, from: 0.45 };
  * Runs the clock and the practice each frame, before anything reads them, plays the sounds
  * and turns the practice's hits into stops, slow motion, shake and trails.
  */
-function Driver({ game, clock, juice }: Props & { juice: Juice }) {
+function Driver({ game, clock, juice, fx }: Props & { juice: Juice; fx: PowerFx }) {
+  const replayed = useRef<Replay | null>(null);
+  const wasCharged = useRef(false);
   useFrame(() => {
     const real = nowS();
     for (const f of game.fx.splice(0)) {
@@ -104,9 +107,10 @@ function Driver({ game, clock, juice }: Props & { juice: Juice }) {
         clock.hold(real, HOLD.special);
         clock.slow(real, SPECIAL_MO.scale, SPECIAL_MO.seconds);
         juice.kick(0.2);
-        juice.trail(clock.now, f.landsAt + 0.6, false, color);
-        if (f.land) juice.impact(f.land, f.landsAt, color);
+        juice.trail(clock.now, f.landsAt + 0.6, false, color, f.special);
         juice.follow(f.landsAt + 0.35, f.land);
+        if (game.shot && f.from && f.at !== undefined) fx.schedule(beatsOf(f.special, game.shot, f.at, f.from));
+        if (!game.demo) duckMusic(2.2);
         continue;
       }
       const perfect = f.grade === "perfect";
@@ -122,6 +126,21 @@ function Driver({ game, clock, juice }: Props & { juice: Juice }) {
       const left = c.at - clock.now;
       if (left > 0 && left < WIND_UP.from) clock.slow(real, WIND_UP.scale, 0.05);
     }
+    // The meter fills: a chime, and a hum under everything until the power shot goes.
+    const charged = game.charged && !game.demo && !game.over;
+    if (charged !== wasCharged.current) {
+      wasCharged.current = charged;
+      if (charged) playCharged();
+      chargeHum(charged);
+    }
+    // A power point played again: its trail and its moments once more.
+    const r = game.replay;
+    if (r && r !== replayed.current && clock.now >= r.start) {
+      replayed.current = r;
+      juice.trail(r.start, r.end, false, SPECIALS[r.special].color, r.special);
+      fx.clear();
+      fx.schedule(replayBeats(r));
+    }
     game.update(clock.tick(real));
     for (const s of game.sounds.splice(0)) {
       if (s.type === "hit") playHit(s.strength, s.pan, s.pitch);
@@ -130,12 +149,30 @@ function Driver({ game, clock, juice }: Props & { juice: Juice }) {
       else playNet(s.pan);
     }
   });
+  // Leaving the game stops the hum.
+  useEffect(() => () => chargeHum(false), []);
   return null;
 }
 
-function GameBall({ game, clock }: Props) {
+/**
+ * The ball. A ghost drop fades in and out as it flies; a blink is gone for a moment as it jumps.
+ * Those who asked for less motion see it steady.
+ */
+function GameBall({ game, clock, calm }: Props & { calm: boolean }) {
   const ref = useRef<THREE.Group>(null);
-  useFrame(() => ref.current?.position.set(...game.ball(clock.now)));
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    const now = clock.now;
+    g.position.set(...game.ball(now));
+    const special = flyingSpecial(game, now);
+    const f = game.shownShot(now);
+    const t = f ? game.shown(now) - f.at : 0;
+    let seen = true;
+    if (special === "ghost" && !calm) seen = Math.sin(t * 26) > -0.55;
+    if (f?.shot.warp && Math.abs(t - f.shot.warp.t) < 0.05) seen = false;
+    g.visible = seen;
+  });
   return <Ball ref={ref} position={[0, 1, -5]} />;
 }
 
@@ -150,7 +187,42 @@ const _toCam = new THREE.Vector3();
  * A glowing ribbon behind a ball you hit well: warm white after a perfect hit or a hard one,
  * yellow-green once you are on a combo. It faces the camera and tapers to nothing.
  */
-function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
+/**
+ * How a power shot's trail is drawn, layer by layer: its colour, its width, and how far each
+ * point is set aside (for the post shot's wind and the team-up's twin ribbons). Null leaves a
+ * layer out.
+ */
+function layerOf(special: Special, layer: number): { color: string; width: number; offset?: (i: number, t: number) => number } | null {
+  const { color, color2 } = SPECIALS[special];
+  const core = (w: number, c = "#ffffff") => (layer === 1 ? { color: c, width: w } : null);
+  if (layer === 0) {
+    const width: Record<Special, number> = { thunder: 0.11, rocket: 0.15, ghost: 0.07, post: 0.09, meteor: 0.22, blink: 0.09, split: 0.08, erne: 0.12, tweener: 0.1, duo: 0.08 };
+    if (special === "duo") return { color, width: width.duo, offset: (i, t) => 0.12 * Math.sin(i * 0.7 + t * 14) };
+    return { color, width: width[special] };
+  }
+  switch (special) {
+    case "thunder":
+      return core(0.035);
+    case "rocket":
+      return core(0.05, "#fff1c4");
+    case "meteor":
+      return core(0.08, "#ffd27a");
+    case "blink":
+    case "erne":
+      return core(0.035);
+    case "tweener":
+      return layer === 1 ? { color: "#bcd0ff", width: 0.03, offset: (i, t) => 0.15 * Math.sin(i * 0.9 + t * 16) } : null;
+    case "duo":
+      return layer === 1 ? { color: color2!, width: 0.08, offset: (i, t) => -0.12 * Math.sin(i * 0.7 + t * 14) } : null;
+    case "post":
+      // Two thin streaks of wind alongside.
+      return { color: "#ffffff", width: 0.016, offset: () => (layer === 1 ? 0.22 : -0.22) };
+    default:
+      return null;
+  }
+}
+
+function BallTrail({ game, clock, juice, layer = 0 }: Props & { juice: Juice; layer?: number }) {
   const ref = useRef<THREE.Mesh>(null);
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   const history = useRef<V3[]>([]);
@@ -187,8 +259,13 @@ function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
     m.visible = h.length > 1;
     if (!m.visible) return;
 
-    mat.current.color.set(juice.color ?? (juice.hot ? LIME : GAME.trail));
-    const width = juice.color ? 0.11 : 0.045;
+    const look = juice.special ? layerOf(juice.special, layer) : layer === 0 ? { color: juice.hot ? LIME : GAME.trail, width: 0.045 } : null;
+    if (!look) {
+      m.visible = false;
+      return;
+    }
+    mat.current.color.set(look.color);
+    const width = look.width;
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
     const col = geo.getAttribute("color") as THREE.BufferAttribute;
     for (let i = 0; i < TRAIL; i++) {
@@ -198,11 +275,16 @@ function BallTrail({ game, clock, juice }: Props & { juice: Juice }) {
       _a.set(...prev).sub(_b.set(...next));
       _toCam.copy(camera.position).sub(_b.set(...at));
       _side.crossVectors(_a, _toCam).normalize();
+      // Set aside, for the layers that run alongside the ball rather than through it.
+      const off = look.offset ? look.offset(i, now) : 0;
+      const ox = _side.x * off;
+      const oy = _side.y * off;
+      const oz = _side.z * off;
       // Wide at the ball, nothing at the tail; past the points there are, the ribbon folds to nothing.
       const k = i < h.length ? 1 - i / (h.length - 1) : 0;
       _side.multiplyScalar(width * k);
-      pos.setXYZ(i * 2, at[0] + _side.x, at[1] + _side.y, at[2] + _side.z);
-      pos.setXYZ(i * 2 + 1, at[0] - _side.x, at[1] - _side.y, at[2] - _side.z);
+      pos.setXYZ(i * 2, at[0] + ox + _side.x, at[1] + oy + _side.y, at[2] + oz + _side.z);
+      pos.setXYZ(i * 2 + 1, at[0] + ox - _side.x, at[1] + oy - _side.y, at[2] + oz - _side.z);
       // Added to what is behind it, so dark is see-through: it fades as it narrows.
       const glow = k * k;
       col.setXYZ(i * 2, glow, glow, glow);
@@ -282,33 +364,6 @@ function UpRing({ game }: Pick<Props, "game">) {
   );
 }
 
-/** How long a power shot's impact ring spreads, in game seconds, and how wide it gets. */
-const WAVE = { seconds: 0.7, radius: 2.4 };
-
-/** A power shot's impact: a ring of its colour spreading over the court where it lands. */
-function Shockwave({ clock, juice }: { clock: GameClock; juice: Juice }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const mat = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame(() => {
-    const m = ref.current;
-    const w = juice.wave;
-    if (!m || !mat.current) return;
-    const u = w ? (clock.now - w.at) / WAVE.seconds : -1;
-    m.visible = !!w && u >= 0 && u < 1;
-    if (!w || !m.visible) return;
-    m.position.set(w.pos[0], 0.02, w.pos[2]);
-    m.scale.setScalar(0.2 + (1 - (1 - u) ** 3) * WAVE.radius);
-    mat.current.color.set(w.color);
-    mat.current.opacity = (1 - u) ** 1.5;
-  });
-  return (
-    <mesh ref={ref} rotation-x={-Math.PI / 2} renderOrder={6} visible={false}>
-      <ringGeometry args={[0.8, 1, 64]} />
-      <meshBasicMaterial ref={mat} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-    </mesh>
-  );
-}
-
 /**
  * A ring on the court where your last shot comes down: green in, red out or into the net.
  * With `preview`, a fainter one where the swipe you are still drawing would send it: white in, red not.
@@ -334,22 +389,73 @@ function AimMark({ game, preview = false }: { game: Practice; preview?: boolean 
   );
 }
 
-/** You and the opponent, and in doubles each one's partner. */
-function Players({ game, clock, mode }: Props & { mode: Mode }) {
+const ease = (x: number) => x * x * (3 - 2 * x);
+/** Up to 1 over the first `a` of the way, held, and back down over the last `b`. */
+const plateau = (u: number, a: number, b: number) => (u < a ? ease(u / a) : u > 1 - b ? ease((1 - u) / b) : 1);
+
+/** Where a stunt puts the body at `t`: moved by `move`, turned about the feet by `yaw` and tipped over by `roll`. */
+function stuntAt(s: Stunt | undefined, t: number): { move: V3; yaw: number; roll: number } | null {
+  if (!s || t < s.at || t > s.until) return null;
+  const u = (t - s.at) / (s.until - s.at);
+  const shift = s.shift ?? [0, 0, 0];
+  if (s.kind === "leap") {
+    const arc = Math.sin(Math.PI * u);
+    return { move: [shift[0] * arc, (s.lift ?? 0.3) * arc, shift[2] * arc], yaw: 0, roll: 0 };
+  }
+  if (s.kind === "spin") return { move: [0, 0.08 * Math.sin(Math.PI * u), 0], yaw: Math.PI * plateau(u, 0.3, 0.3), roll: 0 };
+  if (s.kind === "dash") {
+    const k = plateau(u, 0.35, 0.3);
+    return { move: [shift[0] * k, 0.12 * Math.sin(Math.PI * u), shift[2] * k], yaw: 0, roll: 0 };
+  }
+  // A fall: a dive towards the ball, down on the court a moment, and back up.
+  const down = plateau(u, 0.18, 0.3);
+  const dir = s.dir ?? 1;
+  return { move: [dir * 0.55 * Math.min(1, u * 4), -0.06 * down, 0], yaw: 0, roll: -dir * 1.3 * down };
+}
+
+/** You and the opponent, and in doubles each one's partner; in a replay, where each was then. */
+function Players({ game, clock, mode, fx }: Props & { mode: Mode; fx: PowerFx }) {
+  const groups = useRef<Partial<Record<Seat, { outer: THREE.Group | null; inner: THREE.Group | null }>>>({});
   const frame =
     (seat: Seat) =>
     (): AthleteFrame => {
       const now = clock.now;
-      return { pos: game.pos[seat], keys: game.keys[seat], t: now, ball: game.ball(now) };
+      return { pos: game.seatAt(seat, now), keys: game.keys[seat], t: game.shown(now), ball: game.ball(now) };
     };
+  // Where your players hold their paddles, for the glow while the meter is full.
+  const pose = (seat: Seat, facing: 1 | -1) => (p: { pos: V3; hand: V3; axis: V3 }) => {
+    const local: V3 = [p.hand[0] + p.axis[0] * RIG.paddle, p.hand[1] + p.axis[1] * RIG.paddle, p.hand[2] + p.axis[2] * RIG.paddle];
+    fx.paddles[seat] = toWorld(facing, p.pos, local);
+  };
+  useFrame(() => {
+    const now = clock.now;
+    const t = game.shown(now);
+    for (const seat of ["near", "far", "nearMate", "farMate"] as Seat[]) {
+      const g = groups.current[seat];
+      if (!g?.outer || !g.inner) continue;
+      const p = game.seatAt(seat, now);
+      const st = stuntAt(game.stunts[seat], t);
+      // Turned and tipped about the player's own feet, not the middle of the court.
+      g.outer.position.set(p[0] + (st?.move[0] ?? 0), st?.move[1] ?? 0, p[2] + (st?.move[2] ?? 0));
+      g.outer.rotation.set(0, st?.yaw ?? 0, st?.roll ?? 0);
+      g.inner.position.set(-p[0], 0, -p[2]);
+    }
+  });
+  const body = (seat: Seat, look: (typeof LOOKS)[string], facing: 1 | -1) => (
+    <group ref={(o) => void ((groups.current[seat] ??= { outer: null, inner: null }).outer = o)}>
+      <group ref={(i) => void ((groups.current[seat] ??= { outer: null, inner: null }).inner = i)}>
+        <Athlete look={look} facing={facing} frame={frame(seat)} onPose={facing === -1 ? pose(seat, facing) : undefined} />
+      </group>
+    </group>
+  );
   return (
     <>
-      <Athlete look={LOOKS.A} facing={-1} frame={frame("near")} />
-      <Athlete look={LOOKS.C} facing={1} frame={frame("far")} />
+      {body("near", LOOKS.A, -1)}
+      {body("far", LOOKS.C, 1)}
       {mode === "doubles" && (
         <>
-          <Athlete look={LOOKS.B} facing={-1} frame={frame("nearMate")} />
-          <Athlete look={LOOKS.D} facing={1} frame={frame("farMate")} />
+          {body("nearMate", LOOKS.B, -1)}
+          {body("farMate", LOOKS.D, 1)}
         </>
       )}
     </>
@@ -399,6 +505,8 @@ const HEAT = { most: 9, up: 0.2, back: 0.1 };
 const ORBIT = { angle: Math.PI * 0.6, seconds: 1.1, radius: 4.2, up: 1.9 };
 /** A power shot, ridden from behind and to one side: how far out, how high over the ball, how far behind it. */
 const CINE = { out: 1.6, up: 0.9, floor: 1.6, behind: 4.2, fov: 55 };
+/** A replay is shot from the side of the court, like television: how far out, how high, how far ahead of the ball. */
+const REPLAY_CAM = { out: 7.2, up: 1.7, ahead: 2.2, fov: 46 };
 
 const smoothstep = (x: number) => x * x * (3 - 2 * x);
 
@@ -414,6 +522,7 @@ function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
   /** The point win being celebrated, and which way round the view goes. */
   const orbit = useRef<{ at: number; dir: 1 | -1 } | null>(null);
   const seenWin = useRef(-1);
+  const replaying = useRef(false);
   // Shaking the view, or swinging it about, can make some people feel sick; they asked their system for less motion.
   const [calm] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   useFrame(({ camera, size, clock: frameClock }, dt) => {
@@ -470,6 +579,22 @@ function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
       juice.cut();
       orbit.current = null;
       seenWin.current = game.wonAt;
+    } else if (game.replayAt(now) !== null) {
+      // A replay: from the side of the court, following the ball (for those who asked for less motion, held still).
+      const r = game.replay!;
+      const side = r.land[0] < 0 ? -1 : 1;
+      const z = calm ? 1 : ball[2] + REPLAY_CAM.ahead;
+      want = [side * REPLAY_CAM.out, REPLAY_CAM.up + (calm ? 0.6 : ball[1] * 0.25), z];
+      wantLook = calm ? [0, 0.6, -1.5] : [ball[0] * 0.6, Math.max(0.5, ball[1] * 0.8), ball[2] - 0.6];
+      fov = REPLAY_CAM.fov;
+      rate = 6;
+      juice.cut();
+      orbit.current = null;
+      if (!replaying.current) {
+        replaying.current = true;
+        smooth.current = [...want];
+        aim.current = [...wantLook];
+      }
     } else if (!calm) {
       // A point won: swing round you and back before the next ball.
       if (game.wonAt !== seenWin.current) {
@@ -506,6 +631,13 @@ function FollowCamera({ game, clock, juice }: Props & { juice: Juice }) {
       }
     } else {
       juice.cut();
+    }
+
+    if (game.replayAt(now) === null && replaying.current) {
+      // Back from a replay: cut straight to the usual view.
+      replaying.current = false;
+      smooth.current = [...want];
+      aim.current = [...wantLook];
     }
 
     // A wide ball can pull the one hitting it off a tall screen, which sees little across: turn
@@ -665,23 +797,29 @@ export default function GameScene({
 }: Props & { venue: SceneId; mode: Mode; stillsRef: StillsRef; onShown?: (id: SceneId) => void }) {
   const quality = QUALITY[useQuality((s) => s.tier)];
   const [juice] = useState(() => new Juice());
+  const tier = useQuality((s) => s.tier);
+  // Flashes and a flickering ball are not for those who asked their system for less motion.
+  const [calm] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const fx = useMemo(() => new PowerFx({ kick: (amount) => juice.kick(amount), thin: tier === "low", calm }), [juice, tier, calm]);
   // As on the rest of the site: edges are smoothed in the finishing passes, so the canvas needs no multisampling.
   const [gl] = useState(() => ({ antialias: false, powerPreference: "high-performance" as const }));
   return (
     <Canvas shadows dpr={quality.dpr} camera={{ position: [0, 3.4, 11], fov: 62, near: 0.1, far: FAR }} gl={gl}>
-      <Driver game={game} clock={clock} juice={juice} />
+      <Driver game={game} clock={clock} juice={juice} fx={fx} />
       {/* The location as the rest of the site draws it: sky, light, haze, its court and its landmark. */}
       <Suspense fallback={<StandIn id={venue} />}>
         <World key={venue} id={venue} contact={false} />
         <Shown key={`shown-${venue}`} id={venue} onShown={onShown} />
       </Suspense>
       <Net />
-      <Players game={game} clock={clock} mode={mode} />
-      <GameBall game={game} clock={clock} />
+      <Players game={game} clock={clock} mode={mode} fx={fx} />
+      <GameBall game={game} clock={clock} calm={calm} />
       <BallTrail game={game} clock={clock} juice={juice} />
+      <BallTrail game={game} clock={clock} juice={juice} layer={1} />
+      <BallTrail game={game} clock={clock} juice={juice} layer={2} />
       <TimingRing game={game} clock={clock} />
       <UpRing game={game} />
-      <Shockwave clock={clock} juice={juice} />
+      <PowerEffects game={game} clock={clock} fx={fx} />
       <AimMark game={game} />
       <AimMark game={game} preview />
       <FollowCamera game={game} clock={clock} juice={juice} />

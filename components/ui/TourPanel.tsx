@@ -14,8 +14,9 @@ const COPY = {
     ja: "コートのどこかをクリックするか、リストから選ぶと、その名前とルールがわかります。",
     vi: "Nhấp vào bất kỳ vùng nào trên sân, hoặc chọn từ danh sách, để xem tên gọi và luật liên quan.",
     es: "Haz clic en cualquier zona de la pista, o elige una de la lista, para ver cómo se llama y qué reglas tiene.",
+    ko: "코트의 아무 곳이나 클릭하거나 목록에서 하나를 고르면, 이름과 적용되는 규칙을 볼 수 있어요.",
   },
-  overview: { zh: "回到全景", en: "Back to overview", ja: "全体表示に戻る", vi: "Về toàn cảnh", es: "Volver a la vista general" },
+  overview: { zh: "回到全景", en: "Back to overview", ja: "全体表示に戻る", vi: "Về toàn cảnh", es: "Volver a la vista general", ko: "전체 보기로 돌아가기" },
 } satisfies Record<string, Bilingual>;
 
 function ZoneDetail() {

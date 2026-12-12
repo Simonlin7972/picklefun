@@ -245,6 +245,14 @@ function ColorSection() {
   );
 }
 
+/** Each language's face: [language, face, sample, the face to draw the sample in on this zh page]. */
+const LANG_FACES: [string, string, string, string | null][] = [
+  ["繁中 · 英 · 越 · 西", "--font-goround", "匹克坊 Pickleball Aa", null],
+  ["簡中", "PingFang SC / Noto Sans SC + Geist", "匹克坊 简体", '"PingFang SC", "Noto Sans SC", sans-serif'],
+  ["日本語", "--font-rounded-ja (M PLUS Rounded 1c)", "ピックルボール 練習", "var(--font-rounded-ja)"],
+  ["한국어", "--font-sans-ko (Noto Sans KR)", "피클볼 키친 서브", "var(--font-sans-ko)"],
+];
+
 const TYPE_SCALE: [string, string, string][] = [
   ["text-3xs font-bold", "10", "徽章（發球、獲勝）"],
   ["text-2xs", "11", "數字下方 caption、changelog tag"],
@@ -287,6 +295,20 @@ function TypeSection() {
           <p className="mt-1 text-xs text-ink-caption">只在除錯面板與本頁使用</p>
         </div>
       </div>
+      <Sub title="各語言字體（依 html lang 切換，見 globals.css）">
+        <div className={`${PANEL} divide-y divide-fill text-sm`}>
+          {LANG_FACES.map(([lang, face, sample, family]) => (
+            <div key={lang} className="flex items-baseline gap-4 px-4 py-2.5">
+              <span className="w-16 shrink-0 text-ink-secondary">{lang}</span>
+              <span className="min-w-0 flex-1 truncate text-lg font-bold" style={family ? { fontFamily: family } : undefined}>
+                {sample}
+              </span>
+              <span className="hidden shrink-0 font-mono text-2xs text-ink-hint md:block">{face}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink-caption">韓文沒有合適的 Google 圓體（要 400–800 字重），改用 Noto Sans KR，並以 word-break: keep-all 讓詞不從中間斷。</p>
+      </Sub>
       <Sub title="字級 Scale（實際用到的）">
         <div className={`${PANEL} divide-y divide-fill`}>
           {TYPE_SCALE.map(([cls, px, use]) => (
@@ -495,15 +517,16 @@ function IconSection() {
 /* Components                                                          */
 
 const DEMOS: Demo[] = [
-  { id: "in", label: { zh: "對角發球", en: "Cross-court", ja: "対角へのサーブ", vi: "Giao chéo sân", es: "Saque cruzado" }, tone: "ok", build: () => null as never },
+  { id: "in", label: { zh: "對角發球", en: "Cross-court", ja: "対角へのサーブ", vi: "Giao chéo sân", es: "Saque cruzado", ko: "대각선 서브" }, tone: "ok", build: () => null as never },
   { id: "short", label: {
     zh: "落在廚房",
     en: "In the kitchen",
     ja: "キッチンに落ちる",
     vi: "Rơi vào bếp",
     es: "En la cocina",
+    ko: "키친에 떨어짐",
   }, tone: "fault", build: () => null as never },
-  { id: "long", label: { zh: "出界", en: "Out", ja: "アウト", vi: "Ra ngoài", es: "Fuera" }, tone: "fault", build: () => null as never },
+  { id: "long", label: { zh: "出界", en: "Out", ja: "アウト", vi: "Ra ngoài", es: "Fuera", ko: "아웃" }, tone: "fault", build: () => null as never },
 ];
 
 function ControlsSection() {

@@ -20,13 +20,14 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
     path: "/",
     localised: true,
     mark: Logo,
-    name: { zh: "匹克坊", en: "Learn", ja: "入門", vi: "Học chơi", es: "Aprende" },
+    name: { zh: "匹克坊", en: "Learn", ja: "入門", vi: "Học chơi", es: "Aprende", ko: "입문" },
     sub: {
       zh: "3D 球場，一章一章學規則",
       en: "Learn the rules on a 3D court",
       ja: "3Dコートでルールを一章ずつ",
       vi: "Học luật trên sân 3D, từng chương",
       es: "Aprende las reglas en una pista 3D",
+      ko: "3D 코트에서 챕터별로 규칙 배우기",
     },
   },
   {
@@ -41,38 +42,41 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
       ja: "ルールとプレーを一記事ひとつずつ",
       vi: "Luật và cách chơi, mỗi bài một chủ đề",
       es: "Las reglas y cómo jugar, un tema por artículo",
+      ko: "규칙과 플레이 방법, 한 글에 하나씩",
     },
   },
   {
     id: "score",
     path: "/score",
     mark: LogoScore,
-    name: { zh: "計分器", en: "Scoreboard", ja: "スコアボード", vi: "Bảng điểm", es: "Marcador" },
+    name: { zh: "計分器", en: "Scoreboard", ja: "スコアボード", vi: "Bảng điểm", es: "Marcador", ko: "점수판" },
     sub: {
       zh: "現場計分，幫你念出報分",
       en: "Keep score at the court, called out loud",
       ja: "試合のスコアをつけて読み上げ",
       vi: "Tính điểm tại sân, đọc điểm giúp bạn",
       es: "Lleva el tanteo en la pista, cantado en voz alta",
+      ko: "코트에서 점수 기록, 스코어 콜도 읽어 줘요",
     },
   },
   {
     id: "game",
     path: "/game",
     mark: LogoGame,
-    name: { zh: "手指匹克", en: "Finger Pickle", ja: "フィンガーピックル", vi: "Finger Pickle", es: "Finger Pickle" },
+    name: { zh: "手指匹克", en: "Finger Pickle", ja: "フィンガーピックル", vi: "Finger Pickle", es: "Finger Pickle", ko: "핑거 피클" },
     sub: {
       zh: "手指一滑，把球打回去",
       en: "Swipe to hit the ball back",
       ja: "指でスワイプして打ち返す",
       vi: "Vuốt ngón tay để đánh bóng trở lại",
       es: "Desliza el dedo para devolver la pelota",
+      ko: "스와이프해서 공 받아치기",
     },
   },
 ];
 
-const LABEL: Bilingual = { zh: "匹克坊全部內容", en: "All of PickleFun", ja: "PickleFun のすべて", vi: "Tất cả PickleFun", es: "Todo PickleFun" };
-const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" };
+const LABEL: Bilingual = { zh: "匹克坊全部內容", en: "All of PickleFun", ja: "PickleFun のすべて", vi: "Tất cả PickleFun", es: "Todo PickleFun", ko: "PickleFun 전체" };
+const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" };
 
 /**
  * Dark on the 3D court and the tools' pages; on the articles' light pages theme-paper turns the

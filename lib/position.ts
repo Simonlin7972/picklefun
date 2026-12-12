@@ -29,13 +29,14 @@ const START = {
 
 const TEXT = {
   open: {
-    title: { zh: "開局站位", en: "Where everyone starts", ja: "開始時のポジション", vi: "Vị trí ban đầu", es: "Dónde empieza cada uno" },
+    title: { zh: "開局站位", en: "Where everyone starts", ja: "開始時のポジション", vi: "Vị trí ban đầu", es: "Dónde empieza cada uno", ko: "시작 위치" },
     desc: {
       zh: "發球方兩人都站在底線後面。接球方：接球員站底線，隊友直接站在廚房線。",
       en: "Both servers stand behind the baseline. On the receiving side, the receiver is at the baseline and the partner is already at the kitchen line.",
       ja: "サーブ側は2人ともベースラインの後ろに立ちます。レシーブ側は、レシーバーがベースライン、パートナーは最初からキッチンラインに立ちます。",
       vi: "Bên giao bóng: cả hai đứng sau vạch cuối sân. Bên đỡ giao bóng: người đỡ giao bóng đứng ở vạch cuối sân, đồng đội đứng luôn ở vạch bếp.",
       es: "Los dos del equipo que saca se colocan detrás de la línea de fondo. En el equipo que resta, el restador está en la línea de fondo y su compañero ya está en la línea de cocina.",
+      ko: "서브 팀은 두 사람 모두 베이스라인 뒤에 서요. 리시브 팀은 리시버가 베이스라인에, 파트너는 처음부터 키친 라인에 서요.",
     },
   },
   serve: {
@@ -45,6 +46,7 @@ const TEXT = {
       ja: "サーブ、2人ともベースラインに残る",
       vi: "Giao bóng, cả hai ở lại cuối sân",
       es: "Saque, y los dos se quedan atrás",
+      ko: "서브하고 뒤에 머물기",
     },
     desc: {
       zh: "接發球一定會落地彈一次，所以發球方先別往前，站在後面才接得到。",
@@ -52,66 +54,73 @@ const TEXT = {
       ja: "リターンは必ず一度バウンドするので、サーブ側はまだ前に出ません。後ろにいれば、そのボールに届きます。",
       vi: "Cú trả giao bóng chắc chắn phải nảy một lần, nên bên giao bóng đừng vội tiến lên. Đứng phía sau mới đỡ được.",
       es: "El resto siempre tiene que botar una vez, así que el equipo que saca todavía no avanza: desde atrás llega a la pelota.",
+      ko: "리턴은 반드시 한 번 바운드돼야 하니까, 서브 팀은 아직 앞으로 나가지 않아요. 뒤에 있어야 그 공을 받을 수 있어요.",
     },
   },
   returnUp: {
-    title: { zh: "接發球，接球員上網", en: "Return, and move up", ja: "リターン、レシーバーは前へ", vi: "Trả giao bóng, người đỡ lên lưới", es: "Resto, y el restador sube" },
+    title: { zh: "接發球，接球員上網", en: "Return, and move up", ja: "リターン、レシーバーは前へ", vi: "Trả giao bóng, người đỡ lên lưới", es: "Resto, y el restador sube", ko: "리턴하고 앞으로" },
     desc: {
       zh: "接球員把球回得深一點，然後馬上往前跑到廚房線，和隊友站成一排。",
       en: "The receiver hits the return deep, then runs up to the kitchen line to join the partner.",
       ja: "レシーバーはリターンを深く返したら、すぐにキッチンラインまで走り、パートナーと横に並びます。",
       vi: "Người đỡ giao bóng trả bóng thật sâu, rồi chạy ngay lên vạch bếp, đứng ngang hàng với đồng đội.",
       es: "El restador devuelve el resto profundo y enseguida corre hasta la línea de cocina para ponerse al lado de su compañero.",
+      ko: "리시버는 리턴을 깊게 보낸 뒤 바로 키친 라인까지 달려가 파트너와 나란히 서요.",
     },
   },
   drop: {
-    title: { zh: "第三拍放小球", en: "Third-shot drop", ja: "サードショットドロップ", vi: "Cú drop thứ ba", es: "Tercer golpe de dejada" },
+    title: { zh: "第三拍放小球", en: "Third-shot drop", ja: "サードショットドロップ", vi: "Cú drop thứ ba", es: "Tercer golpe de dejada", ko: "서드 샷 드롭" },
     desc: {
       zh: "發球方打一顆輕輕的小球（Drop），落進對方的廚房。對方只能輕輕回，發球方趁這段時間往前走。",
       en: "The serving team plays a soft drop that lands in the other kitchen. It can only be answered softly, which gives them time to move up.",
       ja: "サーブ側がやわらかいドロップを打ち、相手のキッチンに落とします。相手はやさしく返すしかないので、その間にサーブ側は前に出ます。",
       vi: "Bên giao bóng đánh một cú drop nhẹ, rơi vào bếp bên kia. Đối thủ chỉ có thể trả nhẹ lại, bên giao bóng tranh thủ lúc đó tiến lên.",
       es: "El equipo que saca juega una dejada suave que cae en la cocina rival. El rival solo puede devolverla suave, y el equipo que saca aprovecha ese tiempo para avanzar.",
+      ko: "서브 팀이 부드러운 드롭샷을 쳐서 상대 키친에 떨어뜨려요. 상대는 부드럽게 받아넘길 수밖에 없어서, 그 사이에 서브 팀이 앞으로 나가요.",
     },
   },
   allUp: {
-    title: { zh: "四個人都到廚房線", en: "All four at the kitchen line", ja: "4人ともキッチンラインへ", vi: "Cả bốn người ở vạch bếp", es: "Los cuatro en la línea de cocina" },
+    title: { zh: "四個人都到廚房線", en: "All four at the kitchen line", ja: "4人ともキッチンラインへ", vi: "Cả bốn người ở vạch bếp", es: "Los cuatro en la línea de cocina", ko: "네 명 모두 키친 라인으로" },
     desc: {
       zh: "雙方都站在廚房線，接下來是網前的小球對打（Dink）。誰先站到網前，誰就佔上風。",
       en: "Both teams are at the kitchen line, and the dinking starts. Whoever gets to the net first has the upper hand.",
       ja: "両チームともキッチンラインに立ち、ここからはネット際のディンクの打ち合いです。先にネット前に立ったほうが有利になります。",
       vi: "Cả hai đội đều đứng ở vạch bếp, tiếp theo là màn đánh dink qua lại sát lưới. Đội nào lên lưới trước thì chiếm ưu thế.",
       es: "Los dos equipos están en la línea de cocina y empieza el intercambio de dinks junto a la red. Quien llega primero a la red tiene ventaja.",
+      ko: "두 팀 모두 키친 라인에 서고, 이제 네트 앞 딩크 싸움이 시작돼요. 먼저 네트 앞을 차지한 쪽이 유리해요.",
     },
   },
   rush: {
-    title: { zh: "發球後衝上網", en: "Rushing in after the serve", ja: "サーブ後にネットへ突進", vi: "Lao lên lưới sau khi giao bóng", es: "Subir corriendo tras el saque" },
+    title: { zh: "發球後衝上網", en: "Rushing in after the serve", ja: "サーブ後にネットへ突進", vi: "Lao lên lưới sau khi giao bóng", es: "Subir corriendo tras el saque", ko: "서브 후 네트로 돌진" },
     desc: {
       zh: "發球員和隊友一發完球就往前跑。",
       en: "The server and partner run forward straight after the serve.",
       ja: "サーバーとパートナーが、サーブを打ったらすぐに前へ走り出します。",
       vi: "Người giao bóng và đồng đội vừa giao bóng xong đã chạy lên phía trước.",
       es: "El sacador y su compañero corren hacia delante nada más sacar.",
+      ko: "서버와 파트너가 서브하자마자 앞으로 뛰어나가요.",
     },
   },
   feet: {
-    title: { zh: "球彈在腳邊", en: "A bounce at their feet", ja: "足元でバウンド", vi: "Bóng nảy ngay chân", es: "Un bote a sus pies" },
+    title: { zh: "球彈在腳邊", en: "A bounce at their feet", ja: "足元でバウンド", vi: "Bóng nảy ngay chân", es: "Un bote a sus pies", ko: "발밑에서 바운드" },
     desc: {
       zh: "接發球一定要讓它落地，結果剛好彈在跑到一半的發球員腳邊。",
       en: "The return must be allowed to bounce, and it bounces right at the feet of the server, still on the move.",
       ja: "リターンは必ずバウンドさせなければなりません。そのボールが、走っている途中のサーバーのちょうど足元で弾みます。",
       vi: "Cú trả giao bóng bắt buộc phải để nảy, và nó nảy đúng ngay chân người giao bóng đang chạy dở.",
       es: "Hay que dejar botar el resto, y bota justo a los pies del sacador, que todavía está corriendo.",
+      ko: "리턴은 반드시 바운드시켜야 하는데, 그 공이 달려 들어오던 서버의 발밑에서 딱 튀어 올라요.",
     },
   },
   rushNet: {
-    title: { zh: "掛網", en: "Into the net", ja: "ネットにかかる", vi: "Vào lưới", es: "A la red" },
+    title: { zh: "掛網", en: "Into the net", ja: "ネットにかかる", vi: "Vào lưới", es: "A la red", ko: "네트에 걸림" },
     desc: {
       zh: "邊跑邊打腳邊的球很難控制，這球打進網。發球後先留在底線，第三拍之後再上網。",
       en: "A ball at your feet on the run is hard to control, and this one goes into the net. Stay back after serving, and move up after the third shot.",
       ja: "走りながら足元のボールを打つのはコントロールが難しく、このボールはネットにかかります。サーブ後はベースラインに残り、サードショットの後に前へ出ましょう。",
       vi: "Vừa chạy vừa đánh bóng sát chân rất khó kiểm soát, và cú này vào lưới. Sau khi giao bóng hãy ở lại vạch cuối sân, sau cú thứ ba mới lên lưới.",
       es: "Una pelota a los pies mientras corres es difícil de controlar, y esta va a la red. Después de sacar, quédate en la línea de fondo y sube después del tercer golpe.",
+      ko: "달리면서 발밑의 공을 치면 컨트롤이 어려워서, 이 공은 네트에 걸려요. 서브 후에는 베이스라인에 남고, 서드 샷 이후에 앞으로 나가세요.",
     },
   },
   stay: {
@@ -121,6 +130,7 @@ const TEXT = {
       ja: "リターン後もベースラインに残る",
       vi: "Trả bóng xong vẫn ở cuối sân",
       es: "Quedarse atrás tras el resto",
+      ko: "리턴 후 베이스라인에 머물기",
     },
     desc: {
       zh: "接球員回完球沒有往前，一直待在底線。",
@@ -128,36 +138,40 @@ const TEXT = {
       ja: "レシーバーはリターンを返した後も前に出ず、ずっとベースラインにいます。",
       vi: "Người đỡ giao bóng trả bóng xong không tiến lên, cứ ở mãi vạch cuối sân.",
       es: "El restador devuelve el resto y no avanza: se queda en la línea de fondo.",
+      ko: "리시버가 리턴한 뒤 앞으로 나가지 않고 계속 베이스라인에 있어요.",
     },
   },
   drive: {
-    title: { zh: "第三拍打到腳邊", en: "A third shot at the feet", ja: "サードショットが足元へ", vi: "Cú thứ ba vào chân", es: "Un tercer golpe a los pies" },
+    title: { zh: "第三拍打到腳邊", en: "A third shot at the feet", ja: "サードショットが足元へ", vi: "Cú thứ ba vào chân", es: "Un tercer golpe a los pies", ko: "발밑을 노린 서드 샷" },
     desc: {
       zh: "發球方把第三拍打得又深又低，落在底線的接球員腳邊，然後趁機往前。",
       en: "The serving team drives the third shot deep and low at the receiver's feet, then moves up.",
       ja: "サーブ側はサードショットを深く低く打ってベースラインにいるレシーバーの足元に落とし、その間に前へ出ます。",
       vi: "Bên giao bóng đánh cú thứ ba vừa sâu vừa thấp, rơi ngay chân người đỡ giao bóng đang ở vạch cuối sân, rồi tranh thủ tiến lên.",
       es: "El equipo que saca juega el tercer golpe profundo y bajo, a los pies del restador en la línea de fondo, y aprovecha para avanzar.",
+      ko: "서브 팀은 서드 샷을 깊고 낮게 쳐서 베이스라인에 있는 리시버의 발밑에 떨어뜨리고, 그 틈에 앞으로 나가요.",
     },
   },
   pop: {
-    title: { zh: "只能挑高", en: "Forced to pop it up", ja: "浮かせるしかない", vi: "Chỉ có thể đánh bổng", es: "Obligado a levantarla" },
+    title: { zh: "只能挑高", en: "Forced to pop it up", ja: "浮かせるしかない", vi: "Chỉ có thể đánh bổng", es: "Obligado a levantarla", ko: "공을 띄울 수밖에" },
     desc: {
       zh: "腳邊的球很難壓低，只能回出一顆高球。",
       en: "A ball at the feet is hard to keep low, so it comes back high.",
       ja: "足元のボールは低く抑えるのが難しく、高いボールで返すしかありません。",
       vi: "Bóng sát chân rất khó ép thấp, nên chỉ trả lại được một quả bóng cao.",
       es: "Una pelota a los pies es difícil de mantener baja, así que solo sale una devolución alta.",
+      ko: "발밑의 공은 낮게 깔기 어려워서 높은 공으로 넘길 수밖에 없어요.",
     },
   },
   smashed: {
-    title: { zh: "被扣殺", en: "Smashed away", ja: "スマッシュされる", vi: "Bị đập bóng", es: "Rematada" },
+    title: { zh: "被扣殺", en: "Smashed away", ja: "スマッシュされる", vi: "Bị đập bóng", es: "Rematada", ko: "스매시로 실점" },
     desc: {
       zh: "對方在網前扣殺得分。接發球後要馬上上網，跟隊友站在一起。",
       en: "The other team smashes it from the net. After returning, move up to join your partner.",
       ja: "相手がネット前からスマッシュを決めます。リターンの後はすぐに前へ出て、パートナーと並びましょう。",
       vi: "Đối thủ đập bóng ở sát lưới ghi điểm. Trả giao bóng xong phải lên lưới ngay, đứng cùng đồng đội.",
       es: "El rival remata desde la red y gana el punto. Después del resto, sube enseguida y ponte junto a tu compañero.",
+      ko: "상대가 네트 앞에서 스매시로 득점해요. 리턴 후에는 바로 앞으로 나가 파트너와 나란히 서세요.",
     },
   },
 } satisfies Record<string, Text>;
@@ -168,6 +182,7 @@ export const POSITION_INTRO: Bilingual = {
   ja: "ダブルスで4人が最初にどこに立ち、いつ前に出るか。目標は、自分たちの2人ともキッチンラインに立つことです。",
   vi: "Trong đánh đôi, bốn người đứng ở đâu lúc đầu và khi nào tiến lên. Mục tiêu là đưa cả hai người bên mình lên vạch bếp.",
   es: "Dónde se colocan los cuatro jugadores al empezar en dobles y cuándo avanzar. El objetivo es que los dos de tu equipo lleguen a la línea de cocina.",
+  ko: "복식에서 네 명이 처음에 어디에 서고, 언제 앞으로 나가는지 알아봐요. 목표는 우리 팀 두 사람 모두 키친 라인에 서는 거예요.",
 };
 
 export const POSITION_RULES: Bilingual[] = [
@@ -177,6 +192,7 @@ export const POSITION_RULES: Bilingual[] = [
     ja: "サーブ側：リターンは必ずバウンドするので、2人ともベースラインの後ろに立ちます。",
     vi: "Bên giao bóng: cả hai đứng sau vạch cuối sân, vì cú trả giao bóng chắc chắn sẽ nảy.",
     es: "Equipo que saca: los dos detrás de la línea de fondo, porque el resto siempre bota.",
+    ko: "서브 팀: 리턴은 반드시 바운드되니까 두 사람 모두 베이스라인 뒤에 서요.",
   },
   {
     zh: "接球方：接球員站底線，隊友直接站在廚房線。",
@@ -184,6 +200,7 @@ export const POSITION_RULES: Bilingual[] = [
     ja: "レシーブ側：レシーバーはベースライン、パートナーは最初からキッチンラインに立ちます。",
     vi: "Bên đỡ giao bóng: người đỡ giao bóng đứng ở vạch cuối sân, đồng đội đứng luôn ở vạch bếp.",
     es: "Equipo que resta: el restador en la línea de fondo, el compañero directamente en la línea de cocina.",
+    ko: "리시브 팀: 리시버는 베이스라인에, 파트너는 처음부터 키친 라인에 서요.",
   },
   {
     zh: "接球員回完球馬上往前，和隊友並排。",
@@ -191,6 +208,7 @@ export const POSITION_RULES: Bilingual[] = [
     ja: "レシーバーはリターンを返したらすぐに前へ出て、パートナーと並びます。",
     vi: "Người đỡ giao bóng trả bóng xong thì tiến lên ngay, đứng ngang hàng với đồng đội.",
     es: "El restador avanza nada más devolver y se pone al lado de su compañero.",
+    ko: "리시버는 리턴하자마자 앞으로 나가 파트너와 나란히 서요.",
   },
   {
     zh: "發球方用第三拍小球（Drop）爭取時間，再一起上網。",
@@ -198,6 +216,7 @@ export const POSITION_RULES: Bilingual[] = [
     ja: "サーブ側はサードショットドロップで時間を作り、2人そろって前に出ます。",
     vi: "Bên giao bóng dùng cú drop thứ ba để câu thời gian, rồi cùng nhau lên lưới.",
     es: "El equipo que saca gana tiempo con un tercer golpe de dejada y luego sube junto.",
+    ko: "서브 팀은 서드 샷 드롭으로 시간을 벌고, 두 사람이 함께 앞으로 나가요.",
   },
   {
     zh: "底線和廚房線中間最容易被打腳邊，不要停在那裡。",
@@ -205,6 +224,7 @@ export const POSITION_RULES: Bilingual[] = [
     ja: "ベースラインとキッチンラインの間は、いちばん足元を狙われやすい場所です。そこで止まらないようにしましょう。",
     vi: "Khoảng giữa vạch cuối sân và vạch bếp là chỗ dễ bị đánh vào chân nhất. Đừng dừng lại ở đó.",
     es: "Entre la línea de fondo y la línea de cocina es donde más fácil te tiran a los pies. No te quedes ahí.",
+    ko: "베이스라인과 키친 라인 사이는 발밑을 공격당하기 가장 쉬운 곳이에요. 거기서 멈추지 마세요.",
   },
 ];
 
@@ -265,6 +285,7 @@ function buildCorrect(): Rally {
       ja: "キッチンに落ちる",
       vi: "Rơi vào bếp",
       es: "Cae en la cocina",
+      ko: "키친에 떨어짐",
     } }],
     players: {
       near: [hitKey("near", tServe, c1, "serve"), hitKey("near", tThird, c3), hitKey("near", tFifth, c5, "dink")],
@@ -313,7 +334,7 @@ function buildRush(): Rally {
       step(tHit, duration, TEXT.rushNet, "fault"),
     ],
     markers: [
-      { step: 2, pos: [land2[0], 0, land2[2]], kind: "bounce", label: { zh: "腳邊", en: "At the feet", ja: "足元", vi: "Ngay chân", es: "A los pies" } },
+      { step: 2, pos: [land2[0], 0, land2[2]], kind: "bounce", label: { zh: "腳邊", en: "At the feet", ja: "足元", vi: "Ngay chân", es: "A los pies", ko: "발밑" } },
       { step: 3, pos: [onNet[0], 0, 0.35], kind: "fault", label: TEXT.rushNet.title },
     ],
     players: {
@@ -365,13 +386,14 @@ function buildStayBack(): Rally {
       step(tSmash, duration, TEXT.smashed, "fault"),
     ],
     markers: [
-      { step: 3, pos: [driveLand[0], 0, driveLand[2]], kind: "bounce", label: { zh: "腳邊", en: "At the feet", ja: "足元", vi: "Ngay chân", es: "A los pies" } },
+      { step: 3, pos: [driveLand[0], 0, driveLand[2]], kind: "bounce", label: { zh: "腳邊", en: "At the feet", ja: "足元", vi: "Ngay chân", es: "A los pies", ko: "발밑" } },
       { step: 5, pos: [smashLand[0], 0, smashLand[2]], kind: "fault", label: {
         zh: "扣殺得分",
         en: "Smash winner",
         ja: "スマッシュで得点",
         vi: "Đập bóng ghi điểm",
         es: "Remate ganador",
+        ko: "스매시 득점",
       } },
     ],
     players: {
@@ -392,6 +414,7 @@ export const POSITION_DEMOS: Demo[] = [
     ja: "正しい位置：サードショット後に全員前へ",
     vi: "Đúng: cả bốn lên lưới sau cú thứ ba",
     es: "Bien: todos arriba tras el tercer golpe",
+    ko: "올바른 위치: 서드 샷 후 모두 앞으로",
   }, tone: "ok", build: buildCorrect },
   { id: "rush", label: {
     zh: "站錯：發球後衝上網",
@@ -399,6 +422,7 @@ export const POSITION_DEMOS: Demo[] = [
     ja: "間違い：サーブ後にネットへ突進",
     vi: "Sai: lao lên lưới sau khi giao bóng",
     es: "Mal: subir corriendo tras sacar",
+    ko: "잘못된 위치: 서브 후 돌진",
   }, tone: "fault", build: buildRush },
   { id: "stayBack", label: {
     zh: "站錯：接發球後留在底線",
@@ -406,5 +430,6 @@ export const POSITION_DEMOS: Demo[] = [
     ja: "間違い：リターン後もベースラインに残る",
     vi: "Sai: trả giao bóng xong vẫn ở cuối sân",
     es: "Mal: el restador se queda atrás",
+    ko: "잘못된 위치: 리시버가 뒤에 남음",
   }, tone: "fault", build: buildStayBack },
 ];

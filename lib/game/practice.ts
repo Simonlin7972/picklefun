@@ -1,7 +1,7 @@
 import { COURT } from "../court";
 import { standFor, type Facing, type Stroke, type Wing } from "../athlete";
 import type { PlayerKey } from "../rally";
-import type { V3 } from "../trajectory";
+import { G, type V3 } from "../trajectory";
 import {
   ballOn,
   CENTRE_PULL,
@@ -22,7 +22,7 @@ import {
   type ShotKind,
   type Swipe,
 } from "./shot";
-import { POWER, POWER_MAX, SPECIAL_MULT, specialFor, specialShot, type Special } from "./special";
+import { momentOf, POWER, TWEENER, POWER_MAX, SPECIAL_MULT, specialFor, specialShot, type Moment, type Special } from "./special";
 
 /**
  * The feel prototype: you on the near side, a practice partner on the far side who returns
@@ -47,8 +47,8 @@ export type Sound =
   | { type: "bounce" | "net"; strength: number; pan: number }
   | { type: "crowd"; mood: Mood };
 
-/** The crowd's reaction: a gasp at a run of perfect hits, a cheer at a long rally, a groan at losing one. */
-export type Mood = "ooh" | "cheer" | "aww";
+/** The crowd's reaction: a gasp at a run of perfect hits, a cheer at a long rally, a groan at losing one, a roar at a power point. */
+export type Mood = "ooh" | "cheer" | "aww" | "roar";
 
 /**
  * Something the screen should make felt, for the scene to pick up: a hit lands with a stop and
@@ -64,7 +64,33 @@ export type Fx = {
   /** A power shot: where it comes down, for the impact. */
   special?: Special;
   land?: V3;
+  /** Where and when (game time) it was struck, and by whom. */
+  from?: V3;
+  at?: number;
+  seat?: Seat;
 };
+
+/**
+ * Something a player's whole body does on top of their run and swing, from `at` to `until`
+ * (game time): a leap (`lift` metres up, carried `shift` across), a spin to hit with their back
+ * to the net, a dash to `shift` off where they stand and back, or a fall, towards `dir` in x.
+ */
+export type Stunt = { kind: "leap" | "spin" | "dash" | "fall"; at: number; until: number; lift?: number; shift?: V3; dir?: 1 | -1 };
+
+/**
+ * A power point played again, slowed, once it is won: the shot, from game time `from` to `to`,
+ * shown from `start` to `end`.
+ */
+export type Replay = { shot: Shot; shotAt: number; special: Special; from: number; to: number; start: number; end: number; land: V3 };
+
+/**
+ * The replay: this speed, starting this long before the shot (or at most this long before the
+ * point was won) and running on this long after; it waits this long for the ball to die first,
+ * and the next ball comes this long after it.
+ */
+export const REPLAY = { speed: 0.5, lead: 0.35, most: 1.6, tail: 0.45, wait: 0.9, after: 0.35 };
+/** How far back (game seconds) where everyone stood is kept, for the replay. */
+const TRACE = 4;
 
 export type Feedback = {
   id: number;
@@ -164,7 +190,15 @@ const DEMO_SWIPES: Record<Special, Swipe> = {
   rocket: { dx: 30, dy: -280, ms: 130, h: 800 },
   ghost: { dx: 10, dy: -48, ms: 150, h: 800 },
   post: { dx: 240, dy: -40, ms: 140, h: 800 },
+  meteor: { dx: 20, dy: -300, ms: 600, h: 800 },
+  blink: { dx: -20, dy: -170, ms: 400, h: 800 },
+  split: { dx: 80, dy: -110, ms: 300, h: 800, path: [[0, 0], [80, -20], [0, -80], [80, -110]] },
+  erne: { dx: 0, dy: -200, ms: 120, h: 800 },
+  tweener: { dx: 0, dy: -200, ms: 120, h: 800 },
+  duo: { dx: 30, dy: -280, ms: 130, h: 800 },
 };
+/** The power shots the start screen's rally shows off, from a low ball; from a high one it smashes thunder. */
+const DEMO_LOW: Special[] = ["rocket", "ghost", "post", "meteor", "blink", "split"];
 
 /** Your side on the start screen: steady, puts away a ball that sits up, never misses. */
 const PARTNER: Tune = { err: [0, 0], attack: 0.5, drive: 0.4, away: 0, float: 0.05, save: 0 };
@@ -304,6 +338,16 @@ export class Practice {
   demo = false;
   /** The power shot in the air, and whether the opponent will get it back. */
   special: Special | null = null;
+  /** What each player's whole body is doing over their run and swing, if anything. */
+  stunts: Partial<Record<Seat, Stunt>> = {};
+  /** Whether a power point is played again once won. The page turns it on; the engine's tests leave it off. */
+  replays = false;
+  /** The power point being played again, or waiting to be. */
+  replay: Replay | null = null;
+  /** How far (m) the one receiving the ball in play has to run back for it. */
+  private chase = 0;
+  /** Where everyone stood over the last few seconds, for the replay. */
+  private trace: { t: number; pos: Record<Seat, V3> }[] = [];
   private beaten = false;
   /** How hard the opponent is. */
   tune: Tune;
@@ -336,7 +380,7 @@ export class Practice {
    * The drills keep their own count instead.
    */
   protected arcade = true;
-  private lastT = 0;
+  protected lastT = 0;
   private nextId = 1;
   private listeners = new Set<() => void>();
 
@@ -408,6 +452,9 @@ export class Practice {
     this.power = 0;
     this.special = null;
     this.beaten = false;
+    this.stunts = {};
+    this.replay = null;
+    this.trace = [];
     this.restartAt = now + 0.6;
     this.changed();
   }
@@ -431,10 +478,85 @@ export class Practice {
     this.listeners.forEach((fn) => fn());
   }
 
-  /** The ball's position now. */
+  /** The ball's position now; in a replay, where it was then. */
   ball(now: number): V3 {
+    const r = this.replayAt(now);
+    if (r !== null) return ballOn(this.replay!.shot, r - this.replay!.shotAt);
     if (!this.shot) return [this.pos.far[0] - 0.3, 0.95, this.pos.far[2] + 0.5];
     return ballOn(this.shot, now - this.shotAt);
+  }
+
+  /** The game time a replay is showing at `now`, or null when none is playing. */
+  replayAt(now: number): number | null {
+    const r = this.replay;
+    if (!r || now < r.start || now >= r.end) return null;
+    return r.from + (now - r.start) * REPLAY.speed;
+  }
+
+  /** The time the picture shows: now, or in a replay the moment being played again. */
+  shown(now: number): number {
+    return this.replayAt(now) ?? now;
+  }
+
+  /** The shot in the air at the time shown, and when it was struck: for its trail, its split and its blink. */
+  shownShot(now: number): { shot: Shot; at: number } | null {
+    if (this.replayAt(now) !== null) return { shot: this.replay!.shot, at: this.replay!.shotAt };
+    return this.shot ? { shot: this.shot, at: this.shotAt } : null;
+  }
+
+  /** Where a player stands at the time shown. */
+  seatAt(seat: Seat, now: number): V3 {
+    const r = this.replayAt(now);
+    if (r === null) return this.pos[seat];
+    const tr = this.trace;
+    const i = tr.findIndex((x) => x.t >= r);
+    if (i < 0) return tr.length ? tr[tr.length - 1].pos[seat] : this.pos[seat];
+    if (i === 0) return tr[0].pos[seat];
+    const a = tr[i - 1];
+    const b = tr[i];
+    const u = (r - a.t) / Math.max(b.t - a.t, 1e-6);
+    const pa = a.pos[seat];
+    const pb = b.pos[seat];
+    return [pa[0] + (pb[0] - pa[0]) * u, 0, pa[2] + (pb[2] - pa[2]) * u];
+  }
+
+  /** Cuts the replay short, and the next ball comes. */
+  skipReplay(now: number) {
+    const r = this.replay;
+    if (!r || now >= r.end) return;
+    r.end = Math.max(Math.min(r.end, now), r.start);
+    if (now < r.start) r.start = r.end = now;
+    this.restartAt = now + REPLAY.after;
+    this.changed();
+  }
+
+  /** Where you are as you meet a ball at `at`: what that makes of a power shot. */
+  protected momentAt(at: V3): Moment {
+    return momentOf(at, this.chase, this.mode === "doubles");
+  }
+
+  /**
+   * The body's part in a power shot `special` struck by `seat` at `ball`, at `now`: a leap, a spin,
+   * and for the team-up the partner charging in to swing too.
+   */
+  private perform(special: Special, seat: Seat, ball: V3, now: number) {
+    const out: 1 | -1 = ball[0] < 0 ? -1 : 1;
+    if (special === "erne") this.stunts[seat] = { kind: "leap", at: now - 0.18, until: now + 0.55, lift: 0.75, shift: [out * 0.35, 0, -0.25] };
+    else if (special === "tweener") this.stunts[seat] = { kind: "spin", at: now - 0.22, until: now + 0.5 };
+    else if (special === "thunder") this.stunts[seat] = { kind: "leap", at: now - 0.2, until: now + 0.4, lift: 0.4 };
+    else if (special === "meteor") this.stunts[seat] = { kind: "leap", at: now - 0.12, until: now + 0.3, lift: 0.18 };
+    else if (special === "duo") {
+      const mate = MATE[seat];
+      const m = this.pos[mate];
+      const p = this.pos[seat];
+      // The partner charges most of the way over, swings alongside, and goes back.
+      const shift: V3 = [(p[0] - m[0]) * 0.62, 0, (p[2] - m[2]) * 0.62 - 0.3];
+      this.stunts[mate] = { kind: "dash", at: now - 0.3, until: now + 0.65, shift };
+      this.stunts[seat] = { kind: "leap", at: now - 0.15, until: now + 0.35, lift: 0.25 };
+      const side = sideOf(mate);
+      const wing: Wing = (ball[0] - m[0] - shift[0]) * RIGHT[side] >= 0 ? "fore" : "back";
+      this.keys[mate] = [{ t: now, stand: [m[0] + shift[0], 0, m[2] + shift[2]], contact: ball, stroke: "drive", wing }];
+    }
   }
 
   /** Put a shot in the air. */
@@ -460,6 +582,12 @@ export class Practice {
       this.meet(c, at + c.t);
       const stand = this.keys[receiver][0].stand;
       this.run = Math.hypot(stand[0] - this.pos[receiver][0], stand[2] - this.pos[receiver][2]);
+      // Back is away from the net, +z on your side, and it counts only from up at the net, for a
+      // ball lobbed over your head.
+      const was = this.pos[receiver][2];
+      const f = shot.segs[0];
+      const peak = f.p0[1] + (f.v0[1] * f.v0[1]) / (2 * G);
+      this.chase = side === "near" && was <= COURT.nvz + TWEENER.up && peak >= TWEENER.lob ? stand[2] - was : 0;
       if (hitter === "near" && this.special) {
         const c = this.contact!;
         const { stroke, wing } = this.keys[receiver][0];
@@ -491,7 +619,7 @@ export class Practice {
   }
 
   /** Makes `c`, at game time `t`, the moment the receiver meets the ball, and sends them to it. */
-  private meet(c: Contact, t: number) {
+  protected meet(c: Contact, t: number) {
     const receiver = this.receiver;
     const side = sideOf(receiver);
     this.contact = { ...c, at: t };
@@ -524,7 +652,7 @@ export class Practice {
       return;
     }
     const intent = this.intentOf(s, null);
-    const shot = this.charged ? specialShot(specialFor(s, intent), c.pos, s, this.pos.far) : solveShot(c.pos, intent, -1);
+    const shot = this.charged ? specialShot(specialFor(s, intent, this.momentAt(c.pos)), c.pos, s, this.pos.far) : solveShot(c.pos, intent, -1);
     this.preview = { pos: shot.land, outcome: shot.outcome };
   }
 
@@ -541,6 +669,7 @@ export class Practice {
   protected start(now: number) {
     this.restartAt = null;
     this.aimMark = null;
+    this.replay = null;
     this.lastKind = "drop";
     const from: V3 = [this.pos.far[0] - 0.3, 0.75, this.pos.far[2] + 0.4];
     this.keys.far = [{ t: now, stand: this.pos.far, contact: from, stroke: "dink", wing: "fore" }];
@@ -594,11 +723,14 @@ export class Practice {
 
     const c = this.contact;
     if (c && now >= c.at && sideOf(this.receiver) === "far" && this.beaten) {
-      // A power shot: the opponent cannot reach it, and the point is yours as it goes by.
+      // A power shot: the opponent cannot reach it, and the point is yours as it goes by. They dive for it and go down.
       this.contact = null;
       this.beaten = false;
       this.winAt = now + 0.35;
       this.restartAt = now + 0.35 + RESTART;
+      const them = this.pos[this.receiver];
+      this.stunts[this.receiver] = { kind: "fall", at: now - 0.05, until: now + 1.5, dir: c.pos[0] >= them[0] ? 1 : -1 };
+      if (this.replays && this.special && !this.demo && this.arcade) this.queueReplay(now);
     } else if (c && now >= c.at && (sideOf(this.receiver) === "far" || this.demo)) {
       // The opponents return it, or on the start screen your side does.
       const side = sideOf(this.receiver);
@@ -638,9 +770,26 @@ export class Practice {
     this.settle(now, dt);
   }
 
+  /** Plays the power point just won again, once the ball has died; the next ball waits for it. */
+  private queueReplay(now: number) {
+    const shot = this.shot!;
+    const from = Math.max(this.shotAt - REPLAY.lead, now - REPLAY.most);
+    const to = now + REPLAY.tail;
+    const start = now + REPLAY.wait;
+    const end = start + (to - from) / REPLAY.speed;
+    this.replay = { shot, shotAt: this.shotAt, special: this.special!, from, to, start, end, land: shot.land };
+    this.restartAt = end + REPLAY.after;
+  }
+
   /** The end of each update: everyone moves, and the start screen's rally keeps quiet. */
   private settle(now: number, dt: number) {
     for (const seat of this.seats) this.move(seat, now, dt);
+    // Where everyone stood, for a replay: not while one plays, so it shows what happened.
+    if (this.replayAt(now) === null && (!this.replay || now < this.replay.start)) {
+      const tr = this.trace;
+      if (!tr.length || now > tr[tr.length - 1].t) tr.push({ t: now, pos: { ...this.pos } });
+      while (tr.length && tr[0].t < now - TRACE) tr.shift();
+    }
     if (this.preview && (!this.toYou || this.swung)) this.preview = null;
     // The start screen's rally plays quietly under the music, and the crowd keeps still.
     if (this.demo)
@@ -650,12 +799,13 @@ export class Practice {
   /** Your side's return on the start screen: a steady rally ball, now and then a power shot. */
   private show(c: Contact, now: number): Shot {
     if (this.r() < DEMO_SPECIAL) {
-      const kinds: Special[] = c.pos[1] >= SMASH_HEIGHT ? ["thunder"] : ["rocket", "ghost", "post"];
+      const kinds: Special[] = c.pos[1] >= SMASH_HEIGHT ? ["thunder"] : this.mode === "doubles" ? [...DEMO_LOW, "duo"] : DEMO_LOW;
       const special = kinds[Math.floor(this.r() * kinds.length)];
       const s = special === "post" && this.r() < 0.5 ? { ...DEMO_SWIPES.post, dx: -DEMO_SWIPES.post.dx } : DEMO_SWIPES[special];
       const shot = specialShot(special, c.pos, s, this.pos.far);
       this.special = special;
-      this.fx.push({ type: "hit", grade: "perfect", kind: shot.kind, combo: 0, landsAt: now + shot.landT, outcome: shot.outcome, special, land: shot.land });
+      this.perform(special, this.receiver, c.pos, now);
+      this.fx.push({ type: "hit", grade: "perfect", kind: shot.kind, combo: 0, landsAt: now + shot.landT, outcome: shot.outcome, special, land: shot.land, from: c.pos, at: now, seat: this.receiver });
       return shot;
     }
     return this.assist(c);
@@ -695,7 +845,7 @@ export class Practice {
   }
 
   /** You win the rally off the opponent's error. The rally count and the combo carry on. */
-  private win() {
+  protected win() {
     if (this.over || !this.shot) return;
     if (this.demo) {
       this.special = null;
@@ -711,7 +861,7 @@ export class Practice {
     // A power shot spends the meter; a point off an error adds to it.
     if (!special) this.charge(POWER.winner);
     this.special = null;
-    this.sounds.push({ type: "crowd", mood: "cheer" });
+    this.sounds.push({ type: "crowd", mood: special ? "roar" : "cheer" });
     this.say({ grade: "winner", kind: null, outcome: this.shot.outcome, points, mult, special });
   }
 
@@ -788,7 +938,7 @@ export class Practice {
 
     const ball = this.ball(now);
     // A full meter makes this a power shot: it spends the meter, and timing cannot spoil it.
-    const special = this.arcade && this.charged ? specialFor(s, intent) : null;
+    const special = this.arcade && this.charged ? specialFor(s, intent, this.momentAt(ball)) : null;
     const shot = special ? specialShot(special, ball, s, this.pos.far) : solveShot(ball, this.intentOf(s, dt), -1);
     if (special) {
       this.power = 0;
@@ -797,6 +947,7 @@ export class Practice {
     this.special = special;
     const key = this.keys[me][0];
     this.keys[me] = [{ t: now, stand: key?.stand ?? this.pos[me], contact: ball, stroke, wing: key?.wing ?? "fore" }];
+    if (special) this.perform(special, me, ball, now);
     const perfect = grade === "perfect";
     const good = shot.outcome === "in";
     this.perfects = perfect && good ? this.perfects + 1 : 0;
@@ -819,7 +970,7 @@ export class Practice {
       combo: this.perfects,
       landsAt: now + shot.landT,
       outcome: shot.outcome,
-      ...(special ? { special, land: shot.land } : {}),
+      ...(special ? { special, land: shot.land, from: ball, at: now, seat: me } : {}),
     });
     if (perfect && good) this.stats.perfect += 1;
     this.stats.combo = Math.max(this.stats.combo, this.perfects);

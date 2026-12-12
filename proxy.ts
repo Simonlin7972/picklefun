@@ -116,7 +116,7 @@ export const config = {
     "/learn",
     "/learn/:path*",
     // Every language's slug, turned on or not, so a slug whose language is off still reaches the 404.
-    "/(zh-hant|zh-hans|en|ja|vi|es)",
-    "/(zh-hant|zh-hans|en|ja|vi|es)/:path*",
+    "/(zh-hant|zh-hans|en|ja|vi|es|ko)",
+    "/(zh-hant|zh-hans|en|ja|vi|es|ko)/:path*",
   ],
 };

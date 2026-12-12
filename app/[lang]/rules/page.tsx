@@ -13,14 +13,15 @@ import type { Bilingual } from "@/lib/zones";
 import { graph, jsonLd, ORGANIZATION_REF, SITE_URL, WEBSITE_REF } from "@/lib/schema";
 
 const COPY = {
-  print: { zh: "列印／存成 PDF", en: "Print / save as PDF", ja: "印刷／PDFで保存", vi: "In / lưu PDF", es: "Imprimir / guardar PDF" },
-  image: { zh: "下載圖片", en: "Download image", ja: "画像をダウンロード", vi: "Tải ảnh", es: "Descargar imagen" },
+  print: { zh: "列印／存成 PDF", en: "Print / save as PDF", ja: "印刷／PDFで保存", vi: "In / lưu PDF", es: "Imprimir / guardar PDF", ko: "인쇄 / PDF로 저장" },
+  image: { zh: "下載圖片", en: "Download image", ja: "画像をダウンロード", vi: "Tải ảnh", es: "Descargar imagen", ko: "이미지 다운로드" },
   description: {
     zh: "一頁看懂匹克球雙打規則：發球、雙彈跳、廚房、計分、界線，加上常用術語。可以列印或存成圖片。",
     en: "Pickleball doubles rules on one page (serve, two-bounce rule, kitchen, scoring and lines) plus the common terms. Print it or save it as an image.",
     ja: "ピックルボールのダブルスのルールが1ページでわかります。サーブ、ツーバウンドルール、キッチン、スコア、ライン、そしてよく使う用語。印刷したり、画像で保存したりできます。",
     vi: "Hiểu luật pickleball đánh đôi trong một trang: giao bóng, luật hai lần nảy, bếp, tính điểm, các vạch sân, cùng các thuật ngữ thường dùng. Bạn có thể in hoặc lưu thành ảnh.",
     es: "Las reglas de dobles de pickleball en una página: saque, regla del doble bote, cocina, puntuación y líneas, más los términos más comunes. Puedes imprimirla o guardarla como imagen.",
+    ko: "피클볼 복식 규칙을 한 페이지로: 서브, 더블 바운스 룰, 키친, 점수 계산, 라인, 그리고 자주 쓰는 용어까지. 인쇄하거나 이미지로 저장할 수 있어요.",
   },
 } satisfies Record<string, Bilingual>;
 

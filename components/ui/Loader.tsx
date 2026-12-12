@@ -11,9 +11,9 @@ import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  code: { zh: "下載球場中…", en: "Downloading the court…", ja: "コートをダウンロード中…", vi: "Đang tải sân…", es: "Descargando la pista…" },
-  build: { zh: "搭建球場中…", en: "Building the court…", ja: "コートを組み立て中…", vi: "Đang dựng sân…", es: "Construyendo la pista…" },
-  sub: { zh: "一起匹克坊，打球沒煩惱！", en: "Pickleball, made easy", ja: "ピックルボールを、かんたんに", vi: "Chơi pickleball thật dễ", es: "Pickleball, fácil" },
+  code: { zh: "下載球場中…", en: "Downloading the court…", ja: "コートをダウンロード中…", vi: "Đang tải sân…", es: "Descargando la pista…", ko: "코트 다운로드 중…" },
+  build: { zh: "搭建球場中…", en: "Building the court…", ja: "コートを組み立て中…", vi: "Đang dựng sân…", es: "Construyendo la pista…", ko: "코트 짓는 중…" },
+  sub: { zh: "一起匹克坊，打球沒煩惱！", en: "Pickleball, made easy", ja: "ピックルボールを、かんたんに", vi: "Chơi pickleball thật dễ", es: "Pickleball, fácil", ko: "피클볼, 쉽고 재밌게!" },
 } satisfies Record<string, Bilingual>;
 
 /** The least time the loading screen stays up, so a quick start reads as loading and not as a flash. */

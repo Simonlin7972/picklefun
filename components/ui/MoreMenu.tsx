@@ -19,25 +19,26 @@ import { formatDate, isChinese, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  more: { zh: "更多選項", en: "More options", ja: "その他のオプション", vi: "Thêm tùy chọn", es: "Más opciones" },
-  latest: { zh: "最新", en: "Latest", ja: "最新", vi: "Mới nhất", es: "Lo último" },
-  watchGame: { zh: "比賽模擬", en: "Simulated game", ja: "試合シミュレーション", vi: "Mô phỏng trận đấu", es: "Partido simulado" },
-  scene: { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar" },
-  guide: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte" },
-  dims: { zh: "顯示尺寸", en: "Show sizes", ja: "サイズを表示", vi: "Hiện kích thước", es: "Mostrar medidas" },
-  sound: { zh: "擊球音效", en: "Ball sounds", ja: "打球音", vi: "Âm thanh đánh bóng", es: "Sonido de golpes" },
-  about: { zh: "關於這裡", en: "About this site", ja: "このサイトについて", vi: "Giới thiệu", es: "Acerca del sitio" },
-  coffee: { zh: "請我喝咖啡", en: "Buy me a coffee", ja: "コーヒーをおごる", vi: "Mời cà phê", es: "Invítame a un café" },
-  changelog: { zh: "更新日誌", en: "What's new", ja: "更新履歴", vi: "Có gì mới", es: "Novedades" },
-  changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun", ja: "PickleFunの最近の更新", vi: "Những gì PickleFun mới thêm", es: "Lo nuevo en PickleFun" },
-  close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar" },
-  aboutTitle: { zh: "關於匹克坊", en: "About PickleFun", ja: "PickleFunについて", vi: "Về PickleFun", es: "Acerca de PickleFun" },
+  more: { zh: "更多選項", en: "More options", ja: "その他のオプション", vi: "Thêm tùy chọn", es: "Más opciones", ko: "더보기" },
+  latest: { zh: "最新", en: "Latest", ja: "最新", vi: "Mới nhất", es: "Lo último", ko: "최신" },
+  watchGame: { zh: "比賽模擬", en: "Simulated game", ja: "試合シミュレーション", vi: "Mô phỏng trận đấu", es: "Partido simulado", ko: "게임 시뮬레이션" },
+  scene: { zh: "場景", en: "Location", ja: "場所", vi: "Địa điểm", es: "Lugar", ko: "장소" },
+  guide: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte", ko: "조작 방법" },
+  dims: { zh: "顯示尺寸", en: "Show sizes", ja: "サイズを表示", vi: "Hiện kích thước", es: "Mostrar medidas", ko: "크기 표시" },
+  sound: { zh: "擊球音效", en: "Ball sounds", ja: "打球音", vi: "Âm thanh đánh bóng", es: "Sonido de golpes", ko: "타구음" },
+  about: { zh: "關於這裡", en: "About this site", ja: "このサイトについて", vi: "Giới thiệu", es: "Acerca del sitio", ko: "이 사이트 소개" },
+  coffee: { zh: "請我喝咖啡", en: "Buy me a coffee", ja: "コーヒーをおごる", vi: "Mời cà phê", es: "Invítame a un café", ko: "커피 한 잔 후원하기" },
+  changelog: { zh: "更新日誌", en: "What's new", ja: "更新履歴", vi: "Có gì mới", es: "Novedades", ko: "새로운 소식" },
+  changelogSub: { zh: "匹克坊最近加了什麼", en: "Recent changes to PickleFun", ja: "PickleFunの最近の更新", vi: "Những gì PickleFun mới thêm", es: "Lo nuevo en PickleFun", ko: "PickleFun의 최근 업데이트" },
+  close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" },
+  aboutTitle: { zh: "關於匹克坊", en: "About PickleFun", ja: "PickleFunについて", vi: "Về PickleFun", es: "Acerca de PickleFun", ko: "PickleFun 소개" },
   aboutBody: {
     zh: "PickleFun 匹克坊是一個 3D 互動的匹克球入門模擬器。在照真實比例做的球場上，一步步認識場地、發球、雙彈跳、廚房規則和計分，再看一場模擬比賽，把規則串起來。",
     en: "PickleFun is an interactive 3D starter guide to pickleball. On a court built to real proportions, walk through the court, the serve, the two-bounce rule, the kitchen and scoring, then watch a simulated game to see the rules come together.",
     ja: "PickleFunは、3Dで操作できるピックルボール入門シミュレーターです。実際の比率でつくったコートで、コート、サーブ、ツーバウンドルール、キッチンのルール、スコアを一つずつ学び、最後に試合のシミュレーションを見て、ルールのつながりを確かめられます。",
     vi: "PickleFun là trình mô phỏng 3D tương tác giúp bạn làm quen với pickleball. Trên sân dựng đúng tỉ lệ thật, bạn sẽ lần lượt tìm hiểu sân, giao bóng, luật hai lần nảy, luật bếp và cách tính điểm, rồi xem một trận đấu mô phỏng để thấy các luật kết nối với nhau.",
     es: "PickleFun es un simulador interactivo en 3D para empezar en el pickleball. En una pista hecha a escala real, conoce paso a paso la pista, el saque, la regla del doble bote, las reglas de la cocina y la puntuación, y luego mira un partido simulado para ver cómo encajan las reglas.",
+    ko: "PickleFun은 3D로 직접 조작하는 피클볼 입문 시뮬레이터예요. 실제 비율로 만든 코트에서 코트, 서브, 더블 바운스 룰, 키친 규칙, 점수 계산을 하나씩 익히고, 마지막으로 게임 시뮬레이션을 보며 규칙이 어떻게 이어지는지 확인할 수 있어요.",
   },
   aboutTip: {
     zh: "拖曳旋轉視角、滾輪縮放，右上角可以換場景。",
@@ -45,6 +46,7 @@ const COPY = {
     ja: "ドラッグで視点を回転、ホイールでズーム。右上で場所を切り替えられます。",
     vi: "Kéo để xoay góc nhìn, cuộn chuột để phóng to/thu nhỏ, đổi địa điểm ở góc trên bên phải.",
     es: "Arrastra para girar la vista, usa la rueda para hacer zoom y cambia de lugar arriba a la derecha.",
+    ko: "드래그해서 시점을 돌리고, 스크롤로 확대·축소해요. 오른쪽 위에서 장소를 바꿀 수 있어요.",
   },
   aboutKeys: {
     zh: "鍵盤：← → 換章，空白鍵播放／暫停。",
@@ -52,6 +54,7 @@ const COPY = {
     ja: "キーボード：← → で章を切り替え、スペースで再生／一時停止。",
     vi: "Bàn phím: ← → để đổi chương, phím cách để phát / tạm dừng.",
     es: "Teclado: ← → cambia de capítulo; Espacio reproduce o pausa.",
+    ko: "키보드: ← → 로 챕터 이동, 스페이스로 재생/일시정지.",
   },
   aboutIos: {
     zh: "想像 App 一樣用？在 Safari 按「分享」→「加入主畫面」，沒網路也能看。",
@@ -59,9 +62,10 @@ const COPY = {
     ja: "アプリのように使いたいですか？Safariで「共有」→「ホーム画面に追加」をタップしてください。オフラインでも見られます。",
     vi: "Muốn dùng như một ứng dụng? Trong Safari, chạm “Chia sẻ” → “Thêm vào MH chính”. Không có mạng vẫn xem được.",
     es: "¿Quieres usarlo como una app? En Safari, toca Compartir → Añadir a pantalla de inicio. También funciona sin conexión.",
+    ko: "앱처럼 쓰고 싶나요? Safari에서 ‘공유’ → ‘홈 화면에 추가’를 누르세요. 오프라인에서도 볼 수 있어요.",
   },
-  install: { zh: "安裝成 App", en: "Install as an app", ja: "アプリとしてインストール", vi: "Cài như ứng dụng", es: "Instalar como app" },
-  resetProgress: { zh: "重設學習進度", en: "Reset progress", ja: "学習の進捗をリセット", vi: "Đặt lại tiến độ học", es: "Reiniciar progreso" },
+  install: { zh: "安裝成 App", en: "Install as an app", ja: "アプリとしてインストール", vi: "Cài như ứng dụng", es: "Instalar como app", ko: "앱으로 설치" },
+  resetProgress: { zh: "重設學習進度", en: "Reset progress", ja: "学習の進捗をリセット", vi: "Đặt lại tiến độ học", es: "Reiniciar progreso", ko: "학습 진도 초기화" },
 } satisfies Record<string, Bilingual>;
 
 /** Jumps to the scoring chapter with its panel open and starts a whole simulated game from 0–0–2. */

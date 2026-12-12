@@ -85,3 +85,66 @@ export function useDrillBest(id: DrillId): number {
     () => 0,
   );
 }
+
+/* The matches: wins and losses at each length, singles or doubles and difficulty, on this device. */
+
+/** A match record: wins, losses, the biggest win by points, and the run of wins now and the longest. */
+export type MatchRecord = { w: number; l: number; margin: number; run: number; bestRun: number };
+const NO_MATCHES: MatchRecord = { w: 0, l: 0, margin: 0, run: 0, bestRun: 0 };
+const matchKey = (to: number, mode: Mode, level: Level) => `picklefun.game.match.${to}.${mode}.${level}`;
+const matchMemory: Record<string, MatchRecord> = {};
+/** The last record read for each key, so the same object comes back while nothing changes, as useSyncExternalStore needs. */
+const matchSeen: Record<string, { raw: string | null; rec: MatchRecord }> = {};
+
+export function readMatch(to: number, mode: Mode, level: Level): MatchRecord {
+  const k = matchKey(to, mode, level);
+  if (matchMemory[k]) return matchMemory[k];
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(k);
+  } catch {
+    return NO_MATCHES;
+  }
+  if (matchSeen[k]?.raw === raw) return matchSeen[k].rec;
+  let rec = NO_MATCHES;
+  try {
+    const v = raw ? (JSON.parse(raw) as Partial<MatchRecord>) : null;
+    const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+    if (v) rec = { w: n(v.w), l: n(v.l), margin: n(v.margin), run: n(v.run), bestRun: n(v.bestRun) };
+  } catch {
+    // A broken entry counts as no matches yet.
+  }
+  matchSeen[k] = { raw, rec };
+  return rec;
+}
+
+/** Adds a finished match, won or lost by `margin` points, and gives the record after it. */
+export function saveMatch(to: number, mode: Mode, level: Level, won: boolean, margin: number): MatchRecord {
+  const was = readMatch(to, mode, level);
+  const run = won ? was.run + 1 : 0;
+  const rec: MatchRecord = {
+    w: was.w + (won ? 1 : 0),
+    l: was.l + (won ? 0 : 1),
+    margin: won ? Math.max(was.margin, margin) : was.margin,
+    run,
+    bestRun: Math.max(was.bestRun, run),
+  };
+  const k = matchKey(to, mode, level);
+  try {
+    localStorage.setItem(k, JSON.stringify(rec));
+  } catch {
+    // Storage blocked: the record lasts until the page is closed.
+    matchMemory[k] = rec;
+  }
+  listeners.forEach((fn) => fn());
+  return rec;
+}
+
+/** The match record for a length, mode and difficulty; none on the server. */
+export function useMatchRecord(to: number, mode: Mode, level: Level): MatchRecord {
+  return useSyncExternalStore(
+    subscribe,
+    () => readMatch(to, mode, level),
+    () => NO_MATCHES,
+  );
+}

@@ -5,12 +5,12 @@ import { BRAND, COLOR, PALETTE } from "@/lib/tokens";
 
 const WIDTH = 1080;
 /** Each language takes its own room: Chinese is the most compact, Japanese the longest. */
-const HEIGHT: Record<Lang, number> = { zh: 1440, "zh-Hans": 1440, en: 1600, vi: 1760, es: 1760, ja: 1800 };
+const HEIGHT: Record<Lang, number> = { zh: 1440, "zh-Hans": 1440, en: 1600, vi: 1760, es: 1760, ja: 1800, ko: 1600 };
 
 /**
  * The face each card is drawn in, as on the site: the rounded one, which also has the
  * Vietnamese and Spanish letters; a rounded Japanese face for Japanese; and for
- * Simplified Chinese a face drawn for it.
+ * Simplified Chinese and Korean a face drawn for each.
  */
 const FONT: Record<Lang, string> = {
   zh: "Chiron GoRound TC",
@@ -19,6 +19,7 @@ const FONT: Record<Lang, string> = {
   es: "Chiron GoRound TC",
   ja: "M PLUS Rounded 1c",
   "zh-Hans": "Noto Sans SC",
+  ko: "Noto Sans KR",
 };
 
 // Every language's card is drawn at build time.
@@ -48,7 +49,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/[lang]/r
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: PALETTE.slate[100], padding: 48, fontFamily: "GoRound" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: PALETTE.slate[100], padding: 48, fontFamily: "GoRound", wordBreak: lang === "ko" ? "keep-all" : "normal" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, background: "white", borderRadius: 40, padding: "52px 60px" }}>
           <div style={{ display: "flex", alignItems: "center", paddingBottom: 30, borderBottom: `2px solid ${PALETTE.slate[200]}` }}>
             <div

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callOf, newGame, rallyWon, receiverOf, serverOnRight, type Game, type Team } from "./scoring";
+import { calledScore, callOf, newGame, newSinglesGame, rallyWon, receiverOf, serverOnRight, type Game, type Team } from "./scoring";
 
 /** One line per state, in the columns of the scoreboard PRD's rotation table (§12.1). */
 const row = (g: Game) => {
@@ -87,5 +87,64 @@ describe("conventional doubles side-out scoring", () => {
   it("never scores for the receiving team (ENG-10)", () => {
     const g: Game = { ...newGame(), score: { A: 10, B: 10 }, serverNumber: 1, firstTurn: false };
     expect(rallyWon(g, "B").score).toEqual({ A: 10, B: 10 });
+  });
+});
+
+describe("singles side-out scoring", () => {
+  it("serves from the right on an even score and the left on an odd one, the receiver diagonally across", () => {
+    let g = newSinglesGame("A", 11);
+    expect(calledScore(g)).toEqual([0, 0]);
+    expect(serverOnRight(g)).toBe(true);
+    expect(receiverOf(g)).toBe(0);
+    g = rallyWon(g, "A");
+    expect(calledScore(g)).toEqual([1, 0]);
+    expect(serverOnRight(g)).toBe(false);
+    expect(receiverOf(g)).toBe(0);
+    g = rallyWon(g, "A");
+    expect(serverOnRight(g)).toBe(true);
+  });
+
+  it("hands the serve straight over when the receiver wins, with no second server", () => {
+    let g = newSinglesGame("A", 11);
+    g = rallyWon(g, "A");
+    g = rallyWon(g, "B");
+    expect(g.serving).toBe("B");
+    expect(g.serverNumber).toBe(1);
+    expect(g.event).toEqual({ kind: "sideOut", to: "B", opening: false });
+    // B has 0, even: from the right.
+    expect(serverOnRight(g)).toBe(true);
+    expect(calledScore(g)).toEqual([0, 1]);
+    g = rallyWon(g, "B");
+    expect(calledScore(g)).toEqual([1, 1]);
+    expect(serverOnRight(g)).toBe(false);
+    // The receiver loses nothing by winning a rally: the score stays, the serve changes.
+    g = rallyWon(g, "A");
+    expect(g.score).toEqual({ A: 1, B: 1 });
+    expect(g.serving).toBe("A");
+    expect(serverOnRight(g)).toBe(false);
+  });
+
+  it("is won at 7 or 11 only by two clear, playing on past 10-10", () => {
+    let g = newSinglesGame("A", 7);
+    g = play(g, Array(6).fill("A"));
+    g = play(g, ["B", ...Array(6).fill("B")]);
+    expect(g.score).toEqual({ A: 6, B: 6 });
+    g = rallyWon(g, "B");
+    expect(g.winner).toBe(null);
+    expect(g.score).toEqual({ A: 6, B: 7 });
+    // A wins the serve back, then scores: 7-7, and 8-7 is only one clear.
+    g = play(g, ["A", "A"]);
+    expect(g.score).toEqual({ A: 7, B: 7 });
+    g = rallyWon(g, "A");
+    expect(g.score).toEqual({ A: 8, B: 7 });
+    expect(g.winner).toBe(null);
+    g = rallyWon(g, "A");
+    expect(g.winner).toBe("A");
+    expect(g.event).toEqual({ kind: "win", team: "A" });
+    expect(rallyWon(g, "B")).toBe(g);
+  });
+
+  it("leaves doubles calling three numbers", () => {
+    expect(calledScore(newGame("A"))).toEqual([0, 0, 2]);
   });
 });

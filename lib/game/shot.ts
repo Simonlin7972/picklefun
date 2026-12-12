@@ -15,8 +15,12 @@ import { arc, at, bounce, endOf, fall, G, velocityAt, type Segment, type V3 } fr
  * - a swipe down smashes a high ball, a tap blocks it back.
  */
 
-/** A finished swipe, in CSS pixels. `dy` is positive downwards, as on screen. `h` is the screen height. */
-export type Swipe = { dx: number; dy: number; ms: number; h: number };
+/**
+ * A finished swipe, in CSS pixels. `dy` is positive downwards, as on screen. `h` is the screen height.
+ * `path`, when the input has it, is the way the finger went, as points from where it came down: a
+ * zigzag drawn with it is a power shot of its own.
+ */
+export type Swipe = { dx: number; dy: number; ms: number; h: number; path?: [number, number][] };
 
 export type ShotKind = "dink" | "drop" | "drive" | "lob" | "smash" | "block";
 
@@ -127,6 +131,10 @@ export type Shot = {
    * is steered, as a shot around the net post is.
    */
   flights?: number;
+  /** A ball that vanishes in flight and comes back elsewhere: when (seconds after it was struck), from where, to where. */
+  warp?: { t: number; from: V3; to: V3 };
+  /** Copies of the ball that split off it in flight, each from `at` seconds after it was struck: only one ball is real. */
+  decoys?: { at: number; segs: Segment[] }[];
 };
 
 /** How much bounce a ball keeps off the court, upwards and along it. */

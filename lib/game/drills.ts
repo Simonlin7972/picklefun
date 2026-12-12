@@ -53,18 +53,27 @@ export const starsFor = (id: DrillId, score: number) => DRILLS[id].stars.filter(
  * that counted. Missed and whiffed balls are told as in the arcade game.
  */
 export type CallCode = "serve" | "bounce" | "kitchen" | "notKitchen" | "made";
-export type Call = { id: number; ok: boolean; code: CallCode; points: number; verdict?: Verdict };
+export type Call = {
+  id: number;
+  ok: boolean;
+  code: CallCode;
+  points: number;
+  verdict?: Verdict;
+  /** In a match: the ruling is against the opponent, and it has been explained once already. */
+  them?: boolean;
+  brief?: boolean;
+};
 
 /** The opponent in the drills: never misses, so every count is yours. */
 const STEADY: Tune = { ...LEVELS.normal, err: [0, 0], attack: 0, save: 0 };
 
 /** Where the kitchen-line drills have you stand, and the baseline spot behind the service courts. */
-const KITCHEN_LINE = COURT.nvz + 0.32;
+export const KITCHEN_LINE = COURT.nvz + 0.32;
 const SERVE_Z = COURT.halfL + 0.25;
 /** A volley this close to the net means a foot in the kitchen. */
-const IN_KITCHEN = COURT.nvz + 0.22;
+export const IN_KITCHEN = COURT.nvz + 0.22;
 /** Pause after a fault before the next ball. */
-const FAULT_PAUSE = 2.2;
+export const FAULT_PAUSE = 2.2;
 /**
  * A drop at the dinks and the third ball goes half as far for the swipe: a finger's natural
  * flick, up to a quarter of the screen, still lands in the kitchen. A long swipe still sails.
@@ -84,6 +93,37 @@ const VOLLEY_LEAD = 0.55;
 function downThrough(p0y: number, vy: number, y: number): number | null {
   const d = vy * vy - 2 * G * (y - p0y);
   return d < 0 ? null : (vy + Math.sqrt(d)) / G;
+}
+
+/** What a swipe makes of a serve: aimed half as far across, and spoilt half as much by timing `dt` off (null for the preview). */
+export function serveIntent(s: Swipe, dt: number | null): Intent {
+  const meant = swipeToIntent(s);
+  const aimed = { ...meant, aim: meant.aim * SERVE_AIM };
+  if (dt === null) return aimed;
+  const off = spoil(aimed, dt);
+  const ease = (a: number, b: number) => a + (b - a) * SERVE_SPOIL;
+  return { ...off, aim: ease(aimed.aim, off.aim), depth: ease(aimed.depth, off.depth), clearance: ease(aimed.clearance, off.clearance) };
+}
+
+/**
+ * A chance to volley a ball coming to a player at `you`, before `bounced`: where it passes them
+ * in the air, or for a short ball just before it lands in front of them. Null if there is none.
+ */
+export function volleyChance(shot: Shot, bounced: Contact, you: V3): Contact | null {
+  if (bounced.volley || (shot.flights ?? 1) !== 1) return null;
+  const flight = shot.segs[0];
+  const vz = flight.v0[2];
+  let t: number | null = null;
+  const cross = vz !== 0 ? (you[2] - flight.p0[2]) / vz : -1;
+  if (cross > 0 && cross < flight.duration) {
+    const y = at(flight, cross)[1];
+    if (y >= 0.3 && y <= 1.9) t = cross;
+  } else if (cross >= flight.duration) {
+    // Short of you: met just before it lands, in front of you.
+    t = downThrough(flight.p0[1], flight.v0[1], 0.6);
+  }
+  if (t === null || t <= 0 || t >= flight.duration || bounced.t - t < VOLLEY_LEAD) return null;
+  return { t, pos: at(flight, t), volley: true };
 }
 
 /** Inside the far kitchen, and in. */
@@ -108,16 +148,16 @@ export class Drills extends Practice {
   call: Call | null = null;
 
   /** The service court you serve from, while the ball is tossed and not yet struck. */
-  private serving: ServeSide | null = null;
+  protected serving: ServeSide | null = null;
   /** Where your last serve was from, to judge it. */
-  private servedFrom: ServeSide = "right";
+  protected servedFrom: ServeSide = "right";
   /** Which ball your last hit was. */
   private mine: Stage = "rally";
   /** A ball is being played and has not been counted yet. */
   private open = false;
   /** The point is over: the opponent lets the ball go. */
-  private dead = false;
-  private calls = 1;
+  protected dead = false;
+  protected calls = 1;
 
   /** The score the stars are for: points at the serve, the longest run at the dinks, else balls made. */
   get count(): number {
@@ -199,10 +239,12 @@ export class Drills extends Practice {
     this.changed();
   }
 
-  /** You toss the ball for an underhand serve; the timing ring is where it is struck, on its way down. */
-  private toss(now: number) {
-    const side: ServeSide = this.tries % 2 === 1 ? "right" : "left";
-    const p = this.pos.near;
+  /**
+   * You toss the ball for an underhand serve, from `side` with the player in `seat`; the timing
+   * ring is where it is struck, on its way down.
+   */
+  protected toss(now: number, seat: Seat = "near", side: ServeSide = this.tries % 2 === 1 ? "right" : "left") {
+    const p = this.pos[seat];
     const hand: V3 = [p[0] + 0.32, 0.8, p[2] - 0.45];
     const flight = arc(hand, [p[0] + 0.34, COURT.ballR, p[2] - 0.5], 1.2);
     const t = downThrough(flight.p0[1], flight.v0[1], 0.62) ?? flight.duration * 0.8;
@@ -212,11 +254,11 @@ export class Drills extends Practice {
     this.shotAt = tossAt;
     this.hitter = "far";
     this.swung = false;
-    this.receiver = "near";
+    this.receiver = seat;
     this.later = [];
     const pos = at(flight, t);
     this.contact = { t, pos, volley: true, at: tossAt + t };
-    this.keys.near = [{ t: tossAt + t, stand: p, contact: pos, stroke: "dink", wing: "fore" }];
+    this.keys[seat] = [{ t: tossAt + t, stand: p, contact: pos, stroke: "dink", wing: "fore" }];
     this.serving = side;
   }
 
@@ -267,20 +309,9 @@ export class Drills extends Practice {
 
   /** In the drills that allow it, a chance to volley the ball first: where it passes you in the air, or for a short ball just before it lands. */
   protected chances(shot: Shot, bounced: Contact, you: V3): Contact[] {
-    if (!this.drill || !DRILLS[this.drill].volley || bounced.volley || (shot.flights ?? 1) !== 1) return [bounced];
-    const flight = shot.segs[0];
-    const vz = flight.v0[2];
-    let t: number | null = null;
-    const cross = vz !== 0 ? (you[2] - flight.p0[2]) / vz : -1;
-    if (cross > 0 && cross < flight.duration) {
-      const y = at(flight, cross)[1];
-      if (y >= 0.3 && y <= 1.9) t = cross;
-    } else if (cross >= flight.duration) {
-      // Short of you: met just before it lands, in front of you.
-      t = downThrough(flight.p0[1], flight.v0[1], 0.6);
-    }
-    if (t === null || t <= 0 || t >= flight.duration || bounced.t - t < VOLLEY_LEAD) return [bounced];
-    return [{ t, pos: at(flight, t), volley: true }, bounced];
+    if (!this.drill || !DRILLS[this.drill].volley) return super.chances(shot, bounced, you);
+    const air = volleyChance(shot, bounced, you);
+    return air ? [air, bounced] : [bounced];
   }
 
   protected readyAt(seat: Seat, contact: V3): V3 | null {
@@ -333,14 +364,7 @@ export class Drills extends Practice {
 
   protected intentOf(s: Swipe, dt: number | null): Intent {
     if (!this.drill) return super.intentOf(s, dt);
-    if (this.serving) {
-      const meant = swipeToIntent(s);
-      const aimed = { ...meant, aim: meant.aim * SERVE_AIM };
-      if (dt === null) return aimed;
-      const off = spoil(aimed, dt);
-      const ease = (a: number, b: number) => a + (b - a) * SERVE_SPOIL;
-      return { ...off, aim: ease(aimed.aim, off.aim), depth: ease(aimed.depth, off.depth), clearance: ease(aimed.clearance, off.clearance) };
-    }
+    if (this.serving) return serveIntent(s, dt);
     const third = this.drill === "third" && this.mine === "serve";
     if (this.drill !== "dink" && !third) return super.intentOf(s, dt);
     // Shorter, but never so short that a swipe becomes a tap.
@@ -359,7 +383,7 @@ export class Drills extends Practice {
     }
   }
 
-  private serveVerdict(shot: Shot, from: ServeSide = this.serving ?? this.servedFrom): Verdict {
+  protected serveVerdict(shot: Shot, from: ServeSide = this.serving ?? this.servedFrom): Verdict {
     return shot.outcome === "net" ? verdict("net") : judgeLanding(from, [shot.land[0], shot.land[2]]);
   }
 

@@ -11,7 +11,7 @@ import { fill, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
-  next: { zh: "下一章：{title}", en: "Next: {title}", ja: "次の章：{title}", vi: "Chương sau: {title}", es: "Siguiente: {title}" },
+  next: { zh: "下一章：{title}", en: "Next: {title}", ja: "次の章：{title}", vi: "Chương sau: {title}", es: "Siguiente: {title}", ko: "다음 챕터: {title}" },
 } satisfies Record<string, Bilingual>;
 
 /**

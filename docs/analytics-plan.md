@@ -31,6 +31,10 @@
 - 事件資料保留期改成 14 個月（免費上限，預設只有 2 個月，看不到年度留存）。
 - 已註冊的事件範圍自訂維度（15 個，免費上限 50）：`mode`、`win_at`、`how`、`rallies`、`minutes`、`visit`、`app`、`page_lang`（參數 `lang`）、`chapter`、`from`、`intent`、`slug`、`load_ms`（參數 `ms`）、`level`、`venue`。之後新增事件屬性時，記得也到「管理 → 自訂定義」註冊。**待註冊（請喝咖啡上線時）：**`type`、`target`、`cur`。
 
+**GA 關鍵事件（2026-12-12 標記）：** `score_finish`（北極星）、`game_finish`、`rotation_start`。報表裡的「關鍵事件」數字就是這三個。`purchase` 是 GA 預設的，用不到。
+
+**基準與目標：** 2026-12-08 上線，前 4 天約 526 位訪客、2,174 次瀏覽，79% 手機、76% 台灣，看得到的來源以 IG、Threads 為主，Google 搜尋幾乎沒有。資料累積到 2026-12-25 左右（約 2 週）再定每週目標，先盯：每週 `score_finish` 場次、每週訪客、3D 看到第二章的比例（現在 42%）、訪客中用過計分器或手指匹克的比例、回訪率（`visit` 不是 `new` 的使用者占比）。
+
 **排除自己的測試流量：** 在要排除的瀏覽器打開任何一頁並加上 `?internal=1`（例如 `picklefun.app/?internal=1`），之後這個瀏覽器就不會送任何資料給 GA 和 Vercel，重開也一樣。要恢復就開 `?internal=0`。每台手機、每個瀏覽器各要設一次，清掉網站資料會失效。被排除時，瀏覽器 console 會印一行 `[analytics] This browser is excluded`。沒用 GA 的 IP 篩選，因為家裡的 IP 會變，手機用行動網路也篩不到。
 
 ## 指標樹

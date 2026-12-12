@@ -15,12 +15,13 @@ const COPY = {
     ja: "コート上の落下点の円をドラッグするか、コートを直接クリックして、そのサーブが有効か確かめてください。",
     vi: "Kéo vòng tròn điểm rơi trên sân, hoặc nhấp thẳng vào sân, để xem cú giao bóng có hợp lệ không.",
     es: "Arrastra el círculo de bote sobre la pista, o haz clic en la pista, para ver si el saque vale.",
+    ko: "코트 위 낙하 지점 원을 드래그하거나 코트를 직접 클릭해서, 그 서브가 유효한지 확인해 보세요.",
   },
-  right: { zh: "從右邊發", en: "From the right", ja: "右からサーブ", vi: "Giao từ bên phải", es: "Desde la derecha" },
-  left: { zh: "從左邊發", en: "From the left", ja: "左からサーブ", vi: "Giao từ bên trái", es: "Desde la izquierda" },
-  tryThese: { zh: "試試這些落點", en: "Try these landing spots", ja: "これらの落下点を試す", vi: "Thử các điểm rơi này", es: "Prueba estos puntos de bote" },
-  again: { zh: "再發一次", en: "Serve again", ja: "もう一度サーブ", vi: "Giao lại", es: "Sacar otra vez" },
-  rules: { zh: "發球規則重點", en: "Serve rules at a glance", ja: "サーブのルールの要点", vi: "Tóm tắt luật giao bóng", es: "Reglas del saque en resumen" },
+  right: { zh: "從右邊發", en: "From the right", ja: "右からサーブ", vi: "Giao từ bên phải", es: "Desde la derecha", ko: "오른쪽에서 서브" },
+  left: { zh: "從左邊發", en: "From the left", ja: "左からサーブ", vi: "Giao từ bên trái", es: "Desde la izquierda", ko: "왼쪽에서 서브" },
+  tryThese: { zh: "試試這些落點", en: "Try these landing spots", ja: "これらの落下点を試す", vi: "Thử các điểm rơi này", es: "Prueba estos puntos de bote", ko: "이 낙하 지점들을 해 보세요" },
+  again: { zh: "再發一次", en: "Serve again", ja: "もう一度サーブ", vi: "Giao lại", es: "Sacar otra vez", ko: "다시 서브" },
+  rules: { zh: "發球規則重點", en: "Serve rules at a glance", ja: "サーブのルールの要点", vi: "Tóm tắt luật giao bóng", es: "Reglas del saque en resumen", ko: "서브 규칙 핵심" },
 } satisfies Record<string, Bilingual>;
 
 export function ServePanel() {

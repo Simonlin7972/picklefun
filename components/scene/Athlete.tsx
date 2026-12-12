@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import type { Facing } from "@/lib/athlete";
-import { createMotion, stepMotion, type Motion } from "@/lib/motion";
+import { createMotion, stepMotion, type Motion, type Targets } from "@/lib/motion";
 import type { PlayerKey } from "@/lib/rally";
 import type { V3 } from "@/lib/trajectory";
 import { BlockRig } from "./rig/BlockRig";
@@ -35,13 +35,26 @@ export type AthleteFrame = { pos: V3; keys: PlayerKey[] | null; t: number; ball:
  * (lib/motion.ts: stance or swing, planted feet, weight, gaze) and hands it to
  * a body that puts its joints there.
  */
-export function Athlete({ look, facing, frame }: { look: Look; facing: Facing; frame: (dt: number) => AthleteFrame | null }) {
+export function Athlete({
+  look,
+  facing,
+  frame,
+  onPose,
+}: {
+  look: Look;
+  facing: Facing;
+  frame: (dt: number) => AthleteFrame | null;
+  /** Told each frame where the body is put, for anything that follows a hand or the paddle. */
+  onPose?: (pose: Targets) => void;
+}) {
   const motion = useRef<Motion | null>(null);
   const source = (dt: number) => {
     const f = frame(dt);
     if (!f) return null;
     motion.current ??= createMotion(Math.random());
-    return stepMotion(motion.current, { ...f, facing, dt });
+    const pose = stepMotion(motion.current, { ...f, facing, dt });
+    onPose?.(pose);
+    return pose;
   };
   return <BlockRig look={look} source={source} />;
 }

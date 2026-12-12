@@ -1,6 +1,6 @@
 /**
  * How much of the site is translated into each language that is written by hand
- * (Japanese, Vietnamese, Spanish). Every piece of text is an object with `zh` and `en`;
+ * (Japanese, Vietnamese, Spanish, Korean). Every piece of text is an object with `zh` and `en`;
  * a translation adds its own key next to them.
  *
  *   node scripts/i18n-coverage.mjs           the share done in each language
@@ -15,7 +15,7 @@ import ts from "typescript";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIRS = ["app", "components", "lib"];
-const LANGS = ["ja", "vi", "es"];
+const LANGS = ["ja", "vi", "es", "ko"];
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {

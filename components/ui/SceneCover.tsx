@@ -8,7 +8,7 @@ import { Logo } from "./Logo";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
-const COPY = { going: { zh: "前往", en: "Heading to", ja: "移動先", vi: "Đang đến", es: "Rumbo a" } } satisfies Record<string, Bilingual>;
+const COPY = { going: { zh: "前往", en: "Heading to", ja: "移動先", vi: "Đang đến", es: "Rumbo a", ko: "이동 중" } } satisfies Record<string, Bilingual>;
 
 /**
  * Covers the court while another location is built, with the bouncing ball of the loading

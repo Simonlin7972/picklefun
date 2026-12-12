@@ -5,11 +5,13 @@ import { track } from "@/lib/analytics";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GameClock } from "@/lib/game/clock";
-import { DRILL_IDS, DRILLS, Drills, starsFor, type Call, type DrillId } from "@/lib/game/drills";
-import { LEVELS, LIVES, multFor, type Feedback, type Level, type Mode } from "@/lib/game/practice";
-import { readBest, readDrill, saveBest, saveDrill, useBest, useDrillBest } from "@/lib/game/record";
+import { DRILL_IDS, DRILLS, starsFor, type Call, type DrillId } from "@/lib/game/drills";
+import { gamePoint, Match, MATCH_TO, type MatchSpec, type MatchTo, type Tally } from "@/lib/game/match";
+import { calledScore, serverOnRight, type Game as Board } from "@/lib/scoring";
+import { LEVELS, LIVES, multFor, REPLAY, type Feedback, type Level, type Mode } from "@/lib/game/practice";
+import { readBest, readDrill, saveBest, saveDrill, saveMatch, useBest, useDrillBest, useMatchRecord, type MatchRecord } from "@/lib/game/record";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
-import { pickLevel, pickMode, pickVenue, useLevel, useMode, useVenue } from "@/lib/game/venue";
+import { pickLevel, pickMatchTo, pickMode, pickVenue, useLevel, useMatchTo, useMode, useVenue } from "@/lib/game/venue";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { unlockAudio, useSound } from "@/lib/sound";
 import { MUSIC_CREDIT, TRACKS, useCourtMusic, useMusic } from "@/lib/game/music";
@@ -17,7 +19,7 @@ import { useApp } from "@/lib/store";
 import { fill, LANG_COOKIE, localeOf, tr, type Lang, type Text } from "@/lib/i18n";
 import { PageLang, useLang } from "../useLang";
 import { LanguagePicker } from "../ui/LanguagePicker";
-import { CALL_COPY, COPY, DRILL_COPY, GRADE, KIND, LEVEL_COPY, LEVEL_UI, MODE_COPY, OUTCOME, sep, THEIR_OUTCOME, TIPS } from "./copy";
+import { CALL_COPY, COPY, DRILL_COPY, FAULT_NAME, GRADE, KIND, LEVEL_COPY, LEVEL_UI, MATCH_UI, MODE_COPY, OUTCOME, sep, THEIR_OUTCOME, TIPS } from "./copy";
 import { useOffline } from "../score/hooks";
 import { ChevronRight, MusicNotes, Pause, SpeakerHigh, Star } from "../ui/icons";
 import { Logo } from "../ui/Logo";
@@ -27,6 +29,7 @@ import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
 import { PhoneQr, swipeHeight, useFinePointer } from "./desktop";
 import { TipTicker } from "./TipTicker";
+import { CUT_IN_KEYFRAMES, PowerCutIn } from "./PowerCutIn";
 import { CHARGED, POWER_MAX, SPECIALS } from "@/lib/game/special";
 import { alpha, PALETTE } from "@/lib/tokens";
 
@@ -89,9 +92,19 @@ const subscribeNever = () => () => {};
 /** How a level went: its score, the stars it earned, and the best there before. */
 type LevelResult = { drill: DrillId; score: number; stars: number; best: number; record: boolean };
 
+/** How a match went: who won and by what score, how long it took, the play on each side, and the record after it. */
+type MatchResult = { kind: "match"; spec: MatchSpec; venue: SceneId; won: boolean; you: number; them: number; score: string; minutes: number; tally: Tally; rec: MatchRecord };
+/** A match's length, singles or doubles and difficulty, as its results and card name them. */
+const matchBoard = (spec: MatchSpec, lang: Lang) => `${fill(tr(MATCH_UI.toN, lang), { n: spec.to })}${sep(lang)}${fullBoard(spec.mode, spec.level, lang)}`;
+/** The challenge that teaches the rule behind each fault. */
+const FAULT_DRILL: Record<keyof Tally["faults"], DrillId> = { serve: "serve", bounce: "bounce", kitchen: "wall" };
+
 /** Where the score card's code and message lead: the game, marked so its visits can be counted. */
 const cardLink = () => `${location.origin}/game?from=card`;
-const cardFile = (blob: Blob, score: number) => new File([blob], `finger-pickle-${score}.png`, { type: "image/png" });
+const cardFile = (blob: Blob, score: number | string) => new File([blob], `finger-pickle-${score}.png`, { type: "image/png" });
+/** What a share of the card reports: the game played, never anything personal. */
+const cardProps = (of: { mode: Mode; level: Level; score: number } | MatchResult): Record<string, string | number | boolean> =>
+  "kind" in of ? { mode: "match", level: of.spec.level, play: of.spec.mode, to: of.spec.to, won: of.won } : { mode: of.mode, level: of.level, score: of.score };
 
 /** After the last ball is lost, a moment to see it land before the results come up. */
 const RESULTS_AFTER = 1100;
@@ -119,18 +132,32 @@ export default function FingerPickle({ lang }: { lang: Lang }) {
 function Game() {
   const lang = useLang();
   const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
-  const [game] = useState(() => new Drills());
+  // A power point is played again once won.
+  const [game] = useState(() => {
+    const g = new Match();
+    g.replays = true;
+    return g;
+  });
   const [clock] = useState(() => new GameClock());
   const [phase, setPhase] = useState<Phase>("menu");
   const [result, setResult] = useState<Result | null>(null);
   const [levelResult, setLevelResult] = useState<LevelResult | null>(null);
+  const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
+  // A match is being played, and the menu's sheet for setting one up.
+  const [inMatch, setInMatch] = useState(false);
+  const [matchOpen, setMatchOpen] = useState(false);
   // The level being played, or null for the practice game; and the menu's list of levels.
   const [drill, setDrill] = useState<DrillId | null>(null);
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [count, setCount] = useState(0);
   // The score card for the results on screen, drawn as they come up so sharing it is instant.
   const stillsRef: StillsRef = useRef(null);
-  const [card, setCard] = useState<{ of: Result; url: string; blob: Blob; shareable: boolean } | null>(null);
+  /** The court as a power shot landed in its replay: the score card's picture, if the game had one. */
+  const highlight = useRef<HTMLCanvasElement | null>(null);
+  // Flashes and rushing lines are not for those who asked their system for less motion.
+  const [calm] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [replaying, setReplaying] = useState(false);
+  const [card, setCard] = useState<{ of: Result | MatchResult; url: string; blob: Blob; shareable: boolean } | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   // The menu's settings sheet.
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -152,12 +179,28 @@ function Game() {
   const level = useLevel("normal");
   const mode = useMode("singles");
   const best = useBest(mode, level);
-  const [hud, setHud] = useState({ score: 0, streak: 0, mult: 1, lives: LIVES, over: false, feedback: null as Feedback | null, power: 0, charged: false, call: null as Call | null, tries: 0 });
+  const matchTo = Number(useMatchTo("7")) as MatchTo;
+  const [hud, setHud] = useState({
+    score: 0,
+    streak: 0,
+    mult: 1,
+    lives: LIVES,
+    over: false,
+    feedback: null as Feedback | null,
+    power: 0,
+    charged: false,
+    call: null as Call | null,
+    tries: 0,
+    board: null as Board | null,
+    pointNo: 0,
+    server: "near" as string,
+  });
   const [trail, setTrail] = useState<Trail | null>(null);
   const [debug, setDebug] = useState<Debug | null>(null);
   // Only ever shown after a swipe, so reading the address here cannot differ from the server's render.
   const [showDebug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug"));
-  const down = useRef<{ x: number; y: number; t: number; id: number; h: number } | null>(null);
+  // Where the finger came down, and the way it has gone since: a zigzag is a power shot of its own.
+  const down = useRef<{ x: number; y: number; t: number; id: number; h: number; path: [number, number][] } | null>(null);
   // On a computer: the tips say drag rather than swipe, and the menu offers the game on a phone.
   const fine = useFinePointer();
   // Until a location is picked here, the game is where the site was.
@@ -203,6 +246,9 @@ function Game() {
           charged: game.charged,
           call: game.call,
           tries: game.tries,
+          board: game.match ? game.board : null,
+          pointNo: game.pointNo,
+          server: game.server,
         }),
       ),
     [game],
@@ -210,6 +256,18 @@ function Game() {
 
   /** The game is over, its balls all lost or ended from the pause menu: keep the record, and show how it went. */
   const finish = (how: "out" | "quit") => {
+    const spec = game.match;
+    if (spec) {
+      const { A: you, B: them } = game.board.score;
+      const won = game.board.winner === "A";
+      const minutes = Math.max(1, Math.round((game.endedAt - game.startedAt) / 60));
+      const rec = saveMatch(spec.to, spec.mode, spec.level, won, Math.abs(you - them));
+      const t = game.tally;
+      track("match_finish", { to: spec.to, mode: spec.mode, level: spec.level, venue, won, you, them, points: t.points, longest: t.longest, minutes, faults: t.faults.serve + t.faults.bounce + t.faults.kitchen });
+      setMatchResult({ kind: "match", spec, venue, won, you, them, score: `${you}–${them}`, minutes, tally: structuredClone(t), rec });
+      setPhase("over");
+      return;
+    }
     const d = game.drill;
     if (d) {
       const score = game.count;
@@ -263,39 +321,89 @@ function Game() {
     };
   }, [phase, game, clock]);
 
+  // A power point being played again: the letterbox and the way to skip it, and a still of the
+  // moment it lands for the score card.
+  useEffect(() => {
+    if (phase !== "play") return;
+    let frame = 0;
+    let seen: unknown = null;
+    let on = false;
+    let shot: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      const now = clock.now;
+      const r = game.replay;
+      const showing = game.replayAt(now) !== null;
+      if (showing !== on) {
+        on = showing;
+        setReplaying(showing);
+      }
+      if (r && showing && r !== seen) {
+        seen = r;
+        const landsIn = (r.shotAt + r.shot.landT - game.shown(now)) / REPLAY.speed;
+        shot = setTimeout(() => {
+          void stillsRef.current?.().then((still) => {
+            if (still) highlight.current = still;
+          });
+        }, Math.max(0, landsIn * 1000 + 60));
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(shot);
+      setReplaying(false);
+    };
+  }, [phase, game, clock]);
+
   // The results are up: take a still of the court behind them and draw the card.
   useEffect(() => {
-    if (phase !== "over" || !result) return;
+    const of = result ?? matchResult;
+    if (phase !== "over" || !of) return;
     let gone = false;
     let url: string | null = null;
     (async () => {
-      const photo = (await stillsRef.current?.()) ?? null;
-      const blob = await drawCard({
-        words: { title: tr(COPY.game, lang), record: tr(COPY.newBest, lang), dare: tr(COPY.dare, lang) },
-        score: result.score,
-        record: result.record,
-        board: fullBoard(result.mode, result.level, lang),
-        venue: tr(SCENES[result.venue].name, lang),
-        stats: [
-          { label: tr(COPY.winners, lang), value: result.winners },
-          { label: tr(COPY.perfects, lang), value: result.perfect },
-          { label: tr(COPY.combo, lang), value: result.combo },
-          { label: tr(COPY.rally, lang), value: result.rally },
-        ],
-        link: cardLink(),
-        shown: `${location.host}/game`,
-        photo,
-      });
+      const photo = highlight.current ?? (await stillsRef.current?.()) ?? null;
+      const shared = { link: cardLink(), shown: `${location.host}/game`, photo, venue: tr(SCENES[of.venue].name, lang) };
+      const blob = await drawCard(
+        "kind" in of
+          ? {
+              ...shared,
+              words: { title: tr(COPY.game, lang), record: tr(MATCH_UI.won, lang), dare: tr(COPY.dare, lang) },
+              score: of.score,
+              record: of.won,
+              board: matchBoard(of.spec, lang),
+              stats: [
+                { label: tr(MATCH_UI.points, lang), value: of.tally.points },
+                { label: tr(COPY.rally, lang), value: of.tally.longest },
+                { label: tr(MATCH_UI.errors, lang), value: of.tally.errors },
+                { label: tr(MATCH_UI.theirs, lang), value: of.tally.theirErrors + of.tally.theirFaults },
+              ],
+            }
+          : {
+              ...shared,
+              words: { title: tr(COPY.game, lang), record: tr(COPY.newBest, lang), dare: tr(COPY.dare, lang) },
+              score: of.score,
+              record: of.record,
+              board: fullBoard(of.mode, of.level, lang),
+              stats: [
+                { label: tr(COPY.winners, lang), value: of.winners },
+                { label: tr(COPY.perfects, lang), value: of.perfect },
+                { label: tr(COPY.combo, lang), value: of.combo },
+                { label: tr(COPY.rally, lang), value: of.rally },
+              ],
+            },
+      );
       if (gone) return;
       url = URL.createObjectURL(blob);
-      const shareable = !!navigator.canShare?.({ files: [cardFile(blob, result.score)] });
-      setCard({ of: result, url, blob, shareable });
+      const shareable = !!navigator.canShare?.({ files: [cardFile(blob, of.score)] });
+      setCard({ of, url, blob, shareable });
     })().catch(() => {});
     return () => {
       gone = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [phase, result, lang]);
+  }, [phase, result, matchResult, lang]);
 
   // Back from a pause: 3, 2, 1, and the ball moves again.
   useEffect(() => {
@@ -323,11 +431,15 @@ function Game() {
     clock.resume();
     setResult(null);
     setLevelResult(null);
+    setMatchResult(null);
     setCardOpen(false);
     setLevelsOpen(false);
     setPracticeOpen(false);
+    setMatchOpen(false);
+    setInMatch(false);
     setDrill(d);
     setPhase("play");
+    highlight.current = null;
     const now = clock.at(performance.now() / 1000);
     const seed = Math.floor(Math.random() * 1e9);
     if (d) {
@@ -338,6 +450,23 @@ function Game() {
     track("game_start", { mode, level, venue });
     game.setMode(mode);
     game.begin(now, seed, LEVELS[level]);
+  };
+
+  /** Starts a match: to 7 or 11, singles or doubles, at a difficulty, as picked; or `spec` for one played again. */
+  const startMatch = (spec: MatchSpec = { to: matchTo, mode, level }) => {
+    unlockAudio();
+    clock.resume();
+    setResult(null);
+    setLevelResult(null);
+    setMatchResult(null);
+    setCardOpen(false);
+    setMatchOpen(false);
+    setDrill(null);
+    setInMatch(true);
+    setPhase("play");
+    highlight.current = null;
+    track("match_start", { to: spec.to, mode: spec.mode, level: spec.level, venue });
+    game.startMatch(spec, clock.at(performance.now() / 1000), Math.floor(Math.random() * 1e9));
   };
 
   const pause = () => {
@@ -352,9 +481,12 @@ function Game() {
     try {
       await navigator.share({
         files: [cardFile(card.blob, r.score)],
-        text: t(COPY.shareText, { n: r.score, board: fullBoard(r.mode, r.level, lang), link: cardLink() }),
+        text:
+          "kind" in r
+            ? t(MATCH_UI.shareText, { result: t(r.won ? MATCH_UI.shareWon : MATCH_UI.shareLost), score: r.score, board: matchBoard(r.spec, lang), link: cardLink() })
+            : t(COPY.shareText, { n: r.score, board: fullBoard(r.mode, r.level, lang), link: cardLink() }),
       });
-      track("card_share", { method: "share", mode: r.mode, level: r.level, score: r.score });
+      track("card_share", { method: "share", ...cardProps(r) });
     } catch {
       // Closed without sharing.
     }
@@ -375,24 +507,35 @@ function Game() {
 
   /** Back to the game's start screen, to pick a location or start over. A game left mid-way still keeps its record. */
   const toMenu = () => {
-    if (!game.over) {
+    if (game.match && !game.over) {
+      // A match left half way is not recorded.
+      const { A, B } = game.board.score;
+      track("match_quit", { to: game.match.to, mode: game.match.mode, level: game.match.level, you: A, them: B, points: game.tally.points });
+      game.end();
+    } else if (!game.over) {
       // A level left half way is not scored: its stars are for finishing it.
       if (!game.drill) saveBest(mode, level, game.score);
       game.end();
     }
     clock.resume();
     setCardOpen(false);
+    setInMatch(false);
     setPhase("menu");
   };
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     // On the start screen a finger only draws: the trail says the game is played by swiping.
     if (phase !== "play" && phase !== "menu") return;
+    // A tap during a replay skips it.
+    if (phase === "play" && game.replayAt(clock.now) !== null) {
+      game.skipReplay(clock.now);
+      return;
+    }
     // Keeps the swipe ours if the finger slides off an edge. A pointer the browser no longer tracks cannot be captured.
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
-    down.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, h: swipeHeight(e.pointerType) };
+    down.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, h: swipeHeight(e.pointerType), path: [[0, 0]] };
     setTrail({ points: [[e.clientX, e.clientY]], live: true });
   };
 
@@ -400,9 +543,10 @@ function Game() {
     const d = down.current;
     if (!d || d.id !== e.pointerId) return;
     setTrail((t) => (t ? { ...t, points: [...t.points.slice(-24), [e.clientX, e.clientY]] } : t));
+    if (d.path.length < 120) d.path.push([e.clientX - d.x, e.clientY - d.y]);
     if (phase !== "play") return;
     // Where it would land if the finger lifted now, drawn faintly on the court.
-    game.aim({ dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h });
+    game.aim({ dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h, path: d.path });
   };
 
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -410,7 +554,7 @@ function Game() {
     if (!d || d.id !== e.pointerId) return;
     down.current = null;
     if (phase !== "play") return setTrail((t) => (t ? { ...t, live: false } : t));
-    const swipe: Swipe = { dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h };
+    const swipe: Swipe = { dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h, path: [...d.path, [e.clientX - d.x, e.clientY - d.y]] };
     // The hit happens when the finger lifts, judged on the game's clock, which a hit-stop can pause.
     const at = clock.at(e.timeStamp / 1000);
     const contact = game.contact;
@@ -432,7 +576,11 @@ function Game() {
       <style>{`@keyframes fp-pop { from { opacity: 0; transform: scale(0.6) } 60% { opacity: 1; transform: scale(1.08) } to { transform: scale(1) } }
 @keyframes fp-bump { from { transform: scale(1.25) } to { transform: scale(1) } }
 @keyframes fp-lose { from { transform: scale(1.8); opacity: 1; filter: none } to { transform: scale(1) } }
-@keyframes fp-special { from { opacity: 0; transform: scale(2.2) rotate(-4deg); filter: blur(6px) } 45% { opacity: 1; transform: scale(0.94) rotate(1deg); filter: none } 70% { transform: scale(1.04) } to { transform: scale(1) } }`}</style>
+@keyframes fp-special { from { opacity: 0; transform: scale(2.2) rotate(-4deg); filter: blur(6px) } 45% { opacity: 1; transform: scale(0.94) rotate(1deg); filter: none } 70% { transform: scale(1.04) } to { transform: scale(1) } }
+@keyframes fp-bars { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes fp-blip { 0%, 60% { opacity: 1 } 61%, 100% { opacity: 0.25 } }
+@keyframes fp-call { from { opacity: 0; transform: translateY(8px) scale(0.92) } 12% { opacity: 1; transform: none } 75% { opacity: 1 } to { opacity: 0 } }
+${CUT_IN_KEYFRAMES}`}</style>
       <div className="absolute inset-0">
         {/* The challenges are always singles: the practice's pick of doubles shows only in practice. */}
         <GameScene game={game} clock={clock} venue={venue} mode={drill && phase !== "menu" ? "singles" : mode} stillsRef={stillsRef} onShown={setShownVenue} />
@@ -491,7 +639,9 @@ function Game() {
         aria-hidden={phase === "menu"}
         className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between transition-opacity ${phase === "menu" ? "opacity-0" : ""} bg-gradient-to-b from-black/45 via-black/15 to-transparent px-5 pb-10 [text-shadow:0_1px_3px_rgba(0,0,0,0.85)] pt-[max(env(safe-area-inset-top),16px)]`}
       >
-        {drill ? (
+        {inMatch && hud.board ? (
+          <MatchHud board={hud.board} spec={{ to: hud.board.winAt as MatchTo, mode, level }} />
+        ) : drill ? (
           <LevelHud drill={drill} score={hud.score} streak={hud.streak} tries={hud.tries} lives={hud.lives} />
         ) : (
           <>
@@ -563,7 +713,11 @@ function Game() {
       )}
 
       {/* What just happened */}
-      {fb && phase === "play" && fb.special && fb.grade !== "saved" && (
+      {/* A power shot struck: the cut-in. */}
+      {fb && phase === "play" && fb.special && fb.grade !== "saved" && fb.grade !== "winner" && (
+        <PowerCutIn key={fb.id} special={fb.special} lang={lang} calm={calm} points={fb.points} mult={fb.mult} />
+      )}
+      {fb && phase === "play" && fb.special && fb.grade === "winner" && !replaying && (
         <div key={fb.id} className="pointer-events-none absolute inset-x-0 top-[26%] flex flex-col items-center gap-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
           {/* The power shot's name as it is struck, and again with the point it wins. */}
           <div className="animate-[fp-special_0.6s_ease-out_both] text-5xl font-black tracking-wider" style={{ color: SPECIALS[fb.special].color }}>
@@ -592,8 +746,25 @@ function Game() {
         </div>
       )}
 
+      {/* A power point played again: letterboxed like television, a tap skips it. */}
+      {replaying && phase === "play" && (
+        <div className="pointer-events-none absolute inset-0 z-10" aria-live="polite">
+          <div className="absolute inset-x-0 top-0 h-[10vh] origin-top animate-[fp-bars_0.25s_ease-out_both] bg-black/85" />
+          <div className="absolute inset-x-0 bottom-0 h-[10vh] origin-bottom animate-[fp-bars_0.25s_ease-out_both] bg-black/85" />
+          <div className="absolute left-5 top-[max(env(safe-area-inset-top),14px)] flex items-center gap-2 font-brand text-xl tracking-widest text-ink">
+            <span className="h-2.5 w-2.5 rounded-full bg-error motion-safe:animate-[fp-blip_1s_linear_infinite]" />
+            {t(COPY.replay)}
+          </div>
+          <div className="absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),18px)] text-center text-sm text-ink/80">{t(COPY.skipReplay)}</div>
+        </div>
+      )}
+
       {/* A level's ruling on your ball, and before the first one what the level is about. */}
-      {drill && phase === "play" && hud.call && !fb && <CallNote key={hud.call.id} call={hud.call} />}
+      {(drill || inMatch) && phase === "play" && hud.call && !fb && <CallNote key={hud.call.id} call={hud.call} />}
+      {/* Before each serve the score is called, with who serves and from where. */}
+      {inMatch && phase === "play" && hud.board && !hud.call && !hud.over && hud.pointNo > 0 && (
+        <ScoreCall key={hud.pointNo} board={hud.board} server={hud.server} first={hud.pointNo === 1} />
+      )}
       {drill && phase === "play" && !hud.call && !fb && hud.tries <= 1 && (
         <div className="pointer-events-none absolute inset-x-0 top-[26%] flex animate-[fp-pop_0.45s_ease-out_both] flex-col items-center gap-1 px-8 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
           <div className="text-sm tracking-widest text-ink/70">{t(LEVEL_UI.levelN, { n: DRILL_IDS.indexOf(drill) + 1 })}</div>
@@ -634,21 +805,44 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
 
       {phase === "paused" && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-scrim px-6 backdrop-blur-sm">
-          <h2 className="mb-2 text-3xl font-bold">{t(COPY.paused)}</h2>
+          <h2 className="mb-2 text-3xl font-bold">{t(inMatch ? MATCH_UI.paused : COPY.paused)}</h2>
           <button onClick={resume} className={`${PRIMARY} w-full max-w-xs py-3 text-lg`}>
             {t(COPY.resume)}
           </button>
-          <button onClick={quit} className={`${SECONDARY} w-full max-w-xs py-3 text-lg`}>
-            {t(COPY.endGame)}
-          </button>
-          <button onClick={toMenu} className="mt-1 py-2 text-sm text-ink/80 active:text-ink">
-            {t(COPY.toMenu)}
-          </button>
+          {inMatch ? (
+            <>
+              {/* A match has no results until it is won: leaving it is leaving it. */}
+              <button onClick={toMenu} className={`${SECONDARY} w-full max-w-xs py-3 text-lg`}>
+                {t(MATCH_UI.forfeit)}
+              </button>
+              <p className="text-xs text-ink/60">{t(MATCH_UI.forfeitNote)}</p>
+            </>
+          ) : (
+            <>
+              <button onClick={quit} className={`${SECONDARY} w-full max-w-xs py-3 text-lg`}>
+                {t(COPY.endGame)}
+              </button>
+              <button onClick={toMenu} className="mt-1 py-2 text-sm text-ink/80 active:text-ink">
+                {t(COPY.toMenu)}
+              </button>
+            </>
+          )}
           <SoundSwitches venue={venue} className="mt-4 max-w-xs" />
         </div>
       )}
 
       {phase === "over" && levelResult && <LevelOver r={levelResult} onStart={(d) => start(d)} onMenu={toMenu} />}
+
+      {phase === "over" && matchResult && (
+        <MatchOver
+          r={matchResult}
+          cardReady={card?.of === matchResult}
+          onCard={() => setCardOpen(true)}
+          onMatch={startMatch}
+          onLevel={(d) => start(d)}
+          onMenu={toMenu}
+        />
+      )}
 
       {phase === "over" && result && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-end bg-gradient-to-t from-glass-dialog via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),32px)]">
@@ -688,7 +882,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         </div>
       )}
 
-      {phase === "over" && cardOpen && card?.of === result && (
+      {phase === "over" && cardOpen && card && card.of === (result ?? matchResult) && (
         <FullScreenDialog
           onClose={() => setCardOpen(false)}
           label={t(COPY.card)}
@@ -696,7 +890,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         >
           {/* A picture drawn on the phone, shown as it is: there is nothing for the image optimiser to do. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.url} alt={t(COPY.cardAlt, { n: card.of.score })} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-hairline" />
+          <img src={card.url} alt={"kind" in card.of ? t(MATCH_UI.cardAlt, { score: card.of.score }) : t(COPY.cardAlt, { n: card.of.score })} className="max-h-[64vh] min-h-0 w-auto max-w-full rounded-2xl shadow-2xl ring-1 ring-hairline" />
           <div className="flex w-full max-w-xs gap-3">
             {card.shareable && (
               <button onClick={shareCard} className={`${PRIMARY} flex-1 py-3 text-lg`}>
@@ -706,7 +900,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
             <a
               href={card.url}
               download={`finger-pickle-${card.of.score}.png`}
-              onClick={() => track("card_share", { method: "save", mode: card.of.mode, level: card.of.level, score: card.of.score })}
+              onClick={() => track("card_share", { method: "save", ...cardProps(card.of) })}
               className={`${card.shareable ? SECONDARY : PRIMARY} flex-1 py-3 text-center text-lg`}
             >
               {t(COPY.saveImage)}
@@ -748,12 +942,15 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               <span className="shrink-0 text-xs text-ink/60">{t(COPY.change)}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-ink/60" />
             </button>
-            {/* The levels beside the practice, the same size: two ways into the game. */}
-            <div className="grid grid-cols-2 gap-3 md:w-[26rem] md:shrink-0">
-              <button type="button" onClick={() => setLevelsOpen(true)} aria-haspopup="dialog" className={`${SECONDARY} py-3 text-lg`}>
+            {/* The levels, the match and the practice, the same size: three ways into the game. */}
+            <div className="grid grid-cols-3 gap-2 md:w-[34rem] md:shrink-0 md:gap-3">
+              <button type="button" onClick={() => setLevelsOpen(true)} aria-haspopup="dialog" className={`${SECONDARY} px-1 py-3 text-base md:text-lg`}>
                 {t(LEVEL_UI.levels)}
               </button>
-              <button type="button" onClick={() => setPracticeOpen(true)} aria-haspopup="dialog" className={`${PRIMARY} py-3 text-lg`}>
+              <button type="button" onClick={() => setMatchOpen(true)} aria-haspopup="dialog" className={`${SECONDARY} px-1 py-3 text-base md:text-lg`}>
+                {t(MATCH_UI.match)}
+              </button>
+              <button type="button" onClick={() => setPracticeOpen(true)} aria-haspopup="dialog" className={`${PRIMARY} px-1 py-3 text-base md:text-lg`}>
                 {t(COPY.practice)}
               </button>
             </div>
@@ -861,6 +1058,10 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
             <LevelRow key={id} id={id} n={i + 1} onPick={(id) => start(id)} />
           ))}
         </div>
+      </BottomSheet>
+
+      <BottomSheet open={phase === "menu" && matchOpen} onClose={() => setMatchOpen(false)} title={t(MATCH_UI.match)} closeLabel={t(COPY.close)}>
+        <MatchSetup to={matchTo} mode={mode} level={level} onStart={() => startMatch()} />
       </BottomSheet>
 
       {/* On a computer with room beside the menu: the game is better with a finger, so offer it on a phone. */}
@@ -986,10 +1187,13 @@ function LevelHud({ drill, score, streak, tries, lives }: { drill: DrillId; scor
 function CallNote({ call }: { call: Call }) {
   const lang = useLang();
   const title = call.code === "serve" ? call.verdict!.title : CALL_COPY[call.code].title;
-  const why = call.ok ? null : call.code === "serve" ? call.verdict!.desc : CALL_COPY[call.code].why;
+  // In a match each fault is explained the first time only; after that its name is enough.
+  const why = call.ok || call.brief ? null : call.code === "serve" ? call.verdict!.desc : CALL_COPY[call.code].why;
+  // A fault of the opponent's is good news, and says whose it was.
+  const good = call.ok || call.them;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[30%] flex animate-[fp-pop_0.45s_ease-out_both] flex-col items-center gap-1 px-8 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
-      <div className={`text-3xl font-bold ${call.ok ? "text-accent" : "text-error"}`}>{tr(title, lang)}</div>
+      <div className={`text-3xl font-bold ${good ? "text-accent" : "text-error"}`}>{call.them ? fill(tr(MATCH_UI.them_, lang), { title: tr(title, lang) }) : tr(title, lang)}</div>
       {call.points > 0 && <div className="font-brand text-2xl text-ink">+{call.points}</div>}
       {why && <div className="max-w-xs text-balance text-base text-ink/90">{tr(why, lang)}</div>}
     </div>
@@ -1055,6 +1259,233 @@ function LevelOver({ r, onStart, onMenu }: { r: LevelResult; onStart: (d: DrillI
       >
         {t(LEVEL_UI.learnRule)}
       </Link>
+      <button onClick={onMenu} className="mt-2 py-2 text-sm text-ink/80 active:text-ink">
+        {t(COPY.toMenu)}
+      </button>
+    </div>
+  );
+}
+
+/** The top bar in a match: your points against theirs, whose serve, and the game it is. */
+function MatchHud({ board, spec }: { board: Board; spec: MatchSpec }) {
+  const lang = useLang();
+  const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
+  const side = (team: "A" | "B", label: Text) => (
+    <div className="flex flex-col items-center">
+      <div className="flex items-center gap-1 text-xs tracking-widest text-ink/70">
+        {/* The ball marks the side serving. */}
+        {board.serving === team && <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />}
+        {t(label)}
+      </div>
+      <div key={board.score[team]} className={`font-brand text-5xl leading-none drop-shadow ${board.score[team] ? "animate-[fp-bump_0.25s_ease-out]" : ""}`}>
+        {board.score[team]}
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <div>
+        <div className="flex items-end gap-3">
+          {side("A", MATCH_UI.you)}
+          <div className="pb-1 font-brand text-2xl text-ink/50">:</div>
+          {side("B", MATCH_UI.them)}
+        </div>
+        <div className="mt-1.5 text-xs text-ink/70">{t(board.serving === "A" ? MATCH_UI.youServe : MATCH_UI.theyServe)}</div>
+      </div>
+      <div className="flex flex-col items-end gap-1.5">
+        <div className="text-xs tracking-widest text-ink/70">{matchBoard(spec, lang)}</div>
+        {gamePoint(board) && (
+          <div key={`${board.score.A}-${board.score.B}`} className="animate-[fp-pop_0.35s_ease-out_both] rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">
+            {t(MATCH_UI.gamePoint)}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** The score called before a serve, as a referee would: the numbers, who serves and from which side, and what the last rally changed. */
+function ScoreCall({ board, server, first }: { board: Board; server: string; first: boolean }) {
+  const lang = useLang();
+  const t = (text: Text) => tr(text, lang);
+  const e = board.event;
+  const news: Text | null = first
+    ? board.serving === "A"
+      ? MATCH_UI.coinYou
+      : MATCH_UI.coinThem
+    : e.kind === "sideOut"
+      ? MATCH_UI.sideOut
+      : e.kind === "secondServer"
+        ? MATCH_UI.secondServer
+        : e.kind === "point"
+          ? e.team === "A"
+            ? MATCH_UI.pointYou
+            : MATCH_UI.pointThem
+          : null;
+  const who = board.serving === "B" ? MATCH_UI.theyServe : server === "nearMate" ? MATCH_UI.mateServe : MATCH_UI.youServe;
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-[20%] flex animate-[fp-call_2.4s_ease-out_both] flex-col items-center gap-1 px-8 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]"
+      aria-live="polite"
+    >
+      {news && <div className="text-base font-semibold text-ink/90">{t(news)}</div>}
+      <div className="font-brand text-6xl leading-none tracking-wider">{calledScore(board).join("-")}</div>
+      <div className="text-sm text-ink/80">
+        {t(who)}
+        {sep(lang)}
+        {t(serverOnRight(board) ? MATCH_UI.fromRight : MATCH_UI.fromLeft)}
+      </div>
+    </div>
+  );
+}
+
+/** The record for a match's length, mode and difficulty, in a line: wins and losses, the run of wins, the biggest win. */
+function RecordLine({ rec, className = "" }: { rec: MatchRecord; className?: string }) {
+  const lang = useLang();
+  const t = (text: Text, vars: Record<string, string | number>) => fill(tr(text, lang), vars);
+  if (!rec.w && !rec.l) return <p className={className}>{tr(MATCH_UI.noRecord, lang)}</p>;
+  const parts = [t(MATCH_UI.record, { w: rec.w, l: rec.l })];
+  if (rec.run > 1) parts.push(t(MATCH_UI.runN, { n: rec.run }));
+  if (rec.margin) parts.push(t(MATCH_UI.biggestN, { n: rec.margin }));
+  return <p className={className}>{parts.join(sep(lang))}</p>;
+}
+
+/** The menu's sheet for a match: its length, singles or doubles, the difficulty, and the record for those. */
+function MatchSetup({ to, mode, level, onStart }: { to: MatchTo; mode: Mode; level: Level; onStart: () => void }) {
+  const lang = useLang();
+  const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
+  const rec = useMatchRecord(to, mode, level);
+  const pill = (on: boolean, accent = false) =>
+    `min-h-9 rounded-full text-sm transition active:scale-95 ${on ? `${accent ? "bg-accent" : "bg-white"} font-bold text-on-accent` : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"}`;
+  return (
+    <div className="px-1.5 pb-1 pt-2">
+      <p className="text-sm text-ink/70">{t(MATCH_UI.about)}</p>
+      <div className="mt-5">
+        <div className="mb-2 text-xs tracking-widest text-ink/60">{t(MATCH_UI.length)}</div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(MATCH_UI.length)}>
+          {MATCH_TO.map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={to === n} onClick={() => pickMatchTo(String(n) as "7" | "11")} className={pill(to === n)}>
+              {t(MATCH_UI.toN, { n })}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink/60">{t(MATCH_UI.winBy2)}</p>
+      </div>
+      <div className="mt-5">
+        <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.mode)}</div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(COPY.mode)}>
+          {MODE_IDS.map((id) => (
+            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => pickMode(id)} className={pill(mode === id)}>
+              {t(MODE_COPY[id])}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-5">
+        <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.difficulty)}</div>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(COPY.difficulty)}>
+          {LEVEL_IDS.map((id) => (
+            <button key={id} type="button" role="radio" aria-checked={level === id} onClick={() => pickLevel(id)} className={pill(level === id, true)}>
+              {t(LEVEL_COPY[id].name)}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink/60">{t(LEVEL_COPY[level].about)}</p>
+      </div>
+      <RecordLine rec={rec} className="mt-5 text-center text-sm text-ink/80" />
+      <button type="button" onClick={onStart} className={`${PRIMARY} mt-3 w-full py-3`}>
+        {t(MATCH_UI.start)}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * What to play next after a match: the challenge for the fault made most, if any was made twice
+ * or more; otherwise a harder opponent after an easy win, or an easier one after a heavy loss.
+ */
+function nextFor(r: MatchResult): { drill: DrillId; fault: keyof Tally["faults"]; n: number } | { level: Level; harder: boolean } | null {
+  const faults = Object.entries(r.tally.faults) as [keyof Tally["faults"], number][];
+  const [fault, n] = faults.reduce((a, b) => (b[1] > a[1] ? b : a));
+  if (n >= 2) return { drill: FAULT_DRILL[fault], fault, n };
+  const i = LEVEL_IDS.indexOf(r.spec.level);
+  const margin = Math.abs(r.you - r.them);
+  if (r.won && margin >= 4 && i < LEVEL_IDS.length - 1) return { level: LEVEL_IDS[i + 1], harder: true };
+  if (!r.won && margin >= 4 && i > 0) return { level: LEVEL_IDS[i - 1], harder: false };
+  return null;
+}
+
+/** How a match went: won or lost and the score, the play on each side, the record, and what to play next. */
+function MatchOver({
+  r,
+  cardReady,
+  onCard,
+  onMatch,
+  onLevel,
+  onMenu,
+}: {
+  r: MatchResult;
+  cardReady: boolean;
+  onCard: () => void;
+  onMatch: (spec: MatchSpec) => void;
+  onLevel: (d: DrillId) => void;
+  onMenu: () => void;
+}) {
+  const lang = useLang();
+  const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
+  const tally = r.tally;
+  const faults = tally.faults.serve + tally.faults.bounce + tally.faults.kitchen;
+  const next = nextFor(r);
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-end overflow-y-auto bg-gradient-to-t from-glass-dialog via-slate-950/80 to-slate-950/30 px-6 pb-[max(env(safe-area-inset-bottom),28px)] pt-[max(env(safe-area-inset-top),16px)]">
+      <div className="text-sm tracking-widest text-ink/70">{t(MATCH_UI.over, { board: matchBoard(r.spec, lang) })}</div>
+      <div className={`mt-3 animate-[fp-pop_0.45s_ease-out_both] text-4xl font-black ${r.won ? "text-accent" : "text-ink"}`}>{t(r.won ? MATCH_UI.won : MATCH_UI.lost)}</div>
+      <div className="mt-1 font-brand text-7xl leading-none drop-shadow">{r.score}</div>
+      <div className="mt-1 text-sm text-ink/70">{t(MATCH_UI.minutes, { n: r.minutes })}</div>
+      <dl className="mt-5 grid w-full max-w-xs grid-cols-3 gap-2 text-center">
+        {(
+          [
+            [t(MATCH_UI.points), tally.points],
+            [t(COPY.rally), tally.longest],
+            [t(MATCH_UI.serves), tally.serves ? `${tally.servesIn}/${tally.serves}` : "–"],
+            [t(MATCH_UI.errors), tally.errors],
+            [t(MATCH_UI.faults), faults],
+            [t(MATCH_UI.theirs), tally.theirErrors + tally.theirFaults],
+          ] as const
+        ).map(([label, n]) => (
+          // The number shows above its label, but the label comes first, as a list of terms wants.
+          <div key={label} className="flex flex-col-reverse rounded-2xl bg-fill-strong py-2.5 ring-1 ring-hairline">
+            <dt className="mt-1 px-1 text-xs leading-tight text-ink/70">{label}</dt>
+            <dd className="font-brand text-2xl leading-none">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <RecordLine rec={r.rec} className="mt-3 text-sm text-ink/80" />
+      {next && (
+        <div className="mt-4 flex w-full max-w-xs items-center gap-3 rounded-2xl bg-fill-strong py-2.5 pl-4 pr-2.5 ring-1 ring-hairline-strong">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs tracking-widest text-ink/60">{t(MATCH_UI.suggest)}</div>
+            <div className="text-sm leading-snug">
+              {"drill" in next
+                ? t(MATCH_UI.faultedN, { fault: t(FAULT_NAME[next.fault]), n: next.n })
+                : t(next.harder ? MATCH_UI.easyWin : MATCH_UI.bigLoss, { level: t(LEVEL_COPY[next.level].name) })}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => ("drill" in next ? onLevel(next.drill) : onMatch({ ...r.spec, level: next.level }))}
+            className={`${SECONDARY} shrink-0 px-3 py-2 text-sm`}
+          >
+            {"drill" in next ? t(MATCH_UI.goLevel, { level: t(DRILL_COPY[next.drill].name) }) : t(LEVEL_COPY[next.level].name)}
+          </button>
+        </div>
+      )}
+      <button onClick={onCard} disabled={!cardReady} className={`${PRIMARY} mt-5 w-full max-w-xs py-3 text-lg`}>
+        {cardReady ? t(COPY.shareCard) : t(COPY.makingCard)}
+      </button>
+      <button onClick={() => onMatch(r.spec)} className={`${SECONDARY} mt-3 w-full max-w-xs py-3 text-lg`}>
+        {t(MATCH_UI.again)}
+      </button>
       <button onClick={onMenu} className="mt-2 py-2 text-sm text-ink/80 active:text-ink">
         {t(COPY.toMenu)}
       </button>

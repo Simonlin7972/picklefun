@@ -120,7 +120,7 @@ const PARK_COURT: CourtTheme = {
 export const SCENES: Record<SceneId, SceneConfig> = {
   park: {
     id: "park",
-    name: { zh: "新北大都會公園", en: "New Taipei Metropolitan Park", ja: "新北大都会公園", vi: "Công viên Đại đô hội Tân Bắc", es: "Parque Metropolitano de Nuevo Taipéi" },
+    name: { zh: "新北大都會公園", en: "New Taipei Metropolitan Park", ja: "新北大都会公園", vi: "Công viên Đại đô hội Tân Bắc", es: "Parque Metropolitano de Nuevo Taipéi", ko: "신베이 메트로폴리탄 공원" },
     // A clear afternoon: the sun is high behind the camera's right shoulder.
     sun: [16, 24, 12],
     sky: {
@@ -154,7 +154,7 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   },
   tokyo: {
     id: "tokyo",
-    name: { zh: "東京鐵塔", en: "Tokyo Tower", ja: "東京タワー", vi: "Tháp Tokyo", es: "Torre de Tokio" },
+    name: { zh: "東京鐵塔", en: "Tokyo Tower", ja: "東京タワー", vi: "Tháp Tokyo", es: "Torre de Tokio", ko: "도쿄 타워" },
     // Night: the key light is the court's own floodlights.
     sun: [7, 15, 9],
     sky: {
@@ -197,7 +197,7 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   },
   sydney: {
     id: "sydney",
-    name: { zh: "雪梨歌劇院", en: "Sydney Opera House", ja: "シドニー・オペラハウス", vi: "Nhà hát Opera Sydney", es: "Ópera de Sídney" },
+    name: { zh: "雪梨歌劇院", en: "Sydney Opera House", ja: "シドニー・オペラハウス", vi: "Nhà hát Opera Sydney", es: "Ópera de Sídney", ko: "시드니 오페라 하우스" },
     // Golden hour: the sun is low over the harbour, to the left of the bridge.
     sun: [-55, 34, -80],
     sky: {
@@ -239,7 +239,7 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   },
   taipei: {
     id: "taipei",
-    name: { zh: "台北 101", en: "Taipei 101", ja: "台北101", vi: "Taipei 101", es: "Taipei 101" },
+    name: { zh: "台北 101", en: "Taipei 101", ja: "台北101", vi: "Taipei 101", es: "Taipei 101", ko: "타이베이 101" },
     // The blue hour: the sun is down, the last afterglow lies along the horizon and the first stars are out.
     sun: [-30, 34, -28],
     sky: {
@@ -282,7 +282,7 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   },
   fuji: {
     id: "fuji",
-    name: { zh: "富士山", en: "Mount Fuji", ja: "富士山", vi: "Núi Phú Sĩ", es: "Monte Fuji" },
+    name: { zh: "富士山", en: "Mount Fuji", ja: "富士山", vi: "Núi Phú Sĩ", es: "Monte Fuji", ko: "후지산" },
     // Early morning: the sun is low in the east, to the right of the mountain.
     sun: [68, 34, 26],
     sky: {

@@ -35,7 +35,7 @@ function files(dir) {
 /** A translation's own text (`ja: "…"` and the like), which is not Chinese to convert. */
 const inTranslation = (node) => {
   for (let n = node.parent; n; n = n.parent) {
-    if (ts.isPropertyAssignment(n)) return ["ja", "vi", "es"].includes(n.name.getText());
+    if (ts.isPropertyAssignment(n)) return ["ja", "vi", "es", "ko"].includes(n.name.getText());
     if (ts.isObjectLiteralExpression(n) || ts.isStatement(n)) return false;
   }
   return false;

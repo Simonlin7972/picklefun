@@ -11,24 +11,26 @@ import { useLang } from "../useLang";
 const SEEN_KEY = "picklefun.hintSeen";
 
 const COPY = {
-  open: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte" },
-  title: { zh: "怎麼看球場", en: "Getting around", ja: "コートの見かた", vi: "Cách xem sân", es: "Cómo ver la pista" },
-  dragMouse: { zh: "拖曳：轉視角", en: "Drag to turn the view", ja: "ドラッグ：視点を回す", vi: "Kéo: xoay góc nhìn", es: "Arrastra: gira la vista" },
+  open: { zh: "操作說明", en: "How to get around", ja: "操作方法", vi: "Hướng dẫn thao tác", es: "Cómo moverte", ko: "조작 방법" },
+  title: { zh: "怎麼看球場", en: "Getting around", ja: "コートの見かた", vi: "Cách xem sân", es: "Cómo ver la pista", ko: "코트 둘러보기" },
+  dragMouse: { zh: "拖曳：轉視角", en: "Drag to turn the view", ja: "ドラッグ：視点を回す", vi: "Kéo: xoay góc nhìn", es: "Arrastra: gira la vista", ko: "드래그: 시점 회전" },
   dragTouch: {
     zh: "單指拖曳：轉視角",
     en: "Drag with one finger to turn",
     ja: "1本指でドラッグ：視点を回す",
     vi: "Kéo một ngón: xoay góc nhìn",
     es: "Arrastra con un dedo: gira la vista",
+    ko: "한 손가락 드래그: 시점 회전",
   },
-  zoomMouse: { zh: "滾輪：縮放", en: "Scroll to zoom", ja: "ホイール：ズーム", vi: "Cuộn chuột: phóng to/thu nhỏ", es: "Rueda: zoom" },
-  zoomTouch: { zh: "雙指開合：縮放", en: "Pinch to zoom", ja: "2本指でピンチ：ズーム", vi: "Chụm hai ngón: phóng to/thu nhỏ", es: "Pellizca con dos dedos: zoom" },
+  zoomMouse: { zh: "滾輪：縮放", en: "Scroll to zoom", ja: "ホイール：ズーム", vi: "Cuộn chuột: phóng to/thu nhỏ", es: "Rueda: zoom", ko: "휠: 확대/축소" },
+  zoomTouch: { zh: "雙指開合：縮放", en: "Pinch to zoom", ja: "2本指でピンチ：ズーム", vi: "Chụm hai ngón: phóng to/thu nhỏ", es: "Pellizca con dos dedos: zoom", ko: "두 손가락 핀치: 확대/축소" },
   tapMouse: {
     zh: "點場地的區域：看說明",
     en: "Click a part of the court to learn about it",
     ja: "コートのエリアをクリック：説明を見る",
     vi: "Nhấp vào một vùng trên sân: xem giải thích",
     es: "Haz clic en una zona de la pista: ver la explicación",
+    ko: "코트 구역 클릭: 설명 보기",
   },
   tapTouch: {
     zh: "點場地的區域：看說明",
@@ -36,6 +38,7 @@ const COPY = {
     ja: "コートのエリアをタップ：説明を見る",
     vi: "Chạm vào một vùng trên sân: xem giải thích",
     es: "Toca una zona de la pista: ver la explicación",
+    ko: "코트 구역 탭: 설명 보기",
   },
   keys: {
     zh: "← →：換章　空白鍵：播放／暫停",
@@ -43,8 +46,9 @@ const COPY = {
     ja: "← →：章を切り替え　スペース：再生／一時停止",
     vi: "← →: đổi chương · Phím cách: phát / tạm dừng",
     es: "← →: cambiar capítulo · Espacio: reproducir / pausar",
+    ko: "← →: 챕터 이동 · 스페이스: 재생/일시 정지",
   },
-  ok: { zh: "知道了", en: "Got it", ja: "わかりました", vi: "Đã hiểu", es: "Entendido" },
+  ok: { zh: "知道了", en: "Got it", ja: "わかりました", vi: "Đã hiểu", es: "Entendido", ko: "알겠어요" },
 } satisfies Record<string, Bilingual>;
 
 const ICONS = {

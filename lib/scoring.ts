@@ -35,6 +35,11 @@ export type Game = {
   firstTurn: boolean;
   /** What the last rally changed, for the explanation. */
   event: ScoreEvent;
+  /**
+   * A singles game: one player a side (slot 0), one serve per side out, and the server stands
+   * in the right-hand court on an even score of their own and the left on an odd one.
+   */
+  singles?: boolean;
 };
 
 export const WIN_AT = 11;
@@ -70,8 +75,30 @@ export function gameAt(score: Record<Team, number>, serving: Team, winAt: number
   return { score, serving, serverNumber: 1, server: right[serving], right, winner: null, winAt, firstTurn: false, event: { kind: "setup" } };
 }
 
+/**
+ * A singles game at 0-0. `right` is kept so that player 0 of each side stands where the serve
+ * needs them: both in their right-hand courts on the server's even score, both in the left on an odd one.
+ */
+export function newSinglesGame(serving: Team = "A", winAt: number = WIN_AT): Game {
+  return { ...newGame(serving, { A: 0, B: 0 }, winAt), serverNumber: 1, firstTurn: false, singles: true };
+}
+
+/** In singles both players stand on the side the server's own score says: right when it is even. */
+const singlesCourts = (score: number): Record<Team, Slot> => (score % 2 === 0 ? { A: 0, B: 0 } : { A: 1, B: 1 });
+
+function singlesRallyWon(g: Game, winner: Team): Game {
+  if (winner === g.serving) {
+    const score = { ...g.score, [winner]: g.score[winner] + 1 };
+    const won = score[winner] >= g.winAt && score[winner] - score[otherTeam(winner)] >= WIN_BY;
+    return { ...g, score, right: singlesCourts(score[winner]), winner: won ? winner : null, event: won ? { kind: "win", team: winner } : { kind: "point", team: winner } };
+  }
+  // The receiver wins the rally: the serve passes straight over, with no second server.
+  return { ...g, serving: winner, serverNumber: 1, server: 0, right: singlesCourts(g.score[winner]), event: { kind: "sideOut", to: winner, opening: false } };
+}
+
 export function rallyWon(g: Game, winner: Team): Game {
   if (g.winner) return g;
+  if (g.singles) return singlesRallyWon(g, winner);
   if (winner === g.serving) {
     const score = { ...g.score, [winner]: g.score[winner] + 1 };
     const won = score[winner] >= g.winAt && score[winner] - score[otherTeam(winner)] >= WIN_BY;
@@ -102,6 +129,9 @@ export function rallyWon(g: Game, winner: Team): Game {
 
 /** The score as it is called out: serving team, receiving team, server number. */
 export const callOf = (g: Game): [number, number, 1 | 2] => [g.score[g.serving], g.score[otherTeam(g.serving)], g.serverNumber];
+
+/** The score as it is called before a serve: three numbers in doubles, two in singles, which has no server number. */
+export const calledScore = (g: Game): number[] => (g.singles ? callOf(g).slice(0, 2) : callOf(g));
 
 export const serverOnRight = (g: Game): boolean => g.right[g.serving] === g.server;
 
