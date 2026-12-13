@@ -27,6 +27,43 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-13",
+    items: [
+      {
+        zh: "左上角的切換選單改名「切換服務」，順序改成匹克坊、計分器、學匹克、玩匹克，每一項都換了新的說明；說明太長時會換行，不會被切掉。",
+        en: "The switcher at the top left is now called Switch service, runs Learn, Scoreboard, Learn pickleball, Finger Pickle, and each part has a new description, which wraps instead of getting cut off.",
+        ja: "左上の切り替えメニューは「サービスを切り替え」になり、順番は入門、スコアボード、ピックルボールを学ぶ、フィンガーピックルに。それぞれの説明も新しくなり、長いときは折り返して途中で切れません。",
+        vi: "Menu chuyển ở góc trên bên trái giờ tên là Chuyển dịch vụ, theo thứ tự Học chơi, Bảng điểm, Học pickleball, Finger Pickle, mỗi mục có mô tả mới và tự xuống dòng thay vì bị cắt.",
+        es: "El selector de arriba a la izquierda ahora se llama Cambiar de servicio, va en el orden Aprende, Marcador, Aprende pickleball, Finger Pickle, y cada parte tiene una descripción nueva que pasa a otra línea en vez de cortarse.",
+        ko: "왼쪽 위 전환 메뉴 이름이 '서비스 전환'으로 바뀌고, 순서는 입문, 점수판, 피클볼 배우기, 핑거 피클이 됐어요. 항목마다 새 설명이 붙고, 길면 잘리지 않고 다음 줄로 넘어가요.",
+      },
+      {
+        zh: "「關於這裡」改寫了：介紹 3D 教學之外，也列出計分器、學匹克和玩匹克，各配上自己的圖示；作者名字可以點到作者的部落格。",
+        en: "About this site has been rewritten: besides the 3D lessons it now introduces the scoreboard, the articles and Finger Pickle, each with its own icon, and the author's name links to his blog.",
+        ja: "「このサイトについて」を書き直しました。3Dレッスンに加えて、スコアボード、記事、フィンガーピックルもそれぞれのアイコン付きで紹介し、作者名から作者のブログに飛べます。",
+        vi: "Mục Giới thiệu được viết lại: ngoài bài học 3D còn giới thiệu bảng điểm, bài viết và Finger Pickle, mỗi mục có biểu tượng riêng, và tên tác giả dẫn tới blog của anh ấy.",
+        es: "Acerca del sitio está reescrito: además de las lecciones 3D presenta el marcador, los artículos y Finger Pickle, cada uno con su icono, y el nombre del autor enlaza a su blog.",
+        ko: "'이 사이트 소개'를 새로 썼어요. 3D 레슨 말고도 점수판, 글, 핑거 피클을 각각 아이콘과 함께 소개하고, 만든 사람 이름을 누르면 블로그로 가요.",
+      },
+      {
+        zh: "計分器有六種語言了：會用你在網站上選的語言打開，右上角也多了語言按鈕；報分語音、分享圖和規則說明都跟著換語言。",
+        en: "The scoreboard now speaks every language the site does: it opens in the language you picked on the site, has its own language button at the top right, and the spoken score, share pictures and rule notes all follow it.",
+        ja: "スコアボードがサイトのすべての言語に対応しました。サイトで選んだ言語で開き、右上に言語ボタンも追加。スコアの読み上げ、シェア画像、ルールの説明も切り替わります。",
+        vi: "Bảng điểm giờ có mọi ngôn ngữ của trang: mở bằng ngôn ngữ bạn đã chọn, có nút ngôn ngữ riêng ở góc trên bên phải, và giọng đọc điểm, ảnh chia sẻ, phần giải thích luật đều đổi theo.",
+        es: "El marcador ya habla todos los idiomas del sitio: se abre en el idioma que elegiste, tiene su propio botón de idioma arriba a la derecha, y el marcador cantado, las imágenes para compartir y las notas de reglas cambian con él.",
+        ko: "점수판이 사이트의 모든 언어를 지원해요. 사이트에서 고른 언어로 열리고 오른쪽 위에 언어 버튼도 생겼어요. 점수 읽어 주기, 공유 이미지, 규칙 설명도 함께 바뀌어요.",
+      },
+      {
+        zh: "計分器的名單更好整理：今晚的名單可以按住拖曳換順序；常打的球友可以手動新增，改完按「儲存」才生效，沒存就離開會先問你。",
+        en: "Scoreboard lists are easier to manage: drag tonight's list by its grip to reorder it, add a regular player by hand, and edits only stick when you tap Save, with a check if you leave without saving.",
+        ja: "スコアボードのリストが整理しやすくなりました。今夜のリストはつまみをドラッグして並べ替え、いつものメンバーは手動で追加でき、変更は「保存」を押すまで反映されず、保存せずに離れるときは確認します。",
+        vi: "Danh sách trong bảng điểm dễ quản lý hơn: kéo tay nắm để sắp xếp danh sách tối nay, thêm bạn chơi quen bằng tay, và thay đổi chỉ lưu khi bạn bấm Lưu, rời đi mà chưa lưu sẽ được hỏi lại.",
+        es: "Las listas del marcador son más fáciles de ordenar: arrastra la lista de esta noche por su asa para reordenarla, añade jugadores habituales a mano, y los cambios solo se guardan al pulsar Guardar, con un aviso si sales sin guardar.",
+        ko: "점수판 명단 정리가 쉬워졌어요. 오늘 밤 명단은 손잡이를 끌어 순서를 바꾸고, 자주 치는 멤버는 직접 추가할 수 있어요. 수정은 '저장'을 눌러야 반영되고, 저장하지 않고 나가면 먼저 물어봐요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-12",
     items: [
       {
