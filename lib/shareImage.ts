@@ -1,4 +1,16 @@
+import { fill, tr, type Lang, type Text } from "./i18n";
 import { COLOR, PALETTE, TEAM_COLOR } from "./tokens";
+
+const WORDS = {
+  brand: { zh: "PickleFun 匹克坊", en: "PickleFun", ja: "PickleFun", vi: "PickleFun", es: "PickleFun", ko: "PickleFun" },
+  scoreboard: { zh: "計分器", en: "Scoreboard", ja: "スコアボード", vi: "Bảng điểm", es: "Marcador", ko: "점수판" },
+  won: { zh: "{team}獲勝", en: "{team} wins", ja: "{team}の勝ち", vi: "{team} thắng", es: "Gana {team}", ko: "{team} 승리" },
+  unfinished: { zh: "未完賽", en: "Not finished", ja: "未完了", vi: "Chưa xong", es: "Sin terminar", ko: "미완료" },
+  played: { zh: "場", en: "Played", ja: "試合", vi: "Trận", es: "Jug.", ko: "경기" },
+  wins: { zh: "勝", en: "Won", ja: "勝", vi: "Thắng", es: "Gan.", ko: "승" },
+  rate: { zh: "勝率", en: "Win %", ja: "勝率", vi: "Tỉ lệ", es: "% vic.", ko: "승률" },
+  more: { zh: "還有 {n} 人", en: "and {n} more", ja: "ほか{n}人", vi: "và {n} người nữa", es: "y {n} más", ko: "외 {n}명" },
+} satisfies Record<string, Text>;
 
 /**
  * Pictures to send to the group chat after a game or a night, drawn on this phone: a portrait
@@ -12,7 +24,7 @@ const PAD = 88;
 const FONT = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
 const font = (weight: number, size: number) => `${weight} ${size}px ${FONT}`;
 
-function card(): [HTMLCanvasElement, CanvasRenderingContext2D] {
+function card(lang: Lang): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -29,11 +41,11 @@ function card(): [HTMLCanvasElement, CanvasRenderingContext2D] {
   ctx.fill();
   ctx.font = font(700, 40);
   ctx.textBaseline = "middle";
-  ctx.fillText("PickleFun 匹克坊", PAD + 64, PAD + 24);
+  ctx.fillText(tr(WORDS.brand, lang), PAD + 64, PAD + 24);
   ctx.fillStyle = PALETTE.slate[400];
   ctx.font = font(500, 30);
   ctx.textAlign = "right";
-  ctx.fillText("計分器", W - PAD, PAD + 24);
+  ctx.fillText(tr(WORDS.scoreboard, lang), W - PAD, PAD + 24);
   ctx.textAlign = "left";
   return [canvas, ctx];
 }
@@ -52,18 +64,19 @@ export type MatchCard = {
   score: Record<"A" | "B", number>;
   winner: "A" | "B" | null;
   note: string;
+  lang: Lang;
 };
 
 /** One match: who won, the score, and who played. */
-export function matchPicture({ date, teams, score, winner, note }: MatchCard): HTMLCanvasElement {
-  const [canvas, ctx] = card();
+export function matchPicture({ date, teams, score, winner, note, lang }: MatchCard): HTMLCanvasElement {
+  const [canvas, ctx] = card(lang);
   ctx.textAlign = "center";
   ctx.fillStyle = PALETTE.slate[400];
   ctx.font = font(500, 34);
   ctx.fillText(date, W / 2, 390);
   ctx.fillStyle = PALETTE.white;
   ctx.font = font(800, 72);
-  ctx.fillText(fit(ctx, winner ? `${teams[winner].name}獲勝` : "未完賽", W - PAD * 2), W / 2, 490);
+  ctx.fillText(fit(ctx, winner ? fill(tr(WORDS.won, lang), { team: teams[winner].name }) : tr(WORDS.unfinished, lang), W - PAD * 2), W / 2, 490);
 
   // The score, the winner's first.
   const first = winner ?? "A";
@@ -100,8 +113,8 @@ export function matchPicture({ date, teams, score, winner, note }: MatchCard): H
 export type TableRow = { name: string; played: number; won: number };
 
 /** A night's or a season's table: name, games, wins and win rate, best first. */
-export function tablePicture(title: string, subtitle: string, rows: TableRow[]): HTMLCanvasElement {
-  const [canvas, ctx] = card();
+export function tablePicture(title: string, subtitle: string, rows: TableRow[], lang: Lang): HTMLCanvasElement {
+  const [canvas, ctx] = card(lang);
   ctx.fillStyle = PALETTE.white;
   ctx.font = font(800, 72);
   ctx.fillText(fit(ctx, title, W - PAD * 2), PAD, 270);
@@ -118,9 +131,9 @@ export function tablePicture(title: string, subtitle: string, rows: TableRow[]):
   ctx.fillStyle = PALETTE.slate[500];
   ctx.font = font(500, 28);
   ctx.textAlign = "right";
-  ctx.fillText("場", cols.played, top);
-  ctx.fillText("勝", cols.won, top);
-  ctx.fillText("勝率", cols.rate, top);
+  ctx.fillText(tr(WORDS.played, lang), cols.played, top);
+  ctx.fillText(tr(WORDS.wins, lang), cols.won, top);
+  ctx.fillText(tr(WORDS.rate, lang), cols.rate, top);
   shown.forEach((r, i) => {
     const mid = top + 40 + rowH * i + rowH / 2;
     ctx.fillStyle = PALETTE.slate[800];
@@ -144,7 +157,7 @@ export function tablePicture(title: string, subtitle: string, rows: TableRow[]):
     ctx.textAlign = "left";
     ctx.fillStyle = PALETTE.slate[500];
     ctx.font = font(500, 30);
-    ctx.fillText(`還有 ${rows.length - shown.length} 人`, PAD, top + 40 + rowH * shown.length + 40);
+    ctx.fillText(fill(tr(WORDS.more, lang), { n: rows.length - shown.length }), PAD, top + 40 + rowH * shown.length + 40);
   }
   return canvas;
 }

@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { ArrowsClockwise, ChevronRight, DotsThree, Question } from "@/components/ui/icons";
 import { BottomBar, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
+import { LanguagePicker } from "@/components/ui/LanguagePicker";
 import { install, useInstall } from "@/components/usePwa";
 import { track } from "@/lib/analytics";
-import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
+import { loadFriends, remember, saveFriends, type Friend } from "@/lib/friends";
 import { FriendPicker } from "./FriendPicker";
 import { HistoryPage } from "./HistoryPage";
 import { RecordsPage } from "./RecordsPage";
@@ -13,11 +14,16 @@ import { BackupPage } from "./BackupPage";
 import { loadNights, saveNights, type Night } from "@/lib/records";
 import { Segmented } from "@/components/ui/primitives";
 import type { Slot, Team } from "@/lib/scoring";
-import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, defaultSetup, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
+import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
 import { TEAM_COLOR } from "./CourtMini";
 import { RosterForm } from "./RotationView";
 import type { Level, Mode as RotationMode } from "@/lib/rotation";
 import { Brand, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
+import { teamName, useText } from "./i18n";
+import { useLang } from "../useLang";
+import { COMMON } from "./copy/common";
+import { SETUP } from "./copy/setup";
+import { byCount, PAGES } from "./copy/pages";
 
 const TEAMS: Team[] = ["A", "B"];
 /** The order picked names fill the empty places in: each team's player on the right first. */
@@ -97,9 +103,10 @@ export function SetupView({
   const [friends, setFriends] = useState(loadFriends);
   const [choosing, setChoosing] = useState(false);
   const changeFriends = (next: Friend[]) => saveFriends(next) && setFriends(next);
-  const forgetName = (name: string) => changeFriends(forgetFriend(friends, name));
-  const rateName = (name: string, level: Level) => changeFriends(setFriendLevel(friends, name, level));
   const installable = useInstall((s) => s.prompt !== null);
+  const lang = useLang();
+  const t = useText();
+  const defaultTeam = (team: Team) => teamName(DEFAULT_TEAM_NAMES[team], team, lang);
   // The places in the order they show: right then left, as each team stands at the start.
   const places = PLACES.map(([team, i]): [Team, Slot] => [team, (i === 0 ? form.right[team] : 1 - form.right[team]) as Slot]);
   const typedNames = places.map(([team, slot]) => form.players[team][slot].trim()).filter(Boolean);
@@ -114,60 +121,55 @@ export function SetupView({
   return (
     <div className={`min-h-dvh ${PAGE}`}>
       <div className="mx-auto flex w-full max-w-lg flex-col px-edge pt-edge">
-        <header className="flex items-center justify-between gap-2">
-          <Brand title="計分器" />
+        <header className="flex items-center gap-2">
+          <Brand title={t(COMMON.scoreboard)} />
+          <span className="flex-1" />
+          <LanguagePicker />
           <Menu
-            label="更多"
-            closeLabel="關閉"
-            className="relative ml-auto"
+            label={t(COMMON.more)}
+            closeLabel={t(COMMON.close)}
+            className="relative"
             panelClassName="min-w-64"
             button={(props, open) => (
-              <button {...props} aria-label="更多" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
+              <button {...props} aria-label={t(COMMON.more)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
                 <DotsThree className="h-5 w-5" />
               </button>
             )}
           >
-            <MenuItem opens onSelect={() => open("records")}>球友戰績</MenuItem>
+            <MenuItem opens onSelect={() => open("records")}>{t(PAGES.records)}</MenuItem>
             <MenuItem opens onSelect={() => open("history")} className="justify-between">
-              最近的比賽
-              <span className="text-xs text-ink-caption tabular-nums">{history.length} 場</span>
+              {t(PAGES.history)}
+              <span className="text-xs text-ink-caption tabular-nums">{t(byCount(history.length, PAGES.matchesN, PAGES.matchesNOne), { n: history.length })}</span>
             </MenuItem>
             <MenuItem opens onSelect={() => open("friends")} className="justify-between">
-              常打的球友
-              <span className="text-xs text-ink-caption tabular-nums">{friends.length} 位</span>
+              {t(PAGES.regulars)}
+              <span className="text-xs text-ink-caption tabular-nums">{t(byCount(friends.length, PAGES.peopleN, PAGES.peopleNOne), { n: friends.length })}</span>
             </MenuItem>
-            <MenuItem opens onSelect={() => open("backup")}>備份紀錄</MenuItem>
+            <MenuItem opens onSelect={() => open("backup")}>{t(PAGES.backup)}</MenuItem>
             <MenuSeparator />
             <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)} className="justify-between">
-              念出報分
+              {t(SETUP.voice)}
               <Switch on={voice} />
             </MenuItem>
-            {installable && <MenuItem onSelect={() => void install()}>加到主畫面，在球場上一點就開</MenuItem>}
+            {installable && <MenuItem onSelect={() => void install()}>{t(SETUP.install)}</MenuItem>}
             <MenuItem href="/?ch=score" onSelect={() => track("open_3d", { from: "score_setup", chapter: "score", demo: "" })} className="justify-between">
-              看不懂報分？看 3D 計分教學
+              {t(SETUP.lesson)}
               <Question className="h-4 w-4 shrink-0 text-ink-caption" />
             </MenuItem>
           </Menu>
         </header>
-        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{mode === "single" ? "開一場比賽" : "今晚輪流打"}</h1>
-        <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? `${rulesLabel(form.winAt)}・名字都可以不填` : "人比場地多的時候，幫你排誰上場"}</p>
+        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{t(mode === "single" ? SETUP.titleSingle : SETUP.titleRotation)}</h1>
+        <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? t(SETUP.subSingle, { rules: rulesLabel(form.winAt, lang) }) : t(SETUP.subRotation)}</p>
         <div className="mt-4">
           <Segmented
             value={mode}
             onChange={setMode}
             options={[
-              { value: "single", label: "打一場" },
-              { value: "rotation", label: "輪流打" },
+              { value: "single", label: t(SETUP.single) },
+              { value: "rotation", label: t(SETUP.rotation) },
             ]}
           />
         </div>
-
-        {mode === "single" && (
-          <button type="button" onClick={() => onStart({ ...defaultSetup(), winAt: form.winAt })} className={`${PRIMARY} mt-4 flex h-16 flex-col items-center justify-center`}>
-            <span className="text-lg leading-tight">直接開始</span>
-            <span className="text-xs font-medium opacity-75">不用填名字，打 {form.winAt} 分。名字之後在 ⋯ 裡補</span>
-          </button>
-        )}
 
         {mode === "rotation" ? (
           <RosterForm friends={friends} onFriends={changeFriends} winAt={form.winAt} onWinAt={(winAt) => setForm((f) => ({ ...f, winAt }))} onStart={(names, how) => onStartRotation(names, form.winAt, how)} />
@@ -182,7 +184,7 @@ export function SetupView({
         >
           {friends.length > 0 && empty.length > 0 && (
             <button type="button" onClick={() => setChoosing(true)} className={`${SECONDARY} flex h-11 items-center justify-center gap-1 text-sm`}>
-              從常打的球友選（{friends.length} 位）
+              {t(SETUP.pickRegulars, { n: friends.length })}
               <ChevronRight className="h-4 w-4" />
             </button>
           )}
@@ -191,15 +193,15 @@ export function SetupView({
             const leftSlot = (1 - rightSlot) as Slot;
             return (
               <fieldset key={team} className={`${PANEL} flex flex-col gap-2 p-3`}>
-                <legend className="sr-only">{DEFAULT_TEAM_NAMES[team]}</legend>
+                <legend className="sr-only">{defaultTeam(team)}</legend>
                 <div className="flex items-center gap-2">
                   <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
                   <input
                     className={`${field} font-bold`}
                     value={form.teamNames[team]}
-                    placeholder={DEFAULT_TEAM_NAMES[team]}
+                    placeholder={defaultTeam(team)}
                     maxLength={40}
-                    aria-label={`${DEFAULT_TEAM_NAMES[team]}的隊名`}
+                    aria-label={t(SETUP.teamNameOf, { team: defaultTeam(team) })}
                     onChange={(e) => setForm((f) => ({ ...f, teamNames: { ...f.teamNames, [team]: e.target.value } }))}
                   />
                 </div>
@@ -207,13 +209,13 @@ export function SetupView({
                   <div className="flex flex-1 flex-col gap-2">
                     {([rightSlot, leftSlot] as Slot[]).map((slot, i) => (
                       <label key={slot} className="flex items-center gap-2">
-                        <span className="w-[4.5rem] shrink-0 text-xs font-medium text-ink-caption">{i === 0 ? "開局站右" : "站左"}</span>
+                        <span className="w-[4.5rem] shrink-0 text-xs font-medium text-ink-caption">{t(i === 0 ? SETUP.startsRight : SETUP.left)}</span>
                         <input
                           className={field}
                           value={form.players[team][slot]}
                           placeholder={DEFAULT_PLAYERS[team][slot]}
                           maxLength={40}
-                          aria-label={`${DEFAULT_TEAM_NAMES[team]}${i === 0 ? "開局站右" : "站左"}的球員`}
+                          aria-label={t(i === 0 ? SETUP.playerRight : SETUP.playerLeft, { team: defaultTeam(team) })}
                           onChange={(e) => setPlayer(team, slot, e.target.value)}
                         />
                       </label>
@@ -222,11 +224,11 @@ export function SetupView({
                   <button
                     type="button"
                     className={`${SECONDARY} flex w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-xs`}
-                    aria-label={`${DEFAULT_TEAM_NAMES[team]}左右交換`}
+                    aria-label={t(SETUP.swapOf, { team: defaultTeam(team) })}
                     onClick={() => setForm((f) => ({ ...f, right: { ...f.right, [team]: (1 - f.right[team]) as Slot } }))}
                   >
                     <ArrowsClockwise className="h-5 w-5" />
-                    交換
+                    {t(SETUP.swap)}
                   </button>
                 </div>
               </fieldset>
@@ -234,17 +236,17 @@ export function SetupView({
           })}
 
           <div className={`${PANEL} p-3`}>
-            <p className="mb-2 text-xs font-medium text-ink-caption">打到幾分？</p>
+            <p className="mb-2 text-xs font-medium text-ink-caption">{t(SETUP.winAtQ)}</p>
             <Segmented
               value={form.winAt}
               onChange={(winAt) => setForm((f) => ({ ...f, winAt }))}
-              options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: `${n} 分` }))}
+              options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: t(COMMON.points, { n }) }))}
             />
-            <p className="mt-2 text-xs leading-relaxed text-ink-caption">都要領先 2 分才算贏。人多、想快點輪的時候打 7 分。</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-caption">{t(SETUP.winAtNote)}</p>
           </div>
 
           <div className={`${PANEL} p-3`}>
-            <p className="mb-2 text-xs font-medium text-ink-caption">哪一隊先發球？</p>
+            <p className="mb-2 text-xs font-medium text-ink-caption">{t(SETUP.firstServeQ)}</p>
             <Segmented
               value={form.firstServing}
               onChange={(firstServing) => setForm((f) => ({ ...f, firstServing }))}
@@ -253,19 +255,19 @@ export function SetupView({
                 label: (
                   <span className="inline-flex max-w-full items-center gap-1.5">
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-                    <span className="truncate">{cleanName(form.teamNames[team], DEFAULT_TEAM_NAMES[team])}</span>
+                    <span className="truncate">{teamName(cleanName(form.teamNames[team], DEFAULT_TEAM_NAMES[team]), team, lang)}</span>
                   </span>
                 ),
               }))}
             />
-            <p className="mt-2 text-xs leading-relaxed text-ink-caption">「左右」以球員面向球網為準。先發隊由站右的人發第一球，報 0–0–2。</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-caption">{t(SETUP.firstServeNote)}</p>
           </div>
 
           {error && <p className="rounded-xl bg-fault/15 px-3 py-2 text-sm text-fault-soft ring-1 ring-fault/40">{error}</p>}
 
           <BottomBar>
             <button type="submit" className={`${PRIMARY} h-14 text-lg`}>
-              開始比賽
+              {t(SETUP.start)}
             </button>
           </BottomBar>
         </form>
@@ -278,8 +280,8 @@ export function SetupView({
           friends={friends}
           taken={typedNames}
           room={empty.length}
-          hint="點今天這場的人，照你點的順序填進空的位置：橘隊右、橘隊左、藍隊右、藍隊左。"
-          fullHint="空的位置都選好了"
+          hint={t(SETUP.pickHint)}
+          fullHint={t(SETUP.pickFull)}
           onAdd={(picked) => {
             setForm((f) => {
               const players = { A: [...f.players.A] as [string, string], B: [...f.players.B] as [string, string] };
@@ -291,12 +293,11 @@ export function SetupView({
             });
             setChoosing(false);
           }}
-          onForget={forgetName}
-          onLevel={rateName}
+          onSave={changeFriends}
           onClose={() => setChoosing(false)}
         />
       )}
-      {page === "friends" && <FriendPicker friends={friends} taken={[]} room={0} manageOnly onAdd={() => {}} onForget={forgetName} onLevel={rateName} onClose={() => setPage(null)} />}
+      {page === "friends" && <FriendPicker friends={friends} taken={[]} room={0} manageOnly onAdd={() => {}} onSave={changeFriends} onClose={() => setPage(null)} />}
       {page === "history" && <HistoryPage history={history} onForget={onForget} onClose={() => setPage(null)} />}
       {page === "records" && <RecordsPage history={history} nights={nights} onClose={() => setPage(null)} />}
       {page === "backup" && (

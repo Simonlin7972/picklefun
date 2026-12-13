@@ -4,7 +4,11 @@ import { useId, useState } from "react";
 import { DialogActions, DialogHeader, Modal } from "@/components/ui/primitives";
 import type { Game, Slot, Team } from "@/lib/scoring";
 import { DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, scoreProblem, type Setup } from "@/lib/scoreboard";
+import { useLang } from "../useLang";
+import { COMMON } from "./copy/common";
+import { PLAY } from "./copy/play";
 import { TEAM_COLOR } from "./CourtMini";
+import { teamName, useText } from "./i18n";
 import { FIELD, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
@@ -48,7 +52,9 @@ function ScoreForm({
   const [typed, setTyped] = useState<Record<Team, string>>({ A: start ? String(start.A) : "", B: start ? String(start.B) : "" });
   const score = { A: Number(typed.A), B: Number(typed.B) };
   const filled = typed.A !== "" && typed.B !== "";
-  const problem = filled ? scoreProblem(score, setup.winAt) : null;
+  const lang = useLang();
+  const t = useText();
+  const problem = filled ? scoreProblem(score, setup.winAt, lang) : null;
   const step = (team: Team, by: number) => setTyped((t) => ({ ...t, [team]: String(Math.min(99, Math.max(0, (Number(t[team]) || 0) + by))) }));
 
   return (
@@ -61,15 +67,15 @@ function ScoreForm({
         onSave(score);
       }}
     >
-      <DialogHeader id={titleId} title="輸入比分" sub={`打 ${setup.winAt} 分。存下後這場就結束了。`} />
+      <DialogHeader id={titleId} title={t(PLAY.scoreTitle)} sub={t(PLAY.scoreSub, { n: setup.winAt })} />
       {TEAMS.map((team) => (
         <div key={team} className="flex items-center gap-2">
           <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
           <label htmlFor={`${titleId}-${team}`} className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{setup.teamNames[team]}</span>
+            <span className="block truncate text-sm font-semibold">{teamName(setup.teamNames[team], team, lang)}</span>
             <span className="block truncate text-xs text-ink-caption">{setup.players[team].join("・")}</span>
           </label>
-          <button type="button" aria-label={`${setup.teamNames[team]}減 1 分`} onClick={() => step(team, -1)} className={`${SECONDARY} h-11 w-11 shrink-0 text-xl`}>
+          <button type="button" aria-label={t(PLAY.minusOne, { team: teamName(setup.teamNames[team], team, lang) })} onClick={() => step(team, -1)} className={`${SECONDARY} h-11 w-11 shrink-0 text-xl`}>
             −
           </button>
           <input
@@ -82,7 +88,7 @@ function ScoreForm({
             onChange={(e) => setTyped((t) => ({ ...t, [team]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
             className={`${FIELD} h-12 w-16! text-center text-2xl! font-extrabold tabular-nums`}
           />
-          <button type="button" aria-label={`${setup.teamNames[team]}加 1 分`} onClick={() => step(team, 1)} className={`${SECONDARY} h-11 w-11 shrink-0 text-xl`}>
+          <button type="button" aria-label={t(PLAY.plusOne, { team: teamName(setup.teamNames[team], team, lang) })} onClick={() => step(team, 1)} className={`${SECONDARY} h-11 w-11 shrink-0 text-xl`}>
             +
           </button>
         </div>
@@ -92,10 +98,10 @@ function ScoreForm({
       </p>
       <DialogActions>
         <button type="button" onClick={onClose} className={`${SECONDARY} h-11 px-5 text-sm`}>
-          取消
+          {t(COMMON.cancel)}
         </button>
         <button type="submit" disabled={!filled || problem?.block} className={`${PRIMARY} h-11 px-5 text-sm disabled:opacity-40`}>
-          {problem ? "還是儲存" : "儲存"}
+          {t(problem ? PLAY.saveAnyway : COMMON.save)}
         </button>
       </DialogActions>
     </form>
@@ -137,6 +143,8 @@ function RenameForm({
   onSave: (names: { teamNames: Record<Team, string>; players: Record<Team, [string, string]> }) => void;
   onClose: () => void;
 }) {
+  const lang = useLang();
+  const t = useText();
   // A default name stays a placeholder, so there is nothing to delete before typing.
   const typed = (v: string, d: string) => (v === d ? "" : v);
   const [teamNames, setTeamNames] = useState<Record<Team, string>>({ A: typed(setup.teamNames.A, DEFAULT_TEAM_NAMES.A), B: typed(setup.teamNames.B, DEFAULT_TEAM_NAMES.B) });
@@ -160,27 +168,27 @@ function RenameForm({
         onSave({ teamNames, players });
       }}
     >
-      <DialogHeader id={titleId} title="改名字" />
+      <DialogHeader id={titleId} title={t(PLAY.rename)} />
       {TEAMS.map((team) => {
         // Listed by where each player stands now, so the right name goes on the right person.
         const order: Slot[] = [game.right[team], (1 - game.right[team]) as Slot];
         return (
           <fieldset key={team} className="flex flex-col gap-2">
-            <legend className="sr-only">{setup.teamNames[team]}</legend>
+            <legend className="sr-only">{teamName(setup.teamNames[team], team, lang)}</legend>
             <div className="flex items-center gap-2">
               <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
               <input
                 className={`${FIELD} font-bold`}
-                aria-label="隊名"
+                aria-label={t(PLAY.teamNameField)}
                 value={teamNames[team]}
-                placeholder={DEFAULT_TEAM_NAMES[team]}
+                placeholder={teamName(DEFAULT_TEAM_NAMES[team], team, lang)}
                 maxLength={40}
                 onChange={(e) => setTeamNames((t) => ({ ...t, [team]: e.target.value }))}
               />
             </div>
             {order.map((slot, i) => (
               <label key={slot} className="flex items-center gap-2 pl-5">
-                <span className="w-14 shrink-0 text-xs text-ink-caption">{i === 0 ? "現在站右" : "現在站左"}</span>
+                <span className="w-14 shrink-0 text-xs text-ink-caption">{t(i === 0 ? PLAY.nowRight : PLAY.nowLeft)}</span>
                 <input
                   className={FIELD}
                   value={players[team][slot]}
@@ -195,10 +203,10 @@ function RenameForm({
       })}
       <DialogActions>
         <button type="button" onClick={onClose} className={`${SECONDARY} h-11 px-5 text-sm`}>
-          取消
+          {t(COMMON.cancel)}
         </button>
         <button type="submit" className={`${PRIMARY} h-11 px-5 text-sm`}>
-          儲存
+          {t(COMMON.save)}
         </button>
       </DialogActions>
     </form>

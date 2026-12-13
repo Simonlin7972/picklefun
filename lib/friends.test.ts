@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forgetFriend, lastNight, MAX_FRIENDS, remember, setFriendLevel, type Friend } from "./friends";
+import { addFriend, forgetFriend, lastNight, MAX_FRIENDS, remember, setFriendLevel, type Friend } from "./friends";
 
 const MON = "2026-12-07T12:00:00.000Z";
 const WED = "2026-12-09T12:00:00.000Z";
@@ -30,5 +30,16 @@ describe("people this phone has played with", () => {
     expect(list.find((f) => f.name === "小明")!.level).toBe(3);
     list = setFriendLevel(list, "阿華", 1);
     expect(list.find((f) => f.name === "阿華")).toEqual({ name: "阿華", lastAt: WED, times: 2, level: 1 });
+  });
+
+  it("writes someone down by hand once, at the end, with no nights yet", () => {
+    const list = remember([], ["Amy"], "2026-12-01T20:00:00Z");
+    const added = addFriend(list, "  Ben ");
+    expect(added.map((f) => f.name)).toEqual(["Amy", "Ben"]);
+    expect(added[1]).toEqual({ name: "Ben", lastAt: "", times: 0 });
+    expect(addFriend(added, "Ben")).toBe(added);
+    expect(addFriend(added, " ")).toBe(added);
+    expect(lastNight(added).map((f) => f.name)).toEqual(["Amy"]);
+    expect(lastNight(addFriend([], "Ben"))).toEqual([]);
   });
 });

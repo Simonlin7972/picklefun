@@ -5,8 +5,8 @@ import { ArrowsClockwise, ChevronRight, Export, X } from "@/components/ui/icons"
 import { track } from "@/lib/analytics";
 import { sharePicture, tablePicture } from "@/lib/shareImage";
 import { loadNights } from "@/lib/records";
-import { forgetFriend, loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
-import { BottomBar, DialogHeader, Modal, Segmented } from "@/components/ui/primitives";
+import { loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
+import { BottomBar, DialogHeader, Modal, ReorderGrip, Segmented, useReorder } from "@/components/ui/primitives";
 import {
   addPlayer,
   begin,
@@ -32,18 +32,22 @@ import {
 } from "@/lib/rotation";
 import type { Slot, Team } from "@/lib/scoring";
 import { cleanName, DEFAULT_TEAM_NAMES, WIN_AT_OPTIONS, type WinAt } from "@/lib/scoreboard";
+import type { Lang, Text } from "@/lib/i18n";
+import { useLang } from "../useLang";
 import { TEAM_COLOR } from "./CourtMini";
 import { FriendPicker } from "./FriendPicker";
+import { teamName, textIn, useText, type T } from "./i18n";
+import { COMMON } from "./copy/common";
+import { MODE_HINT, MODE_LABEL, ROTATION as R } from "./copy/rotation";
 import { Brand, Confirm, FIELD, LevelChip, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
 const clean = (n: string) => (n.trim() ? cleanName(n, "") : "");
 
-const MODE_LABEL: Record<Mode, string> = { mixer: "交流", winnerStays: "贏的留下" };
-const MODE_HINT: Record<Mode, string> = {
-  mixer: "每場換人搭檔，讓每個人都跟每個人搭過。打最少場的先上。互相不認識、想多認識人的時候用。",
-  winnerStays: "贏的留在場上，連贏 2 場兩隊都下。只能一面場，想比輸贏的時候用。",
-};
+/** A count, with the text for one where a language says it differently. */
+const count = (t: T, one: Text, many: Text, n: number) => t(n === 1 ? one : many, { n });
+/** The choices of how many courts, for a segmented control. */
+const courtOptions = (t: T) => Array.from({ length: MAX_COURTS }, (_, i) => ({ value: i + 1, label: count(t, R.courtsOne, R.courts, i + 1) }));
 /** Until someone picks: a group small enough to partner everyone in an evening mixes; a bigger one plays winner stays. */
 const suggestedMode = (count: number): Mode => (count <= 9 ? "mixer" : "winnerStays");
 
@@ -62,6 +66,7 @@ export function RosterForm({
   onWinAt: (w: WinAt) => void;
   onStart: (names: string[], how: { mode: Mode; courts: number; levels: Record<string, Level> }) => void;
 }) {
+  const t = useText();
   const [typed, setTyped] = useState<string[]>([]);
   const [choosing, setChoosing] = useState(false);
   const [picked, setPicked] = useState<Mode | null>(null);
@@ -96,23 +101,23 @@ export function RosterForm({
       }}
     >
       <fieldset className={`${PANEL} flex flex-col gap-2 p-3`}>
-        <legend className="sr-only">今天的人</legend>
-        <span className="flex items-center justify-between text-xs font-medium text-ink-caption">
-          今天的人，照到場順序
-          <span className={ok ? "text-accent" : undefined}>{names.length} 人</span>
+        <legend className="sr-only">{t(R.todaysPlayers)}</legend>
+        <span className="flex items-start justify-between gap-3 text-xs font-medium text-ink-caption">
+          {t(R.inOrder)}
+          <span className={`shrink-0 tabular-nums ${ok ? "text-accent" : ""}`}>{count(t, R.playerCountOne, R.playerCount, names.length)}</span>
         </span>
         {friends.length > 0 && (
           <button type="button" onClick={() => setChoosing(true)} className={`${SECONDARY} flex h-11 items-center justify-center gap-1 text-sm`}>
-            從常打的球友選（{friends.length} 位）
+            {t(R.fromRegulars, { n: friends.length })}
             <ChevronRight className="h-4 w-4" />
           </button>
         )}
         <NameList names={typed} onChange={setTyped} max={MAX_PLAYERS} levelOf={levelOf} onLevel={(name, level) => setRated((r) => ({ ...r, [name.trim()]: level }))} />
         {first.length > 0 && (
-          <div className="flex flex-col gap-1.5 rounded-xl bg-fill px-3 py-2 text-sm" aria-label="第一場">
+          <div className="flex flex-col gap-1.5 rounded-xl bg-fill px-3 py-2 text-sm" aria-label={t(R.firstGame)}>
             {first.map((l, i) => (
               <div key={i} className="flex flex-col gap-0.5">
-                <span className="text-xs text-ink-caption">{first.length > 1 ? `第 ${i + 1} 面場` : "第一場"}</span>
+                <span className="text-xs text-ink-caption">{first.length > 1 ? t(R.courtN, { n: i + 1 }) : t(R.firstGame)}</span>
                 {TEAMS.map((team) => (
                   <span key={team} className="flex items-center gap-2 font-semibold">
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
@@ -124,30 +129,30 @@ export function RosterForm({
           </div>
         )}
         <span className="text-xs leading-relaxed text-ink-caption">
-          {MIN_PLAYERS}–{MAX_PLAYERS} 人。第 1、2 位一隊，第 3、4 位一隊，打第一場{courts > 1 ? "，第 5–8 位上第 2 面場，依此類推" : ""}。可以整串名單貼進來，開始後也能點兩個人互換。「程度」可以不填；填了會盡量讓程度接近的人同場、兩隊實力平均（第一場也會照程度調整），下次會記得。
+          {t(R.rosterHint, { min: MIN_PLAYERS, max: MAX_PLAYERS, order: t(courts > 1 ? R.orderCourts : R.orderOne) })}
         </span>
       </fieldset>
 
       <div className={`${PANEL} flex flex-col gap-2 p-3`}>
-        <p className="text-xs font-medium text-ink-caption">怎麼換人？</p>
-        <Segmented value={mode} onChange={setPicked} options={(["mixer", "winnerStays"] as const).map((m) => ({ value: m, label: MODE_LABEL[m] }))} />
-        <p className="text-xs leading-relaxed text-ink-caption">{MODE_HINT[mode]}</p>
+        <p className="text-xs font-medium text-ink-caption">{t(R.howRotate)}</p>
+        <Segmented value={mode} onChange={setPicked} options={(["mixer", "winnerStays"] as const).map((m) => ({ value: m, label: t(MODE_LABEL[m]) }))} />
+        <p className="text-xs leading-relaxed text-ink-caption">{t(MODE_HINT[mode])}</p>
         {mode === "mixer" && (
           <>
-            <p className="mt-1 text-xs font-medium text-ink-caption">幾面場？</p>
-            <Segmented value={courts} onChange={setCourts} options={COURT_OPTIONS} />
+            <p className="mt-1 text-xs font-medium text-ink-caption">{t(R.howManyCourts)}</p>
+            <Segmented value={courts} onChange={setCourts} options={courtOptions(t)} />
           </>
         )}
       </div>
 
       <div className={`${PANEL} p-3`}>
-        <p className="mb-2 text-xs font-medium text-ink-caption">打到幾分？</p>
-        <Segmented value={winAt} onChange={onWinAt} options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: `${n} 分` }))} />
+        <p className="mb-2 text-xs font-medium text-ink-caption">{t(R.playTo)}</p>
+        <Segmented value={winAt} onChange={onWinAt} options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: t(COMMON.points, { n }) }))} />
       </div>
 
       <BottomBar>
         <button type="submit" disabled={!ok} className={`${PRIMARY} h-14 text-lg`}>
-          開始輪流
+          {t(R.startRotation)}
         </button>
       </BottomBar>
 
@@ -160,10 +165,11 @@ export function RosterForm({
             setTyped((t) => [...t.filter((n) => n.trim()), ...picked]);
             setChoosing(false);
           }}
-          onForget={(name) => onFriends(forgetFriend(friends, name))}
-          onLevel={(name, level) => {
-            onFriends(setFriendLevel(friends, name, level));
-            setRated((r) => Object.fromEntries(Object.entries(r).filter(([n]) => n !== name)));
+          onSave={(next) => {
+            onFriends(next);
+            // A level set on the list wins over one tapped on tonight's field for the same person.
+            const level = (name: string) => next.find((f) => f.name === name)?.level;
+            setRated((r) => Object.fromEntries(Object.entries(r).filter(([n]) => level(n) === friends.find((f) => f.name === n)?.level)));
           }}
           onClose={() => setChoosing(false)}
         />
@@ -171,8 +177,6 @@ export function RosterForm({
     </form>
   );
 }
-
-const PLACEHOLDERS = ["小明", "阿華", "Simon", "Kevin"];
 
 /**
  * One field per person, with an empty one always waiting at the end. Enter moves on; Backspace in
@@ -191,6 +195,9 @@ function NameList({
   levelOf: (name: string) => Level | undefined;
   onLevel: (name: string, level: Level) => void;
 }) {
+  const t = useText();
+  // Example names for the first fields, in the language on screen.
+  const examples = t(R.examples).split(",");
   const fields = useRef<(HTMLInputElement | null)[]>([]);
   const focus = (i: number) => requestAnimationFrame(() => fields.current[i]?.focus());
   // Never fewer than four fields, and one empty field after the last name while there is room.
@@ -201,10 +208,16 @@ function NameList({
     while (next.length && !next.at(-1)?.trim()) next.pop();
     onChange(next.slice(0, max));
   };
+  // Only the people typed in so far move; the empty field waiting at the end stays last.
+  const order = useReorder(names.length, (from, to) => {
+    const next = [...names];
+    next.splice(to, 0, ...next.splice(from, 1));
+    put(next);
+  });
   return (
     <ol className="flex flex-col gap-1.5">
       {shown.map((name, i) => (
-        <li key={i} className="flex items-center gap-2">
+        <li key={i} ref={order.row(i)} style={order.style(i)} className={`flex items-center gap-1.5 rounded-xl ${order.dragging === i ? "bg-page shadow-lg shadow-black/40" : ""}`}>
           <span className="w-5 shrink-0 text-right text-xs text-ink-hint tabular-nums">{i + 1}</span>
           <input
             ref={(el) => {
@@ -215,8 +228,8 @@ function NameList({
             maxLength={40}
             autoComplete="off"
             enterKeyHint="next"
-            aria-label={`第 ${i + 1} 位`}
-            placeholder={PLACEHOLDERS[i] ?? "再加一位"}
+            aria-label={t(R.playerN, { n: i + 1 })}
+            placeholder={examples[i] ?? t(R.addOne)}
             onChange={(e) => put(shown.map((n, j) => (j === i ? e.target.value : n)))}
             onPaste={(e) => {
               const parts = e.clipboardData.getData("text").split(/[\n,，、]+/).map((n) => n.trim()).filter(Boolean);
@@ -239,26 +252,26 @@ function NameList({
               }
             }}
           />
-          {name.trim() ? <LevelChip name={name.trim()} level={levelOf(name)} onChange={(l) => onLevel(name, l)} /> : <span aria-hidden className="w-12 shrink-0" />}
-          {name.trim() ? (
-            <button
-              type="button"
-              aria-label={`拿掉 ${name}`}
-              onClick={() => put(shown.filter((_, j) => j !== i))}
-              className="flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-ink-caption transition hover:bg-fill-strong hover:text-error"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : (
-            <span aria-hidden className="w-9 shrink-0" />
+          {/* An empty field gets the whole width; the controls come once there is a name. */}
+          {name.trim() && (
+            <>
+              <LevelChip name={name.trim()} level={levelOf(name)} onChange={(l) => onLevel(name, l)} />
+              <button
+                type="button"
+                aria-label={t(R.remove, { name })}
+                onClick={() => put(shown.filter((_, j) => j !== i))}
+                className="flex h-11 w-8 shrink-0 items-center justify-center rounded-full text-ink-caption transition hover:bg-fill-strong hover:text-error"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              {i < names.length && <ReorderGrip label={t(R.drag, { name: name.trim() })} {...order.grip(i)} />}
+            </>
           )}
         </li>
       ))}
     </ol>
   );
 }
-
-const COURT_OPTIONS = Array.from({ length: MAX_COURTS }, (_, i) => ({ value: i + 1, label: `${i + 1} 面` }));
 
 type Props = {
   session: Session;
@@ -275,6 +288,8 @@ type Props = {
 
 /** Tonight: the games going on, who plays next, who waits, and how everyone has done. */
 export function RotationView({ session, error, scoringId, onChange, onPlay, onScore, onFinish, onResume, onEnd }: Props) {
+  const t = useText();
+  const lang = useLang();
   const mixer = session.mode === "mixer";
   const next = lineup(session);
   const court = freeCourt(session);
@@ -327,30 +342,33 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
   };
 
   const multi = session.courts > 1;
-  const busyNote = !court ? (multi ? "每面場都在打，有一面打完就能上" : "場上這場打完就能上") : null;
+  const busyNote = !court ? t(multi ? R.allBusy : R.busy) : null;
+  const facts = [
+    count(t, R.playerCountOne, R.playerCount, here),
+    ...(mixer ? [count(t, R.courtCountOne, R.courtCount, session.courts)] : []),
+    count(t, R.gamesPlayedOne, R.gamesPlayed, session.games.length),
+    t(mixer ? R.mixerRule : R.winnerStaysRule),
+  ];
 
   return (
     <div className={`min-h-dvh ${PAGE}`}>
       <div className="mx-auto flex w-full max-w-lg flex-col px-edge pt-edge pb-edge">
         <header className="flex items-center justify-between gap-2">
-          <Brand title="計分器" />
+          <Brand title={t(COMMON.scoreboard)} />
         </header>
-        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">今晚輪流</h1>
-        <p className="mt-1 text-sm text-ink-caption">
-          {here} 人・{mixer ? `${session.courts} 面場・` : ""}已打 {session.games.length} 場・
-          {mixer ? "交流：每場換人搭檔，打最少的先上" : "贏的留下，連贏 2 場兩隊都下"}
-        </p>
+        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{t(R.tonight)}</h1>
+        <p className="mt-1 text-sm text-ink-caption">{facts.join(t(R.sep))}</p>
         {mixer && (
           <div className="mt-3 flex items-center gap-3">
-            <span className="shrink-0 text-xs font-medium text-ink-caption">場地</span>
+            <span className="shrink-0 text-xs font-medium text-ink-caption">{t(R.courtsLabel)}</span>
             <div className="flex-1">
-              <Segmented value={session.courts} onChange={(courts) => change({ ...session, courts })} options={COURT_OPTIONS} />
+              <Segmented value={session.courts} onChange={(courts) => change({ ...session, courts })} options={courtOptions(t)} />
             </div>
           </div>
         )}
 
         {session.onCourt.length > 0 && (
-          <section className="mt-4 flex flex-col gap-2" aria-label="場上">
+          <section className="mt-4 flex flex-col gap-2" aria-label={t(R.onCourt)}>
             {[...session.onCourt]
               .sort((a, b) => a.court - b.court)
               .map((g) => {
@@ -358,8 +376,8 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
                 return (
                   <div key={g.matchId} className={`${PANEL} flex flex-col gap-2 p-3`}>
                     <p className="flex items-center gap-2 text-xs font-medium text-ink-caption">
-                      {multi ? `第 ${g.court} 面場` : "場上"}
-                      {mine && <span className="rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">這台記分中</span>}
+                      {multi ? t(R.courtN, { n: g.court }) : t(R.onCourt)}
+                      {mine && <span className="rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">{t(R.scoringHere)}</span>}
                     </p>
                     {TEAMS.map((team) => (
                       <p key={team} className="flex items-center gap-2 text-base font-bold">
@@ -369,15 +387,15 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
                     ))}
                     {mine ? (
                       <button type="button" onClick={onResume} className={`${PRIMARY} h-11 text-sm`}>
-                        回到記分
+                        {t(R.backToScoring)}
                       </button>
                     ) : (
                       <div className="flex gap-2">
                         <button type="button" disabled={!!scoringId} onClick={() => onScore(g)} className={`${SECONDARY} h-11 flex-1 text-sm disabled:opacity-40`}>
-                          記分
+                          {t(R.keepScore)}
                         </button>
                         <button type="button" onClick={() => setFinishing(g)} className={`${SECONDARY} h-11 flex-1 text-sm`}>
-                          打完了
+                          {t(R.gameOver)}
                         </button>
                       </div>
                     )}
@@ -387,29 +405,30 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
           </section>
         )}
 
-        <section className={`${PANEL} mt-4 flex flex-col gap-3 p-3`} aria-label="下一場">
+        <section className={`${PANEL} mt-4 flex flex-col gap-3 p-3`} aria-label={t(R.nextGame)}>
           <p className="flex items-center justify-between gap-2 text-xs font-medium text-ink-caption">
-            {multi && court ? `下一場・第 ${court} 面場` : "下一場"}
-            {next && <span className={picked ? "text-accent" : undefined}>{picked ? `${nameOf(picked)} 要跟誰換？再點一個人` : "點兩個人可以互換"}</span>}
+            {multi && court ? t(R.nextOnCourt, { n: court }) : t(R.nextGame)}
+            {next && <span className={picked ? "text-accent" : undefined}>{picked ? t(R.swapWith, { name: nameOf(picked) }) : t(R.tapTwo)}</span>}
           </p>
           {next ? (
             TEAMS.map((team) => {
               const pair = next[team];
               const r = right[team];
-              const badge = mixer ? null : team === "A" && next.streak > 0 ? `留在場上・連贏 ${next.streak}` : "新上場";
+              const badge = mixer ? null : team === "A" && next.streak > 0 ? t(R.staying, { n: next.streak }) : t(R.comingOn);
+              const teamLabel = teamName(DEFAULT_TEAM_NAMES[team], team, lang);
               return (
                 <div key={team} className="flex items-center gap-2">
                   <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-caption">
-                      <span className="font-semibold text-ink-body">{DEFAULT_TEAM_NAMES[team]}</span>
+                      <span className="font-semibold text-ink-body">{teamLabel}</span>
                       {badge && <span>{badge}</span>}
-                      {next.firstServing === team && <span className="rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">先發球</span>}
+                      {next.firstServing === team && <span className="rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">{t(R.servesFirst)}</span>}
                     </div>
                     <p className="mt-1 flex min-w-0 items-center gap-1.5">
                       {[pair[r], pair[1 - r]].map((id, i) => (
                         <span key={id} className="flex min-w-0 items-center gap-1">
-                          <span className="text-xs font-medium text-ink-caption">{i === 0 ? "右" : "左"}</span>
+                          <span className="text-xs font-medium text-ink-caption">{t(i === 0 ? R.right : R.left)}</span>
                           <NameChip name={nameOf(id)} picked={picked === id} onPick={canPick(id) ? () => pick(id) : undefined} />
                         </span>
                       ))}
@@ -417,7 +436,7 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
                   </div>
                   <button
                     type="button"
-                    aria-label={`${DEFAULT_TEAM_NAMES[team]}左右交換`}
+                    aria-label={t(R.swapSides, { team: teamLabel })}
                     onClick={() => setRightBy({ key, right: { ...right, [team]: (1 - r) as Slot } })}
                     className={`${SECONDARY} flex h-11 w-11 shrink-0 items-center justify-center`}
                   >
@@ -428,21 +447,21 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
             })
           ) : (
             <p className="text-sm text-warning">
-              {mixer && session.onCourt.length ? "沒在打的人不到 4 個，等場上打完。" : "可以上場的人不到 4 個。加人，或讓休息的人回來。"}
+              {t(mixer && session.onCourt.length ? R.fewFree : R.fewReady)}
             </p>
           )}
           {next && !!next.repeats && session.onCourt.length > 0 && (
             <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs leading-relaxed text-warning">
-              這組有人搭過了。等場上另一場打完再排，可以換到新隊友。
+              {t(R.repeats)}
             </p>
           )}
-          <Segmented value={session.winAt} onChange={(winAt) => change({ ...session, winAt })} options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: `${n} 分` }))} />
+          <Segmented value={session.winAt} onChange={(winAt) => change({ ...session, winAt })} options={WIN_AT_OPTIONS.map((n) => ({ value: n, label: t(COMMON.points, { n }) }))} />
           {error && <p className="rounded-xl bg-fault/15 px-3 py-2 text-sm text-fault-soft ring-1 ring-fault/40">{error}</p>}
           {busyNote && next && <p className="text-xs text-ink-caption">{busyNote}</p>}
           {multi ? (
             <>
               <button type="button" disabled={!next || !court} onClick={() => next && onPlay(next, right, session.winAt, false)} className={`${PRIMARY} h-14 text-lg disabled:opacity-40`}>
-                {court ? `上第 ${court} 面場` : "等場地空出來"}
+                {court ? t(R.goOnCourt, { n: court }) : t(R.waitCourt)}
               </button>
               <button
                 type="button"
@@ -450,17 +469,17 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
                 onClick={() => next && onPlay(next, right, session.winAt, true)}
                 className={`${SECONDARY} h-11 text-sm disabled:opacity-40`}
               >
-                上場，並在這台手機記分
+                {t(R.goAndScore)}
               </button>
             </>
           ) : (
             <button type="button" disabled={!next || !court} onClick={() => next && onPlay(next, right, session.winAt, true)} className={`${PRIMARY} h-14 text-lg disabled:opacity-40`}>
-              開始這場
+              {t(R.startGame)}
             </button>
           )}
           {later.length > 0 && (
-            <div className="border-t border-hairline pt-2" aria-label="之後">
-              <p className="text-xs text-ink-caption">之後（有人加入、先走、休息就會重排）</p>
+            <div className="border-t border-hairline pt-2" aria-label={t(R.after)}>
+              <p className="text-xs text-ink-caption">{t(R.afterNote)}</p>
               <ol className="mt-1 flex flex-col gap-0.5 text-sm">
                 {later.map((l, i) => (
                   <li key={i} className="flex min-w-0 items-center gap-1.5">
@@ -475,11 +494,11 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
           )}
         </section>
 
-        <section className="mt-6" aria-label={mixer ? "名單" : "排隊"}>
-          <h2 className="mb-2 text-xs font-medium text-ink-caption">{mixer ? "名單・打最少場的先上" : "排隊・上面的先上"}</h2>
+        <section className="mt-6" aria-label={t(mixer ? R.roster : R.queue)}>
+          <h2 className="mb-2 text-xs font-medium text-ink-caption">{t(mixer ? R.rosterHead : R.queueHead)}</h2>
           <ol className="flex flex-col gap-1.5">
             {holders.map((id) => (
-              <QueueRow key={id} name={nameOf(id)} tag="在場上" tone="on" level={levelOf(id)} onLevel={(l) => rate(id, l)} onRemove={() => setRemoving(id)} />
+              <QueueRow key={id} name={nameOf(id)} tag={t(R.holding)} tone="on" level={levelOf(id)} onLevel={(l) => rate(id, l)} onRemove={() => setRemoving(id)} />
             ))}
             {session.waiting.map((id, i) => {
               const resting = session.resting.includes(id);
@@ -489,10 +508,10 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
                   key={id}
                   index={mixer ? undefined : i + 1}
                   name={nameOf(id)}
-                  note={mixer ? `${played.get(id) ?? 0} 場` : undefined}
-                  tag={on ? "場上" : resting ? "休息中" : nextIds.includes(id) ? "下一場" : null}
+                  note={mixer ? count(t, R.gamesOne, R.games, played.get(id) ?? 0) : undefined}
+                  tag={on ? t(R.onCourt) : resting ? t(R.resting) : nextIds.includes(id) ? t(R.upNext) : null}
                   tone={on ? "on" : resting ? "rest" : "next"}
-                  restLabel={resting ? "回來" : "休息"}
+                  restLabel={t(resting ? R.backIn : R.rest)}
                   picked={picked === id}
                   onPick={canPick(id) ? () => pick(id) : undefined}
                   onRest={on ? undefined : () => change(toggleRest(session, id))}
@@ -510,17 +529,17 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
               add();
             }}
           >
-            <input className={FIELD} value={newName} maxLength={40} placeholder="晚到的人" aria-label="加入的人" onChange={(e) => setNewName(e.target.value)} />
+            <input className={FIELD} value={newName} maxLength={40} placeholder={t(R.latecomer)} aria-label={t(R.joiner)} onChange={(e) => setNewName(e.target.value)} />
             <button type="submit" disabled={!clean(newName) || here >= MAX_PLAYERS} className={`${SECONDARY} h-11 shrink-0 px-5 text-sm`}>
-              加入
+              {t(R.join)}
             </button>
           </form>
         </section>
 
-        {session.games.length > 0 && <Results session={session} />}
+        {session.games.length > 0 && <Results session={session} lang={lang} />}
 
         <button type="button" onClick={() => setEnding(true)} className={`${SECONDARY} mt-8 h-11 text-sm`}>
-          結束今晚
+          {t(R.endNight)}
         </button>
       </div>
 
@@ -532,15 +551,15 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
       />
       <Confirm
         open={removing !== null}
-        title={`${removing ? nameOf(removing) : ""} 要先走？`}
-        confirmLabel="先走"
+        title={t(R.leaveTitle, { name: removing ? nameOf(removing) : "" })}
+        confirmLabel={t(R.leave)}
         onConfirm={() => removing && change(removePlayer(session, removing))}
         onClose={() => setRemoving(null)}
       >
-        {removing && playing.has(removing) ? "他正在場上，這場打完後就不再排他。" : "之後不會再排他上場，"}已經打的場數會留在戰績裡。
+        {t(removing && playing.has(removing) ? R.leaveOnCourt : R.leaveOff)}
       </Confirm>
-      <Confirm open={ending} title="結束今晚的輪流？" confirmLabel="結束" onConfirm={onEnd} onClose={() => setEnding(false)}>
-        排隊會清掉。今晚每一場的輸贏留在「⋯ → 球友戰績」，記了分的比賽也在「最近的比賽」。
+      <Confirm open={ending} title={t(R.endTitle)} confirmLabel={t(R.end)} onConfirm={onEnd} onClose={() => setEnding(false)}>
+        {t(R.endBody, { records: t(R.menuRecords), recent: t(R.menuRecent) })}
       </Confirm>
     </div>
   );
@@ -548,6 +567,7 @@ export function RotationView({ session, error, scoringId, onChange, onPlay, onSc
 
 /** A game this phone did not score is over: who won, if anyone remembers. */
 function FinishDialog({ game, names, onFinish, onClose }: { game: CourtGame | null; names: (p: Pair) => string; onFinish: (winner: Team | null) => void; onClose: () => void }) {
+  const t = useText();
   const titleId = useId();
   const done = (winner: Team | null) => {
     onFinish(winner);
@@ -558,19 +578,19 @@ function FinishDialog({ game, names, onFinish, onClose }: { game: CourtGame | nu
       {game && (
         <div className="flex flex-col gap-2 p-5">
           <div className="mb-1">
-            <DialogHeader id={titleId} title={`第 ${game.court} 面場打完了，誰贏？`} sub="只用在今晚戰績，不影響誰下一場上。" />
+            <DialogHeader id={titleId} title={t(R.whoWon, { n: game.court })} sub={t(R.whoWonSub)} />
           </div>
           {TEAMS.map((team) => (
             <button key={team} type="button" onClick={() => done(team)} className={`${SECONDARY} flex h-12 items-center gap-2 px-4 text-left text-base font-semibold`}>
               <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-              <span className="truncate">{names(game[team])} 贏</span>
+              <span className="truncate">{t(R.won, { names: names(game[team]) })}</span>
             </button>
           ))}
           <button type="button" onClick={() => done(null)} className={`${SECONDARY} h-12 text-base`}>
-            不記輸贏
+            {t(R.noWinner)}
           </button>
           <button type="button" onClick={onClose} className="mt-1 h-10 text-sm text-ink-caption">
-            還沒打完
+            {t(R.notDone)}
           </button>
         </div>
       )}
@@ -605,6 +625,7 @@ function QueueRow({
   onLevel: (level: Level) => void;
   onRemove: () => void;
 }) {
+  const t = useText();
   // The name keeps the room; games played and where they are sit on a small line under it.
   const sub = [note, tag].filter(Boolean);
   const label = (
@@ -613,7 +634,7 @@ function QueueRow({
       {sub.length > 0 && (
         <span className="block truncate text-2xs leading-tight text-ink-caption">
           {note}
-          {note && tag && "・"}
+          {note && tag && t(R.sep)}
           {tag && <span className={tone === "rest" ? undefined : "font-bold text-accent"}>{tag}</span>}
         </span>
       )}
@@ -638,7 +659,7 @@ function QueueRow({
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`${name} 先走`}
+        aria-label={t(R.leaving, { name })}
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-caption transition hover:bg-fill-strong hover:text-error"
       >
         <X className="h-4 w-4" />
@@ -662,19 +683,20 @@ function NameChip({ name, picked, onPick }: { name: string; picked: boolean; onP
   );
 }
 
-function Results({ session }: { session: Session }) {
+function Results({ session, lang }: { session: Session; lang: Lang }) {
+  const t = useText();
   const rows = stats(session);
   const mixer = session.mode === "mixer";
   return (
     <details className="mt-6">
-      <summary className="cursor-pointer py-2 text-sm font-semibold">今晚戰績</summary>
+      <summary className="cursor-pointer py-2 text-sm font-semibold">{t(R.results)}</summary>
       <table className="mt-1 w-full text-sm">
         <thead>
           <tr className="text-xs text-ink-caption">
-            <th className="py-1 text-left font-medium">名字</th>
-            <th className="py-1 text-right font-medium">打</th>
-            <th className="py-1 text-right font-medium">贏</th>
-            {mixer && <th className="py-1 text-right font-medium">搭過幾人</th>}
+            <th className="py-1 text-left font-medium">{t(R.name)}</th>
+            <th className="py-1 text-right font-medium">{t(R.played)}</th>
+            <th className="py-1 text-right font-medium">{t(R.wins)}</th>
+            {mixer && <th className="py-1 text-right font-medium">{t(R.partners)}</th>}
           </tr>
         </thead>
         <tbody>
@@ -682,7 +704,7 @@ function Results({ session }: { session: Session }) {
             <tr key={p.id} className={`border-t border-hairline ${p.left ? "text-ink-hint" : ""}`}>
               <td className="py-1.5">
                 {p.name}
-                {p.left && <span className="ml-1 text-xs">（先走）</span>}
+                {p.left && <span className="ml-1 text-xs">{t(R.wentHome)}</span>}
               </td>
               <td className="py-1.5 text-right tabular-nums">{p.played}</td>
               <td className="py-1.5 text-right tabular-nums">{p.won}</td>
@@ -691,22 +713,25 @@ function Results({ session }: { session: Session }) {
           ))}
         </tbody>
       </table>
-      <button type="button" onClick={() => void shareNight(session)} className={`${SECONDARY} mt-3 flex h-10 w-full items-center justify-center gap-2 text-sm`}>
+      <button type="button" onClick={() => void shareNight(session, lang)} className={`${SECONDARY} mt-3 flex h-10 w-full items-center justify-center gap-2 text-sm`}>
         <Export className="h-4 w-4" />
-        分享今晚戰績
+        {t(R.share)}
       </button>
     </details>
   );
 }
 
 /** Tonight's table as a picture: most wins first, then the better rate. */
-async function shareNight(session: Session) {
+async function shareNight(session: Session, lang: Lang) {
+  const t = textIn(lang);
   const rows = stats(session)
     .filter((p) => p.played > 0)
     .sort((a, b) => b.won - a.won || b.won / b.played - a.won / a.played || a.name.localeCompare(b.name));
-  const date = new Date(session.startedAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", weekday: "short" });
-  const picture = tablePicture("今晚戰績", `${date}・${session.games.length} 場・${MODE_LABEL[session.mode]}`, rows);
-  const outcome = await sharePicture(picture, "匹克坊今晚戰績", "今晚戰績");
+  const locale = lang === "zh" ? "zh-TW" : lang === "zh-Hans" ? "zh-CN" : lang;
+  const date = new Date(session.startedAt).toLocaleDateString(locale, { month: "numeric", day: "numeric", weekday: "short" });
+  const subtitle = [date, count(t, R.gamesOne, R.games, session.games.length), t(MODE_LABEL[session.mode])].join(t(R.sep));
+  const picture = tablePicture(t(R.results), subtitle, rows, lang);
+  const outcome = await sharePicture(picture, t(R.fileName), t(R.results));
   track("score_share", { what: "night", outcome });
 }
 

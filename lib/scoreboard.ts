@@ -10,6 +10,7 @@
  * with no rallies, for a game nobody had a free hand to keep.
  */
 import { newGame, otherTeam, playerName as lessonName, rallyWon, type Game, type Slot, type Team } from "./scoring";
+import { fill, tr, type Lang, type Text } from "./i18n";
 import { TEAM } from "./teams";
 
 export type Setup = {
@@ -39,7 +40,16 @@ export type Match = {
   final?: Record<Team, number>;
 };
 
-export const rulesLabel = (winAt: WinAt) => `雙打・傳統計分・${winAt} 分・領先 2 分`;
+const RULES: Text = {
+  zh: "雙打・傳統計分・{n} 分・領先 2 分",
+  en: "Doubles · side-out scoring · to {n} · win by 2",
+  ja: "ダブルス・サイドアウト方式・{n}点・2点差",
+  vi: "Đánh đôi · tính điểm truyền thống · {n} điểm · hơn 2 điểm",
+  es: "Dobles · puntuación tradicional · a {n} · ganar por 2",
+  ko: "복식 · 사이드아웃 방식 · {n}점 · 2점 차",
+};
+
+export const rulesLabel = (winAt: WinAt, lang: Lang = "zh") => fill(tr(RULES, lang), { n: winAt });
 
 const NAME_MAX = 40;
 
@@ -78,17 +88,26 @@ export function replay(match: Pick<Match, "setup" | "rallies" | "final">): Game 
  * What looks wrong with a typed final score: `block` when it cannot be saved (a tie, or not a
  * number), otherwise a warning the players may overrule, since some groups play their own rules.
  */
-export function scoreProblem(score: Record<Team, number>, winAt: number): { block: boolean; text: string } | null {
+export function scoreProblem(score: Record<Team, number>, winAt: number, lang: Lang = "zh"): { block: boolean; text: string } | null {
   const { A, B } = score;
-  if (![A, B].every((n) => Number.isInteger(n) && n >= 0 && n <= 99)) return { block: true, text: "比分要是 0–99 的整數" };
-  if (A === B) return { block: true, text: "同分沒辦法分勝負" };
+  const say = (block: boolean, text: Text) => ({ block, text: fill(tr(text, lang), { n: winAt }) });
+  if (![A, B].every((n) => Number.isInteger(n) && n >= 0 && n <= 99)) return say(true, PROBLEM.notNumber);
+  if (A === B) return say(true, PROBLEM.tie);
   const high = Math.max(A, B);
   const lead = Math.abs(A - B);
-  if (high < winAt) return { block: false, text: `打 ${winAt} 分，贏的一隊應該至少 ${winAt} 分` };
-  if (lead < 2) return { block: false, text: "要領先 2 分才算贏" };
-  if (high > winAt && lead !== 2) return { block: false, text: `超過 ${winAt} 分時，應該剛好贏 2 分` };
+  if (high < winAt) return say(false, PROBLEM.short);
+  if (lead < 2) return say(false, PROBLEM.byTwo);
+  if (high > winAt && lead !== 2) return say(false, PROBLEM.past);
   return null;
 }
+
+const PROBLEM = {
+  notNumber: { zh: "比分要是 0–99 的整數", en: "Scores are whole numbers from 0 to 99", ja: "スコアは0〜99の整数で入力してください", vi: "Điểm phải là số nguyên từ 0 đến 99", es: "Los puntos son números enteros del 0 al 99", ko: "점수는 0~99 사이의 정수여야 해요" },
+  tie: { zh: "同分沒辦法分勝負", en: "A tie can't decide a winner", ja: "同点では勝敗がつきません", vi: "Hòa thì không phân được thắng thua", es: "Un empate no decide ganador", ko: "동점이면 승패를 가릴 수 없어요" },
+  short: { zh: "打 {n} 分，贏的一隊應該至少 {n} 分", en: "Playing to {n}, the winners should have at least {n}", ja: "{n}点マッチなので、勝ったチームは{n}点以上のはずです", vi: "Chơi {n} điểm thì đội thắng phải có ít nhất {n} điểm", es: "Jugando a {n}, el ganador debería tener al menos {n}", ko: "{n}점 경기면 이긴 팀은 최소 {n}점이어야 해요" },
+  byTwo: { zh: "要領先 2 分才算贏", en: "A game is won by 2 points", ja: "2点差をつけないと勝ちになりません", vi: "Phải hơn 2 điểm mới thắng", es: "Hay que ganar por 2 puntos", ko: "2점 차로 앞서야 이겨요" },
+  past: { zh: "超過 {n} 分時，應該剛好贏 2 分", en: "Past {n}, the winners should be exactly 2 ahead", ja: "{n}点を超えたら、ちょうど2点差のはずです", vi: "Quá {n} điểm thì đội thắng phải hơn đúng 2 điểm", es: "Pasados los {n}, el ganador debería sacar justo 2", ko: "{n}점을 넘기면 정확히 2점 차여야 해요" },
+} satisfies Record<string, Text>;
 
 /** Ends a match with a score typed in after the game. Also corrects a score typed earlier. */
 export function enterScore(match: Match, score: Record<Team, number>, now: string): Match {

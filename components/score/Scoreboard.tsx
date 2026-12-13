@@ -6,7 +6,8 @@ import { bucket, track } from "@/lib/analytics";
 import { loadFriends, remember, saveFriends } from "@/lib/friends";
 import { loadNights, nightOf, saveNights } from "@/lib/records";
 import { begin, freeCourt, loadSession, record, saveSession, setScored, startSession, unbegin, type CourtGame, type Level, type Lineup, type Mode, type Session } from "@/lib/rotation";
-import { callOf, type Slot, type Team } from "@/lib/scoring";
+import { callOf, otherTeam, type Slot, type Team } from "@/lib/scoring";
+import type { Text } from "@/lib/i18n";
 import {
   abortMatch,
   addRally,
@@ -26,7 +27,11 @@ import {
   type WinAt,
   DEFAULT_TEAM_NAMES,
 } from "@/lib/scoreboard";
+import { useLang } from "../useLang";
+import { COMMON } from "./copy/common";
+import { joinCall, PLAY } from "./copy/play";
 import { TEAM_COLOR } from "./CourtMini";
+import { speechLang, teamName, useText } from "./i18n";
 import { PlayView } from "./PlayView";
 import { RotationView } from "./RotationView";
 import { SetupView } from "./SetupView";
@@ -35,8 +40,6 @@ import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 /** Taps closer together than this are taken as one tap that registered twice. */
 const DOUBLE_TAP_MS = 350;
-
-const SAVE_FAILED = "存不進這台手機（可能是私密瀏覽或空間不足），這一下沒有記下，請再按一次。";
 
 type View = "setup" | "resume" | "play";
 
@@ -89,7 +92,13 @@ export default function Scoreboard() {
   const [saved, setSaved] = useState<Saved>(load);
   const [view, setView] = useState<View>(() => firstView(saved));
   const [session, setSession] = useState<Session | null>(() => freshSession(saved));
-  const [error, setError] = useState<string | null>(null);
+  // Kept as a text, so it follows the language menu while it shows.
+  const [error, setError] = useState<Text | null>(null);
+  const lang = useLang();
+  const t = useText();
+  const say = (text: string) => speak(text, speechLang(lang));
+  const sayOver = (m: Match, winner: Team, score: Record<Team, number>) =>
+    say(t(PLAY.overSpoken, { team: teamName(m.setup.teamNames[winner], winner, lang), w: score[winner], l: score[otherTeam(winner)] }));
   const lastTap = useRef(0);
   const [voice, setVoice] = useVoice();
 
@@ -104,7 +113,7 @@ export default function Scoreboard() {
   /** Saves first and shows the change only once the phone has it. */
   const commit = (next: Saved): boolean => {
     if (!save(next)) {
-      setError(SAVE_FAILED);
+      setError(PLAY.saveFailed);
       return false;
     }
     setError(null);
@@ -114,7 +123,7 @@ export default function Scoreboard() {
 
   const commitSession = (next: Session | null): boolean => {
     if (!saveSession(next)) {
-      setError(SAVE_FAILED);
+      setError(PLAY.saveFailed);
       return false;
     }
     setError(null);
@@ -188,9 +197,9 @@ export default function Scoreboard() {
     const game = replay(updated);
     if (game.winner) trackFinish(updated, "live", inRotation(updated));
     if (game.winner) {
-      if (voice) speak(`比賽結束，${updated.setup.teamNames[game.winner]}獲勝，${game.score[game.winner]}比${game.score[game.winner === "A" ? "B" : "A"]}`);
+      if (voice) sayOver(updated, game.winner, game.score);
     } else if (voice) {
-      speak(callOf(game).join("、"));
+      say(joinCall(callOf(game), lang));
     }
   };
 
@@ -198,7 +207,7 @@ export default function Scoreboard() {
     if (!match || tooSoon()) return;
     const updated = undoRally(match, new Date().toISOString());
     if (updated === match || !commit({ ...saved, current: updated })) return;
-    if (voice) speak(callOf(replay(updated)).join("、"));
+    if (voice) say(joinCall(callOf(replay(updated)), lang));
   };
 
   const typeScore = (score: Record<Team, number>) => {
@@ -207,7 +216,7 @@ export default function Scoreboard() {
     if (updated === match || !commit({ ...saved, current: updated })) return;
     const w = replay(updated).winner;
     if (w) trackFinish(updated, "typed", inRotation(updated));
-    if (voice && w) speak(`比賽結束，${updated.setup.teamNames[w]}獲勝，${score[w]}比${score[w === "A" ? "B" : "A"]}`);
+    if (voice && w) sayOver(updated, w, score);
   };
 
   const firstServing = (team: Team) => {
@@ -233,6 +242,7 @@ export default function Scoreboard() {
     track("score_voice", { on });
   };
 
+  const shownError = error && t(error);
   const lastSetup: Setup | null = match?.setup ?? saved.history[0]?.setup ?? null;
 
   if (view === "resume" && match) {
@@ -243,13 +253,13 @@ export default function Scoreboard() {
       <PlayView
         match={match}
         game={replay(match)}
-        error={error}
+        error={shownError}
         voice={voice}
         onRally={rally}
         onUndo={undo}
         onAbort={abort}
         onNext={next}
-        nextLabel={inRotation(match) ? "排下一場" : "再打一場"}
+        nextLabel={t(inRotation(match) ? PLAY.nextInRotation : PLAY.playAgain)}
         onVoice={toggleVoice}
         onEnterScore={typeScore}
         onFirstServing={firstServing}
@@ -262,7 +272,7 @@ export default function Scoreboard() {
     return (
       <RotationView
         session={session}
-        error={error}
+        error={shownError}
         scoringId={scoringId}
         onChange={commitSession}
         onPlay={playRotation}
@@ -278,17 +288,19 @@ export default function Scoreboard() {
       />
     );
   }
-  return <SetupView onStartRotation={startRotation} key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={error} onStart={start} onForget={(id) => commit(forget(saved, id))} onHistory={(history) => commit({ ...saved, history })} voice={voice} onVoice={toggleVoice} />;
+  return <SetupView onStartRotation={startRotation} key={match?.id ?? "new"} last={lastSetup} history={saved.history} error={shownError} onStart={start} onForget={(id) => commit(forget(saved, id))} onHistory={(history) => commit({ ...saved, history })} voice={voice} onVoice={toggleVoice} />;
 }
 
 function Resume({ match, onContinue, onStop }: { match: Match; onContinue: () => void; onStop: () => void }) {
   const { setup } = match;
   const g = replay(match);
   const [asking, setAsking] = useState(false);
+  const lang = useLang();
+  const t = useText();
   const side = (team: Team) => (
     <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${team === "A" ? "justify-end" : ""}`}>
       {team === "B" && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR.B }} />}
-      <span className="truncate text-sm font-semibold">{setup.teamNames[team]}</span>
+      <span className="truncate text-sm font-semibold">{teamName(setup.teamNames[team], team, lang)}</span>
       {team === "A" && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR.A }} />}
     </span>
   );
@@ -296,11 +308,11 @@ function Resume({ match, onContinue, onStop }: { match: Match; onContinue: () =>
     <div className={`min-h-dvh ${PAGE}`}>
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-edge pt-edge pb-edge">
         <header>
-          <Brand title="計分器" />
+          <Brand title={t(COMMON.scoreboard)} />
         </header>
         <div className="flex flex-1 flex-col justify-center gap-3">
           <div className={`${PANEL} flex flex-col items-center gap-2 px-4 py-6 text-center`}>
-            <p className="text-xs font-medium text-ink-caption">上次的比賽還沒打完</p>
+            <p className="text-xs font-medium text-ink-caption">{t(PLAY.unfinished)}</p>
             <div className="flex w-full items-center gap-3">
               {side("A")}
               <span className="shrink-0 text-5xl leading-none font-extrabold tabular-nums">
@@ -310,18 +322,18 @@ function Resume({ match, onContinue, onStop }: { match: Match; onContinue: () =>
               </span>
               {side("B")}
             </div>
-            <p className="text-xs text-ink-caption">已記 {match.rallies.length} 球</p>
+            <p className="text-xs text-ink-caption">{t(PLAY.ralliesKept, { n: match.rallies.length })}</p>
           </div>
           <button type="button" onClick={onContinue} className={`${PRIMARY} h-14 text-lg`}>
-            繼續這場比賽
+            {t(PLAY.continue)}
           </button>
           <button type="button" onClick={() => setAsking(true)} className={`${SECONDARY} h-11 text-sm`}>
-            中止，改開新的一場
+            {t(PLAY.stopForNew)}
           </button>
         </div>
       </div>
-      <Confirm open={asking} title="中止這場比賽？" confirmLabel="中止" onConfirm={onStop} onClose={() => setAsking(false)}>
-        比分會保存成「未完賽」，不判勝負。
+      <Confirm open={asking} title={t(PLAY.stopTitle)} confirmLabel={t(PLAY.stop)} onConfirm={onStop} onClose={() => setAsking(false)}>
+        {t(PLAY.stopBody)}
       </Confirm>
     </div>
   );

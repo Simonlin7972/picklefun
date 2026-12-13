@@ -9,6 +9,7 @@ import { CaretRight as CaretRightBase } from "@phosphor-icons/react/dist/ssr/Car
 import { Check as CheckBase } from "@phosphor-icons/react/dist/ssr/Check";
 import { Coffee as CoffeeBase } from "@phosphor-icons/react/dist/ssr/Coffee";
 import { DotsThree as DotsThreeBase } from "@phosphor-icons/react/dist/ssr/DotsThree";
+import { DotsSixVertical as DotsSixVerticalBase } from "@phosphor-icons/react/dist/ssr/DotsSixVertical";
 import { DownloadSimple as DownloadSimpleBase } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
 import { Export as ExportBase } from "@phosphor-icons/react/dist/ssr/Export";
 import { FileText as FileTextBase } from "@phosphor-icons/react/dist/ssr/FileText";
@@ -61,6 +62,8 @@ export const Check = duotone(CheckBase, "Check", "regular");
 export const ClipboardText = duotone(ClipboardTextBase, "ClipboardText");
 export const Coffee = duotone(CoffeeBase, "Coffee");
 export const DotsThree = duotone(DotsThreeBase, "DotsThree", "regular");
+/** The grip on a row you can drag to put the list in order. */
+export const Grip = duotone(DotsSixVerticalBase, "Grip", "regular");
 export const DownloadSimple = duotone(DownloadSimpleBase, "DownloadSimple", "regular");
 export const Export = duotone(ExportBase, "Export");
 export const FileText = duotone(FileTextBase, "FileText");

@@ -17,7 +17,7 @@ import * as Icons from "@/components/ui/icons";
 import { Logo, LOGO_HOLES, LogoBook, LogoGame, LogoScore } from "@/components/ui/Logo";
 import { MoreMenu } from "@/components/ui/MoreMenu";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
-import { BottomBar, BottomSheet, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
+import { BottomBar, BottomSheet, ReorderGrip, useReorder, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
 import { ScenePicker } from "@/components/ui/ScenePicker";
 import { ScoreCall } from "@/components/ui/ScorePanel";
 import { DemoPicker, ToneCard } from "@/components/ui/shared";
@@ -546,6 +546,28 @@ const DEMOS: Demo[] = [
   { id: "long", label: { zh: "出界", en: "Out", ja: "アウト", vi: "Ra ngoài", es: "Fuera", ko: "아웃" }, tone: "fault", build: () => null as never },
 ];
 
+function ReorderDemo() {
+  const [list, setList] = useState(["小明", "阿華", "Simon", "Kevin"]);
+  const order = useReorder(list.length, (from, to) =>
+    setList((l) => {
+      const next = [...l];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    }),
+  );
+  return (
+    <ol className={`${PANEL} flex flex-col gap-1.5 p-3`}>
+      {list.map((name, i) => (
+        <li key={i} ref={order.row(i)} style={order.style(i)} className={`flex items-center gap-2 rounded-xl ${order.dragging === i ? "bg-page shadow-lg shadow-black/40" : ""}`}>
+          <span className="w-4 text-right text-xs text-ink-hint tabular-nums">{i + 1}</span>
+          <span className={`${FIELD} flex h-11 items-center`}>{name}</span>
+          <ReorderGrip label={`拖曳換 ${name} 的順序`} {...order.grip(i)} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function ControlsSection() {
   const lang = useLang();
   const [demo, setDemo] = useState("in");
@@ -645,7 +667,7 @@ function ControlsSection() {
           <p className="text-sm leading-relaxed text-ink-secondary">
             頁面很長、主要動作在最下面時用：按鈕固定在畫面底部，內容從它後面捲過去，上緣有一段淡出，下面留手機的 home bar 空間。
             按鈕後面是實心底色，disabled 的半透明按鈕不會透出後面的內容。一頁只放一個，放在頁面欄位最後（要送出表單就放在 form 裡）。
-            用在：計分器「開始比賽」「開始輪流」、常打的球友「加入 N 人」。
+            用在：計分器「開始比賽」「開始輪流」、常打的球友「加入 N 人」。編輯中的頁面放「取消｜儲存」兩顆等寬（儲存沒改動時 disabled）；有改動按返回或 Esc 先跳「改動還沒儲存」，按鈕是「繼續編輯｜不存，離開」（Confirm 的 cancelLabel）。
           </p>
           <div className="relative h-64 overflow-y-auto rounded-2xl bg-page px-3 ring-1 ring-hairline">
             <div className="flex flex-col gap-2 pt-3">
@@ -657,6 +679,16 @@ function ControlsSection() {
               <button type="button" className={`${PRIMARY} h-12 text-base`}>開始比賽</button>
             </BottomBar>
           </div>
+        </div>
+      </Sub>
+
+      <Sub title="換順序 useReorder · ReorderGrip" src="primitives.tsx useReorder · ReorderGrip">
+        <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+          <p className="text-sm leading-relaxed text-ink-secondary">
+            順序有意義的清單（輪流打的到場順序）用：每列最右邊一個 ⋮⋮ 把手，按住上下拖，經過的列會讓開，放開就換到那裡；鍵盤在把手上按 ↑ ↓ 一次移一格。
+            還沒填的空白列沒有把手，也不跟著換。輸入列空白時滿寬，有名字才出現右邊的程度、✕、把手。
+          </p>
+          <ReorderDemo />
         </div>
       </Sub>
 

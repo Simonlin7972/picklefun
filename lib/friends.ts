@@ -40,6 +40,16 @@ export function setFriendLevel(list: Friend[], name: string, level: Level): Frie
   return list.map((f) => (f.name === name ? { ...f, level } : f));
 }
 
+/**
+ * Writes someone down by hand, before they have played with this phone: they go at the end, with
+ * no nights yet. The list stays as it is when the name is already there or it is full.
+ */
+export function addFriend(list: Friend[], name: string): Friend[] {
+  const n = name.trim();
+  if (!n || list.some((f) => f.name === n) || list.length >= MAX_FRIENDS) return list;
+  return [...list, { name: n, lastAt: "", times: 0 }];
+}
+
 export function forgetFriend(list: Friend[], name: string): Friend[] {
   return list.filter((f) => f.name !== name);
 }

@@ -9,9 +9,14 @@ import { track } from "@/lib/analytics";
 import { showSponsor, useSponsor } from "@/lib/sponsor";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match } from "@/lib/scoreboard";
+import { pathFor, type Lang } from "@/lib/i18n";
+import { useLang } from "../useLang";
+import { COMMON } from "./copy/common";
+import { joinCall, ONE_RALLY, PLAY, RALLIES } from "./copy/play";
 import { COURT_RATIO, CourtMini, TEAM_COLOR } from "./CourtMini";
 import { RenameDialog, ScoreDialog } from "./Dialogs";
 import { useNow } from "./hooks";
+import { speechLang, teamName, textIn, useText, type T } from "./i18n";
 import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
@@ -53,34 +58,37 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   const [renaming, setRenaming] = useState(false);
   /** Until the first rally, tapping the other team's card makes them serve first. */
   const canSwitch = running && match.rallies.length === 0;
+  const lang = useLang();
+  const t = useText();
+  const name = (team: Team) => teamName(setup.teamNames[team], team, lang);
 
   const rows = (
     <>
-      {onBack && running && <MenuItem onSelect={onBack}>回到輪流頁，這場繼續記</MenuItem>}
-      <MenuItem onSelect={() => setFlipped((f) => !f)}>翻轉球場圖</MenuItem>
+      {onBack && running && <MenuItem onSelect={onBack}>{t(PLAY.backToRotation)}</MenuItem>}
+      <MenuItem onSelect={() => setFlipped((f) => !f)}>{t(PLAY.flipCourt)}</MenuItem>
       <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)} className="justify-between">
-        念出報分
+        {t(PLAY.readAloud)}
         <Switch on={voice} />
       </MenuItem>
       {(running || match.final) && (
         <MenuItem opens onSelect={() => setScoring(true)}>
-          {match.final ? "改比分" : "直接輸入比分"}
+          {t(match.final ? PLAY.editScore : PLAY.enterScore)}
         </MenuItem>
       )}
       {onRename && (
         <MenuItem opens onSelect={() => setRenaming(true)}>
-          改名字
+          {t(PLAY.rename)}
         </MenuItem>
       )}
-      <MenuItem href="/?ch=score" onSelect={() => track("open_3d", { from: "score", chapter: "score", demo: "" })} className="justify-between">
-        看不懂報分？看 3D 計分教學
+      <MenuItem href={`${pathFor(lang)}?ch=score`} onSelect={() => track("open_3d", { from: "score", chapter: "score", demo: "" })} className="justify-between">
+        {t(PLAY.lesson)}
         <Question className="h-4 w-4 shrink-0 text-ink-caption" />
       </MenuItem>
       {running && (
         <>
           <MenuSeparator />
           <MenuItem opens onSelect={() => setAsking(true)} className="text-error! hover:text-fault-soft!">
-            中止這場
+            {t(PLAY.stopMatch)}
           </MenuItem>
         </>
       )}
@@ -93,15 +101,15 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         <header className="relative flex shrink-0 items-center gap-2">
           <Brand />
           <span className="absolute left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-caption">
-            打 {setup.winAt} 分・經過 <span className="font-semibold text-ink-body tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
+            {t(PLAY.clock, { n: setup.winAt })} <span className="font-semibold text-ink-body tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
           </span>
           <Menu
-            label="更多"
-            closeLabel="關閉"
+            label={t(COMMON.more)}
+            closeLabel={t(COMMON.close)}
             className="relative ml-auto"
             panelClassName="min-w-60"
             button={(props, open) => (
-              <button {...props} aria-label="更多" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
+              <button {...props} aria-label={t(COMMON.more)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
                 <DotsThree className="h-5 w-5" />
               </button>
             )}
@@ -121,19 +129,26 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
               <Card
                 key={team}
                 {...(switchable ? { type: "button" as const, onClick: () => onFirstServing(team) } : {})}
-                aria-label={switchable ? `改由${setup.teamNames[team]}先發球` : `${setup.teamNames[team]} ${game.score[team]} 分${isServing ? "，發球中" : ""}`}
+                aria-label={switchable ? t(PLAY.serveFirstLabel, { team: name(team) }) : t(isServing ? PLAY.cardLabelServing : PLAY.cardLabel, { team: name(team), n: game.score[team] })}
                 className={`rounded-2xl px-3 pt-2.5 pb-2 text-left ring-1 transition side:py-1.5 ${lit ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"} ${switchable ? "hover:bg-fill-strong" : ""}`}
               >
                 <div className="flex items-center gap-1.5">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-                  <span className="truncate text-sm font-semibold">{setup.teamNames[team]}</span>
+                  <span className="truncate text-sm font-semibold">{name(team)}</span>
                   {lit && (
-                    <span className="ml-auto shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">{won ? "獲勝" : "發球"}</span>
+                    <span className="ml-auto shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">{t(won ? PLAY.won : PLAY.serving)}</span>
                   )}
-                  {switchable && <span className="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-3xs font-medium text-ink-secondary ring-1 ring-hairline-strong">點這裡改先發</span>}
                 </div>
                 <div className={`mt-1 text-center text-7xl leading-none font-extrabold tabular-nums [@media(height<700px)]:text-6xl side:text-5xl!`}>{game.score[team]}</div>
-                <div className="mt-1 truncate text-center text-xs text-ink-caption side:hidden">{setup.players[team].join(" · ")}</div>
+                {/* Before the first rally the other team's card says it can be tapped to serve first, in
+                    the players' place: beside the name, a longer name or language would not fit. */}
+                {switchable ? (
+                  <div className="mt-1 flex justify-center side:hidden">
+                    <span className="truncate rounded-full px-1.5 py-0.5 text-3xs font-medium text-ink-secondary ring-1 ring-hairline-strong">{t(PLAY.serveFirst)}</span>
+                  </div>
+                ) : (
+                  <div className="mt-1 truncate text-center text-xs text-ink-caption side:hidden">{setup.players[team].join(" · ")}</div>
+                )}
               </Card>
             );
           })}
@@ -141,7 +156,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
         {running ? (
           <>
-            <ScoreCall game={game} />
+            <ScoreCall game={game} lang={lang} />
             {/* As tall as the picture and no taller; it gives way first when the screen is short. */}
             <div className="relative mt-2 min-h-16 w-full shrink side:hidden" style={{ aspectRatio: COURT_RATIO }}>
               <div className="absolute inset-0 flex items-center justify-center">
@@ -150,7 +165,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             </div>
           </>
         ) : (
-          <Result match={match} game={game} />
+          <Result match={match} game={game} lang={lang} />
         )}
 
         {/* Only a failed save speaks up here: the score is not safe on this phone. */}
@@ -163,7 +178,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         {running ? (
           // A tall phone's spare height goes here and to the call above, half each.
           <div className="mt-2 flex shrink-0 grow flex-col side:mt-auto side:grow-0">
-            <div role="group" aria-label="誰贏這一球？" className={`grid min-h-28 grow grid-cols-2 gap-2 [@media(height<700px)]:min-h-24 side:h-16! side:min-h-0! side:grow-0`}>
+            <div role="group" aria-label={t(PLAY.whoWon)} className={`grid min-h-28 grow grid-cols-2 gap-2 [@media(height<700px)]:min-h-24 side:h-16! side:min-h-0! side:grow-0`}>
               {TEAMS.map((team) => (
                 <button
                   key={team}
@@ -172,8 +187,8 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
                   className="flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 text-ink shadow-lg ring-1 shadow-black/20 ring-hairline-strong transition hover:brightness-110 active:scale-[0.97] active:brightness-110"
                   style={{ background: TEAM_COLOR[team] }}
                 >
-                  <span className="line-clamp-2 max-w-full text-xl leading-tight font-bold break-all side:text-lg">{setup.teamNames[team]}贏</span>
-                  <span className="text-xs text-ink/85">{game.serving === team ? "發球方" : "接球方"}</span>
+                  <span className="line-clamp-2 max-w-full text-xl leading-tight font-bold [overflow-wrap:anywhere] [word-break:auto-phrase] side:text-lg">{t(PLAY.teamWon, { team: name(team) })}</span>
+                  <span className="text-xs text-ink/85">{t(game.serving === team ? PLAY.servingSide : PLAY.receivingSide)}</span>
                 </button>
               ))}
             </div>
@@ -190,11 +205,11 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           (lastRally ? (
             <button type="button" onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
               <ArrowCounterClockwise className="h-5 w-5" />
-              撤銷{game.winner ? "致勝球" : ""}：{setup.teamNames[lastRally]}贏球
+              {t(game.winner ? PLAY.undoWinner : PLAY.undo, { team: name(lastRally) })}
             </button>
           ) : (
-            <button type="button" onClick={() => setScoring(true)} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
-              {match.final ? "比分打錯了？改比分" : "沒空邊打邊記？打完直接輸入比分"}
+            <button type="button" onClick={() => setScoring(true)} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 px-4 text-sm side:mt-1.5 side:h-9`}>
+              <span className="truncate">{t(match.final ? PLAY.fixScore : PLAY.typeLater)}</span>
             </button>
           ))}
       </div>
@@ -204,24 +219,25 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
       <SponsorDialog />
 
-      <Confirm open={asking} title="中止這場比賽？" confirmLabel="中止" onConfirm={onAbort} onClose={() => setAsking(false)}>
-        比分會保存成「未完賽」，不判勝負。
+      <Confirm open={asking} title={t(PLAY.stopTitle)} confirmLabel={t(PLAY.stop)} onConfirm={onAbort} onClose={() => setAsking(false)}>
+        {t(PLAY.stopBody)}
       </Confirm>
     </div>
   );
 }
 
 /** The call before the serve, laid out as the 3D lessons show it: each number with what it means. */
-function ScoreCall({ game }: { game: Game }) {
+function ScoreCall({ game, lang }: { game: Game; lang: Lang }) {
+  const t = textIn(lang);
   const call = callOf(game);
   const captions: { text: string; team?: Team }[] = [
-    { text: "發球方", team: game.serving },
-    { text: "接球方", team: otherTeam(game.serving) },
-    { text: "第幾發球員" },
+    { text: t(PLAY.servingSide), team: game.serving },
+    { text: t(PLAY.receivingSide), team: otherTeam(game.serving) },
+    { text: t(PLAY.serverNumber) },
   ];
   return (
-    <div className={`${PANEL} mt-3 flex shrink-0 grow flex-col px-3 pt-2 pb-2.5 side:grow-0 [@media(height<700px)]:mt-2 [@media(height<700px)]:pt-1.5 side:mt-1.5! side:pt-1! side:pb-1.5`} aria-live="polite" aria-label={`報分 ${call.join("、")}`}>
-      <p className={`text-xs font-medium text-ink-caption [@media(height<700px)]:sr-only`}>發球前報分</p>
+    <div className={`${PANEL} mt-3 flex shrink-0 grow flex-col px-3 pt-2 pb-2.5 side:grow-0 [@media(height<700px)]:mt-2 [@media(height<700px)]:pt-1.5 side:mt-1.5! side:pt-1! side:pb-1.5`} aria-live="polite" aria-label={t(PLAY.callLabel, { call: joinCall(call, lang) })}>
+      <p className={`text-xs font-medium text-ink-caption [@media(height<700px)]:sr-only`}>{t(PLAY.callTitle)}</p>
       <div className="my-auto flex items-start justify-center gap-2" aria-hidden>
         {call.map((n, i) => {
           const team = captions[i].team;
@@ -244,23 +260,33 @@ function ScoreCall({ game }: { game: Game }) {
 }
 
 /** The finished match as a picture for the group chat. */
-async function shareMatch(match: Match, game: Game) {
+async function shareMatch(match: Match, game: Game, lang: Lang) {
   const { setup } = match;
-  const date = new Date(match.startedAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-  const note = match.final ? `打 ${setup.winAt} 分` : `打 ${setup.winAt} 分・共 ${match.rallies.length} 球・經過 ${elapsed(match.startedAt, match.endedAt ?? match.startedAt)}`;
+  const t = textIn(lang);
+  // The voice's tag is also the date's locale: zh-TW, zh-CN, en, ja…
+  const date = new Date(match.startedAt).toLocaleString(speechLang(lang), { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const note = match.final
+    ? t(PLAY.shareNote, { n: setup.winAt })
+    : t(PLAY.shareNoteLive, { n: setup.winAt, rallies: rallies(match, t), time: elapsed(match.startedAt, match.endedAt ?? match.startedAt) });
+  const team = (team: Team) => ({ name: teamName(setup.teamNames[team], team, lang), players: setup.players[team].join("・") });
   const picture = matchPicture({
     date,
-    teams: { A: { name: setup.teamNames.A, players: setup.players.A.join("・") }, B: { name: setup.teamNames.B, players: setup.players.B.join("・") } },
+    teams: { A: team("A"), B: team("B") },
     score: game.score,
     winner: game.winner,
     note,
+    lang,
   });
-  const outcome = await sharePicture(picture, `匹克坊比分-${game.score.A}比${game.score.B}`, "比分");
+  const outcome = await sharePicture(picture, t(PLAY.shareFile, { a: game.score.A, b: game.score.B }), t(PLAY.shareTitle));
   track("score_share", { what: "match", outcome });
 }
 
-function Result({ match, game }: { match: Match; game: Game }) {
+/** How many rallies a match took, as {rallies} in a text. */
+const rallies = (match: Match, t: T) => (match.rallies.length === 1 ? t(ONE_RALLY) : t(RALLIES, { n: match.rallies.length }));
+
+function Result({ match, game, lang }: { match: Match; game: Game; lang: Lang }) {
   const { setup } = match;
+  const t = textIn(lang);
   const openSponsor = useSponsor((s) => s.open);
   const winner = game.winner;
   return (
@@ -269,10 +295,10 @@ function Result({ match, game }: { match: Match; game: Game }) {
       <div className={`${PANEL} flex w-full flex-1 flex-col items-center justify-center gap-1 px-4 py-6 text-center [@media(height<600px)]:py-3`}>
         {winner ? (
           <>
-            <p className="text-xs font-medium text-ink-caption">比賽結束</p>
+            <p className="text-xs font-medium text-ink-caption">{t(PLAY.over)}</p>
             <p className="flex items-center gap-2 text-2xl font-bold">
               <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: TEAM_COLOR[winner] }} />
-              {setup.teamNames[winner]}獲勝
+              {t(PLAY.teamWins, { team: teamName(setup.teamNames[winner], winner, lang) })}
             </p>
             <p className="mt-1 text-6xl leading-none font-extrabold tabular-nums [@media(height<600px)]:text-5xl">
               {game.score[winner]}
@@ -283,7 +309,7 @@ function Result({ match, game }: { match: Match; game: Game }) {
           </>
         ) : (
           <>
-            <p className="text-xs font-medium text-ink-caption">未完賽・不判勝負</p>
+            <p className="text-xs font-medium text-ink-caption">{t(PLAY.noWinner)}</p>
             <p className="mt-1 text-6xl leading-none font-extrabold tabular-nums [@media(height<600px)]:text-5xl">
               {game.score.A}
               <span className="mx-2 text-ink-hint">–</span>
@@ -292,19 +318,19 @@ function Result({ match, game }: { match: Match; game: Game }) {
           </>
         )}
         <p className="mt-3 text-xs text-ink-caption">
-          {match.final ? "打完後輸入的比分" : `共 ${match.rallies.length} 球・經過 ${elapsed(match.startedAt, match.endedAt ?? match.startedAt)}（含中斷）`}
+          {match.final ? t(PLAY.typedIn) : t(PLAY.howLong, { rallies: rallies(match, t), time: elapsed(match.startedAt, match.endedAt ?? match.startedAt) })}
         </p>
-        <p className="mt-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent-soft ring-1 ring-accent/40">已存在這台手機</p>
+        <p className="mt-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent-soft ring-1 ring-accent/40">{t(PLAY.savedHere)}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => void shareMatch(match, game)} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
+          <button type="button" onClick={() => void shareMatch(match, game, lang)} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
             <Export className="h-4 w-4" />
-            分享比分
+            {t(PLAY.share)}
           </button>
-          {/* The scoreboard is in Traditional Chinese only, so it always pays in NT$. */}
-          {showSponsor("zh") && (
+          {/* Shown only where the reader's language has a way to pay, as elsewhere on the site. */}
+          {showSponsor(lang) && (
             <button type="button" onClick={() => openSponsor("score")} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
               <Coffee className="h-4 w-4" />
-              請我喝咖啡
+              {t(PLAY.coffee)}
             </button>
           )}
         </div>

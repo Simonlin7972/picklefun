@@ -14,6 +14,7 @@ import {
   useState,
   useSyncExternalStore,
   type AnimationEvent,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -22,7 +23,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { layoutOf, type Layout } from "@/lib/sheet";
-import { Check, X } from "./icons";
+import { Check, Grip, X } from "./icons";
 
 /*
  * The site's plain controls. They know nothing of the 3D lessons, so any page can use
@@ -391,6 +392,68 @@ export function followDrag(down: ReactPointerEvent, move: (dy: number, e: Pointe
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onEnd);
   window.addEventListener("pointercancel", onEnd);
+}
+
+/**
+ * A list put in order by hand. Each row that can move has a grip (ReorderGrip) to hold and pull
+ * up or down; the rows it passes make way, and letting go moves it there. On a keyboard the arrow
+ * keys on a grip move its row one place. The first `count` rows can move; any after them stay put.
+ */
+export function useReorder(count: number, onMove: (from: number, to: number) => void) {
+  const rows = useRef<(HTMLElement | null)[]>([]);
+  const [drag, setDrag] = useState<{ from: number; to: number; dy: number; pitch: number } | null>(null);
+  const focusGrip = (i: number) => requestAnimationFrame(() => rows.current[i]?.querySelector<HTMLElement>("[data-grip]")?.focus());
+  const row = (i: number) => (el: HTMLElement | null) => {
+    rows.current[i] = el;
+  };
+  const grip = (i: number) => ({
+    onPointerDown: (down: ReactPointerEvent) => {
+      if (down.button !== 0) return;
+      const [a, b] = rows.current;
+      // One row's height plus the gap under it: how far a row travels to swap with its neighbour.
+      const pitch = a && b ? b.getBoundingClientRect().top - a.getBoundingClientRect().top : (a?.offsetHeight ?? 44);
+      const clamp = (dy: number) => Math.max(-i * pitch, Math.min((count - 1 - i) * pitch, dy));
+      const place = (dy: number) => i + Math.round(clamp(dy) / pitch);
+      followDrag(
+        down,
+        (dy) => setDrag({ from: i, to: place(dy), dy: clamp(dy), pitch }),
+        (dy) => {
+          setDrag(null);
+          if (place(dy) !== i) onMove(i, place(dy));
+        },
+      );
+    },
+    onKeyDown: (e: ReactKeyboardEvent) => {
+      const to = e.key === "ArrowUp" ? i - 1 : e.key === "ArrowDown" ? i + 1 : -1;
+      if (to < 0 || to >= count) return;
+      e.preventDefault();
+      onMove(i, to);
+      focusGrip(to);
+    },
+  });
+  /** Where row `i` sits while another is being dragged past it. */
+  const style = (i: number): CSSProperties | undefined => {
+    if (!drag) return undefined;
+    if (i === drag.from) return { transform: `translateY(${drag.dy}px)`, position: "relative", zIndex: 10 };
+    const shift = drag.from < i && i <= drag.to ? -drag.pitch : drag.to <= i && i < drag.from ? drag.pitch : 0;
+    return { transform: `translateY(${shift}px)`, transition: "transform var(--duration-menu-out) var(--ease-glide)" };
+  };
+  return { row, grip, style, dragging: drag?.from ?? null };
+}
+
+/** The ⋮⋮ to hold and drag a row by; spread `useReorder`'s `grip(i)` on it. */
+export function ReorderGrip({ label, ...handlers }: { label: string } & ReturnType<ReturnType<typeof useReorder>["grip"]>) {
+  return (
+    <button
+      type="button"
+      data-grip
+      aria-label={label}
+      {...handlers}
+      className="flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-ink-hint transition hover:bg-fill-strong hover:text-ink-caption active:cursor-grabbing"
+    >
+      <Grip className="h-5 w-5" />
+    </button>
+  );
 }
 
 /**

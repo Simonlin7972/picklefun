@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Check, X } from "@/components/ui/icons";
 import { BottomBar } from "@/components/ui/primitives";
-import { lastNight, type Friend } from "@/lib/friends";
-import type { Level } from "@/lib/rotation";
-import { FIELD, LEVEL_LABEL, LevelChip, PRIMARY, SECONDARY, SubPage } from "./ui";
+import { addFriend, forgetFriend, lastNight, MAX_FRIENDS, setFriendLevel, type Friend } from "@/lib/friends";
+import { Confirm, FIELD, LEVEL_LABEL, LevelChip, PRIMARY, SECONDARY, SubPage } from "./ui";
+import { useText } from "./i18n";
+import { COMMON } from "./copy/common";
+import { byCount, PAGES } from "./copy/pages";
 
 /** Past this many, a search field helps more than scrolling. */
 const SEARCH_FROM = 12;
@@ -13,16 +15,17 @@ const SEARCH_FROM = 12;
 /**
  * A page of their own for picking tonight's players from people this phone has played with.
  * Picked names are added in the order they were tapped, after those already on the list.
+ * 管理 edits a copy of the list (add someone, change a level, forget someone) that only counts
+ * once 儲存 is pressed; leaving with changes not saved asks first.
  */
 export function FriendPicker({
   friends,
   taken,
   room,
   onAdd,
-  onForget,
-  onLevel,
+  onSave,
   onClose,
-  hint = "點今天來的人，會照你點的順序排進名單。只存在這台手機。",
+  hint,
   fullHint,
   manageOnly = false,
 }: {
@@ -32,52 +35,122 @@ export function FriendPicker({
   /** How many more names fit on the list. */
   room: number;
   onAdd: (names: string[]) => void;
-  onForget: (name: string) => void;
-  onLevel: (name: string, level: Level) => void;
+  /** The list as edited under 管理, when 儲存 is pressed. */
+  onSave: (friends: Friend[]) => void;
   onClose: () => void;
-  /** What picking does, when it is not adding to tonight's list. */
+  /** What picking does, when it is not adding to tonight's list. Already in the language on screen. */
   hint?: string;
   /** Said when no more can be picked. */
   fullHint?: string;
-  /** Only to change levels and forget people, as from the ⋯ menu: nothing is picked. */
+  /** Only to look after the list, as from the ⋯ menu: nothing is picked. */
   manageOnly?: boolean;
 }) {
+  const t = useText();
   const [picked, setPicked] = useState<string[]>([]);
   const [query, setQuery] = useState("");
-  const [managing, setManaging] = useState(manageOnly);
+  // The list being edited under 管理; null while picking.
+  const [draft, setDraft] = useState<Friend[] | null>(manageOnly ? friends : null);
+  const [newName, setNewName] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const managing = draft !== null;
+  const changed = managing && JSON.stringify(draft) !== JSON.stringify(friends);
 
+  const edit = (next: Friend[]) => {
+    setDraft(next);
+    setNote(null);
+  };
+  const add = () => {
+    const name = newName.trim();
+    if (!name || !draft) return;
+    if (draft.some((f) => f.name === name)) return setNote(t(PAGES.already, { name }));
+    if (draft.length >= MAX_FRIENDS) return setNote(t(PAGES.maxRegulars, { n: MAX_FRIENDS }));
+    edit(addFriend(draft, name));
+    setNewName("");
+  };
+  /** Puts the edits away: back to picking, or off the page when it only manages. */
+  const stopManaging = () => {
+    setNewName("");
+    setNote(null);
+    if (manageOnly) onClose();
+    else setDraft(null);
+  };
+  const save = () => {
+    if (!draft) return;
+    onSave(draft);
+    setPicked((p) => p.filter((n) => draft.some((f) => f.name === n)));
+    stopManaging();
+  };
+  const back = () => (changed ? setLeaving(true) : onClose());
+
+  const list = draft ?? friends;
   const q = query.trim().toLowerCase();
-  const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
+  const shown = q ? list.filter((f) => f.name.toLowerCase().includes(q)) : list;
   const free = (name: string) => !taken.includes(name);
   const last = lastNight(friends).filter((f) => free(f.name));
   const full = picked.length >= room;
+  /** A regular's level, if rated, and how often they came. */
+  const timesLabel = (f: Friend) => {
+    const times = f.times ? t(byCount(f.times, PAGES.times, PAGES.timesOne), { n: f.times }) : t(PAGES.neverPlayed);
+    return f.level ? t(PAGES.levelAndTimes, { level: t(LEVEL_LABEL[f.level]), times }) : times;
+  };
   const toggle = (name: string) => setPicked((p) => (p.includes(name) ? p.filter((n) => n !== name) : full ? p : [...p, name]));
 
   return (
     <SubPage
-      title="常打的球友"
-      onClose={onClose}
-      hint={managing ? "點「程度」改他的程度；按 × 從這台手機忘記他，不影響已經打過的比賽。" : hint}
+      title={t(PAGES.regulars)}
+      onClose={back}
+      hint={managing ? t(PAGES.manageHint) : (hint ?? t(PAGES.regularsHint))}
       action={
-        !manageOnly && (
-          <button type="button" onClick={() => setManaging((m) => !m)} className="h-11 px-3 text-sm font-medium text-ink-caption hover:text-ink">
-            {managing ? "完成" : "管理"}
+        !managing && (
+          <button type="button" onClick={() => setDraft(friends)} className="h-11 px-3 text-sm font-medium text-ink-caption hover:text-ink">
+            {t(PAGES.manage)}
           </button>
         )
       }
     >
+        {managing && (
+          <div className="mt-4">
+            <div className="flex gap-2">
+              <input
+                className={`${FIELD} h-11`}
+                value={newName}
+                maxLength={40}
+                autoComplete="off"
+                enterKeyHint="done"
+                placeholder={t(PAGES.newName)}
+                aria-label={t(PAGES.newName)}
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  setNote(null);
+                }}
+                onKeyDown={(e) => {
+                  // Enter only adds: this page can sit inside the rotation's form, which Enter would send.
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  add();
+                }}
+              />
+              <button type="button" disabled={!newName.trim()} onClick={add} className={`${SECONDARY} h-11 shrink-0 px-5 text-sm`}>
+                {t(PAGES.add)}
+              </button>
+            </div>
+            {note && <p className="mt-2 text-xs text-warning">{note}</p>}
+          </div>
+        )}
+
         {!managing && last.length > 0 && last.length <= room && (
           <button
             type="button"
             onClick={() => setPicked((p) => [...p, ...last.map((f) => f.name).filter((n) => !p.includes(n))].slice(0, room))}
             className={`${SECONDARY} mt-4 h-11 text-sm`}
           >
-            選上次的 {last.length} 人
+            {t(PAGES.pickLast, { n: last.length })}
           </button>
         )}
 
-        {friends.length > SEARCH_FROM && (
-          <input className={`${FIELD} mt-4`} value={query} placeholder="找名字" aria-label="找名字" onChange={(e) => setQuery(e.target.value)} />
+        {list.length > SEARCH_FROM && (
+          <input className={`${FIELD} mt-4`} value={query} placeholder={t(PAGES.findName)} aria-label={t(PAGES.findName)} onChange={(e) => setQuery(e.target.value)} />
         )}
 
         <ul className="mt-4 flex flex-col gap-1.5 pb-4">
@@ -88,14 +161,11 @@ export function FriendPicker({
               return (
                 <li key={f.name} className="flex items-center gap-2 rounded-xl bg-fill py-1 pr-1 pl-4">
                   <span className="min-w-0 flex-1 truncate font-semibold">{f.name}</span>
-                  <LevelChip name={f.name} level={f.level} onChange={(l) => onLevel(f.name, l)} />
+                  <LevelChip name={f.name} level={f.level} onChange={(l) => edit(setFriendLevel(list, f.name, l))} />
                   <button
                     type="button"
-                    aria-label={`忘記 ${f.name}`}
-                    onClick={() => {
-                      setPicked((p) => p.filter((x) => x !== f.name));
-                      onForget(f.name);
-                    }}
+                    aria-label={t(PAGES.forget, { name: f.name })}
+                    onClick={() => edit(forgetFriend(list, f.name))}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-caption transition hover:bg-fill-strong hover:text-error"
                   >
                     <X className="h-4 w-4" />
@@ -119,22 +189,44 @@ export function FriendPicker({
                     {n >= 0 ? n + 1 : already ? <Check className="h-3.5 w-3.5" /> : null}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-semibold">{f.name}</span>
-                  <span className="shrink-0 text-xs text-ink-caption">{already ? "已在名單" : `${f.level ? `${LEVEL_LABEL[f.level]}・` : ""}來過 ${f.times} 次`}</span>
+                  <span className="shrink-0 text-xs text-ink-caption">{already ? t(PAGES.onList) : timesLabel(f)}</span>
                 </button>
               </li>
             );
           })}
-          {shown.length === 0 && <li className="py-6 text-center text-sm text-ink-caption">{q ? "沒有這個名字" : "還沒有記下任何人"}</li>}
+          {shown.length === 0 && <li className="py-6 text-center text-sm text-ink-caption">{t(q ? PAGES.noSuchName : managing ? PAGES.noneYetManage : PAGES.noneYetPick)}</li>}
         </ul>
 
-        {!managing && (
+        {managing ? (
           <BottomBar className="mt-auto">
-            {full && room > 0 && <p className="text-center text-xs text-warning">{fullHint ?? `名單最多 ${taken.length + room} 人，滿了`}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={stopManaging} className={`${SECONDARY} h-14 text-lg`}>
+                {t(COMMON.cancel)}
+              </button>
+              <button type="button" disabled={!changed} onClick={save} className={`${PRIMARY} h-14 text-lg`}>
+                {t(COMMON.save)}
+              </button>
+            </div>
+          </BottomBar>
+        ) : (
+          <BottomBar className="mt-auto">
+            {full && room > 0 && <p className="text-center text-xs text-warning">{fullHint ?? t(PAGES.listFull, { n: taken.length + room })}</p>}
             <button type="button" disabled={!picked.length} onClick={() => onAdd(picked)} className={`${PRIMARY} h-14 w-full text-lg disabled:opacity-40`}>
-              {picked.length ? `加入 ${picked.length} 人` : "點選今天來的人"}
+              {picked.length ? t(byCount(picked.length, PAGES.addN, PAGES.addNOne), { n: picked.length }) : t(PAGES.tapWhoCame)}
             </button>
           </BottomBar>
         )}
+
+        <Confirm
+          open={leaving}
+          title={t(PAGES.unsavedTitle)}
+          confirmLabel={t(PAGES.discard)}
+          cancelLabel={t(PAGES.keepEditing)}
+          onConfirm={onClose}
+          onClose={() => setLeaving(false)}
+        >
+          {t(PAGES.unsavedBody)}
+        </Confirm>
     </SubPage>
   );
 }

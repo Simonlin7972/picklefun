@@ -101,12 +101,13 @@ export function useVoice(): [boolean, (on: boolean) => void] {
   return [on, set];
 }
 
-export function speak(text: string) {
+/** Reads a text out, in the voice for `lang` (a BCP 47 tag, such as speechLang gives). */
+export function speak(text: string, lang = "zh-TW") {
   const synth = window.speechSynthesis;
   if (!synth) return;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "zh-TW";
+  u.lang = lang;
   u.rate = 1;
   synth.speak(u);
 }

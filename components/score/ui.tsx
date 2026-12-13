@@ -6,7 +6,10 @@ import { Logo } from "@/components/ui/Logo";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { DialogActions, DialogHeader, FullScreenDialog, ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
 import { ChevronLeft } from "@/components/ui/icons";
+import type { Text } from "@/lib/i18n";
 import type { Level } from "@/lib/rotation";
+import { COMMON } from "./copy/common";
+import { useText } from "./i18n";
 
 /** The page behind the scoreboard: the loading screen's dark glow, since there is no court behind it. */
 export const PAGE = "bg-[radial-gradient(ellipse_at_top,var(--color-page-glow)_0%,var(--color-page)_70%)] text-ink";
@@ -28,6 +31,7 @@ export { ICON_BUTTON, PRIMARY, SECONDARY };
  * it is the bare ball, back to the 3D lessons.
  */
 export function Brand({ title }: { title?: string }) {
+  const t = useText();
   if (title)
     return (
       <>
@@ -38,7 +42,7 @@ export function Brand({ title }: { title?: string }) {
   return (
     <Link
       href="/"
-      aria-label="回到 PickleFun 3D 教學"
+      aria-label={t(COMMON.toLessons)}
       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-glass ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover"
     >
       <Logo className="h-7 w-7 shrink-0" />
@@ -52,6 +56,7 @@ export function Confirm({
   title,
   children,
   confirmLabel,
+  cancelLabel,
   onConfirm,
   onClose,
 }: {
@@ -59,10 +64,13 @@ export function Confirm({
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  /** The button that keeps things as they are, when 取消 would read as the risky choice. */
+  cancelLabel?: string;
   onConfirm: () => void;
   onClose: () => void;
 }) {
   const titleId = useId();
+  const t = useText();
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId}>
       <div className="flex flex-col gap-4 p-5">
@@ -70,7 +78,7 @@ export function Confirm({
         <p className="text-sm leading-relaxed text-ink-secondary">{children}</p>
         <DialogActions>
           <button type="button" onClick={onClose} className={`${SECONDARY} h-11 px-5 text-sm`}>
-            取消
+            {cancelLabel ?? t(COMMON.cancel)}
           </button>
           <button
             type="button"
@@ -88,21 +96,23 @@ export function Confirm({
   );
 }
 
-export const LEVEL_LABEL: Record<Level, string> = { 1: "新手", 2: "中等", 3: "強" };
+/** The short name of a level, as on its chip. */
+export const LEVEL_LABEL: Record<Level, Text> = { 1: COMMON.level1, 2: COMMON.level2, 3: COMMON.level3 };
 const LEVEL_TONE: Record<Level, string> = { 1: "bg-ok/15 text-ok", 2: "bg-fill-strong text-ink-body", 3: "bg-amber-400/15 text-amber-300" };
 /** Each tap moves on to the next; the first tap on someone not yet rated marks them new, the commonest reason to rate. */
 const NEXT_LEVEL: Record<Level, Level> = { 1: 2, 2: 3, 3: 1 };
 
 /** How well someone plays, as a small tag to tap through 新手 → 中等 → 強. Not rated reads 程度. */
 export function LevelChip({ name, level, onChange }: { name: string; level?: Level; onChange: (level: Level) => void }) {
+  const t = useText();
   return (
     <button
       type="button"
       onClick={() => onChange(level ? NEXT_LEVEL[level] : 1)}
-      aria-label={`${name}的程度：${level ? LEVEL_LABEL[level] : "沒填"}，點一下換`}
-      className={`h-8 w-12 shrink-0 rounded-full text-xs font-bold transition ${level ? LEVEL_TONE[level] : "text-ink-hint ring-1 ring-hairline hover:text-ink-caption"}`}
+      aria-label={t(COMMON.levelOf, { name, level: t(level ? LEVEL_LABEL[level] : COMMON.notSet) })}
+      className={`h-8 min-w-12 shrink-0 rounded-full px-2 text-xs font-bold transition ${level ? LEVEL_TONE[level] : "text-ink-hint ring-1 ring-hairline hover:text-ink-caption"}`}
     >
-      {level ? LEVEL_LABEL[level] : "程度"}
+      {t(level ? LEVEL_LABEL[level] : COMMON.level)}
     </button>
   );
 }
@@ -123,13 +133,14 @@ export function SubPage({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const t = useText();
   return (
     <FullScreenDialog onClose={onClose} labelledBy={titleId} className={PAGE}>
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-edge pt-edge">
         <header className="flex items-center justify-between gap-2">
           <button type="button" onClick={onClose} className={`${SECONDARY} flex h-11 items-center gap-1 pr-4 pl-2 text-sm`}>
             <ChevronLeft className="h-5 w-5" />
-            返回
+            {t(COMMON.back)}
           </button>
           {action}
         </header>

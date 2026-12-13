@@ -1,7 +1,11 @@
 import { otherTeam, receiverOf, roleOf, type Game, type Role, type Slot, type Team } from "@/lib/scoring";
 import { playerName, type Setup } from "@/lib/scoreboard";
 import { TEAM } from "@/lib/teams";
+import type { Text } from "@/lib/i18n";
 import { alpha, COLOR, COURT, PALETTE } from "@/lib/tokens";
+import { useLang } from "../useLang";
+import { PLAY } from "./copy/play";
+import { teamName, textIn } from "./i18n";
 
 export const TEAM_COLOR: Record<Team, string> = { A: TEAM.A.color, B: TEAM.B.color };
 
@@ -18,9 +22,9 @@ const NVZ = 7 * U;
 export const COURT_RATIO = `${L + PAD * 2} / ${W + PAD * 2}`;
 
 /** Name tags in the same colours as the player tags over the 3D court. */
-const TAG: Record<Role, { fill: string; text: string; ring: string | null; role: string | null }> = {
-  server: { fill: COLOR.accent, text: COLOR.onAccent, ring: null, role: "發球員" },
-  receiver: { fill: PALETTE.white, text: COLOR.onAccent, ring: null, role: "接球員" },
+const TAG: Record<Role, { fill: string; text: string; ring: string | null; role: Text | null }> = {
+  server: { fill: COLOR.accent, text: COLOR.onAccent, ring: null, role: PLAY.server },
+  receiver: { fill: PALETTE.white, text: COLOR.onAccent, ring: null, role: PLAY.receiver },
   serverPartner: { fill: alpha(COLOR.page, 0.8), text: PALETTE.white, ring: alpha(PALETTE.white, 0.15), role: null },
   receiverPartner: { fill: alpha(COLOR.page, 0.8), text: PALETTE.white, ring: alpha(PALETTE.white, 0.15), role: null },
 };
@@ -46,6 +50,8 @@ const short = (name: string) => (Array.from(name).length > 6 ? `${Array.from(nam
  * player sees it facing the net, which is why the serve crosses the court diagonally.
  */
 export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup; leftTeam: Team }) {
+  const lang = useLang();
+  const t = textIn(lang);
   const receiving = otherTeam(game.serving);
   const receiver = receiverOf(game);
   const at = (team: Team, slot: Slot) => spot(team === leftTeam, game.right[team] === slot);
@@ -57,12 +63,19 @@ export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup;
   const targetBottom = (game.right[receiving] === receiver) === rightIsBottom(receiverOnLeft);
   const target = { x: receiverOnLeft ? 0 : L / 2 + NVZ, y: targetBottom ? W / 2 : 0, w: L / 2 - NVZ, h: W / 2 };
 
-  const side = (team: Team, slot: Slot) => (game.right[team] === slot ? "右" : "左");
+  const side = (team: Team, slot: Slot) => t(game.right[team] === slot ? PLAY.right : PLAY.left);
   const other = (slot: Slot) => (1 - slot) as Slot;
-  const label =
-    `球場圖：${setup.teamNames.A} ${playerName(setup, "A", game.right.A)} 站右、${playerName(setup, "A", other(game.right.A))} 站左；` +
-    `${setup.teamNames.B} ${playerName(setup, "B", game.right.B)} 站右、${playerName(setup, "B", other(game.right.B))} 站左。` +
-    `${playerName(setup, game.serving, game.server)} 從${side(game.serving, game.server)}邊發球給 ${playerName(setup, receiving, receiver)}。`;
+  const label = t(PLAY.courtLabel, {
+    a: teamName(setup.teamNames.A, "A", lang),
+    a1: playerName(setup, "A", game.right.A),
+    a2: playerName(setup, "A", other(game.right.A)),
+    b: teamName(setup.teamNames.B, "B", lang),
+    b1: playerName(setup, "B", game.right.B),
+    b2: playerName(setup, "B", other(game.right.B)),
+    server: playerName(setup, game.serving, game.server),
+    side: side(game.serving, game.server),
+    receiver: playerName(setup, receiving, receiver),
+  });
 
   return (
     <svg viewBox={`0 0 ${L + PAD * 2} ${W + PAD * 2}`} role="img" aria-label={label} className="h-full w-full">
@@ -86,7 +99,7 @@ export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup;
           const [x, y] = at(team, slot);
           const tag = TAG[roleOf(game, team, slot)];
           const name = short(playerName(setup, team, slot));
-          const role = tag.role ? `${tag.role}${tag.role === "發球員" ? ` ${game.serverNumber}` : ""}` : "";
+          const role = tag.role ? t(tag.role, { n: game.serverNumber }) : "";
           const size = 10.5;
           const roleSize = 9.5;
           const w = 23 + textWidth(name, size) + (role ? 4 + textWidth(role, roleSize) : 0);
