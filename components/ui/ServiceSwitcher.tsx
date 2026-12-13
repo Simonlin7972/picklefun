@@ -10,7 +10,7 @@ import { Logo, LogoBook, LogoGame, LogoScore } from "./Logo";
 import { Check, ChevronDown } from "./icons";
 import { glassTrigger, Menu, MenuItem } from "./primitives";
 
-/** PickleFun's parts, each named after the brand in the corner of its pages: the 3D course, the articles, and two tools. */
+/** PickleFun's parts, each named after the brand in the corner of its pages: the 3D course, the scoreboard, the articles and the game, in the menu's order. */
 export type Service = "learn" | "read" | "score" | "game";
 
 /** `localised`: the path takes the reader's language, as the course and the articles do. */
@@ -22,27 +22,12 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
     mark: Logo,
     name: { zh: "匹克坊", en: "Learn", ja: "入門", vi: "Học chơi", es: "Aprende", ko: "입문" },
     sub: {
-      zh: "3D 球場，一章一章學規則",
-      en: "Learn the rules on a 3D court",
-      ja: "3Dコートでルールを一章ずつ",
-      vi: "Học luật trên sân 3D, từng chương",
-      es: "Aprende las reglas en una pista 3D",
-      ko: "3D 코트에서 챕터별로 규칙 배우기",
-    },
-  },
-  {
-    id: "read",
-    path: learnPath(),
-    localised: true,
-    mark: LogoBook,
-    name: LEARN_COPY.learn,
-    sub: {
-      zh: "規則與打法，一篇講一件事",
-      en: "The rules and how to play, one thing per article",
-      ja: "ルールとプレーを一記事ひとつずつ",
-      vi: "Luật và cách chơi, mỗi bài một chủ đề",
-      es: "Las reglas y cómo jugar, un tema por artículo",
-      ko: "규칙과 플레이 방법, 한 글에 하나씩",
+      zh: "3D 互動式球場，輕鬆學會規則",
+      en: "Learn the rules the easy way on an interactive 3D court",
+      ja: "3Dのインタラクティブなコートで、ルールをかんたんに",
+      vi: "Sân 3D tương tác, học luật thật dễ",
+      es: "Aprende las reglas fácilmente en una pista 3D interactiva",
+      ko: "인터랙티브 3D 코트에서 규칙을 쉽게 배워요",
     },
   },
   {
@@ -51,26 +36,42 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
     mark: LogoScore,
     name: { zh: "計分器", en: "Scoreboard", ja: "スコアボード", vi: "Bảng điểm", es: "Marcador", ko: "점수판" },
     sub: {
-      zh: "現場計分，幫你念出報分",
-      en: "Keep score at the court, called out loud",
-      ja: "試合のスコアをつけて読み上げ",
-      vi: "Tính điểm tại sân, đọc điểm giúp bạn",
-      es: "Lleva el tanteo en la pista, cantado en voz alta",
-      ko: "코트에서 점수 기록, 스코어 콜도 읽어 줘요",
+      zh: "現場快速計分，配對與紀錄戰績",
+      en: "Quick scoring at the court, plus pairings and records",
+      ja: "コートですばやくスコア記録、組み合わせと戦績も",
+      vi: "Tính điểm nhanh tại sân, xếp cặp và lưu thành tích",
+      es: "Tanteo rápido en la pista, con emparejamientos e historial",
+      ko: "코트에서 빠른 점수 기록, 대진 짜기와 전적 관리까지",
+    },
+  },
+  {
+    id: "read",
+    path: learnPath(),
+    localised: true,
+    mark: LogoBook,
+    // Shorter than the articles' own title, which stays "學匹克球" for search.
+    name: { ...LEARN_COPY.learn, zh: "學匹克" },
+    sub: {
+      zh: "文字和影片詳解規則與打法",
+      en: "The rules and how to play, explained in words and video",
+      ja: "ルールとプレーを文章と動画でくわしく解説",
+      vi: "Giải thích luật và cách chơi bằng bài viết và video",
+      es: "Las reglas y cómo jugar, explicadas con texto y vídeo",
+      ko: "규칙과 플레이 방법을 글과 영상으로 자세히",
     },
   },
   {
     id: "game",
     path: "/game",
     mark: LogoGame,
-    name: { zh: "手指匹克", en: "Finger Pickle", ja: "フィンガーピックル", vi: "Finger Pickle", es: "Finger Pickle", ko: "핑거 피클" },
+    name: { zh: "玩匹克", en: "Finger Pickle", ja: "フィンガーピックル", vi: "Finger Pickle", es: "Finger Pickle", ko: "핑거 피클" },
     sub: {
-      zh: "手指一滑，把球打回去",
-      en: "Swipe to hit the ball back",
-      ja: "指でスワイプして打ち返す",
-      vi: "Vuốt ngón tay để đánh bóng trở lại",
-      es: "Desliza el dedo para devolver la pelota",
-      ko: "스와이프해서 공 받아치기",
+      zh: "手指匹克遊戲，提前練習又好玩",
+      en: "A swipe-to-play game: fun practice before you hit the court",
+      ja: "指で遊ぶピックルボールゲーム。コートに立つ前の練習にも",
+      vi: "Trò chơi vuốt tay, vừa vui vừa luyện trước khi ra sân",
+      es: "Un juego divertido para practicar antes de ir a la pista",
+      ko: "손가락으로 하는 게임, 코트에 나가기 전에 재미있게 연습해요",
     },
   },
 ];
@@ -149,7 +150,7 @@ export function ServiceSwitcher({
             current={active}
             onSelect={s.id === "read" ? () => track("open_article", { from: "switcher", slug: "" }) : undefined}
             // Two lines to a row: the name, and what it is for.
-            className={`h-auto! py-2.5 whitespace-normal max-md:py-3 ${active ? "bg-fill-strong" : ""}`}
+            className={`h-auto! py-2.5 whitespace-normal! max-md:py-3 ${active ? "bg-fill-strong" : ""}`}
           >
             <Mark className="h-9 w-9 shrink-0" />
             <span className="min-w-0 flex-1">
