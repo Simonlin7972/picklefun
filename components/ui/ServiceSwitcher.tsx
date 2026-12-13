@@ -76,7 +76,13 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
   },
 ];
 
-const LABEL: Bilingual = { zh: "匹克坊全部內容", en: "All of PickleFun", ja: "PickleFun のすべて", vi: "Tất cả PickleFun", es: "Todo PickleFun", ko: "PickleFun 전체" };
+/** A part's mark and name as the switcher shows them, for other places that list PickleFun's parts. */
+export function serviceOf(id: Service, lang: Lang) {
+  const s = SERVICES.find((x) => x.id === id)!;
+  return { Mark: s.mark, name: tr(s.name, lang) };
+}
+
+const LABEL: Bilingual = { zh: "切換服務", en: "Switch service", ja: "サービスを切り替え", vi: "Chuyển dịch vụ", es: "Cambiar de servicio", ko: "서비스 전환" };
 const CLOSE: Bilingual = { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" };
 
 /**

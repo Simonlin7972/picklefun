@@ -13,6 +13,9 @@ import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
 import { DialogActions, DialogHeader, glassTrigger, Menu, MenuItem, MenuSeparator, PRIMARY, Switch, useLayout } from "./primitives";
 import { SceneSheet } from "./ScenePicker";
+import { serviceOf, type Service } from "./ServiceSwitcher";
+import { Logo } from "./Logo";
+import { articlesIn } from "@/lib/learnMeta";
 import { Modal } from "./shared";
 import { ArrowCounterClockwise, ChevronRight, Coffee, DotsThree, DownloadSimple, Info, MapPin, Play, Question, Ruler, SpeakerHigh, Sparkle } from "./icons";
 import { formatDate, isChinese, tr } from "@/lib/i18n";
@@ -33,12 +36,44 @@ const COPY = {
   close: { zh: "關閉", en: "Close", ja: "閉じる", vi: "Đóng", es: "Cerrar", ko: "닫기" },
   aboutTitle: { zh: "關於匹克坊", en: "About PickleFun", ja: "PickleFunについて", vi: "Về PickleFun", es: "Acerca de PickleFun", ko: "PickleFun 소개" },
   aboutBody: {
-    zh: "PickleFun 匹克坊是一個 3D 互動的匹克球入門模擬器。在照真實比例做的球場上，一步步認識場地、發球、雙彈跳、廚房規則和計分，再看一場模擬比賽，把規則串起來。",
-    en: "PickleFun is an interactive 3D starter guide to pickleball. On a court built to real proportions, walk through the court, the serve, the two-bounce rule, the kitchen and scoring, then watch a simulated game to see the rules come together.",
-    ja: "PickleFunは、3Dで操作できるピックルボール入門シミュレーターです。実際の比率でつくったコートで、コート、サーブ、ツーバウンドルール、キッチンのルール、スコアを一つずつ学び、最後に試合のシミュレーションを見て、ルールのつながりを確かめられます。",
-    vi: "PickleFun là trình mô phỏng 3D tương tác giúp bạn làm quen với pickleball. Trên sân dựng đúng tỉ lệ thật, bạn sẽ lần lượt tìm hiểu sân, giao bóng, luật hai lần nảy, luật bếp và cách tính điểm, rồi xem một trận đấu mô phỏng để thấy các luật kết nối với nhau.",
-    es: "PickleFun es un simulador interactivo en 3D para empezar en el pickleball. En una pista hecha a escala real, conoce paso a paso la pista, el saque, la regla del doble bote, las reglas de la cocina y la puntuación, y luego mira un partido simulado para ver cómo encajan las reglas.",
-    ko: "PickleFun은 3D로 직접 조작하는 피클볼 입문 시뮬레이터예요. 실제 비율로 만든 코트에서 코트, 서브, 더블 바운스 룰, 키친 규칙, 점수 계산을 하나씩 익히고, 마지막으로 게임 시뮬레이션을 보며 규칙이 어떻게 이어지는지 확인할 수 있어요.",
+    zh: "PickleFun 匹克坊是一個用 3D 互動模式學習匹克球的網站。在真實比例做的球場上，一步步帶你認識場地、發球、雙彈跳、廚房和計分等規則，你還可以看一場模擬比賽，把所有規則在腦中串起來。",
+    en: "PickleFun teaches pickleball on an interactive 3D court. On a court built to real proportions, it walks you step by step through the court, the serve, the two-bounce rule, the kitchen and scoring, and you can watch a simulated game to tie all the rules together in your head.",
+    ja: "PickleFunは、3Dのインタラクティブなコートでピックルボールを学べるサイトです。実際の比率でつくったコートで、コート、サーブ、ツーバウンドルール、キッチン、スコアなどのルールを一歩ずつ案内します。模擬試合を見れば、ルール全体が頭の中でつながります。",
+    vi: "PickleFun là trang web học pickleball qua sân 3D tương tác. Trên sân dựng đúng tỉ lệ thật, bạn được dẫn từng bước qua sân, giao bóng, luật hai lần nảy, khu bếp và cách tính điểm, rồi có thể xem một trận đấu mô phỏng để kết nối mọi luật lại trong đầu.",
+    es: "PickleFun es una web para aprender pickleball en una pista 3D interactiva. En una pista hecha a escala real te guía paso a paso por la pista, el saque, la regla del doble bote, la cocina y la puntuación, y puedes ver un partido simulado para que todas las reglas encajen en tu cabeza.",
+    ko: "PickleFun은 인터랙티브 3D로 피클볼을 배우는 사이트예요. 실제 비율로 만든 코트에서 코트, 서브, 더블 바운스 룰, 키친, 점수 계산 같은 규칙을 차근차근 알려 드려요. 모의 경기를 보면서 모든 규칙을 머릿속에서 하나로 이어 볼 수도 있어요.",
+  },
+  aboutMore: {
+    zh: "學會基本規則之後，你還可以體驗：",
+    en: "Once you know the basics, there's more to try:",
+    ja: "基本のルールを覚えたら、こちらもどうぞ。",
+    vi: "Nắm được luật cơ bản rồi, bạn có thể thử thêm:",
+    es: "Cuando ya sepas lo básico, también puedes probar:",
+    ko: "기본 규칙을 익혔다면 이것도 해 보세요.",
+  },
+  aboutRead: {
+    zh: "用文字和影片詳解規則與打法，每篇都能打開 3D 球場轉角度看，深入學習匹克球的知識。",
+    en: "The rules and how to play, explained in words and video. Every article opens the 3D court so you can turn it to any angle and dig deeper into the game.",
+    ja: "ルールとプレーを文章と動画でくわしく解説。どの記事も3Dコートを開いて好きな角度から見られ、ピックルボールをもっと深く学べます。",
+    vi: "Giải thích luật và cách chơi bằng bài viết và video. Bài nào cũng mở được sân 3D để xoay xem từ mọi góc, giúp bạn hiểu pickleball sâu hơn.",
+    es: "Las reglas y cómo jugar, explicadas con texto y vídeo. Cada artículo abre la pista 3D para girarla y verla desde cualquier ángulo, y así profundizar en el juego.",
+    ko: "규칙과 플레이 방법을 글과 영상으로 자세히 설명해요. 글마다 3D 코트를 열어 원하는 각도로 돌려 볼 수 있어 피클볼을 더 깊이 배울 수 있어요.",
+  },
+  aboutScore: {
+    zh: "在球場邊快速計分、可以幫你念出報分。揪團打球時還可以幫你排場配對，同時記下每個人的戰績。",
+    en: "Keep score quickly at the side of the court, with the score called out loud for you. When a group gets together it sets up the games and pairings, and keeps everyone's record.",
+    ja: "コートサイドですばやくスコアをつけ、コールも読み上げます。みんなで集まって打つときは、組み合わせを決めて一人ひとりの戦績も記録します。",
+    vi: "Tính điểm nhanh ngay bên sân và đọc điểm giúp bạn. Khi rủ nhóm đi chơi, nó còn xếp sân, ghép cặp và ghi lại thành tích của từng người.",
+    es: "Lleva el tanteo rápido desde el lateral de la pista y te canta el marcador en voz alta. Cuando quedáis en grupo, organiza los partidos y las parejas, y guarda el historial de cada uno.",
+    ko: "코트 옆에서 빠르게 점수를 기록하고 스코어 콜도 읽어 줘요. 여럿이 모여 칠 때는 대진과 파트너를 짜 주고 모두의 전적도 기록해요.",
+  },
+  aboutGame: {
+    zh: "超好玩的匹克球互動遊戲和比賽練習，手指一滑就可以把球打回去。練反應、記規則、學策略，玩完上場更熟悉！",
+    en: "A seriously fun pickleball game, with match practice too: swipe to hit the ball back. Sharpen your reactions, learn the rules and pick up tactics, so the real court feels familiar!",
+    ja: "指でスワイプしてボールを打ち返す、夢中になれるピックルボールゲーム。試合形式の練習もできます。反応を鍛え、ルールを覚え、戦術を身につければ、本番のコートでもぐっと慣れた気分に！",
+    vi: "Trò chơi pickleball tương tác siêu vui, có cả luyện thi đấu: chỉ cần vuốt ngón tay là đánh bóng trở lại. Luyện phản xạ, nhớ luật, học chiến thuật, để khi ra sân bạn thấy quen thuộc hơn!",
+    es: "Un juego de pickleball de lo más divertido, con práctica de partidos: desliza el dedo para devolver la pelota. Entrena los reflejos, aprende las reglas y la estrategia, ¡y llegarás a la pista con más soltura!",
+    ko: "정말 재미있는 피클볼 게임에 경기 연습까지. 손가락으로 쓱 밀면 공을 받아쳐요. 반응 속도를 키우고 규칙과 전략을 익혀 두면 실제 코트가 훨씬 익숙해져요!",
   },
   aboutTip: {
     zh: "拖曳旋轉視角、滾輪縮放，右上角可以換場景。",
@@ -85,6 +120,13 @@ const subscribeNothing = () => () => {};
 const iosBrowser = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator as Navigator & { standalone?: boolean }).standalone;
 
+/** The other parts of PickleFun, in the switcher's order; the articles only where there are some in the reader's language. */
+const ABOUT_SERVICES: [Service, Bilingual][] = [
+  ["score", COPY.aboutScore],
+  ["read", COPY.aboutRead],
+  ["game", COPY.aboutGame],
+];
+
 /** The "about" popup. */
 function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
@@ -97,6 +139,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
           id={titleId}
           title={
             <>
+              <Logo className="mr-2.5 inline-block h-8 w-8 align-[-0.3rem]" />
               <span className="font-brand text-[1.75rem] font-extrabold leading-none">
                 Pickle<span className="text-accent">Fun</span>
               </span>
@@ -108,13 +151,34 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
           closeLabel={tr(COPY.close, lang)}
         />
         <p className="text-sm leading-relaxed text-ink-body">{tr(COPY.aboutBody, lang)}</p>
+        <div className="text-sm leading-relaxed text-ink-body">
+          <p>{tr(COPY.aboutMore, lang)}</p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {ABOUT_SERVICES.filter(([id]) => id !== "read" || articlesIn(lang).length > 0).map(([id, text]) => {
+              const { Mark, name } = serviceOf(id, lang);
+              return (
+                <li key={id} className="flex gap-3">
+                  <Mark className="mt-0.5 h-6 w-6 shrink-0" />
+                  <span>
+                    <span className="font-semibold text-ink">{name}</span>
+                    {isChinese(lang) ? "：" : ": "}
+                    {tr(text, lang)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
         <div className="flex flex-col gap-1.5 text-sm leading-relaxed text-ink-caption">
           <p>{tr(COPY.aboutTip, lang)}</p>
           <p className="hidden pointer-fine:block">{tr(COPY.aboutKeys, lang)}</p>
           {ios && <p>{tr(COPY.aboutIos, lang)}</p>}
         </div>
         <p className="border-t border-hairline pt-4 text-sm text-ink-caption">
-          Made by <span className="font-semibold text-accent">Simon Lin</span>
+          Made by{" "}
+          <a href="https://blog.simonlin.design/about/" target="_blank" rel="noopener" className="font-semibold text-accent underline-offset-2 hover:underline">
+            Simon Lin
+          </a>
         </p>
       </div>
     </Modal>
