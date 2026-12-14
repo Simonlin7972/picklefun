@@ -65,4 +65,15 @@ describe("records", () => {
     expect(out.nights[0].games[0]).toMatchObject({ A: ["Bob", "Cat"], B: ["Amy", "Dan"], winner: "B" });
     expect(playerRecords(resultsOf(out.history, out.nights)).find((p) => p.name === "Bob")).toMatchObject({ played: 2, won: 1 });
   });
+  it("ranks by win rate, and puts those with too few games after everyone ranked", () => {
+    const at = (n: number) => `2026-12-0${n}T12:00:00.000Z`;
+    const history = [
+      match("1", at(1), ["Amy", "Bob"], ["Cat", "Dan"], { A: 11, B: 3 }),
+      match("2", at(2), ["Amy", "Cat"], ["Bob", "Dan"], { A: 3, B: 11 }),
+      match("3", at(3), ["Amy", "Dan"], ["Bob", "Cat"], { A: 11, B: 3 }),
+      match("4", at(4), ["Eve", "Amy"], ["Bob", "Cat"], { A: 11, B: 3 }),
+    ];
+    // Eve won her only game: 100%, but below everyone with three or more.
+    expect(playerRecords(resultsOf(history, [])).map((p) => `${p.name} ${p.won}/${p.played}`)).toEqual(["Amy 3/4", "Dan 2/3", "Bob 2/4", "Cat 0/4", "Eve 1/1"]);
+  });
 });

@@ -733,7 +733,7 @@ async function shareNight(session: Session, lang: Lang) {
   const locale = lang === "zh" ? "zh-TW" : lang === "zh-Hans" ? "zh-CN" : lang;
   const date = new Date(session.startedAt).toLocaleDateString(locale, { month: "numeric", day: "numeric", weekday: "short" });
   const subtitle = [date, count(t, R.gamesOne, R.games, session.games.length), t(MODE_LABEL[session.mode])].join(t(R.sep));
-  const picture = tablePicture(t(R.results), subtitle, rows, lang);
+  const picture = await tablePicture(t(R.results), subtitle, rows, lang);
   const outcome = await sharePicture(picture, t(R.fileName), t(R.results));
   track("score_share", { what: "night", outcome });
 }

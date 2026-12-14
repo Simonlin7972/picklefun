@@ -812,7 +812,11 @@ function ControlsSection() {
         <p className="mt-2 text-2xs text-ink-hint">按 Tab 鍵可以看到全站統一的 lime focus ring（globals.css）。左：tabs 的第 1 格 seen、第 2 格 active、第 3 格 hover（模擬）。</p>
       </Sub>
 
-      <Sub title="選單列 Menu rows（真實元件）" src="primitives.tsx MenuItem · MenuSeparator · MENU_ROW">
+      <Sub
+        title="選單列 Menu rows（真實元件）"
+        src="primitives.tsx MenuItem · MenuSeparator · MENU_ROW"
+        note="每列左邊一個 16px 灰色圖示（h-4 w-4 text-ink-caption）、文字 flex-1，右邊才放次數、開關或 ›；危險列的圖示跟文字一樣紅。點下去會開東西的列分兩種：opens 開對話框或 sheet，手機上疊在選單的 sheet 上面，關掉回到選單；opens=&quot;page&quot; 開一個獨立頁面（FullScreenDialog，例如計分器的球友戰績、最近的比賽），選單在打開時就收起，按返回回到原本的頁面，不會再看到選單。"
+      >
         <div className="grid gap-6 lg:grid-cols-2">
           <div role="menu" aria-label="選單列範例" className="flex flex-col gap-0.5 rounded-2xl bg-glass-popover p-1.5 ring-1 ring-hairline">
             <MenuItem>

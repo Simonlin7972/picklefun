@@ -1,8 +1,7 @@
 import { fill, tr, type Lang, type Text } from "./i18n";
-import { COLOR, PALETTE, TEAM_COLOR } from "./tokens";
+import { BRAND, COLOR, PALETTE, TEAM_COLOR } from "./tokens";
 
 const WORDS = {
-  brand: { zh: "PickleFun 匹克坊", en: "PickleFun", ja: "PickleFun", vi: "PickleFun", es: "PickleFun", ko: "PickleFun" },
   scoreboard: { zh: "計分器", en: "Scoreboard", ja: "スコアボード", vi: "Bảng điểm", es: "Marcador", ko: "점수판" },
   won: { zh: "{team}獲勝", en: "{team} wins", ja: "{team}の勝ち", vi: "{team} thắng", es: "Gana {team}", ko: "{team} 승리" },
   unfinished: { zh: "未完賽", en: "Not finished", ja: "未完了", vi: "Chưa xong", es: "Sin terminar", ko: "미완료" },
@@ -21,10 +20,61 @@ const WORDS = {
 const W = 1080;
 const H = 1350;
 const PAD = 88;
-const FONT = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
+
+/**
+ * The page's own faces, as the stylesheet picked them for its language: the rounded face for the
+ * words and numbers, and the wordmark's. Read when a picture is drawn, so it matches the page.
+ */
+let FONT = "system-ui, sans-serif";
+let BRAND_FONT = "sans-serif";
 const font = (weight: number, size: number) => `${weight} ${size}px ${FONT}`;
 
-function card(lang: Lang): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/**
+ * Takes the page's faces and waits for the letters a picture will use: the Chinese, Japanese
+ * and Korean faces come in slices by character, fetched only when a page first uses one.
+ */
+async function prepare(words: string[]) {
+  const css = getComputedStyle(document.body);
+  FONT = css.fontFamily || FONT;
+  BRAND_FONT = css.getPropertyValue("--font-baloo").trim() || BRAND_FONT;
+  const text = words.join("") + "0123456789%–—…";
+  await Promise.all([
+    ...[500, 600, 700, 800].map((w) => document.fonts.load(font(w, 40), text)),
+    document.fonts.load(`800 40px ${BRAND_FONT}`, "PickleFun0123456789"),
+  ]).catch(() => {});
+}
+
+/**
+ * The Scoreboard's mark, as LogoScore draws it: two flip cards filled like the ball, a score and
+ * the fold cut through them.
+ */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const layer = document.createElement("canvas");
+  layer.width = layer.height = Math.ceil(size);
+  const l = layer.getContext("2d")!;
+  l.scale(size / 48, size / 48);
+  const g = l.createRadialGradient(17.8, 15.2, 0, 17.8, 15.2, 35.2);
+  g.addColorStop(0, BRAND.logoLight);
+  g.addColorStop(0.45, BRAND.logoBase);
+  g.addColorStop(1, BRAND.logoShade);
+  l.fillStyle = g;
+  l.beginPath();
+  l.roundRect(2, 7, 21, 34, 6);
+  l.roundRect(25, 7, 21, 34, 6);
+  l.fill();
+  l.globalCompositeOperation = "destination-out";
+  l.font = `800 25px ${BRAND_FONT}`;
+  l.textAlign = "center";
+  l.textBaseline = "alphabetic";
+  l.fillText("5", 12.5, 31.6);
+  l.fillText("3", 35.5, 31.6);
+  l.fillRect(0, 23.4, 48, 1.6);
+  ctx.drawImage(layer, x, y);
+}
+
+/** The card's ground and, top left, the brand as the scoreboard's corner shows it: mark, PickleFun, 計分器. */
+async function card(lang: Lang, words: string[]): Promise<[HTMLCanvasElement, CanvasRenderingContext2D]> {
+  await prepare([...words, tr(WORDS.scoreboard, lang)]);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -34,19 +84,23 @@ function card(lang: Lang): [HTMLCanvasElement, CanvasRenderingContext2D] {
   glow.addColorStop(0.7, COLOR.page);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
-  // The ball and the name, top left; the footer says where it came from.
+  const mark = 64;
+  drawMark(ctx, PAD, PAD - mark / 2 + 6, mark);
+  // The wordmark and the service sit on one baseline, level with the middle of the mark.
+  const base = PAD + 22;
+  let x = PAD + mark + 18;
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `800 46px ${BRAND_FONT}`;
+  ctx.fillStyle = COLOR.ink;
+  ctx.fillText("Pickle", x, base);
+  x += ctx.measureText("Pickle").width;
   ctx.fillStyle = COLOR.accent;
-  ctx.beginPath();
-  ctx.arc(PAD + 22, PAD + 22, 22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.font = font(700, 40);
+  ctx.fillText("Fun", x, base);
+  x += ctx.measureText("Fun").width + 16;
+  ctx.fillStyle = COLOR.inkSecondary;
+  ctx.font = font(500, 34);
+  ctx.fillText(tr(WORDS.scoreboard, lang), x, base);
   ctx.textBaseline = "middle";
-  ctx.fillText(tr(WORDS.brand, lang), PAD + 64, PAD + 24);
-  ctx.fillStyle = PALETTE.slate[400];
-  ctx.font = font(500, 30);
-  ctx.textAlign = "right";
-  ctx.fillText(tr(WORDS.scoreboard, lang), W - PAD, PAD + 24);
-  ctx.textAlign = "left";
   return [canvas, ctx];
 }
 
@@ -68,8 +122,8 @@ export type MatchCard = {
 };
 
 /** One match: who won, the score, and who played. */
-export function matchPicture({ date, teams, score, winner, note, lang }: MatchCard): HTMLCanvasElement {
-  const [canvas, ctx] = card(lang);
+export async function matchPicture({ date, teams, score, winner, note, lang }: MatchCard): Promise<HTMLCanvasElement> {
+  const [canvas, ctx] = await card(lang, [date, note, teams.A.name, teams.A.players, teams.B.name, teams.B.players, tr(WORDS.won, lang), tr(WORDS.unfinished, lang)]);
   ctx.textAlign = "center";
   ctx.fillStyle = PALETTE.slate[400];
   ctx.font = font(500, 34);
@@ -110,11 +164,17 @@ export function matchPicture({ date, teams, score, winner, note, lang }: MatchCa
   return canvas;
 }
 
-export type TableRow = { name: string; played: number; won: number };
+/** `rank` is the number drawn beside the name: its place when absent, a dash when null (not ranked yet). */
+export type TableRow = { name: string; played: number; won: number; rank?: number | null };
 
 /** A night's or a season's table: name, games, wins and win rate, best first. */
-export function tablePicture(title: string, subtitle: string, rows: TableRow[], lang: Lang): HTMLCanvasElement {
-  const [canvas, ctx] = card(lang);
+export async function tablePicture(title: string, subtitle: string, rows: TableRow[], lang: Lang): Promise<HTMLCanvasElement> {
+  const [canvas, ctx] = await card(lang, [
+    title,
+    subtitle,
+    ...rows.slice(0, 12).map((r) => r.name),
+    ...[WORDS.played, WORDS.wins, WORDS.rate, WORDS.more].map((w) => tr(w, lang)),
+  ]);
   ctx.fillStyle = PALETTE.white;
   ctx.font = font(800, 72);
   ctx.fillText(fit(ctx, title, W - PAD * 2), PAD, 270);
@@ -139,9 +199,10 @@ export function tablePicture(title: string, subtitle: string, rows: TableRow[], 
     ctx.fillStyle = PALETTE.slate[800];
     ctx.fillRect(PAD, mid - rowH / 2, W - PAD * 2, 2);
     ctx.textAlign = "left";
-    ctx.fillStyle = i < 3 ? COLOR.accent : PALETTE.slate[500];
+    const rank = r.rank === undefined ? i + 1 : r.rank;
+    ctx.fillStyle = rank !== null && rank <= 3 ? COLOR.accent : PALETTE.slate[500];
     ctx.font = font(700, size * 0.85);
-    ctx.fillText(`${i + 1}`, PAD, mid);
+    ctx.fillText(rank === null ? "–" : `${rank}`, PAD, mid);
     ctx.fillStyle = PALETTE.white;
     ctx.font = font(700, size);
     ctx.fillText(fit(ctx, r.name, cols.played - cols.name - 80), cols.name, mid);

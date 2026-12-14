@@ -793,8 +793,12 @@ export function MenuItem({
   /** A link to the page already showing. */
   current?: boolean;
   keepOpen?: boolean;
-  /** Opens a dialog of its own (on a phone, a sheet over the menu's sheet). */
-  opens?: boolean;
+  /**
+   * Opens a dialog of its own: on a phone a sheet over the menu's sheet, and closing it lands back
+   * in the menu. "page" opens a page of its own (a FullScreenDialog, such as 球友戰績): the menu
+   * closes as it opens, so its back button lands on the page underneath, not on the menu.
+   */
+  opens?: boolean | "page";
   lang?: string;
   className?: string;
   children: ReactNode;
@@ -810,7 +814,7 @@ export function MenuItem({
     "aria-haspopup": opens ? ("dialog" as const) : undefined,
     lang,
     onClick: () => {
-      if (!keepOpen && !(opens && sheet)) close();
+      if (!keepOpen && !(opens === true && sheet)) close();
       onSelect?.();
     },
     className: `${MENU_ROW} ${selected ? ROW_PICKED : ROW_IDLE} ${className}`,

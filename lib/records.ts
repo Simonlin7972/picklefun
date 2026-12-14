@@ -115,7 +115,15 @@ export type PairRecord = { names: [string, string]; played: number; won: number 
 
 const rate = (r: { played: number; won: number }) => (r.played ? r.won / r.played : 0);
 
-/** Each named player's games and wins, most games first. Stand-in names (A, B, C, D) are left out. */
+/** Games someone needs before they are ranked: one lucky win should not put them on top. */
+export const RANKED_FROM = 3;
+export const isRanked = (p: PlayerRecord) => p.played >= RANKED_FROM;
+
+/**
+ * Each named player's games and wins, best win rate first; on the same rate, more games first.
+ * Those with fewer than RANKED_FROM games come after everyone ranked, in the same order among
+ * themselves. Stand-in names (A, B, C, D) are left out.
+ */
 export function playerRecords(results: Result[]): PlayerRecord[] {
   const by = new Map<string, PlayerRecord>();
   for (const r of results)
@@ -127,7 +135,7 @@ export function playerRecords(results: Result[]): PlayerRecord[] {
         if (r.winner === team) rec.won++;
         by.set(name, rec);
       }
-  return [...by.values()].sort((a, b) => b.played - a.played || rate(b) - rate(a) || a.name.localeCompare(b.name));
+  return [...by.values()].sort((a, b) => Number(isRanked(b)) - Number(isRanked(a)) || rate(b) - rate(a) || b.played - a.played || a.name.localeCompare(b.name));
 }
 
 /** Pairs who played together at least `min` times, best record first. */

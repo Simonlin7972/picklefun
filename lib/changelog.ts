@@ -27,6 +27,43 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-15",
+    items: [
+      {
+        zh: "計分器的「球友戰績」改成照勝率排名，同勝率時場數多的在前；打不到 3 場的人放在下面先不排名，也只列出常打的球友。",
+        en: "Player records on the scoreboard now rank by win rate, with more games first on a tie; anyone with fewer than 3 games waits below, unranked, and only your regulars are listed.",
+        ja: "スコアボードの「メンバー戦績」は勝率順になり、同じ勝率なら試合数の多い人が上に。3試合未満の人は下にまとめて順位なしで表示し、いつものメンバーだけを並べます。",
+        vi: "Thành tích người chơi trong bảng điểm giờ xếp theo tỉ lệ thắng, bằng nhau thì ai chơi nhiều trận hơn đứng trước; ai chưa đủ 3 trận nằm bên dưới, chưa xếp hạng, và chỉ hiện bạn chơi quen.",
+        es: "Las estadísticas de jugadores del marcador ya se ordenan por porcentaje de victorias, y a igualdad va primero quien jugó más; quien tiene menos de 3 partidos queda abajo sin clasificar, y solo aparecen tus habituales.",
+        ko: "점수판의 '멤버 전적'이 승률 순으로 바뀌었어요. 승률이 같으면 경기를 더 많이 한 사람이 위예요. 3경기 미만인 사람은 아래에 순위 없이 모이고, 자주 치는 멤버만 보여 줘요.",
+      },
+      {
+        zh: "「最近的比賽」照日期分段，每天右邊都能「分享這天」，把當天大家的輸贏畫成一張戰績圖；分享圖也換上計分器的圖示、PickleFun 標準字和網站的字型。",
+        en: "Recent matches are grouped by date, and each day has a Share button that draws that day's results as a picture; share pictures now carry the scoreboard's icon, the PickleFun wordmark and the site's own fonts.",
+        ja: "「最近の試合」が日付ごとに分かれ、各日の「シェア」でその日のみんなの勝敗を戦績画像にできます。シェア画像にはスコアボードのアイコン、PickleFunのロゴ、サイトのフォントが入りました。",
+        vi: "Trận gần đây được chia theo ngày, mỗi ngày có nút Chia sẻ để vẽ thành tích hôm đó thành một tấm ảnh; ảnh chia sẻ giờ có biểu tượng bảng điểm, chữ PickleFun và phông chữ của trang.",
+        es: "Los partidos recientes se agrupan por fecha y cada día tiene un botón Compartir que dibuja los resultados de ese día en una imagen; las imágenes para compartir llevan ahora el icono del marcador, el logotipo de PickleFun y las fuentes del sitio.",
+        ko: "'최근 경기'가 날짜별로 나뉘고, 날짜마다 '공유'를 누르면 그날 모두의 승패를 전적 이미지로 만들어요. 공유 이미지에는 점수판 아이콘, PickleFun 로고, 사이트 글꼴이 들어가요.",
+      },
+      {
+        zh: "常打的球友可以改名字，過去的比賽和戰績會跟著改；球場中間多了「左右交換」按鈕；中途結束的比賽可以「取消這場」，不留紀錄。",
+        en: "You can rename a regular, and their past matches and records follow; a swap-sides button sits on the net; and a match stopped partway can be cancelled so it leaves no record.",
+        ja: "いつものメンバーの名前を変えられ、過去の試合と戦績も一緒に変わります。コート中央に「左右を入れ替え」ボタンが付き、途中で終えた試合は「この試合を取り消す」で記録を残さずに消せます。",
+        vi: "Bạn có thể đổi tên bạn chơi quen, trận đấu và thành tích cũ đổi theo; giữa sân có nút đổi bên; trận dừng giữa chừng có thể hủy để không lưu lại.",
+        es: "Puedes renombrar a un habitual y sus partidos y estadísticas anteriores cambian con él; hay un botón para cambiar de lado sobre la red; y un partido detenido a medias se puede anular para que no quede registrado.",
+        ko: "자주 치는 멤버 이름을 바꿀 수 있고, 지난 경기와 전적도 함께 바뀌어요. 코트 가운데에 좌우 바꾸기 버튼이 생겼고, 중간에 멈춘 경기는 '이 경기 취소'로 기록 없이 지울 수 있어요.",
+      },
+      {
+        zh: "計分器開局頁先選「輪流打」；⋯ 選單每一列左邊加了圖示，從選單打開的頁面按返回會直接回到原本的畫面。",
+        en: "The scoreboard now opens on Rotation; every row of the ⋯ menu has an icon, and going back from a page opened there lands where you were, not on the menu.",
+        ja: "スコアボードは「ローテーション」から始まるようになりました。⋯メニューの各行にアイコンが付き、メニューから開いたページで戻るとメニューではなく元の画面に戻ります。",
+        vi: "Bảng điểm giờ mở sẵn chế độ Xoay vòng; mỗi dòng trong menu ⋯ có biểu tượng, và quay lại từ trang mở trong đó sẽ về đúng chỗ cũ thay vì về menu.",
+        es: "El marcador ahora abre en Rotación; cada fila del menú ⋯ tiene un icono, y al volver de una página abierta desde ahí regresas a donde estabas, no al menú.",
+        ko: "점수판이 '로테이션'으로 먼저 열려요. ⋯ 메뉴 줄마다 아이콘이 붙었고, 메뉴에서 연 페이지에서 뒤로 가면 메뉴가 아니라 원래 화면으로 돌아가요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-13",
     items: [
       {

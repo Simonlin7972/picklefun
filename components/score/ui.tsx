@@ -21,6 +21,10 @@ export const PANEL = "rounded-2xl bg-fill ring-1 ring-hairline";
 export const FIELD =
   "h-11 w-full min-w-0 rounded-xl bg-fill px-3 text-base text-ink ring-1 ring-hairline transition outline-none placeholder:text-ink-hint focus:bg-fill-strong focus:ring-accent/60";
 
+/** A menu row's icon and words, as the lesson's ⋯ menu lays them out (design system: 選單列). */
+export const MENU_ICON = "h-4 w-4 shrink-0 text-ink-caption";
+export const MENU_LABEL = "min-w-0 flex-1 truncate";
+
 // The buttons are the site's own, shared with the 3D lessons and the game.
 export { ICON_BUTTON, PRIMARY, SECONDARY };
 

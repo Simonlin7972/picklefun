@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowCounterClockwise, ArrowsLeftRight, Coffee, DotsThree, Export, Question } from "@/components/ui/icons";
+import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, StopCircle } from "@/components/ui/icons";
 import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
 import { GLASS_BUTTON, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
@@ -17,7 +17,7 @@ import { COURT_RATIO, CourtMini, TEAM_COLOR } from "./CourtMini";
 import { RenameDialog, ScoreDialog } from "./Dialogs";
 import { useNow } from "./hooks";
 import { speechLang, teamName, textIn, useText, type T } from "./i18n";
-import { Brand, Confirm, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
+import { Brand, Confirm, MENU_ICON, MENU_LABEL, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 
 const TEAMS: Team[] = ["A", "B"];
 
@@ -68,31 +68,44 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
   const rows = (
     <>
-      {onBack && running && <MenuItem onSelect={onBack}>{t(PLAY.backToRotation)}</MenuItem>}
-      <MenuItem onSelect={() => setFlipped((f) => !f)}>{t(PLAY.flipCourt)}</MenuItem>
-      <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)} className="justify-between">
-        {t(PLAY.readAloud)}
+      {onBack && running && (
+        <MenuItem onSelect={onBack}>
+          <ArrowLeft className={MENU_ICON} />
+          <span className={MENU_LABEL}>{t(PLAY.backToRotation)}</span>
+        </MenuItem>
+      )}
+      <MenuItem onSelect={() => setFlipped((f) => !f)}>
+        <ArrowsLeftRight className={MENU_ICON} />
+        <span className={MENU_LABEL}>{t(PLAY.flipCourt)}</span>
+      </MenuItem>
+      <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)}>
+        <SpeakerHigh className={MENU_ICON} />
+        <span className={MENU_LABEL}>{t(PLAY.readAloud)}</span>
         <Switch on={voice} />
       </MenuItem>
       {(running || match.final) && (
         <MenuItem opens onSelect={() => setScoring(true)}>
-          {t(match.final ? PLAY.editScore : PLAY.enterScore)}
+          <Keyboard className={MENU_ICON} />
+          <span className={MENU_LABEL}>{t(match.final ? PLAY.editScore : PLAY.enterScore)}</span>
         </MenuItem>
       )}
       {onRename && (
         <MenuItem opens onSelect={() => setRenaming(true)}>
-          {t(PLAY.rename)}
+          <PencilSimple className={MENU_ICON} />
+          <span className={MENU_LABEL}>{t(PLAY.rename)}</span>
         </MenuItem>
       )}
-      <MenuItem href={`${pathFor(lang)}?ch=score`} onSelect={() => track("open_3d", { from: "score", chapter: "score", demo: "" })} className="justify-between">
-        {t(PLAY.lesson)}
-        <Question className="h-4 w-4 shrink-0 text-ink-caption" />
+      <MenuItem href={`${pathFor(lang)}?ch=score`} onSelect={() => track("open_3d", { from: "score", chapter: "score", demo: "" })}>
+        <Question className={MENU_ICON} />
+        <span className={MENU_LABEL}>{t(PLAY.lesson)}</span>
       </MenuItem>
       {running && (
         <>
           <MenuSeparator />
+          {/* The danger row's icon takes the row's red, not the caption grey. */}
           <MenuItem opens onSelect={() => setAsking(true)} className="text-error! hover:text-fault-soft!">
-            {t(PLAY.stopMatch)}
+            <StopCircle className="h-4 w-4 shrink-0" />
+            <span className={MENU_LABEL}>{t(PLAY.stopMatch)}</span>
           </MenuItem>
         </>
       )}
@@ -286,7 +299,7 @@ async function shareMatch(match: Match, game: Game, lang: Lang) {
     ? t(PLAY.shareNote, { n: setup.winAt })
     : t(PLAY.shareNoteLive, { n: setup.winAt, rallies: rallies(match, t), time: elapsed(match.startedAt, match.endedAt ?? match.startedAt) });
   const team = (team: Team) => ({ name: teamName(setup.teamNames[team], team, lang), players: setup.players[team].join("・") });
-  const picture = matchPicture({
+  const picture = await matchPicture({
     date,
     teams: { A: team("A"), B: team("B") },
     score: game.score,

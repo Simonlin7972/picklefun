@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowsClockwise, ChevronRight, DotsThree, Question } from "@/components/ui/icons";
+import { ArrowsClockwise, ChevronRight, ClockCounterClockwise, DeviceMobile, DotsThree, FloppyDisk, Question, SpeakerHigh, Trophy, UsersThree } from "@/components/ui/icons";
 import { BottomBar, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
 import { install, useInstall } from "@/components/usePwa";
@@ -18,7 +18,7 @@ import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, rulesLabel, WIN_AT_OPTI
 import { TEAM_COLOR } from "./CourtMini";
 import { RosterForm } from "./RotationView";
 import type { Level, Mode as RotationMode } from "@/lib/rotation";
-import { Brand, FIELD, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
+import { Brand, FIELD, MENU_ICON, MENU_LABEL, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
 import { teamName, useText } from "./i18n";
 import { useLang } from "../useLang";
 import { COMMON } from "./copy/common";
@@ -93,10 +93,10 @@ export function SetupView({
   onVoice: (on: boolean) => void;
 }) {
   const [form, setForm] = useState(() => formFrom(last));
-  const [mode, setMode] = useState<"single" | "rotation">("single");
+  const [mode, setMode] = useState<"single" | "rotation">("rotation");
   const [page, setPage] = useState<"history" | "friends" | "records" | "backup" | null>(null);
   const open = (next: typeof page) => {
-    if (next === "records" || next === "backup") setNights(loadNights());
+    if (next === "records" || next === "backup" || next === "history") setNights(loadNights());
     setPage(next);
   };
   const [nights, setNights] = useState<Night[]>([]);
@@ -146,25 +146,39 @@ export function SetupView({
               </button>
             )}
           >
-            <MenuItem opens onSelect={() => open("records")}>{t(PAGES.records)}</MenuItem>
-            <MenuItem opens onSelect={() => open("history")} className="justify-between">
-              {t(PAGES.history)}
+            <MenuItem opens="page" onSelect={() => open("records")}>
+              <Trophy className={MENU_ICON} />
+              <span className={MENU_LABEL}>{t(PAGES.records)}</span>
+            </MenuItem>
+            <MenuItem opens="page" onSelect={() => open("history")}>
+              <ClockCounterClockwise className={MENU_ICON} />
+              <span className={MENU_LABEL}>{t(PAGES.history)}</span>
               <span className="text-xs text-ink-caption tabular-nums">{t(byCount(history.length, PAGES.matchesN, PAGES.matchesNOne), { n: history.length })}</span>
             </MenuItem>
-            <MenuItem opens onSelect={() => open("friends")} className="justify-between">
-              {t(PAGES.regulars)}
+            <MenuItem opens="page" onSelect={() => open("friends")}>
+              <UsersThree className={MENU_ICON} />
+              <span className={MENU_LABEL}>{t(PAGES.regulars)}</span>
               <span className="text-xs text-ink-caption tabular-nums">{t(byCount(friends.length, PAGES.peopleN, PAGES.peopleNOne), { n: friends.length })}</span>
             </MenuItem>
-            <MenuItem opens onSelect={() => open("backup")}>{t(PAGES.backup)}</MenuItem>
+            <MenuItem opens="page" onSelect={() => open("backup")}>
+              <FloppyDisk className={MENU_ICON} />
+              <span className={MENU_LABEL}>{t(PAGES.backup)}</span>
+            </MenuItem>
             <MenuSeparator />
-            <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)} className="justify-between">
-              {t(SETUP.voice)}
+            <MenuItem checked={voice} keepOpen onSelect={() => onVoice(!voice)}>
+              <SpeakerHigh className={MENU_ICON} />
+              <span className={MENU_LABEL}>{t(SETUP.voice)}</span>
               <Switch on={voice} />
             </MenuItem>
-            {installable && <MenuItem onSelect={() => void install()}>{t(SETUP.install)}</MenuItem>}
-            <MenuItem href="/?ch=score" onSelect={() => track("open_3d", { from: "score_setup", chapter: "score", demo: "" })} className="justify-between">
-              {t(SETUP.lesson)}
-              <Question className="h-4 w-4 shrink-0 text-ink-caption" />
+            {installable && (
+              <MenuItem onSelect={() => void install()}>
+                <DeviceMobile className={MENU_ICON} />
+                <span className={MENU_LABEL}>{t(SETUP.install)}</span>
+              </MenuItem>
+            )}
+            <MenuItem href="/?ch=score" onSelect={() => track("open_3d", { from: "score_setup", chapter: "score", demo: "" })}>
+              <Question className={MENU_ICON} />
+              <span className={MENU_LABEL}>{t(SETUP.lesson)}</span>
             </MenuItem>
           </Menu>
         </header>
@@ -175,8 +189,8 @@ export function SetupView({
             value={mode}
             onChange={setMode}
             options={[
-              { value: "single", label: t(SETUP.single) },
               { value: "rotation", label: t(SETUP.rotation) },
+              { value: "single", label: t(SETUP.single) },
             ]}
           />
         </div>
@@ -308,8 +322,8 @@ export function SetupView({
         />
       )}
       {page === "friends" && <FriendPicker friends={friends} taken={[]} room={0} manageOnly onAdd={() => {}} onSave={changeFriends} onClose={() => setPage(null)} />}
-      {page === "history" && <HistoryPage history={history} onForget={onForget} onClose={() => setPage(null)} />}
-      {page === "records" && <RecordsPage history={history} nights={nights} onClose={() => setPage(null)} />}
+      {page === "history" && <HistoryPage history={history} nights={nights} onForget={onForget} onClose={() => setPage(null)} />}
+      {page === "records" && <RecordsPage history={history} nights={nights} regulars={friends} onClose={() => setPage(null)} />}
       {page === "backup" && (
         <BackupPage
           records={{ history, friends, nights }}

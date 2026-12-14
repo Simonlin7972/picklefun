@@ -1,4 +1,12 @@
 import type { ComponentProps, FunctionComponent } from "react";
+import { ArrowLeft as ArrowLeftBase } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
+import { ClockCounterClockwise as ClockCounterClockwiseBase } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
+import { DeviceMobile as DeviceMobileBase } from "@phosphor-icons/react/dist/ssr/DeviceMobile";
+import { FloppyDisk as FloppyDiskBase } from "@phosphor-icons/react/dist/ssr/FloppyDisk";
+import { PencilSimple as PencilSimpleBase } from "@phosphor-icons/react/dist/ssr/PencilSimple";
+import { StopCircle as StopCircleBase } from "@phosphor-icons/react/dist/ssr/StopCircle";
+import { Trophy as TrophyBase } from "@phosphor-icons/react/dist/ssr/Trophy";
+import { UsersThree as UsersThreeBase } from "@phosphor-icons/react/dist/ssr/UsersThree";
 import { ArrowCounterClockwise as ArrowCounterClockwiseBase } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
 import { ArrowsClockwise as ArrowsClockwiseBase } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
 import { ArrowsLeftRight as ArrowsLeftRightBase } from "@phosphor-icons/react/dist/ssr/ArrowsLeftRight";
@@ -50,6 +58,14 @@ function duotone(Base: PhosphorIcon, name: string, weight: "duotone" | "regular"
   return Duotone;
 }
 
+export const ArrowLeft = duotone(ArrowLeftBase, "ArrowLeft", "regular");
+export const ClockCounterClockwise = duotone(ClockCounterClockwiseBase, "ClockCounterClockwise");
+export const DeviceMobile = duotone(DeviceMobileBase, "DeviceMobile");
+export const FloppyDisk = duotone(FloppyDiskBase, "FloppyDisk");
+export const PencilSimple = duotone(PencilSimpleBase, "PencilSimple");
+export const StopCircle = duotone(StopCircleBase, "StopCircle");
+export const Trophy = duotone(TrophyBase, "Trophy");
+export const UsersThree = duotone(UsersThreeBase, "UsersThree");
 export const ArrowCounterClockwise = duotone(ArrowCounterClockwiseBase, "ArrowCounterClockwise");
 export const ArrowsClockwise = duotone(ArrowsClockwiseBase, "ArrowsClockwise");
 export const ArrowsLeftRight = duotone(ArrowsLeftRightBase, "ArrowsLeftRight");

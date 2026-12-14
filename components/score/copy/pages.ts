@@ -218,21 +218,23 @@ export const PAGES = {
   // ——— Records (RecordsPage) ———
   records: { zh: "球友戰績", en: "Player records", ja: "メンバー戦績", vi: "Thành tích", es: "Estadísticas", ko: "멤버 전적" },
   recordsHint: {
-    zh: "從這台手機記下的 {n} 場算出來：記了分的比賽，加上輪流打每一場的輸贏。沒填名字的人不算。",
-    en: "Worked out from the {n} matches on this phone: scored matches plus every rotation game's result. Players with no name aren't counted.",
-    ja: "この端末に記録された{n}試合から集計：スコアをつけた試合と、ローテーション各試合の勝敗です。名前のない人は数えません。",
-    vi: "Tính từ {n} trận lưu trên máy này: các trận có ghi điểm, cộng thắng thua của từng trận xoay vòng. Người không có tên không được tính.",
-    es: "Calculado con los {n} partidos de este móvil: los partidos con marcador y el resultado de cada partido de rotación. Quien no tiene nombre no cuenta.",
-    ko: "이 휴대폰에 기록된 {n}경기로 계산해요: 점수를 기록한 경기와 로테이션 각 경기의 승패예요. 이름이 없는 사람은 빼요.",
+    zh: "從這台手機記下的 {n} 場算出來：記了分的比賽，加上輪流打每一場的輸贏。只列出常打的球友。",
+    en: "Worked out from the {n} matches on this phone: scored matches plus every rotation game's result. Only your regulars are listed.",
+    ja: "この端末に記録された{n}試合から集計：スコアをつけた試合と、ローテーション各試合の勝敗です。いつものメンバーだけを表示します。",
+    vi: "Tính từ {n} trận lưu trên máy này: các trận có ghi điểm, cộng thắng thua của từng trận xoay vòng. Chỉ hiện bạn chơi quen.",
+    es: "Calculado con los {n} partidos de este móvil: los partidos con marcador y el resultado de cada partido de rotación. Solo aparecen tus habituales.",
+    ko: "이 휴대폰에 기록된 {n}경기로 계산해요: 점수를 기록한 경기와 로테이션 각 경기의 승패예요. 자주 치는 멤버만 보여 줘요.",
   },
   recordsHintOne: {
-    zh: "從這台手機記下的 {n} 場算出來：記了分的比賽，加上輪流打每一場的輸贏。沒填名字的人不算。",
-    en: "Worked out from the {n} match on this phone: scored matches plus every rotation game's result. Players with no name aren't counted.",
-    ja: "この端末に記録された{n}試合から集計：スコアをつけた試合と、ローテーション各試合の勝敗です。名前のない人は数えません。",
-    vi: "Tính từ {n} trận lưu trên máy này: các trận có ghi điểm, cộng thắng thua của từng trận xoay vòng. Người không có tên không được tính.",
-    es: "Calculado con el único partido de este móvil: los partidos con marcador y el resultado de cada partido de rotación. Quien no tiene nombre no cuenta.",
-    ko: "이 휴대폰에 기록된 {n}경기로 계산해요: 점수를 기록한 경기와 로테이션 각 경기의 승패예요. 이름이 없는 사람은 빼요.",
+    zh: "從這台手機記下的 {n} 場算出來：記了分的比賽，加上輪流打每一場的輸贏。只列出常打的球友。",
+    en: "Worked out from the {n} match on this phone: scored matches plus every rotation game's result. Only your regulars are listed.",
+    ja: "この端末に記録された{n}試合から集計：スコアをつけた試合と、ローテーション各試合の勝敗です。いつものメンバーだけを表示します。",
+    vi: "Tính từ {n} trận lưu trên máy này: các trận có ghi điểm, cộng thắng thua của từng trận xoay vòng. Chỉ hiện bạn chơi quen.",
+    es: "Calculado con el único partido de este móvil: los partidos con marcador y el resultado de cada partido de rotación. Solo aparecen tus habituales.",
+    ko: "이 휴대폰에 기록된 {n}경기로 계산해요: 점수를 기록한 경기와 로테이션 각 경기의 승패예요. 자주 치는 멤버만 보여 줘요.",
   },
+  // Over the players with too few games to be ranked yet.
+  unranked: { zh: "打不到 {n} 場，先不排名", en: "Fewer than {n} games, not ranked yet", ja: "{n}試合未満のため、まだ順位なし", vi: "Chưa đủ {n} trận, chưa xếp hạng", es: "Menos de {n} partidos, aún sin clasificar", ko: "{n}경기 미만이라 아직 순위 없음" },
   recordsHintEmpty: {
     zh: "打完有分出輸贏的比賽、輪流打結束的那晚，都會算進來。",
     en: "Every match with a winner and every finished rotation night counts here.",
@@ -248,6 +250,15 @@ export const PAGES = {
     vi: "Chưa có trận nào có tên và phân thắng thua.",
     es: "Aún no hay partidos con nombres y ganador.",
     ko: "이름이 있고 승패가 난 경기가 아직 없어요.",
+  },
+  // There are games, but nobody in them is on the regulars list.
+  recordsNoRegulars: {
+    zh: "常打的球友裡還沒有人有輸贏紀錄。從 ⋯ 的「常打的球友」加人，他們的戰績就會出現。",
+    en: "None of your regulars has a result yet. Add players under Regulars in ⋯ and their records show up here.",
+    ja: "いつものメンバーにはまだ勝敗の記録がありません。⋯ の「いつものメンバー」で追加すると、ここに戦績が表示されます。",
+    vi: "Chưa bạn chơi quen nào có kết quả. Thêm người ở “Bạn chơi quen” trong ⋯ thì thành tích sẽ hiện ở đây.",
+    es: "Ninguno de tus habituales tiene resultados aún. Añade jugadores en Habituales, dentro de ⋯, y aparecerán aquí.",
+    ko: "자주 치는 멤버 중 아직 승패 기록이 있는 사람이 없어요. ⋯의 ‘자주 치는 멤버’에서 추가하면 여기에 전적이 나와요.",
   },
   everyone: { zh: "每個人", en: "Everyone", ja: "全員", vi: "Mọi người", es: "Todos", ko: "모든 사람" },
   // A narrow column at the end of each player's row: played above, won and lost below.
@@ -267,6 +278,27 @@ export const PAGES = {
   recordsSubtitle: { zh: "{n} 場・{span}", en: "{n} matches · {span}", ja: "{n}試合・{span}", vi: "{n} trận · {span}", es: "{n} partidos · {span}", ko: "{n}경기 · {span}" },
   recordsSubtitleOne: { zh: "{n} 場・{span}", en: "{n} match · {span}", ja: "{n}試合・{span}", vi: "{n} trận · {span}", es: "{n} partido · {span}", ko: "{n}경기 · {span}" },
   // The picture's file name, before .png.
+  // Over each day in 最近的比賽, and the picture of that day's table.
+  dayResults: { zh: "{date} 戰績", en: "Results · {date}", ja: "{date}の戦績", vi: "Thành tích {date}", es: "Resultados · {date}", ko: "{date} 전적" },
+  shareDay: { zh: "分享這天", en: "Share", ja: "シェア", vi: "Chia sẻ", es: "Compartir", ko: "공유" },
+  shareDayOf: { zh: "分享 {date} 的戰績", en: "Share results for {date}", ja: "{date}の戦績をシェア", vi: "Chia sẻ thành tích {date}", es: "Compartir resultados del {date}", ko: "{date} 전적 공유" },
+  // Under a day: rotation games of that day kept only as who won, which still count in its table.
+  winnerOnly: {
+    zh: "另外輪流打記了 {n} 場輸贏",
+    en: "Plus {n} rotation games kept as a winner only",
+    ja: "ほかに交代制で勝敗だけ記録した試合が{n}試合",
+    vi: "Thêm {n} trận xoay vòng chỉ ghi thắng thua",
+    es: "Además, {n} partidos de rotación con solo el ganador",
+    ko: "그 밖에 승패만 기록한 순환 경기 {n}경기",
+  },
+  winnerOnlyOne: {
+    zh: "另外輪流打記了 {n} 場輸贏",
+    en: "Plus {n} rotation game kept as a winner only",
+    ja: "ほかに交代制で勝敗だけ記録した試合が{n}試合",
+    vi: "Thêm {n} trận xoay vòng chỉ ghi thắng thua",
+    es: "Además, {n} partido de rotación con solo el ganador",
+    ko: "그 밖에 승패만 기록한 순환 경기 {n}경기",
+  },
   recordsFile: { zh: "匹克坊戰績", en: "PickleFun-records", ja: "PickleFun戦績", vi: "PickleFun-thanh-tich", es: "PickleFun-estadisticas", ko: "PickleFun-전적" },
   shareRecords: { zh: "分享戰績圖", en: "Share as a picture", ja: "戦績画像をシェア", vi: "Chia sẻ ảnh thành tích", es: "Compartir como imagen", ko: "전적 이미지 공유" },
 } satisfies Record<string, Text>;
