@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { begin, lineup, record, startSession } from "./rotation";
-import { backupText, mergeRecords, nightOf, pairRecords, playerRecords, readBackup, resultsOf, type Night } from "./records";
+import { backupText, mergeRecords, nightOf, renameInRecords, pairRecords, playerRecords, readBackup, resultsOf, type Night } from "./records";
 import { defaultSetup, enterScore, startMatch, type Match } from "./scoreboard";
 
 const T = "2026-12-11T12:00:00.000Z";
@@ -53,5 +53,16 @@ describe("records", () => {
     expect(records.history.map((m) => m.id)).toEqual(["m2", "m1"]);
     expect(records.friends).toEqual([{ name: "Amy", lastAt: "2026-12-20T00:00:00Z", times: 3, level: 3 }]);
     expect(added).toEqual({ matches: 1, friends: 0, nights: 1 });
+  });
+  it("carries a rename into past matches and nights, and lets two people swap names", () => {
+    const m1 = match("m1", T, ["Amy", "Bob"], ["Cat", "Dan"], { A: 11, B: 5 });
+    const m2 = match("m2", T, ["Eve", "Fay"], ["Gus", "Hal"], { A: 11, B: 9 });
+    const night: Night = { id: "n1", startedAt: T, endedAt: T, mode: "mixer", courts: 1, games: [{ id: "g1", A: ["Amy", "Cat"], B: ["Bob", "Dan"], winner: "B" }] };
+    const out = renameInRecords({ history: [m1, m2], nights: [night] }, { Amy: "Bob", Bob: "Amy", constructor: "x" });
+    expect(out.history[0].setup.players).toEqual({ A: ["Bob", "Amy"], B: ["Cat", "Dan"] });
+    expect(out.history[0].final).toEqual({ A: 11, B: 5 });
+    expect(out.history[1]).toBe(m2);
+    expect(out.nights[0].games[0]).toMatchObject({ A: ["Bob", "Cat"], B: ["Amy", "Dan"], winner: "B" });
+    expect(playerRecords(resultsOf(out.history, out.nights)).find((p) => p.name === "Bob")).toMatchObject({ played: 2, won: 1 });
   });
 });

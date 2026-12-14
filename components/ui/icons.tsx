@@ -1,6 +1,7 @@
 import type { ComponentProps, FunctionComponent } from "react";
 import { ArrowCounterClockwise as ArrowCounterClockwiseBase } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
 import { ArrowsClockwise as ArrowsClockwiseBase } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
+import { ArrowsLeftRight as ArrowsLeftRightBase } from "@phosphor-icons/react/dist/ssr/ArrowsLeftRight";
 import { ArrowUpRight as ArrowUpRightBase } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 import { BookOpenText as BookOpenTextBase } from "@phosphor-icons/react/dist/ssr/BookOpenText";
 import { CaretDown as CaretDownBase } from "@phosphor-icons/react/dist/ssr/CaretDown";
@@ -51,6 +52,7 @@ function duotone(Base: PhosphorIcon, name: string, weight: "duotone" | "regular"
 
 export const ArrowCounterClockwise = duotone(ArrowCounterClockwiseBase, "ArrowCounterClockwise");
 export const ArrowsClockwise = duotone(ArrowsClockwiseBase, "ArrowsClockwise");
+export const ArrowsLeftRight = duotone(ArrowsLeftRightBase, "ArrowsLeftRight");
 export const ArrowUpRight = duotone(ArrowUpRightBase, "ArrowUpRight", "regular");
 export const BookOpenText = duotone(BookOpenTextBase, "BookOpenText");
 // Duotone fills in the chevrons and sets the tick, the cross, the dots and the download arrow on a

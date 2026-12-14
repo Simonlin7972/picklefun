@@ -11,7 +11,7 @@ import { FriendPicker } from "./FriendPicker";
 import { HistoryPage } from "./HistoryPage";
 import { RecordsPage } from "./RecordsPage";
 import { BackupPage } from "./BackupPage";
-import { loadNights, saveNights, type Night } from "@/lib/records";
+import { loadNights, renamedTo, renameInRecords, saveNights, type Night, type Renames } from "@/lib/records";
 import { Segmented } from "@/components/ui/primitives";
 import type { Slot, Team } from "@/lib/scoring";
 import { cleanName, DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, rulesLabel, WIN_AT_OPTIONS, type Match, type Setup, type WinAt } from "@/lib/scoreboard";
@@ -102,7 +102,17 @@ export function SetupView({
   const [nights, setNights] = useState<Night[]>([]);
   const [friends, setFriends] = useState(loadFriends);
   const [choosing, setChoosing] = useState(false);
-  const changeFriends = (next: Friend[]) => saveFriends(next) && setFriends(next);
+  /** Saves the regulars; a rename also carries into past matches, nights and the names typed here. */
+  const changeFriends = (next: Friend[], renames: Renames = {}) => {
+    if (!saveFriends(next)) return;
+    setFriends(next);
+    if (!Object.keys(renames).length) return;
+    const moved = renameInRecords({ history, nights: loadNights() }, renames);
+    if (saveNights(moved.nights)) setNights(moved.nights);
+    onHistory(moved.history);
+    const to = (pair: [string, string]) => pair.map((n) => (n.trim() ? renamedTo(renames, n.trim()) : n)) as [string, string];
+    setForm((f) => ({ ...f, players: { A: to(f.players.A), B: to(f.players.B) } }));
+  };
   const installable = useInstall((s) => s.prompt !== null);
   const lang = useLang();
   const t = useText();

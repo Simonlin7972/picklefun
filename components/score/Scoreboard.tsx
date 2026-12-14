@@ -237,6 +237,19 @@ export default function Scoreboard() {
     setView("setup");
   };
 
+  /**
+   * A stopped game dropped as if it never started: not kept in the history, and in a rotation
+   * taken off court without counting, so the same four can be sent on again.
+   */
+  const cancel = () => {
+    if (!match || match.status !== "aborted") return;
+    const rotation = inRotation(match);
+    if (rotation && session && !commitSession(unbegin(session, match.id))) return;
+    if (!commit({ ...saved, current: null })) return;
+    track("score_cancel", { rotation, rallies: bucket(match.rallies.length, [10, 20, 30, 40]) });
+    setView("setup");
+  };
+
   const toggleVoice = (on: boolean) => {
     setVoice(on);
     track("score_voice", { on });
@@ -265,6 +278,7 @@ export default function Scoreboard() {
         onFirstServing={firstServing}
         onRename={inRotation(match) ? undefined : (names) => commit({ ...saved, current: rename(match, names) })}
         onBack={session?.mode === "mixer" && inRotation(match) ? () => setView("setup") : undefined}
+        onCancel={cancel}
       />
     );
   }

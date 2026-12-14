@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowCounterClockwise, Coffee, DotsThree, Export, Question } from "@/components/ui/icons";
+import { ArrowCounterClockwise, ArrowsLeftRight, Coffee, DotsThree, Export, Question } from "@/components/ui/icons";
 import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
-import { glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
+import { GLASS_BUTTON, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { showSponsor, useSponsor } from "@/lib/sponsor";
 import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
@@ -45,11 +45,15 @@ type Props = {
   onRename?: (names: { teamNames: Record<Team, string>; players: Record<Team, [string, string]> }) => void;
   /** Mixer only: back to tonight's courts while this game goes on, to send the next four on. */
   onBack?: () => void;
+  /** Drops a stopped game as if it never started: not kept, and in a rotation not counted. */
+  onCancel: () => void;
 };
 
-export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename, onBack }: Props) {
+export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename, onBack, onCancel }: Props) {
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
+  /** The teams left to right: the cards, the court picture and the buttons below all follow it. */
+  const sides: Team[] = flipped ? ["B", "A"] : TEAMS;
   const [asking, setAsking] = useState(false);
   const running = match.status === "running";
   const now = useNow(running);
@@ -119,7 +123,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         </header>
 
         <div className="mt-3 grid shrink-0 grid-cols-2 gap-2 side:mt-2">
-          {TEAMS.map((team) => {
+          {sides.map((team) => {
             const isServing = running && team === game.serving;
             const won = game.winner === team;
             const lit = isServing || won;
@@ -160,8 +164,18 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             {/* As tall as the picture and no taller; it gives way first when the screen is short. */}
             <div className="relative mt-2 min-h-16 w-full shrink side:hidden" style={{ aspectRatio: COURT_RATIO }}>
               <div className="absolute inset-0 flex items-center justify-center">
-                <CourtMini game={game} setup={setup} leftTeam={flipped ? "B" : "A"} />
+                <CourtMini game={game} setup={setup} leftTeam={sides[0]} />
               </div>
+              {/* On the net, as the players change ends there. */}
+              <button
+                type="button"
+                onClick={() => setFlipped((f) => !f)}
+                aria-label={t(PLAY.flipCourt)}
+                title={t(PLAY.flipCourt)}
+                className={`${GLASS_BUTTON} absolute top-1/2 left-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2`}
+              >
+                <ArrowsLeftRight className="h-5 w-5" />
+              </button>
             </div>
           </>
         ) : (
@@ -179,7 +193,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           // A tall phone's spare height goes here and to the call above, half each.
           <div className="mt-2 flex shrink-0 grow flex-col side:mt-auto side:grow-0">
             <div role="group" aria-label={t(PLAY.whoWon)} className={`grid min-h-28 grow grid-cols-2 gap-2 [@media(height<700px)]:min-h-24 side:h-16! side:min-h-0! side:grow-0`}>
-              {TEAMS.map((team) => (
+              {sides.map((team) => (
                 <button
                   key={team}
                   type="button"
@@ -201,8 +215,11 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
         {/* Under the buttons it corrects, where the thumb already is. Before any rally there is
             nothing to undo, so the same place offers to skip scoring and type the result in. */}
-        {match.status !== "aborted" &&
-          (lastRally ? (
+        {match.status === "aborted" ? (
+          <button type="button" onClick={onCancel} className={`${SECONDARY} mt-2 h-11 shrink-0 text-sm side:mt-1.5 side:h-9`}>
+            {t(PLAY.cancelMatch)}
+          </button>
+        ) : lastRally ? (
             <button type="button" onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
               <ArrowCounterClockwise className="h-5 w-5" />
               {t(game.winner ? PLAY.undoWinner : PLAY.undo, { team: name(lastRally) })}
@@ -211,7 +228,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             <button type="button" onClick={() => setScoring(true)} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 px-4 text-sm side:mt-1.5 side:h-9`}>
               <span className="truncate">{t(match.final ? PLAY.fixScore : PLAY.typeLater)}</span>
             </button>
-          ))}
+          )}
       </div>
 
       <ScoreDialog open={scoring} setup={setup} start={match.final ?? (match.rallies.length ? game.score : null)} onSave={onEnterScore} onClose={() => setScoring(false)} />

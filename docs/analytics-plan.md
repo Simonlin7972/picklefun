@@ -77,6 +77,7 @@
 | 計分器 | `score_start` | `win_at`、`mode`（single／rotation） | ✅ P0 |
 | | `score_finish` | `how`（live／typed）、`win_at`、`mode`、`rallies`、`minutes` | ✅ P0 |
 | | `score_abort` | `rallies` | ✅ P0 |
+| | `score_cancel` | `rotation`, `rallies`（中止後按「取消這場」，不留紀錄） | ✅ P1 |
 | | `rotation_start` | `players`、`win_at` | ✅ P0 |
 | | `score_voice` | `on` | ✅ P0 |
 | | `open_3d`（from=score） | 「看不懂報分」連到 3D | ✅ P0 |

@@ -67,6 +67,26 @@ export function saveNights(nights: Night[]): boolean {
   }
 }
 
+/** Names changed on the regulars list, old name to new. Applied all at once, so two people can swap names. */
+export type Renames = Record<string, string>;
+
+/** A name after the renames: the new one, or the same when nobody renamed it. */
+export const renamedTo = (renames: Renames, name: string) => (Object.hasOwn(renames, name) ? renames[name] : name);
+
+/**
+ * The same past play with people renamed, so a record follows its person to their new name.
+ * Matches and nights keep everything else as they were; those nobody renamed are the same objects.
+ */
+export function renameInRecords({ history, nights }: { history: Match[]; nights: Night[] }, renames: Renames) {
+  const to = (name: string) => renamedTo(renames, name);
+  const pair = (p: [string, string]): [string, string] => [to(p[0]), to(p[1])];
+  const touches = (names: string[]) => names.some((n) => Object.hasOwn(renames, n));
+  return {
+    history: history.map((m) => (touches([...m.setup.players.A, ...m.setup.players.B]) ? { ...m, setup: { ...m.setup, players: { A: pair(m.setup.players.A), B: pair(m.setup.players.B) } } } : m)),
+    nights: nights.map((n) => (n.games.some((g) => touches([...g.A, ...g.B])) ? { ...n, games: n.games.map((g) => ({ ...g, A: pair(g.A), B: pair(g.B) })) } : n)),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The record page
 

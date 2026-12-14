@@ -17,7 +17,10 @@ export const PLAY = {
     es: "Volver a la rotación; este partido sigue",
     ko: "로테이션으로 돌아가기 (이 경기는 계속 기록)",
   },
-  flipCourt: { zh: "翻轉球場圖", en: "Flip the court picture", ja: "コート図を反転", vi: "Lật hình sân", es: "Girar la pista", ko: "코트 그림 뒤집기" },
+  // Swaps the two teams' sides on screen (cards, court picture and the buttons below), as when the players change ends.
+  flipCourt: { zh: "左右交換", en: "Swap sides", ja: "左右を入れ替え", vi: "Đổi bên", es: "Cambiar de lado", ko: "좌우 바꾸기" },
+  // On a game that was stopped: drop it as if it never started, kept nowhere.
+  cancelMatch: { zh: "取消這場", en: "Cancel this game", ja: "この試合を取り消す", vi: "Hủy trận này", es: "Anular este partido", ko: "이 경기 취소" },
   readAloud: { zh: "念出報分", en: "Read the score aloud", ja: "スコアを読み上げる", vi: "Đọc điểm thành tiếng", es: "Cantar el marcador", ko: "점수 읽어 주기" },
   editScore: { zh: "改比分", en: "Edit the score", ja: "スコアを修正", vi: "Sửa tỉ số", es: "Corregir el resultado", ko: "점수 수정" },
   enterScore: { zh: "直接輸入比分", en: "Enter the final score", ja: "スコアを直接入力", vi: "Nhập thẳng tỉ số", es: "Introducir el resultado", ko: "점수 직접 입력" },

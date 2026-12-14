@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { ArrowsClockwise, ChevronRight, Export, X } from "@/components/ui/icons";
 import { track } from "@/lib/analytics";
 import { sharePicture, tablePicture } from "@/lib/shareImage";
-import { loadNights } from "@/lib/records";
+import { loadNights, renamedTo, type Renames } from "@/lib/records";
 import { loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
 import { BottomBar, DialogHeader, Modal, ReorderGrip, Segmented, useReorder } from "@/components/ui/primitives";
 import {
@@ -61,7 +61,8 @@ export function RosterForm({
 }: {
   /** People this phone has played with, kept by the setup page so its ⋯ menu sees the same list. */
   friends: Friend[];
-  onFriends: (next: Friend[]) => void;
+  /** The regulars as saved, and who was renamed (old name to new). */
+  onFriends: (next: Friend[], renames: Renames) => void;
   winAt: WinAt;
   onWinAt: (w: WinAt) => void;
   onStart: (names: string[], how: { mode: Mode; courts: number; levels: Record<string, Level> }) => void;
@@ -165,11 +166,13 @@ export function RosterForm({
             setTyped((t) => [...t.filter((n) => n.trim()), ...picked]);
             setChoosing(false);
           }}
-          onSave={(next) => {
-            onFriends(next);
-            // A level set on the list wins over one tapped on tonight's field for the same person.
-            const level = (name: string) => next.find((f) => f.name === name)?.level;
-            setRated((r) => Object.fromEntries(Object.entries(r).filter(([n]) => level(n) === friends.find((f) => f.name === n)?.level)));
+          onSave={(next, renames) => {
+            onFriends(next, renames);
+            // Tonight's fields follow a rename; a level set on the list wins over one tapped on tonight's field.
+            const to = (name: string) => (name.trim() ? renamedTo(renames, name.trim()) : name);
+            const level = (list: Friend[], name: string) => list.find((f) => f.name === name)?.level;
+            setTyped((list) => list.map(to));
+            setRated((r) => Object.fromEntries(Object.entries(r).filter(([n]) => level(next, to(n)) === level(friends, n)).map(([n, l]) => [to(n), l])));
           }}
           onClose={() => setChoosing(false)}
         />
