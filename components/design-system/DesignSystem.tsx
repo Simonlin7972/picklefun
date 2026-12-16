@@ -1173,6 +1173,30 @@ function ScoreSection() {
           </div>
         </Sub>
       </div>
+      <Sub
+        title="橫向隊伍色大按鈕 SidePads（樣式快照）"
+        src="components/score/PlayView.tsx SidePads"
+        note="只在手機打橫（side:，高度 ≤ 500px）而且比賽進行中出現，取代直向的計分卡、報分、球場和贏球按鈕。整塊隊伍色就是「這隊贏這一球」按鈕（蓋滿的透明 button，上面的字不吃點擊），分數盡量大。隊名在左、球員在右。發球方底部 lime 膠囊寫「發球・哪一區・誰」，不另加外框；接球方底部留空（同高，兩邊分數對齊）。開局前接球方底部放小按鈕「點這裡改先發」，跟大按鈕是兄弟元素，不巢狀。報分膠囊壓在兩塊中縫，每記一球放大一下（call-pop）。底下一排三顆 SECONDARY 等寬、h-14：復原（開局前是直接輸入比分）、左右交換、語音開關（開時 lime）。比完或中止後回到一般版面。"
+      >
+        <div className="relative grid h-56 grid-cols-2 gap-3 rounded-2xl bg-page p-3">
+          {(["A", "B"] as const).map((team) => (
+            <div key={team} className="flex flex-col rounded-3xl p-3 text-ink" style={{ background: TEAM[team].color }}>
+              <div className="flex items-baseline gap-2">
+                <span className="text-lg font-bold">{SETUP.teamNames[team]}</span>
+                <span className="ml-auto text-sm font-medium text-ink/85">{SETUP.players[team].join(" · ")}</span>
+              </div>
+              <div className="flex flex-1 items-center justify-center text-7xl leading-none font-extrabold tabular-nums">{team === "A" ? 4 : 2}</div>
+              <div className="flex h-9 items-center justify-center">
+                {team === "A" && <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent">發球・右區・{SETUP.players.A[0]}</span>}
+              </div>
+            </div>
+          ))}
+          <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-baseline gap-2 rounded-full bg-page px-5 py-2 text-4xl leading-none font-extrabold tabular-nums ring-4 ring-page">
+            4<span className="text-2xl text-ink-hint">–</span>2<span className="text-2xl text-ink-hint">–</span>
+            <span className="text-accent">1</span>
+          </div>
+        </div>
+      </Sub>
       <Sub title="ScoreBanner（樣式快照）" src="components/ui/ScoreBanner.tsx" note="課程計分章收起 panel 時，浮在球場下方。">
         <div className={`flex justify-center rounded-2xl py-8 ${COURT_BACKDROP}`}>
           <div className="flex items-start gap-3 rounded-3xl bg-glass px-5 pt-4 pb-3 ring-1 ring-hairline backdrop-blur-md md:gap-4 md:px-7 md:pt-5 md:pb-4">

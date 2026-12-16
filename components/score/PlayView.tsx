@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, StopCircle } from "@/components/ui/icons";
+import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, SpeakerSlash, StopCircle } from "@/components/ui/icons";
 import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
 import { GLASS_BUTTON, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { showSponsor, useSponsor } from "@/lib/sponsor";
-import { callOf, otherTeam, type Game, type Team } from "@/lib/scoring";
-import { elapsed, type Match } from "@/lib/scoreboard";
+import { callOf, otherTeam, serverOnRight, type Game, type Team } from "@/lib/scoring";
+import { elapsed, type Match, type Setup } from "@/lib/scoreboard";
 import { pathFor, type Lang } from "@/lib/i18n";
 import { useLang } from "../useLang";
 import { COMMON } from "./copy/common";
@@ -114,7 +114,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
   return (
     <div className={`h-dvh select-none ${PAGE}`}>
-      <div className="mx-auto flex h-full w-full max-w-lg flex-col px-edge pt-edge pb-edge side:max-w-3xl">
+      <div className="mx-auto flex h-full w-full max-w-lg flex-col px-edge pt-edge pb-edge side:max-w-5xl">
         <header className="relative flex shrink-0 items-center gap-2">
           <Brand />
           <span className="absolute left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-caption">
@@ -135,7 +135,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           </Menu>
         </header>
 
-        <div className="mt-3 grid shrink-0 grid-cols-2 gap-2 side:mt-2">
+        <div className={`mt-3 grid shrink-0 grid-cols-2 gap-2 side:mt-2 ${running ? "side:hidden" : ""}`}>
           {sides.map((team) => {
             const isServing = running && team === game.serving;
             const won = game.winner === team;
@@ -171,6 +171,25 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           })}
         </div>
 
+        {/* A phone on its side while the game goes on: the pads below stand in for the cards, the
+            call, the court and the buttons. */}
+        {running && (
+          <SidePads
+            game={game}
+            setup={setup}
+            sides={sides}
+            rallies={match.rallies.length}
+            canSwitch={canSwitch}
+            name={name}
+            voice={voice}
+            onRally={onRally}
+            onFirstServing={onFirstServing}
+            onUndo={lastRally ? onUndo : () => setScoring(true)}
+            onFlip={() => setFlipped((f) => !f)}
+            onVoice={onVoice}
+          />
+        )}
+
         {running ? (
           <>
             <ScoreCall game={game} lang={lang} />
@@ -204,7 +223,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
 
         {running ? (
           // A tall phone's spare height goes here and to the call above, half each.
-          <div className="mt-2 flex shrink-0 grow flex-col side:mt-auto side:grow-0">
+          <div className="mt-2 flex shrink-0 grow flex-col side:mt-auto side:hidden side:grow-0">
             <div role="group" aria-label={t(PLAY.whoWon)} className={`grid min-h-28 grow grid-cols-2 gap-2 [@media(height<700px)]:min-h-24 side:h-16! side:min-h-0! side:grow-0`}>
               {sides.map((team) => (
                 <button
@@ -233,12 +252,12 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             {t(PLAY.cancelMatch)}
           </button>
         ) : lastRally ? (
-            <button type="button" onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9`}>
+            <button type="button" onClick={onUndo} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 text-sm side:mt-1.5 side:h-9 ${running ? "side:hidden" : ""}`}>
               <ArrowCounterClockwise className="h-5 w-5" />
               {t(game.winner ? PLAY.undoWinner : PLAY.undo, { team: name(lastRally) })}
             </button>
           ) : (
-            <button type="button" onClick={() => setScoring(true)} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 px-4 text-sm side:mt-1.5 side:h-9`}>
+            <button type="button" onClick={() => setScoring(true)} className={`${SECONDARY} mt-2 flex h-11 shrink-0 items-center justify-center gap-2 px-4 text-sm side:mt-1.5 side:h-9 ${running ? "side:hidden" : ""}`}>
               <span className="truncate">{t(match.final ? PLAY.fixScore : PLAY.typeLater)}</span>
             </button>
           )}
@@ -256,6 +275,121 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   );
 }
 
+/**
+ * A phone on its side, while the game goes on: each team's pad in its own colour is the button
+ * for "they won the rally", its score as large as the height allows; the call sits on the seam
+ * between them; undo, swap sides and the voice run along the foot. The serving pad says who
+ * serves from which side. Before the first rally the receiving pad carries a small button to
+ * serve first instead.
+ */
+function SidePads({
+  game,
+  setup,
+  sides,
+  rallies,
+  canSwitch,
+  name,
+  voice,
+  onRally,
+  onFirstServing,
+  onUndo,
+  onFlip,
+  onVoice,
+}: {
+  game: Game;
+  setup: Setup;
+  sides: Team[];
+  /** How many rallies so far: the call pops each time one is added or taken back. */
+  rallies: number;
+  canSwitch: boolean;
+  name: (team: Team) => string;
+  voice: boolean;
+  onRally: (team: Team) => void;
+  onFirstServing: (team: Team) => void;
+  /** Takes back the last rally, or before the first one opens the score to type in. */
+  onUndo: () => void;
+  onFlip: () => void;
+  onVoice: (on: boolean) => void;
+}) {
+  const t = useText();
+  const lang = useLang();
+  const call = callOf(game);
+  const server = setup.players[game.serving][game.server];
+  const side = t(serverOnRight(game) ? PLAY.rightCourt : PLAY.leftCourt);
+  const BAR = `${SECONDARY} flex h-14 min-w-0 items-center justify-center gap-2 px-2 text-sm`;
+  return (
+    <div className="mt-2 hidden min-h-0 flex-1 flex-col side:flex">
+      <div className="relative grid min-h-0 flex-1 grid-cols-2 gap-3">
+        {sides.map((team) => {
+          const serving = team === game.serving;
+          return (
+            <div
+              key={team}
+              className="relative flex min-w-0 flex-col rounded-3xl p-3 text-ink transition has-[>button:active]:scale-[0.98] has-[>button:active]:brightness-110"
+              style={{ background: TEAM_COLOR[team] }}
+            >
+              {/* The whole pad is the button; what is drawn on it lets taps through. */}
+              <button type="button" onClick={() => onRally(team)} aria-label={t(PLAY.padLabel, { team: name(team), n: game.score[team] })} className="absolute inset-0 rounded-[inherit]" />
+              <div className="pointer-events-none relative flex min-w-0 items-baseline gap-2">
+                <span className="shrink-0 text-lg font-bold">{name(team)}</span>
+                <span className="ml-auto truncate text-sm font-medium text-ink/85">{setup.players[team].join(" · ")}</span>
+              </div>
+              <div aria-hidden className="pointer-events-none relative flex min-h-0 flex-1 items-center justify-center text-[min(40vh,9rem)] leading-none font-extrabold tabular-nums">
+                {game.score[team]}
+              </div>
+              {/* Kept as tall as the pill, so both scores sit at the same height. */}
+              <div className="relative flex h-9 items-center justify-center">
+                {serving ? (
+                  <span className="pointer-events-none truncate rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent">
+                    {t(PLAY.servesFrom, { side, player: server })}
+                  </span>
+                ) : canSwitch ? (
+                  <button
+                    type="button"
+                    onClick={() => onFirstServing(team)}
+                    aria-label={t(PLAY.serveFirstLabel, { team: name(team) })}
+                    className="h-9 truncate rounded-full bg-black/25 px-3 text-sm font-semibold ring-1 ring-white/40 transition hover:bg-black/35 active:scale-95"
+                  >
+                    {t(PLAY.serveFirst)}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+        {/* The call, on the seam between the pads; it pops when a rally changes it. */}
+        <div
+          key={rallies}
+          aria-live="polite"
+          aria-label={t(PLAY.callLabel, { call: joinCall(call, lang) })}
+          className="pointer-events-none absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-baseline gap-2 rounded-full bg-page px-5 py-2 text-4xl leading-none font-extrabold tabular-nums ring-4 ring-page motion-safe:animate-[call-pop_300ms_ease-out]"
+        >
+          {call.map((n, i) => (
+            <span key={i} aria-hidden className="flex items-baseline gap-2">
+              {i > 0 && <span className="text-2xl text-ink-hint">–</span>}
+              <span className={i === 2 ? "text-accent" : undefined}>{n}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="mt-2 grid shrink-0 grid-cols-3 gap-2">
+        <button type="button" onClick={onUndo} className={BAR}>
+          {rallies ? <ArrowCounterClockwise className="h-5 w-5 shrink-0" /> : <Keyboard className="h-5 w-5 shrink-0" />}
+          <span className="truncate">{t(rallies ? PLAY.undoShort : PLAY.enterScore)}</span>
+        </button>
+        <button type="button" onClick={onFlip} className={BAR}>
+          <ArrowsLeftRight className="h-5 w-5 shrink-0" />
+          <span className="truncate">{t(PLAY.flipCourt)}</span>
+        </button>
+        <button type="button" aria-pressed={voice} onClick={() => onVoice(!voice)} className={`${BAR} ${voice ? "text-accent!" : ""}`}>
+          {voice ? <SpeakerHigh className="h-5 w-5 shrink-0" /> : <SpeakerSlash className="h-5 w-5 shrink-0" />}
+          <span className="truncate">{t(voice ? PLAY.voiceOn : PLAY.voiceOff)}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** The call before the serve, laid out as the 3D lessons show it: each number with what it means. */
 function ScoreCall({ game, lang }: { game: Game; lang: Lang }) {
   const t = textIn(lang);
@@ -266,7 +400,7 @@ function ScoreCall({ game, lang }: { game: Game; lang: Lang }) {
     { text: t(PLAY.serverNumber) },
   ];
   return (
-    <div className={`${PANEL} mt-3 flex shrink-0 grow flex-col px-3 pt-2 pb-2.5 side:grow-0 [@media(height<700px)]:mt-2 [@media(height<700px)]:pt-1.5 side:mt-1.5! side:pt-1! side:pb-1.5`} aria-live="polite" aria-label={t(PLAY.callLabel, { call: joinCall(call, lang) })}>
+    <div className={`${PANEL} mt-3 flex shrink-0 grow flex-col px-3 pt-2 pb-2.5 side:hidden side:grow-0 [@media(height<700px)]:mt-2 [@media(height<700px)]:pt-1.5 side:mt-1.5! side:pt-1! side:pb-1.5`} aria-live="polite" aria-label={t(PLAY.callLabel, { call: joinCall(call, lang) })}>
       <p className={`text-xs font-medium text-ink-caption [@media(height<700px)]:sr-only`}>{t(PLAY.callTitle)}</p>
       <div className="my-auto flex items-start justify-center gap-2" aria-hidden>
         {call.map((n, i) => {

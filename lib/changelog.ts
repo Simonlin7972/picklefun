@@ -27,6 +27,19 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-17",
+    items: [
+      {
+        zh: "手機打橫計分時，畫面變成兩大塊隊伍色，點哪一塊就記那一隊贏這一球，分數放到最大；報分 0-0-2 在正中間，底下一排是復原、左右交換和語音開關。",
+        en: "Turn your phone sideways while scoring and the screen becomes two big team-colored pads: tap one to give that team the rally, with the scores as large as they go; the call, like 0-0-2, sits in the middle, and undo, swap sides and voice run along the bottom.",
+        ja: "スコア中にスマホを横にすると、画面がチームカラーの大きな2枚に。タップしたほうのチームがそのラリーを取り、点数は最大サイズで表示。0-0-2のようなコールは真ん中に、下には取り消し・左右入れ替え・読み上げのボタンが並びます。",
+        vi: "Xoay ngang điện thoại khi tính điểm, màn hình thành hai ô lớn theo màu đội: chạm ô nào thì đội đó thắng pha bóng, điểm số hiện to hết cỡ; lời báo điểm như 0-0-2 nằm giữa, bên dưới là hoàn tác, đổi bên và bật tắt đọc điểm.",
+        es: "Gira el móvil mientras llevas el marcador y la pantalla se vuelve dos grandes paneles del color de cada equipo: toca uno para darle el punto a ese equipo, con los marcadores lo más grandes posible; el canto, como 0-0-2, queda en el centro, y abajo están deshacer, cambiar de lado y la voz.",
+        ko: "점수를 기록하다 폰을 가로로 돌리면 화면이 팀 색 큰 두 칸으로 바뀌어요. 누른 쪽 팀이 그 랠리를 가져가고, 점수는 최대한 크게 보여요. 0-0-2 같은 콜은 가운데에, 아래에는 되돌리기·좌우 바꾸기·음성 버튼이 있어요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-15",
     items: [
       {

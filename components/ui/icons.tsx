@@ -38,6 +38,7 @@ import { SkipBack as SkipBackBase } from "@phosphor-icons/react/dist/ssr/SkipBac
 import { SkipForward as SkipForwardBase } from "@phosphor-icons/react/dist/ssr/SkipForward";
 import { Ruler as RulerBase } from "@phosphor-icons/react/dist/ssr/Ruler";
 import { SpeakerHigh as SpeakerHighBase } from "@phosphor-icons/react/dist/ssr/SpeakerHigh";
+import { SpeakerSlash as SpeakerSlashBase } from "@phosphor-icons/react/dist/ssr/SpeakerSlash";
 import { Sparkle as SparkleBase } from "@phosphor-icons/react/dist/ssr/Sparkle";
 import { Star as StarBase } from "@phosphor-icons/react/dist/ssr/Star";
 import { Translate as TranslateBase } from "@phosphor-icons/react/dist/ssr/Translate";
@@ -99,6 +100,7 @@ export const Ruler = duotone(RulerBase, "Ruler");
 export const SkipBack = duotone(SkipBackBase, "SkipBack");
 export const SkipForward = duotone(SkipForwardBase, "SkipForward");
 export const SpeakerHigh = duotone(SpeakerHighBase, "SpeakerHigh");
+export const SpeakerSlash = duotone(SpeakerSlashBase, "SpeakerSlash");
 export const Sparkle = duotone(SparkleBase, "Sparkle");
 /** A level's star: pass weight="fill" for one earned. */
 export const Star = duotone(StarBase, "Star");

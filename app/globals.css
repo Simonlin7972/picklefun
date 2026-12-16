@@ -215,6 +215,11 @@ dialog:focus-visible {
   .loader-ball, .loader-shadow { animation: none; }
 }
 
+/* The scoreboard's call on a phone on its side swells for a moment when a rally changes it. */
+@keyframes call-pop {
+  40% { scale: 1.12; }
+}
+
 /* A popup rises into place while the page behind it dims. */
 @keyframes dialog-in {
   from { opacity: 0; transform: translateY(16px) scale(0.98); }

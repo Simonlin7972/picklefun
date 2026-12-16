@@ -21,6 +21,15 @@ export const PLAY = {
   flipCourt: { zh: "左右交換", en: "Swap sides", ja: "左右を入れ替え", vi: "Đổi bên", es: "Cambiar de lado", ko: "좌우 바꾸기" },
   // On a game that was stopped: drop it as if it never started, kept nowhere.
   cancelMatch: { zh: "取消這場", en: "Cancel this game", ja: "この試合を取り消す", vi: "Hủy trận này", es: "Anular este partido", ko: "이 경기 취소" },
+  // A phone on its side: the bar under the two team pads, and what the serving pad says at its foot.
+  undoShort: { zh: "復原", en: "Undo", ja: "取り消し", vi: "Hoàn tác", es: "Deshacer", ko: "되돌리기" },
+  voiceOn: { zh: "語音開", en: "Voice on", ja: "読み上げ オン", vi: "Đọc điểm: bật", es: "Voz: sí", ko: "음성 켬" },
+  voiceOff: { zh: "語音關", en: "Voice off", ja: "読み上げ オフ", vi: "Đọc điểm: tắt", es: "Voz: no", ko: "음성 끔" },
+  rightCourt: { zh: "右區", en: "right", ja: "右", vi: "phải", es: "derecha", ko: "오른쪽" },
+  leftCourt: { zh: "左區", en: "left", ja: "左", vi: "trái", es: "izquierda", ko: "왼쪽" },
+  // The serving pad's foot: who serves, and from which side of the court.
+  servesFrom: { zh: "發球・{side}・{player}", en: "Serving · {side} · {player}", ja: "サーブ・{side}・{player}", vi: "Giao · {side} · {player}", es: "Saca · {side} · {player}", ko: "서브 · {side} · {player}" },
+  padLabel: { zh: "{team}贏這一球，目前 {n} 分", en: "{team} won the rally, {n} points now", ja: "{team}がラリーを取った（現在{n}点）", vi: "{team} thắng pha bóng, đang {n} điểm", es: "{team} ganó el rally, lleva {n}", ko: "{team} 랠리 승리, 현재 {n}점" },
   readAloud: { zh: "念出報分", en: "Read the score aloud", ja: "スコアを読み上げる", vi: "Đọc điểm thành tiếng", es: "Cantar el marcador", ko: "점수 읽어 주기" },
   editScore: { zh: "改比分", en: "Edit the score", ja: "スコアを修正", vi: "Sửa tỉ số", es: "Corregir el resultado", ko: "점수 수정" },
   enterScore: { zh: "直接輸入比分", en: "Enter the final score", ja: "スコアを直接入力", vi: "Nhập thẳng tỉ số", es: "Introducir el resultado", ko: "점수 직접 입력" },
