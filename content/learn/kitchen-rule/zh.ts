@@ -65,7 +65,7 @@ export const KITCHEN_RULE_ZH: ArticleText = {
 
 ### 前兩拍本來就不能截擊
 
-截擊除了位置，還有時間上的限制，一分球的前兩拍一定要等球落地，所以發球和接發球都不可能截擊，這部分可以看[雙彈跳規則](/learn/two-bounce-rule)。
+截擊除了位置，還有時間上的限制，發球之後，接發球和第三拍都一定要等球落地才能打，所以這兩拍都不可能截擊，這部分可以看[雙彈跳規則](/learn/two-bounce-rule)。
 
 <Open3D demo="momentum" clip="kitchen-momentum" title="換你看看腳有沒有踩線" text="在 3D 球場暫停在截擊的那一刻，從側面看清楚腳有沒有碰到廚房線。" />
 `,

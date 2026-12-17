@@ -18,10 +18,12 @@ describe("articles", () => {
 
   it("gives Simplified Chinese wherever there is Traditional, and no language that is not written", () => {
     const bounce = ARTICLES.find((a) => a.slug === "two-bounce-rule")!;
-    expect(articleLangs(bounce)).toEqual(["zh", "zh-Hans"]);
-    expect(articlesIn("en")).toEqual([]);
+    expect(articleLangs(bounce)).toEqual(["zh", "zh-Hans", "en"]);
+    expect(articlesIn("en")).toHaveLength(6);
+    expect(articlesIn("ja")).toEqual([]);
     expect(articleFor("bounce", "zh-Hans")?.slug).toBe("two-bounce-rule");
-    expect(articleFor("bounce", "en")).toBeUndefined();
+    expect(articleFor("bounce", "en")?.slug).toBe("two-bounce-rule");
+    expect(articleFor("bounce", "ja")).toBeUndefined();
     expect(articleFor("lines", "zh")?.slug).toBe("faults");
   });
 

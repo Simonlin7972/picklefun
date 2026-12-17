@@ -15,7 +15,7 @@ export const ARTICLES: ArticleMeta[] = [
     published: "2026-12-10",
     updated: "2026-12-10",
     rules: "USA Pickleball 2026",
-    written: ["zh"],
+    written: ["zh", "en"],
   },
   {
     slug: "scoring",
@@ -26,7 +26,7 @@ export const ARTICLES: ArticleMeta[] = [
     published: "2026-12-10",
     updated: "2026-12-10",
     rules: "USA Pickleball 2026",
-    written: ["zh"],
+    written: ["zh", "en"],
   },
   {
     slug: "kitchen-rule",
@@ -38,7 +38,7 @@ export const ARTICLES: ArticleMeta[] = [
     published: "2026-12-10",
     updated: "2026-12-10",
     rules: "USA Pickleball 2026",
-    written: ["zh"],
+    written: ["zh", "en"],
   },
   {
     slug: "two-bounce-rule",
@@ -50,7 +50,7 @@ export const ARTICLES: ArticleMeta[] = [
     published: "2026-12-10",
     updated: "2026-12-10",
     rules: "USA Pickleball 2026",
-    written: ["zh"],
+    written: ["zh", "en"],
   },
   {
     slug: "serve-rules",
@@ -62,7 +62,7 @@ export const ARTICLES: ArticleMeta[] = [
     published: "2026-12-10",
     updated: "2026-12-10",
     rules: "USA Pickleball 2026",
-    written: ["zh"],
+    written: ["zh", "en"],
   },
   {
     slug: "faults",
@@ -75,6 +75,6 @@ export const ARTICLES: ArticleMeta[] = [
     published: "2026-12-10",
     updated: "2026-12-10",
     rules: "USA Pickleball 2026",
-    written: ["zh"],
+    written: ["zh", "en"],
   },
 ];

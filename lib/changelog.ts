@@ -27,6 +27,27 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-18",
+    items: [
+      {
+        zh: "規則文章有英文版了：規則入門、計分、廚房區、雙彈跳、發球、犯規 6 篇，每篇都有 3D 動畫，可以直接傳給說英文的球友。",
+        en: "The rules articles are now in English: the basics, scoring, the kitchen, the two-bounce rule, the serve and faults, each with 3D animations. Open them from Learn pickleball.",
+        ja: "ルール記事に英語版ができました。ルールの基本、スコア、キッチン、ツーバウンドルール、サーブ、フォルトの6本で、どれも3Dアニメーション付き。英語を話す仲間にそのまま送れます。",
+        vi: "Các bài viết về luật giờ đã có bản tiếng Anh: luật cơ bản, tính điểm, vùng bếp, luật hai lần nảy, giao bóng và lỗi, bài nào cũng có hoạt hình 3D. Gửi ngay cho bạn chơi nói tiếng Anh.",
+        es: "Los artículos de reglas ya están en inglés: lo básico, la puntuación, la cocina, la regla del doble bote, el saque y las faltas, cada uno con animaciones en 3D. Compártelos con quien juegue en inglés.",
+        ko: "규칙 글에 영어판이 생겼어요. 기본 규칙, 점수, 키친, 투 바운스 룰, 서브, 폴트 6편 모두 3D 애니메이션이 있어서 영어 쓰는 친구에게 바로 보낼 수 있어요.",
+      },
+      {
+        zh: "首頁在搜尋結果裡的標題改成「匹克球規則 3D 互動教學」，各語言都一樣，搜尋規則時比較容易找到匹克坊。",
+        en: "The home page now shows up in search results as \"Pickleball Rules in 3D, Made Easy\", in every language, so PickleFun is easier to find when you search for the rules.",
+        ja: "検索結果に出るトップページのタイトルを「ピックルボールのルールを3Dでわかりやすく」にしました（各言語とも）。ルールを検索したときに見つけやすくなります。",
+        vi: "Trang chủ giờ hiện trong kết quả tìm kiếm với tiêu đề \"Luật pickleball dễ hiểu trên sân 3D\", ở mọi ngôn ngữ, để bạn dễ tìm thấy PickleFun khi tra luật.",
+        es: "La página de inicio aparece ahora en los buscadores como \"Reglas del pickleball en 3D, fáciles de entender\", en todos los idiomas, para que encuentres PickleFun al buscar las reglas.",
+        ko: "검색 결과에 나오는 홈 화면 제목을 '피클볼 규칙을 3D로 쉽게'로 바꿨어요(모든 언어). 규칙을 검색할 때 PickleFun을 찾기 쉬워져요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-17",
     items: [
       {
