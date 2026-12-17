@@ -400,9 +400,4 @@ export class Match extends Drills {
 
 }
 
-/** Whether the next rally can win the game: the serving side is a point from winning it. */
-export function gamePoint(g: Game): boolean {
-  if (g.winner) return false;
-  const us = g.score[g.serving] + 1;
-  return us >= g.winAt && us - g.score[g.serving === "A" ? "B" : "A"] >= 2;
-}
+export { gamePoint } from "../scoring";

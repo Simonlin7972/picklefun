@@ -29,6 +29,10 @@ export const PLAY = {
   leftCourt: { zh: "左區", en: "left", ja: "左", vi: "trái", es: "izquierda", ko: "왼쪽" },
   // The serving pad's foot: who serves, and from which side of the court.
   servesFrom: { zh: "發球・{side}・{player}", en: "Serving · {side} · {player}", ja: "サーブ・{side}・{player}", vi: "Giao · {side} · {player}", es: "Saca · {side} · {player}", ko: "서브 · {side} · {player}" },
+  // Shown for a moment in the call when a rally hands the serve to the other team.
+  sideOut: { zh: "換邊發球", en: "Side out", ja: "サイドアウト", vi: "Đổi giao bóng", es: "Cambio de saque", ko: "사이드 아웃" },
+  // On the serving pad when its next rally can win the game.
+  gamePoint: { zh: "賽末點", en: "Game point", ja: "ゲームポイント", vi: "Điểm kết thúc", es: "Bola de partido", ko: "게임 포인트" },
   padLabel: { zh: "{team}贏這一球，目前 {n} 分", en: "{team} won the rally, {n} points now", ja: "{team}がラリーを取った（現在{n}点）", vi: "{team} thắng pha bóng, đang {n} điểm", es: "{team} ganó el rally, lleva {n}", ko: "{team} 랠리 승리, 현재 {n}점" },
   readAloud: { zh: "念出報分", en: "Read the score aloud", ja: "スコアを読み上げる", vi: "Đọc điểm thành tiếng", es: "Cantar el marcador", ko: "점수 읽어 주기" },
   editScore: { zh: "改比分", en: "Edit the score", ja: "スコアを修正", vi: "Sửa tỉ số", es: "Corregir el resultado", ko: "점수 수정" },
@@ -57,7 +61,6 @@ export const PLAY = {
   },
 
   // The two score cards.
-  won: { zh: "獲勝", en: "Won", ja: "勝利", vi: "Thắng", es: "Gana", ko: "승리" },
   serving: { zh: "發球", en: "Serving", ja: "サーブ", vi: "Giao", es: "Saca", ko: "서브" },
   // Short, on a chip beside the team's name; the card's label says it in full.
   serveFirst: { zh: "點這裡改先發", en: "Serve first", ja: "先にサーブ", vi: "Giao trước", es: "Sacar primero", ko: "먼저 서브" },
@@ -96,7 +99,6 @@ export const PLAY = {
   typedIn: { zh: "打完後輸入的比分", en: "Score entered after the game", ja: "試合後に入力したスコア", vi: "Tỉ số nhập sau trận", es: "Resultado introducido al final", ko: "경기 후 입력한 점수" },
   // {rallies} is RALLIES or ONE_RALLY below.
   howLong: { zh: "{rallies}・經過 {time}（含中斷）", en: "{rallies} · {time} (breaks included)", ja: "{rallies}・{time}（中断を含む）", vi: "{rallies} · {time} (tính cả lúc nghỉ)", es: "{rallies} · {time} (con pausas)", ko: "{rallies} · {time} (중단 포함)" },
-  savedHere: { zh: "已存在這台手機", en: "Saved on this phone", ja: "この端末に保存済み", vi: "Đã lưu trên máy này", es: "Guardado en este móvil", ko: "이 휴대폰에 저장됨" },
   share: { zh: "分享比分", en: "Share the score", ja: "スコアをシェア", vi: "Chia sẻ tỉ số", es: "Compartir resultado", ko: "점수 공유" },
   coffee: { zh: "請我喝咖啡", en: "Buy me a coffee", ja: "コーヒーをおごる", vi: "Mời cà phê", es: "Invítame a un café", ko: "커피 한 잔 후원하기" },
 

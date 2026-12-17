@@ -37,6 +37,22 @@ export const CHANGELOG: ChangelogDay[] = [
         es: "Gira el móvil mientras llevas el marcador y la pantalla se vuelve dos grandes paneles del color de cada equipo: toca uno para darle el punto a ese equipo, con los marcadores lo más grandes posible; el canto, como 0-0-2, queda en el centro, y abajo están deshacer, cambiar de lado y la voz.",
         ko: "점수를 기록하다 폰을 가로로 돌리면 화면이 팀 색 큰 두 칸으로 바뀌어요. 누른 쪽 팀이 그 랠리를 가져가고, 점수는 최대한 크게 보여요. 0-0-2 같은 콜은 가운데에, 아래에는 되돌리기·좌우 바꾸기·음성 버튼이 있어요.",
       },
+      {
+        zh: "打橫計分更有感：中間報分的數字會像數位時鐘一樣捲到新的分數；換發球時先跳出「換邊發球」約 1 秒；發球方到了賽末點，隊名旁會出現「賽末點」；左右交換時，兩塊隊伍色會滑到對方的位置。",
+        en: "Sideways scoring feels livelier: the numbers in the middle roll to the new score like a digital clock, a side out flashes \"Side out\" for about a second, the serving team gets a \"Game point\" badge when one more rally wins it, and swapping sides slides the two team pads past each other.",
+        ja: "横向きのスコアがもっと分かりやすく。真ん中のコールの数字はデジタル時計のように新しい点数へ切り替わり、サイドアウトでは「サイドアウト」が約1秒表示されます。サーブ側がゲームポイントになるとチーム名の横に「ゲームポイント」、左右入れ替えでは2枚のチームカラーがすべるように入れ替わります。",
+        vi: "Tính điểm khi xoay ngang sinh động hơn: số ở giữa cuộn sang điểm mới như đồng hồ số, khi đổi giao bóng sẽ hiện \"Đổi giao bóng\" khoảng một giây, đội giao bóng có nhãn \"Điểm kết thúc\" khi chỉ còn một pha là thắng, và khi đổi bên hai ô màu đội trượt sang chỗ của nhau.",
+        es: "El marcador en horizontal tiene más vida: los números del centro ruedan hasta el nuevo resultado como un reloj digital, un cambio de saque muestra \"Cambio de saque\" durante un segundo, el equipo que saca recibe la etiqueta \"Bola de partido\" cuando un punto más le da la victoria, y al cambiar de lado los dos paneles se deslizan uno sobre otro.",
+        ko: "가로 점수판이 더 생생해졌어요. 가운데 콜 숫자가 디지털 시계처럼 새 점수로 넘어가고, 사이드 아웃 때는 '사이드 아웃'이 1초쯤 떠요. 서브 팀이 한 점만 더 내면 이기는 순간엔 팀 이름 옆에 '게임 포인트'가 붙고, 좌우를 바꾸면 두 팀 색 칸이 서로 자리로 미끄러져요.",
+      },
+      {
+        zh: "比賽結束的畫面更乾淨：上方兩張隊伍分數卡和「已存在這台手機」標籤拿掉了，只留比分和按鈕；計分器上方「打 11 分・經過時間」也放大了一點。",
+        en: "The end-of-match screen is cleaner: the two team score cards and the \"Saved on this phone\" tag are gone, leaving the result and its buttons; the \"To 11 · Time\" line at the top of the scoreboard is a little bigger too.",
+        ja: "試合終了画面がすっきり。上の2枚のチーム点数カードと「この端末に保存済み」のラベルをなくし、結果とボタンだけにしました。スコアボード上部の「11点マッチ・経過」も少し大きくなっています。",
+        vi: "Màn hình hết trận gọn hơn: bỏ hai thẻ điểm của đội và nhãn \"Đã lưu trên máy này\", chỉ giữ kết quả và các nút; dòng \"11 điểm · Thời gian\" ở đầu bảng điểm cũng to hơn một chút.",
+        es: "La pantalla de fin de partido queda más limpia: desaparecen las dos tarjetas de puntos de los equipos y la etiqueta \"Guardado en este móvil\", y solo queda el resultado con sus botones; la línea \"A 11 · Tiempo\" de arriba del marcador también es un poco más grande.",
+        ko: "경기 종료 화면이 깔끔해졌어요. 위쪽 팀 점수 카드 두 장과 '이 휴대폰에 저장됨' 표시를 없애고 결과와 버튼만 남겼어요. 점수판 위쪽의 '11점 경기 · 경과'도 조금 커졌어요.",
+      },
     ],
   },
   {

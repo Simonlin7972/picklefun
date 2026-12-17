@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, SpeakerSlash, StopCircle } from "@/components/ui/icons";
 import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
 import { GLASS_BUTTON, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { showSponsor, useSponsor } from "@/lib/sponsor";
-import { callOf, otherTeam, serverOnRight, type Game, type Team } from "@/lib/scoring";
+import { callOf, gamePoint, otherTeam, serverOnRight, type Game, type Team } from "@/lib/scoring";
 import { elapsed, type Match, type Setup } from "@/lib/scoreboard";
 import { pathFor, type Lang } from "@/lib/i18n";
 import { useLang } from "../useLang";
@@ -117,7 +117,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
       <div className="mx-auto flex h-full w-full max-w-lg flex-col px-edge pt-edge pb-edge side:max-w-5xl">
         <header className="relative flex shrink-0 items-center gap-2">
           <Brand />
-          <span className="absolute left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-caption">
+          <span className="absolute left-1/2 -translate-x-1/2 text-sm whitespace-nowrap text-ink-caption">
             {t(PLAY.clock, { n: setup.winAt })} <span className="font-semibold text-ink-body tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
           </span>
           <Menu
@@ -135,41 +135,42 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
           </Menu>
         </header>
 
-        <div className={`mt-3 grid shrink-0 grid-cols-2 gap-2 side:mt-2 ${running ? "side:hidden" : ""}`}>
-          {sides.map((team) => {
-            const isServing = running && team === game.serving;
-            const won = game.winner === team;
-            const lit = isServing || won;
-            const switchable = canSwitch && !isServing;
-            const Card = switchable ? "button" : "section";
-            return (
-              <Card
-                key={team}
-                {...(switchable ? { type: "button" as const, onClick: () => onFirstServing(team) } : {})}
-                aria-label={switchable ? t(PLAY.serveFirstLabel, { team: name(team) }) : t(isServing ? PLAY.cardLabelServing : PLAY.cardLabel, { team: name(team), n: game.score[team] })}
-                className={`rounded-2xl px-3 pt-2.5 pb-2 text-left ring-1 transition side:py-1.5 ${lit ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"} ${switchable ? "hover:bg-fill-strong" : ""}`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-                  <span className="truncate text-sm font-semibold">{name(team)}</span>
-                  {lit && (
-                    <span className="ml-auto shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">{t(won ? PLAY.won : PLAY.serving)}</span>
-                  )}
-                </div>
-                <div className={`mt-1 text-center text-7xl leading-none font-extrabold tabular-nums [@media(height<700px)]:text-6xl side:text-5xl!`}>{game.score[team]}</div>
-                {/* Before the first rally the other team's card says it can be tapped to serve first, in
-                    the players' place: beside the name, a longer name or language would not fit. */}
-                {switchable ? (
-                  <div className="mt-1 flex justify-center side:hidden">
-                    <span className="truncate rounded-full px-1.5 py-0.5 text-3xs font-medium text-ink-secondary ring-1 ring-hairline-strong">{t(PLAY.serveFirst)}</span>
+        {/* Once the game is over the result below says the score, so the cards step aside. */}
+        {running && (
+          <div className="mt-3 grid shrink-0 grid-cols-2 gap-2 side:mt-2 side:hidden">
+            {sides.map((team) => {
+              const isServing = team === game.serving;
+              const switchable = canSwitch && !isServing;
+              const Card = switchable ? "button" : "section";
+              return (
+                <Card
+                  key={team}
+                  {...(switchable ? { type: "button" as const, onClick: () => onFirstServing(team) } : {})}
+                  aria-label={switchable ? t(PLAY.serveFirstLabel, { team: name(team) }) : t(isServing ? PLAY.cardLabelServing : PLAY.cardLabel, { team: name(team), n: game.score[team] })}
+                  className={`rounded-2xl px-3 pt-2.5 pb-2 text-left ring-1 transition side:py-1.5 ${isServing ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"} ${switchable ? "hover:bg-fill-strong" : ""}`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
+                    <span className="truncate text-sm font-semibold">{name(team)}</span>
+                    {isServing && (
+                      <span className="ml-auto shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-3xs font-bold text-on-accent">{t(PLAY.serving)}</span>
+                    )}
                   </div>
-                ) : (
-                  <div className="mt-1 truncate text-center text-xs text-ink-caption side:hidden">{setup.players[team].join(" · ")}</div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
+                  <div className={`mt-1 text-center text-7xl leading-none font-extrabold tabular-nums [@media(height<700px)]:text-6xl side:text-5xl!`}>{game.score[team]}</div>
+                  {/* Before the first rally the other team's card says it can be tapped to serve first, in
+                      the players' place: beside the name, a longer name or language would not fit. */}
+                  {switchable ? (
+                    <div className="mt-1 flex justify-center side:hidden">
+                      <span className="truncate rounded-full px-1.5 py-0.5 text-3xs font-medium text-ink-secondary ring-1 ring-hairline-strong">{t(PLAY.serveFirst)}</span>
+                    </div>
+                  ) : (
+                    <div className="mt-1 truncate text-center text-xs text-ink-caption side:hidden">{setup.players[team].join(" · ")}</div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        )}
 
         {/* A phone on its side while the game goes on: the pads below stand in for the cards, the
             call, the court and the buttons. */}
@@ -299,7 +300,7 @@ function SidePads({
   game: Game;
   setup: Setup;
   sides: Team[];
-  /** How many rallies so far: the call pops each time one is added or taken back. */
+  /** How many rallies so far: with none yet, undo turns into typing the score in. */
   rallies: number;
   canSwitch: boolean;
   name: (team: Team) => string;
@@ -316,7 +317,12 @@ function SidePads({
   const call = callOf(game);
   const server = setup.players[game.serving][game.server];
   const side = t(serverOnRight(game) ? PLAY.rightCourt : PLAY.leftCourt);
+  const onGamePoint = gamePoint(game);
+  const sideOut = useSideOutNotice(game, rallies);
+  const [callRef, callWidth] = useWidth<HTMLSpanElement>();
+  const [noteRef, noteWidth] = useWidth<HTMLSpanElement>();
   const BAR = `${SECONDARY} flex h-14 min-w-0 items-center justify-center gap-2 px-2 text-sm`;
+  const glide = useGlide(sides);
   return (
     <div className="mt-2 hidden min-h-0 flex-1 flex-col side:flex">
       <div className="relative grid min-h-0 flex-1 grid-cols-2 gap-3">
@@ -325,13 +331,17 @@ function SidePads({
           return (
             <div
               key={team}
-              className="relative flex min-w-0 flex-col rounded-3xl p-3 text-ink transition has-[>button:active]:scale-[0.98] has-[>button:active]:brightness-110"
+              ref={glide(team)}
+              className="relative flex min-w-0 flex-col rounded-3xl p-4 text-ink transition has-[>button:active]:scale-[0.98] has-[>button:active]:brightness-110"
               style={{ background: TEAM_COLOR[team] }}
             >
               {/* The whole pad is the button; what is drawn on it lets taps through. */}
               <button type="button" onClick={() => onRally(team)} aria-label={t(PLAY.padLabel, { team: name(team), n: game.score[team] })} className="absolute inset-0 rounded-[inherit]" />
               <div className="pointer-events-none relative flex min-w-0 items-baseline gap-2">
                 <span className="shrink-0 text-lg font-bold">{name(team)}</span>
+                {serving && onGamePoint && (
+                  <span className="shrink-0 self-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent motion-safe:animate-[badge-pop_350ms_ease-out_both]">{t(PLAY.gamePoint)}</span>
+                )}
                 <span className="ml-auto truncate text-sm font-medium text-ink/85">{setup.players[team].join(" · ")}</span>
               </div>
               <div aria-hidden className="pointer-events-none relative flex min-h-0 flex-1 items-center justify-center text-[min(40vh,9rem)] leading-none font-extrabold tabular-nums">
@@ -357,19 +367,29 @@ function SidePads({
             </div>
           );
         })}
-        {/* The call, on the seam between the pads; it pops when a rally changes it. */}
+        {/* The call, on the seam between the pads; each number that a rally changes rolls to its new
+            value. When a rally hands the serve over, it says so for a moment before the new call. */}
         <div
-          key={rallies}
           aria-live="polite"
-          aria-label={t(PLAY.callLabel, { call: joinCall(call, lang) })}
-          className="pointer-events-none absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-baseline gap-2 rounded-full bg-page px-5 py-2 text-4xl leading-none font-extrabold tabular-nums ring-4 ring-page motion-safe:animate-[call-pop_300ms_ease-out]"
+          aria-label={[sideOut && t(PLAY.sideOut), t(PLAY.callLabel, { call: joinCall(call, lang) }), onGamePoint && t(PLAY.gamePoint)].filter(Boolean).join(" · ")}
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-page px-5 py-2 text-4xl leading-none font-extrabold tabular-nums ring-4 ring-page"
         >
-          {call.map((n, i) => (
-            <span key={i} aria-hidden className="flex items-baseline gap-2">
-              {i > 0 && <span className="text-2xl text-ink-hint">–</span>}
-              <span className={i === 2 ? "text-accent" : undefined}>{n}</span>
+          {/* As wide as whichever of the two is showing, and it eases between them. */}
+          {/* One column exactly as wide as the box, so the wider layer overflows evenly on both sides
+              and stays centred instead of pushing the narrower one off to the right. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] place-items-center transition-[width] duration-200 ease-out motion-reduce:transition-none" style={{ width: sideOut ? noteWidth : callWidth }}>
+            <span ref={callRef} aria-hidden className={`flex w-max items-center gap-2 [grid-area:1/1] ${FADE} ${sideOut ? "-translate-y-3 opacity-0" : ""}`}>
+              {call.map((n, i) => (
+                <span key={i} className="flex items-center gap-2">
+                  {i > 0 && <span className="h-[3px] w-3 rounded-full bg-ink-hint" />}
+                  <RollingNumber value={n} className={i === 2 ? "text-accent" : undefined} />
+                </span>
+              ))}
             </span>
-          ))}
+            <span ref={noteRef} aria-hidden className={`w-max text-2xl font-bold whitespace-nowrap [grid-area:1/1] ${FADE} ${sideOut ? "" : "translate-y-3 opacity-0"}`}>
+              {t(PLAY.sideOut)}
+            </span>
+          </div>
         </div>
       </div>
       <div className="mt-2 grid shrink-0 grid-cols-3 gap-2">
@@ -387,6 +407,101 @@ function SidePads({
         </button>
       </div>
     </div>
+  );
+}
+
+/** An element's width as it is laid out, kept current as it changes. */
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState<number>();
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const watch = new ResizeObserver(([entry]) => setWidth(entry.borderBoxSize[0].inlineSize));
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** How the call and the side-out notice give way to each other in the sideways call. */
+const FADE = "transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none";
+
+/**
+ * True for about a second after a rally that hands the serve to the other team, long enough to
+ * read "side out" before the new call. Taking a rally back never shows it.
+ */
+function useSideOutNotice(game: Game, rallies: number) {
+  const [seen, setSeen] = useState(rallies);
+  const [showing, setShowing] = useState(false);
+  if (seen !== rallies) {
+    setSeen(rallies);
+    setShowing(rallies > seen && game.event.kind === "sideOut");
+  }
+  useEffect(() => {
+    if (!showing) return;
+    const id = setTimeout(() => setShowing(false), 1000);
+    return () => clearTimeout(id);
+  }, [showing, rallies]);
+  return showing;
+}
+
+/**
+ * When the teams change ends, each one's block glides from where the other now stands to its own
+ * place, so the eye follows its colour across the court. The ref goes on each team's block.
+ */
+function useGlide(sides: Team[]) {
+  const blocks = useRef(new Map<Team, HTMLElement>());
+  const before = useRef(sides);
+  const order = sides.join();
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = sides;
+    if (was.join() === order || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Where a team stood before is where the team that took its place stands now, which still
+    // holds if the screen turned or resized in between.
+    const at = new Map(sides.map((team) => [team, blocks.current.get(team)?.getBoundingClientRect()]));
+    for (const [i, team] of was.entries()) {
+      const block = blocks.current.get(team);
+      const from = at.get(sides[i]);
+      const to = at.get(team);
+      if (!block || !from || !to || Math.abs(from.left - to.left) < 1) continue;
+      block.animate([{ transform: `translateX(${from.left - to.left}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    }
+    // Only a new order moves the blocks; `sides` itself is a fresh array on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order]);
+  return (team: Team) => (block: HTMLElement | null) => {
+    if (block) blocks.current.set(team, block);
+    else blocks.current.delete(team);
+  };
+}
+
+/**
+ * A number that rolls to its new value, as on a digital clock: the old one slides out as the new
+ * one slides in, upwards when it grows and downwards when a rally is taken back.
+ */
+function RollingNumber({ value, className = "" }: { value: number; className?: string }) {
+  const [roll, setRoll] = useState<{ value: number; from: number | null }>({ value, from: null });
+  if (roll.value !== value) setRoll({ value, from: roll.value });
+  const { from } = roll;
+  const up = from === null || value > from;
+  return (
+    // Only the new value takes up room: the old one slides out over it, so the width changes once.
+    <span className={`relative inline-block overflow-y-clip ${className}`}>
+      {from !== null && (
+        <span key={`${from}>${value}`} className={`absolute top-0 left-1/2 [transform:translateX(-50%)] motion-reduce:hidden ${up ? "animate-[digit-out-up_260ms_ease-in_forwards]" : "animate-[digit-out-down_260ms_ease-in_forwards]"}`}>
+          {from}
+        </span>
+      )}
+      <span
+        key={value}
+        onAnimationEnd={() => setRoll((r) => (r.value === value ? { value, from: null } : r))}
+        className={`inline-block ${from === null ? "" : up ? "motion-safe:animate-[digit-in-up_260ms_ease-out]" : "motion-safe:animate-[digit-in-down_260ms_ease-out]"}`}
+      >
+        {value}
+      </span>
+    </span>
   );
 }
 
@@ -454,7 +569,7 @@ function Result({ match, game, lang }: { match: Match; game: Game; lang: Lang })
   const openSponsor = useSponsor((s) => s.open);
   const winner = game.winner;
   return (
-    // The panel takes the whole room between the score cards and the buttons, as the score call does.
+    // The panel takes the whole room between the header and the buttons, as the score call does.
     <div className="mt-3 flex flex-1 flex-col [@media(height<600px)]:mt-2" aria-live="polite">
       <div className={`${PANEL} flex w-full flex-1 flex-col items-center justify-center gap-1 px-4 py-6 text-center [@media(height<600px)]:py-3`}>
         {winner ? (
@@ -484,7 +599,6 @@ function Result({ match, game, lang }: { match: Match; game: Game; lang: Lang })
         <p className="mt-3 text-xs text-ink-caption">
           {match.final ? t(PLAY.typedIn) : t(PLAY.howLong, { rallies: rallies(match, t), time: elapsed(match.startedAt, match.endedAt ?? match.startedAt) })}
         </p>
-        <p className="mt-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent-soft ring-1 ring-accent/40">{t(PLAY.savedHere)}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button type="button" onClick={() => void shareMatch(match, game, lang)} className={`${SECONDARY} flex h-10 items-center gap-2 px-4 text-sm`}>
             <Export className="h-4 w-4" />

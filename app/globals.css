@@ -215,10 +215,17 @@ dialog:focus-visible {
   .loader-ball, .loader-shadow { animation: none; }
 }
 
-/* The scoreboard's call on a phone on its side swells for a moment when a rally changes it. */
-@keyframes call-pop {
-  40% { scale: 1.12; }
+/* A badge pops into place when it first appears. */
+@keyframes badge-pop {
+  from { opacity: 0; scale: 0.6; }
+  60% { opacity: 1; scale: 1.08; }
 }
+
+/* A number on the scoreboard rolls to its new value, as on a digital clock. */
+@keyframes digit-in-up { from { translate: 0 100%; opacity: 0; } }
+@keyframes digit-out-up { to { translate: 0 -100%; opacity: 0; } }
+@keyframes digit-in-down { from { translate: 0 -100%; opacity: 0; } }
+@keyframes digit-out-down { to { translate: 0 100%; opacity: 0; } }
 
 /* A popup rises into place while the page behind it dims. */
 @keyframes dialog-in {

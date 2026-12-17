@@ -127,6 +127,13 @@ export function rallyWon(g: Game, winner: Team): Game {
   };
 }
 
+/** Whether the next rally can win the game: the serving side is a point from winning it. */
+export function gamePoint(g: Game): boolean {
+  if (g.winner) return false;
+  const us = g.score[g.serving] + 1;
+  return us >= g.winAt && us - g.score[otherTeam(g.serving)] >= WIN_BY;
+}
+
 /** The score as it is called out: serving team, receiving team, server number. */
 export const callOf = (g: Game): [number, number, 1 | 2] => [g.score[g.serving], g.score[otherTeam(g.serving)], g.serverNumber];
 
