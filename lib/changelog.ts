@@ -53,6 +53,14 @@ export const CHANGELOG: ChangelogDay[] = [
         es: "La pantalla de fin de partido queda más limpia: desaparecen las dos tarjetas de puntos de los equipos y la etiqueta \"Guardado en este móvil\", y solo queda el resultado con sus botones; la línea \"A 11 · Tiempo\" de arriba del marcador también es un poco más grande.",
         ko: "경기 종료 화면이 깔끔해졌어요. 위쪽 팀 점수 카드 두 장과 '이 휴대폰에 저장됨' 표시를 없애고 결과와 버튼만 남겼어요. 점수판 위쪽의 '11점 경기 · 경과'도 조금 커졌어요.",
       },
+      {
+        zh: "直向計分也改了：上方兩張分數卡拿掉，比分只在報分出現，數字更大、一樣會捲動；隊員名字、誰在發球、賽末點都移到下面「橘隊贏」「藍隊贏」按鈕上。打橫時，色塊和底下按鈕的間距一樣寬，按鈕圓角也跟色塊一樣。",
+        en: "Upright scoring is simpler: the two score cards are gone, so the score shows once, in a bigger call that rolls too; players, who serves and game point now sit on the team buttons below. Sideways, the pads and the buttons under them share one gap and one corner shape.",
+        ja: "縦向きのスコアもシンプルに。上の2枚の点数カードをなくし、点数はコールだけに大きく表示（数字の切り替わりも同じ）。選手名、サーブ側、ゲームポイントは下の「〜の勝ち」ボタンに移りました。横向きでは、チームカラーと下のボタンの間隔と角の丸みをそろえました。",
+        vi: "Tính điểm khi cầm dọc gọn hơn: bỏ hai thẻ điểm phía trên, điểm số chỉ hiện ở lời báo điểm, to hơn và cũng cuộn số; tên người chơi, bên giao bóng và điểm kết thúc chuyển xuống các nút đội bên dưới. Khi xoay ngang, khoảng cách và góc bo giữa các ô màu đội và hàng nút bên dưới giờ giống nhau.",
+        es: "El marcador en vertical es más simple: desaparecen las dos tarjetas de puntos, así que el resultado se ve una sola vez, en un canto más grande que también rueda; los jugadores, quién saca y la bola de partido pasan a los botones de equipo de abajo. En horizontal, los paneles y los botones de debajo comparten el mismo espacio entre ellos y las mismas esquinas.",
+        ko: "세로 점수판이 단순해졌어요. 위쪽 점수 카드 두 장을 없애서 점수는 콜에만 더 크게 나오고, 숫자도 똑같이 넘어가요. 선수 이름, 서브 팀, 게임 포인트는 아래 팀 버튼으로 옮겼어요. 가로 화면에서는 팀 색 칸과 아래 버튼 사이 간격, 모서리 둥글기를 맞췄어요.",
+      },
     ],
   },
   {

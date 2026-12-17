@@ -60,16 +60,12 @@ export const PLAY = {
     ko: "점수는 ‘미완료’로 저장되고 승패는 가리지 않아요.",
   },
 
-  // The two score cards.
-  serving: { zh: "發球", en: "Serving", ja: "サーブ", vi: "Giao", es: "Saca", ko: "서브" },
-  // Short, on a chip beside the team's name; the card's label says it in full.
+  // The team buttons, before the first rally.
+  // Short, on a chip on the receiving team's button; its label says it in full.
   serveFirst: { zh: "點這裡改先發", en: "Serve first", ja: "先にサーブ", vi: "Giao trước", es: "Sacar primero", ko: "먼저 서브" },
   serveFirstLabel: { zh: "改由{team}先發球", en: "Make {team} serve first", ja: "{team}を先にサーブにする", vi: "Cho {team} giao trước", es: "Que saque primero {team}", ko: "{team} 먼저 서브로 바꾸기" },
-  cardLabel: { zh: "{team} {n} 分", en: "{team} {n} points", ja: "{team} {n}点", vi: "{team} {n} điểm", es: "{team}: {n} puntos", ko: "{team} {n}점" },
-  cardLabelServing: { zh: "{team} {n} 分，發球中", en: "{team} {n} points, serving", ja: "{team} {n}点、サーブ中", vi: "{team} {n} điểm, đang giao", es: "{team}: {n} puntos, al saque", ko: "{team} {n}점, 서브 중" },
 
   // The call before the serve, each number with what it means.
-  callTitle: { zh: "發球前報分", en: "Call before you serve", ja: "サーブ前のコール", vi: "Đọc điểm trước khi giao", es: "Canta antes de sacar", ko: "서브 전 점수 콜" },
   callLabel: { zh: "報分 {call}", en: "Score call {call}", ja: "コール {call}", vi: "Đọc điểm {call}", es: "Marcador {call}", ko: "점수 콜 {call}" },
   servingSide: { zh: "發球方", en: "Serving", ja: "サーブ側", vi: "Bên giao", es: "Saque", ko: "서브 팀" },
   receivingSide: { zh: "接球方", en: "Receiving", ja: "レシーブ側", vi: "Bên nhận", es: "Resto", ko: "리시브 팀" },
