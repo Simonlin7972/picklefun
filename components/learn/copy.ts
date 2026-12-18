@@ -11,6 +11,7 @@ export const LEARN_COPY = {
     es: "Reglas, puntuación y juego del pickleball, un tema por artículo, y cada uno se abre en la pista 3D para verlo desde cualquier ángulo.",
     ko: "피클볼 규칙, 점수, 플레이를 한 글에 한 가지씩 설명해요. 모든 글은 3D 코트에서 원하는 각도로 돌려 볼 수 있어요.",
   },
+  allArticles: { zh: "全部文章", en: "All articles", ja: "記事一覧", vi: "Tất cả bài viết", es: "Todos los artículos", ko: "전체 글" },
   updated: { zh: "最後更新", en: "Last updated", ja: "最終更新", vi: "Cập nhật lần cuối", es: "Última actualización", ko: "최종 업데이트" },
   rules: {
     zh: "依 {rules} 規則",
@@ -36,7 +37,6 @@ export const LEARN_COPY = {
   play: { zh: "播放", en: "Play", ja: "再生", vi: "Phát", es: "Reproducir", ko: "재생" },
   pause: { zh: "暫停", en: "Pause", ja: "一時停止", vi: "Tạm dừng", es: "Pausar", ko: "일시정지" },
   guide: { zh: "看圖文說明", en: "Read the guide", ja: "解説記事を読む", vi: "Đọc bài hướng dẫn", es: "Leer la guía", ko: "설명 글 읽기" },
-  court: { zh: "3D 球場", en: "3D court", ja: "3Dコート", vi: "Sân 3D", es: "Pista 3D", ko: "3D 코트" },
   rulesCard: { zh: "規則術語速查", en: "Rules and terms", ja: "ルールと用語", vi: "Luật và thuật ngữ", es: "Reglas y términos", ko: "규칙과 용어" },
   rulesCardSub: {
     zh: "一頁看完所有規則和術語，可以印出來帶去球場",

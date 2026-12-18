@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArticleBody, courseHref } from "@/components/learn/Article";
-import { ArticleLanguages } from "@/components/learn/ArticleLanguages";
+import { ArticleBody } from "@/components/learn/Article";
 import { LEARN_COPY } from "@/components/learn/copy";
 import { CLIP_SIZE, clipSrc } from "@/components/learn/clips";
+import { ChevronLeft } from "@/components/ui/icons";
+import { LanguageLinks } from "@/components/ui/LanguagePicker";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
 import { fill, formatDate, langOfSlug, localeOf, pathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type ArticleMeta as Article } from "@/lib/learn";
@@ -87,14 +88,11 @@ function structuredData(article: Article, lang: Lang, title: string, description
   ];
 }
 
-const CHIP =
-  "inline-flex h-9 items-center rounded-full px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600";
-
 export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[slug]">) {
   const found = await load(params);
   if (!found) notFound();
   const { lang, article, text } = found;
-  const others = articleLangs(article).filter((l) => l !== lang);
+  const langs = articleLangs(article);
   const data = structuredData(article, lang, text.title, text.description, text.faq);
   const related = article.related.flatMap((slug) => {
     const other = articleBySlug(slug);
@@ -105,27 +103,28 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
   return (
     <div className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 md:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
-      <nav className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 text-sm">
-        {/* Its row for the articles leads back to the list. */}
+      <nav className="mx-auto mb-4 flex max-w-3xl items-center gap-2 text-sm">
+        {/* Its row for the articles leads back to the list; the 3D court is in the same menu. */}
         <ServiceSwitcher current="read" tone="paper" lang={lang} />
         <span className="flex-1" />
-        <a href={courseHref(lang, article.chapter, article.demo)} className={`${CHIP} bg-slate-900 text-white hover:bg-slate-700`}>
-          {tr(LEARN_COPY.court, lang)}
-        </a>
-        {/* A phone has no room here beside the switcher and the court button: its menu sits by the date instead. */}
-        {others.length > 0 && <ArticleLanguages lang={lang} langs={articleLangs(article)} path={learnPath(article.slug)} className="max-md:hidden" />}
+        {langs.length > 1 && <LanguageLinks lang={lang} langs={langs} path={learnPath(article.slug)} />}
       </nav>
 
       <main className="mx-auto max-w-3xl rounded-3xl bg-white px-5 py-8 shadow-sm ring-1 ring-slate-200 md:px-12 md:py-12">
         <article>
+          {/* Back to the list, the same way the 3D tour goes back to its overview. */}
+          <Link
+            href={pathFor(lang, learnPath())}
+            className="-ml-1 mb-4 inline-flex items-center gap-1 text-sm font-medium text-slate-500 underline-offset-4 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 pointer-coarse:min-h-11"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            {tr(LEARN_COPY.allArticles, lang)}
+          </Link>
           <h1 className="text-[28px] font-bold leading-tight text-slate-950 md:text-4xl">{text.title}</h1>
-          <div className="mt-3 flex items-start gap-3">
-            <p className="min-w-0 flex-1 text-sm text-slate-500">
-              {tr(LEARN_COPY.updated, lang)} <time dateTime={article.updated}>{formatDate(article.updated, lang)}</time>
-              {article.rules && <> · {fill(tr(LEARN_COPY.rules, lang), { rules: article.rules })}</>}
-            </p>
-            {others.length > 0 && <ArticleLanguages lang={lang} langs={articleLangs(article)} path={learnPath(article.slug)} className="md:hidden" />}
-          </div>
+          <p className="mt-3 text-sm text-slate-500">
+            {tr(LEARN_COPY.updated, lang)} <time dateTime={article.updated}>{formatDate(article.updated, lang)}</time>
+            {article.rules && <> · {fill(tr(LEARN_COPY.rules, lang), { rules: article.rules })}</>}
+          </p>
           <ArticleBody article={article} body={text.body} lang={lang} />
 
           <section aria-labelledby="faq" className="mt-12 border-t border-slate-200 pt-8">
@@ -152,7 +151,7 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
                   <li key={other.slug}>
                     <Link
                       href={pathFor(lang, learnPath(other.slug))}
-                      className="group flex h-full flex-col overflow-hidden rounded-2xl ring-1 ring-slate-200 transition hover:ring-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
+                      className="group flex h-full flex-col overflow-hidden rounded-2xl ring-2 ring-slate-200 transition hover:ring-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- a still from public/, already sized */}
                       <img src={clipSrc(other.cover, "jpg")} alt="" width={CLIP_SIZE.width} height={CLIP_SIZE.height} loading="lazy" className="aspect-video w-full object-cover" />
