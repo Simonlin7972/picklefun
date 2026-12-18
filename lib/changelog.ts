@@ -69,6 +69,14 @@ export const CHANGELOG: ChangelogDay[] = [
         es: "La página de inicio aparece ahora en los buscadores como \"Reglas del pickleball en 3D, fáciles de entender\", en todos los idiomas, para que encuentres PickleFun al buscar las reglas.",
         ko: "검색 결과에 나오는 홈 화면 제목을 '피클볼 규칙을 3D로 쉽게'로 바꿨어요(모든 언어). 규칙을 검색할 때 PickleFun을 찾기 쉬워져요.",
       },
+      {
+        zh: "按鈕、選項和輸入框的外框加粗了一點：能按、能輸入的東西外框比較粗，一眼就看得出哪些可以操作。",
+        en: "Buttons, options and text boxes have slightly thicker outlines now, so anything you can tap or type in stands out from the panels around it.",
+        ja: "ボタン、選択肢、入力欄の枠を少し太くしました。押せるもの・入力できるものがひと目でわかります。",
+        vi: "Nút, lựa chọn và ô nhập giờ có viền dày hơn một chút, nên nhìn là biết chỗ nào bấm hoặc gõ được.",
+        es: "Los botones, las opciones y los campos de texto tienen ahora un borde algo más grueso, para que se vea de un vistazo qué se puede tocar o escribir.",
+        ko: "버튼, 선택지, 입력칸의 테두리를 조금 더 굵게 했어요. 누르거나 입력할 수 있는 곳이 한눈에 보여요.",
+      },
     ],
   },
   {
