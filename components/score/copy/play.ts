@@ -6,6 +6,7 @@ import { isChinese, type Lang, type Text } from "@/lib/i18n";
  */
 export const PLAY = {
   // The header: the game's target, then the clock that follows it.
+  clockSingles: { zh: "單打・{n} 分・經過", en: "Singles · to {n} · Time", ja: "シングルス・{n}点・経過", vi: "Đơn · {n} điểm · Thời gian", es: "Individual · a {n} · Tiempo", ko: "단식 · {n}점 · 경과" },
   clock: { zh: "打 {n} 分・經過", en: "To {n} · Time", ja: "{n}点マッチ・経過", vi: "{n} điểm · Thời gian", es: "A {n} · Tiempo", ko: "{n}점 경기 · 경과" },
 
   // The menu.
@@ -105,10 +106,43 @@ export const PLAY = {
   shareTitle: { zh: "比分", en: "Score", ja: "スコア", vi: "Tỉ số", es: "Marcador", ko: "점수" },
 
   // The court picture: the tags over the players, and what a screen reader hears instead.
+  // In singles there is no second server, so the tag carries no number.
+  serverSingles: { zh: "發球", en: "Server", ja: "サーバー", vi: "Người giao", es: "Sacador", ko: "서버" },
   server: { zh: "發球員 {n}", en: "Server {n}", ja: "第{n}サーバー", vi: "Người giao {n}", es: "Sacador {n}", ko: "{n}번 서버" },
   receiver: { zh: "接球員", en: "Receiver", ja: "レシーバー", vi: "Người nhận", es: "Receptor", ko: "리시버" },
   right: { zh: "右", en: "right", ja: "右", vi: "phải", es: "derecha", ko: "오른쪽" },
   left: { zh: "左", en: "left", ja: "左", vi: "trái", es: "izquierda", ko: "왼쪽" },
+  // Time-outs: the menu row, the sheet that asks which team, and the clock while it runs.
+  timeout: { zh: "叫暫停", en: "Time-out", ja: "タイムアウト", vi: "Xin hội ý", es: "Tiempo muerto", ko: "타임아웃" },
+  timeoutQ: { zh: "哪一隊叫暫停？", en: "Which team calls a time-out?", ja: "どちらのチームがタイムアウト？", vi: "Đội nào xin hội ý?", es: "¿Qué equipo pide tiempo muerto?", ko: "어느 팀이 타임아웃을 부르나요?" },
+  timeoutRule: {
+    zh: "每隊每局 {n} 次，每次 1 分鐘。",
+    en: "{n} per team each game, one minute each.",
+    ja: "各チーム1ゲーム{n}回、1回1分です。",
+    vi: "Mỗi đội {n} lần mỗi ván, mỗi lần 1 phút.",
+    es: "{n} por equipo en cada juego, de un minuto cada uno.",
+    ko: "팀마다 한 게임에 {n}번, 한 번에 1분이에요.",
+  },
+  timeoutsLeft: { zh: "還有 {n} 次", en: "{n} left", ja: "残り{n}回", vi: "Còn {n} lần", es: "Quedan {n}", ko: "{n}번 남음" },
+  timeoutsGone: { zh: "用完了", en: "None left", ja: "使い切りました", vi: "Đã hết", es: "No quedan", ko: "다 썼어요" },
+  timeoutOf: { zh: "{team}暫停中", en: "{team} time-out", ja: "{team}タイムアウト中", vi: "{team} đang hội ý", es: "Tiempo muerto de {team}", ko: "{team} 타임아웃 중" },
+  timeoutSoon: { zh: "快到了，準備上場", en: "Almost time, get ready", ja: "まもなく再開、準備を", vi: "Sắp hết giờ, chuẩn bị vào sân", es: "Casi es la hora, preparaos", ko: "곧 끝나요, 준비하세요" },
+  timeoutUp: { zh: "時間到", en: "Time's up", ja: "時間です", vi: "Hết giờ", es: "Se acabó el tiempo", ko: "시간 끝" },
+  timeoutUpSpoken: { zh: "時間到，繼續比賽", en: "Time's up. Play on.", ja: "時間です。試合再開。", vi: "Hết giờ. Thi đấu tiếp.", es: "Se acabó el tiempo. A jugar.", ko: "시간 끝. 경기 재개." },
+  timeoutCalledSpoken: { zh: "{team}暫停一分鐘", en: "{team}, one-minute time-out", ja: "{team}、1分間のタイムアウト", vi: "{team} hội ý một phút", es: "{team}, tiempo muerto de un minuto", ko: "{team}, 1분 타임아웃" },
+  timeoutScore: { zh: "回來報分 {call}", en: "Resume at {call}", ja: "再開時のコール {call}", vi: "Trở lại với {call}", es: "Se reanuda con {call}", ko: "재개 콜 {call}" },
+  timeoutLeftAfter: { zh: "這局還剩 {n} 次暫停", en: "{n} time-outs left this game", ja: "このゲームの残りタイムアウト{n}回", vi: "Ván này còn {n} lần hội ý", es: "Quedan {n} tiempos muertos en este juego", ko: "이번 게임 남은 타임아웃 {n}번" },
+  timeoutResume: { zh: "繼續比賽", en: "Play on", ja: "試合再開", vi: "Thi đấu tiếp", es: "Seguir jugando", ko: "경기 재개" },
+  timeoutMistake: { zh: "叫錯了，不算這次", en: "Called by mistake, don't count it", ja: "間違い、カウントしない", vi: "Gọi nhầm, không tính", es: "Fue un error, no contarlo", ko: "잘못 눌렀어요, 안 셀게요" },
+  timeoutClock: { zh: "暫停剩 {time}", en: "Time-out: {time} left", ja: "タイムアウト残り {time}", vi: "Hội ý còn {time}", es: "Tiempo muerto: quedan {time}", ko: "타임아웃 {time} 남음" },
+  courtLabelSingles: {
+    zh: "球場圖：{server} 從{side}邊發球給 {receiver}。",
+    en: "Court: {server} serves from the {side} to {receiver}.",
+    ja: "コート図：{server}が{side}から{receiver}へサーブ。",
+    vi: "Sơ đồ sân: {server} giao từ bên {side} cho {receiver}.",
+    es: "Pista: {server} saca desde la {side} a {receiver}.",
+    ko: "코트 그림: {server} 선수가 {side}에서 {receiver} 선수에게 서브.",
+  },
   courtLabel: {
     zh: "球場圖：{a} {a1} 站右、{a2} 站左；{b} {b1} 站右、{b2} 站左。{server} 從{side}邊發球給 {receiver}。",
     en: "Court: {a}: {a1} on the right, {a2} on the left. {b}: {b1} on the right, {b2} on the left. {server} serves from the {side} to {receiver}.",

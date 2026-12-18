@@ -455,7 +455,7 @@ export function loadSession(): Session | null {
       Array.isArray(s.onCourt) &&
       (s.mode === "winnerStays" || s.mode === "mixer") &&
       Number.isInteger(s.courts) &&
-      (s.winAt === 11 || s.winAt === 7);
+      [7, 11, 15, 21].includes(s.winAt);
     return ok ? s : null;
   } catch {
     return null;

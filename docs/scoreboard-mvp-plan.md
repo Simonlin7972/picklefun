@@ -105,6 +105,8 @@ PRD 是完整 P0 規格（IndexedDB、事件稽核、多分頁鎖、匯出匯入
 | 6 | vitest：ENG／EVT 全表、property-based 測試 | §12 |
 | 7 | 現場試用 10 場，再決定語音、分享、15／21 分的順序 | M5、M6 |
 
+下一輪的功能候選（單打、多局比賽、教練模式、社交玩法）整理在 `docs/scoreboard-prd-v2.md`，等決定要做哪些。
+
 ---
 
 ## 5. 偏離 PRD 的決定（Decision Log）

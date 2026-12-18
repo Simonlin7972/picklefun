@@ -5,7 +5,7 @@ import { Export, Trash } from "@/components/ui/icons";
 import { track } from "@/lib/analytics";
 import { playerRecords, resultsOf, type Night, type Result } from "@/lib/records";
 import { sharePicture, tablePicture } from "@/lib/shareImage";
-import { replay, type Match } from "@/lib/scoreboard";
+import { lineup, replay, type Match } from "@/lib/scoreboard";
 import type { Team } from "@/lib/scoring";
 import { TEAM_COLOR } from "./CourtMini";
 import { Confirm, SubPage } from "./ui";
@@ -14,6 +14,7 @@ import { useLang } from "../useLang";
 import { teamName, useText } from "./i18n";
 import { COMMON } from "./copy/common";
 import { byCount, PAGES } from "./copy/pages";
+import { SETUP } from "./copy/setup";
 
 const dateLabel = (iso: string, lang: Lang) =>
   new Date(iso).toLocaleString(localeOf(lang).html, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -146,7 +147,7 @@ function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void })
   const side = (team: Team) => (
     <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${team === "B" ? "flex-row-reverse text-right" : ""}`}>
       <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
-      <span className={`truncate ${g.winner === team ? "font-bold text-ink" : "text-ink-secondary"}`}>{setup.players[team].join(t(PAGES.sep))}</span>
+      <span className={`truncate ${g.winner === team ? "font-bold text-ink" : "text-ink-secondary"}`}>{lineup(setup, team).join(t(PAGES.sep))}</span>
     </span>
   );
   return (
@@ -155,6 +156,7 @@ function HistoryRow({ match, onDelete }: { match: Match; onDelete: () => void })
         <div className="flex items-center justify-between text-xs text-ink-hint">
           <span>
             {timeLabel(match.startedAt, lang)}
+            {setup.singles && t(PAGES.sep) + t(SETUP.singles)}
             {setup.winAt !== 11 && t(PAGES.sep) + t(COMMON.points, { n: setup.winAt })}
             {match.final && t(PAGES.sep) + t(PAGES.enteredAfter)}
           </span>

@@ -1,5 +1,5 @@
 /**
- * The live scoreboard at /score: one doubles game kept on this phone.
+ * The live scoreboard at /score: one game, doubles or singles, kept on this phone.
  *
  * A match is stored as its setup plus the winner of every rally, in order. The score,
  * who serves and who stands where are never stored: they are worked out again by
@@ -9,7 +9,7 @@
  * A match can also be scored after the fact: the final score is typed in and stored as `final`,
  * with no rallies, for a game nobody had a free hand to keep.
  */
-import { newGame, otherTeam, playerName as lessonName, rallyWon, type Game, type Slot, type Team } from "./scoring";
+import { newGame, newSinglesGame, otherTeam, playerName as lessonName, rallyWon, type Game, type Slot, type Team } from "./scoring";
 import { fill, tr, type Lang, type Text } from "./i18n";
 import { TEAM } from "./teams";
 
@@ -21,10 +21,30 @@ export type Setup = {
   right: Record<Team, Slot>;
   /** Points to win, with a two-point lead. Matches saved before 7 existed load as 11. */
   winAt: WinAt;
+  /**
+   * One player a side. Each team keeps two names so every match has the same shape; only the
+   * first plays, and `lineup` gives who is on court. Absent on doubles and older matches.
+   */
+  singles?: boolean;
 };
 
-export type WinAt = 11 | 7;
-export const WIN_AT_OPTIONS: WinAt[] = [11, 7];
+export type WinAt = 7 | 11 | 15 | 21;
+export const WIN_AT_OPTIONS: WinAt[] = [7, 11, 15, 21];
+
+/** Who plays for a team: both names in doubles, the first only in singles. */
+export const lineup = (setup: Pick<Setup, "players" | "singles">, team: Team): string[] =>
+  setup.singles ? [setup.players[team][0]] : [...setup.players[team]];
+
+/**
+ * A time-out a team called, after `rally` rallies. One that is still running has no `endedAt`;
+ * it ends early when the players are ready, or once its minute is up and someone says so.
+ */
+export type Timeout = { team: Team; at: string; rally: number; endedAt?: string };
+
+/** USA Pickleball: a standard time-out is one minute. */
+export const TIMEOUT_SECONDS = 60;
+/** Two time-outs a team in a game to 11 or 15, three in a game to 21; a short game to 7 gets two. */
+export const timeoutsAllowed = (winAt: WinAt) => (winAt >= 21 ? 3 : 2);
 
 export type MatchStatus = "running" | "completed" | "aborted";
 
@@ -38,6 +58,8 @@ export type Match = {
   status: MatchStatus;
   /** The final score, typed in after the game; such a match has no rallies. */
   final?: Record<Team, number>;
+  /** Time-outs called, in order. Absent until the first one. */
+  timeouts?: Timeout[];
 };
 
 const RULES: Text = {
@@ -49,7 +71,16 @@ const RULES: Text = {
   ko: "복식 · 사이드아웃 방식 · {n}점 · 2점 차",
 };
 
-export const rulesLabel = (winAt: WinAt, lang: Lang = "zh") => fill(tr(RULES, lang), { n: winAt });
+const RULES_SINGLES: Text = {
+  zh: "單打・傳統計分・{n} 分・領先 2 分",
+  en: "Singles · side-out scoring · to {n} · win by 2",
+  ja: "シングルス・サイドアウト方式・{n}点・2点差",
+  vi: "Đánh đơn · tính điểm truyền thống · {n} điểm · hơn 2 điểm",
+  es: "Individuales · puntuación tradicional · a {n} · ganar por 2",
+  ko: "단식 · 사이드아웃 방식 · {n}점 · 2점 차",
+};
+
+export const rulesLabel = (winAt: WinAt, lang: Lang = "zh", singles = false) => fill(tr(singles ? RULES_SINGLES : RULES, lang), { n: winAt });
 
 const NAME_MAX = 40;
 
@@ -75,8 +106,8 @@ export function cleanName(value: string, fallback: string): string {
 }
 
 export function replay(match: Pick<Match, "setup" | "rallies" | "final">): Game {
-  const { firstServing, right, winAt } = match.setup;
-  const start = newGame(firstServing, right, winAt);
+  const { firstServing, right, winAt, singles } = match.setup;
+  const start = singles ? newSinglesGame(firstServing, winAt) : newGame(firstServing, right, winAt);
   if (match.final) {
     const { A, B } = match.final;
     return { ...start, score: { A, B }, winner: A === B ? null : A > B ? "A" : "B" };
@@ -162,9 +193,42 @@ export function undoRally(match: Match, now: string): Match {
   return settle({ ...match, rallies: match.rallies.slice(0, -1), status: "running", endedAt: null }, now);
 }
 
+/** How many time-outs a team has left in this game. */
+export const timeoutsLeft = (match: Match, team: Team) =>
+  Math.max(0, timeoutsAllowed(match.setup.winAt) - (match.timeouts ?? []).filter((t) => t.team === team).length);
+
+/** The time-out under way, if one is. */
+export function activeTimeout(match: Match): Timeout | null {
+  const last = match.timeouts?.at(-1);
+  return last && !last.endedAt ? last : null;
+}
+
+/** A team calls a time-out: only while the game runs, one at a time, and while it has some left. */
+export function callTimeout(match: Match, team: Team, now: string): Match {
+  if (match.status !== "running" || activeTimeout(match) || timeoutsLeft(match, team) === 0) return match;
+  return { ...match, timeouts: [...(match.timeouts ?? []), { team, at: now, rally: match.rallies.length }] };
+}
+
+/** The time-out under way is over: play goes on. */
+export function endTimeout(match: Match, now: string): Match {
+  const active = activeTimeout(match);
+  if (!active) return match;
+  return { ...match, timeouts: [...match.timeouts!.slice(0, -1), { ...active, endedAt: now }] };
+}
+
+/** Takes back a time-out called by mistake: it is as if it never happened, and does not count. */
+export function cancelTimeout(match: Match): Match {
+  if (!activeTimeout(match)) return match;
+  const timeouts = match.timeouts!.slice(0, -1);
+  const rest: Match = { ...match, timeouts };
+  if (!timeouts.length) delete rest.timeouts;
+  return rest;
+}
+
 export function abortMatch(match: Match, now: string): Match {
   if (match.status !== "running") return match;
-  return { ...match, status: "aborted", endedAt: now };
+  const stopped = endTimeout(match, now);
+  return { ...stopped, status: "aborted", endedAt: now };
 }
 
 /** A short line about what the last rally changed, or null when nothing worth saying did. */
@@ -189,6 +253,11 @@ const isTeam = (v: unknown): v is Team => v === "A" || v === "B";
 const isSlot = (v: unknown): v is Slot => v === 0 || v === 1;
 const isName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 200;
 
+function isTimeout(v: unknown): v is Timeout {
+  const t = v as Timeout;
+  return !!t && isTeam(t.team) && typeof t.at === "string" && Number.isInteger(t.rally) && (t.endedAt === undefined || typeof t.endedAt === "string");
+}
+
 function isMatch(v: unknown): v is Match {
   if (!v || typeof v !== "object") return false;
   const m = v as Match;
@@ -207,6 +276,8 @@ function isMatch(v: unknown): v is Match {
     isSlot(s.right?.A) &&
     isSlot(s.right?.B) &&
     (s.winAt === undefined || WIN_AT_OPTIONS.includes(s.winAt)) &&
+    (s.singles === undefined || typeof s.singles === "boolean") &&
+    (m.timeouts === undefined || (Array.isArray(m.timeouts) && m.timeouts.every(isTimeout))) &&
     Array.isArray(m.rallies) &&
     m.rallies.every(isTeam) &&
     typeof m.startedAt === "string" &&

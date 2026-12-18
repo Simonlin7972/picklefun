@@ -29,6 +29,9 @@ const TAG: Record<Role, { fill: string; text: string; ring: string | null; role:
   receiverPartner: { fill: alpha(COLOR.page, 0.8), text: PALETTE.white, ring: alpha(PALETTE.white, 0.15), role: null },
 };
 
+const ONE: Slot[] = [0];
+const BOTH: Slot[] = [0, 1];
+
 /** True when a team's right-hand court is the bottom half: the team on the left faces right. */
 const rightIsBottom = (onLeft: boolean) => onLeft;
 
@@ -65,7 +68,7 @@ export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup;
 
   const side = (team: Team, slot: Slot) => t(game.right[team] === slot ? PLAY.right : PLAY.left);
   const other = (slot: Slot) => (1 - slot) as Slot;
-  const label = t(PLAY.courtLabel, {
+  const label = t(setup.singles ? PLAY.courtLabelSingles : PLAY.courtLabel, {
     a: teamName(setup.teamNames.A, "A", lang),
     a1: playerName(setup, "A", game.right.A),
     a2: playerName(setup, "A", other(game.right.A)),
@@ -95,11 +98,13 @@ export function CourtMini({ game, setup, leftTeam }: { game: Game; setup: Setup;
       </g>
       <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={PAINT.target} strokeWidth={2.5} strokeDasharray="6 5" strokeLinecap="round" />
       {(["A", "B"] as Team[]).flatMap((team) =>
-        ([0, 1] as Slot[]).map((slot) => {
+        // Singles has one player a side: the first name of each team.
+        (setup.singles ? ONE : BOTH).map((slot) => {
           const [x, y] = at(team, slot);
-          const tag = TAG[roleOf(game, team, slot)];
+          const playerRole = roleOf(game, team, slot);
+          const tag = TAG[playerRole];
           const name = short(playerName(setup, team, slot));
-          const role = tag.role ? t(tag.role, { n: game.serverNumber }) : "";
+          const role = tag.role ? t(setup.singles && playerRole === "server" ? PLAY.serverSingles : tag.role, { n: game.serverNumber }) : "";
           const size = 10.5;
           const roleSize = 9.5;
           const w = 23 + textWidth(name, size) + (role ? 4 + textWidth(role, roleSize) : 0);

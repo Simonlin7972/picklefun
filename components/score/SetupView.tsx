@@ -33,6 +33,11 @@ const PLACES: [Team, Slot][] = [
   ["B", 0],
   ["B", 1],
 ];
+/** In singles each team has the one place. */
+const SINGLES_PLACES: [Team, Slot][] = [
+  ["A", 0],
+  ["B", 0],
+];
 
 type Form = {
   teamNames: Record<Team, string>;
@@ -40,6 +45,7 @@ type Form = {
   firstServing: Team;
   right: Record<Team, Slot>;
   winAt: WinAt;
+  singles: boolean;
 };
 
 /** A typed name shows in the field; a default one stays a placeholder, so there is nothing to delete. */
@@ -54,6 +60,7 @@ function formFrom(setup: Setup | null): Form {
     firstServing: setup?.firstServing ?? "A",
     right: setup ? { ...setup.right } : { A: 0, B: 0 },
     winAt: setup?.winAt ?? 11,
+    singles: setup?.singles ?? false,
   };
 }
 
@@ -63,8 +70,10 @@ function setupFrom(form: Form): Setup {
     teamNames: { A: cleanName(form.teamNames.A, DEFAULT_TEAM_NAMES.A), B: cleanName(form.teamNames.B, DEFAULT_TEAM_NAMES.B) },
     players: { A: [name("A", 0), name("A", 1)], B: [name("B", 0), name("B", 1)] },
     firstServing: form.firstServing,
-    right: { ...form.right },
+    // In singles the server stands by their own score, so there is no starting side to keep.
+    right: form.singles ? { A: 0, B: 0 } : { ...form.right },
     winAt: form.winAt,
+    ...(form.singles ? { singles: true } : {}),
   };
 }
 
@@ -118,7 +127,7 @@ export function SetupView({
   const t = useText();
   const defaultTeam = (team: Team) => teamName(DEFAULT_TEAM_NAMES[team], team, lang);
   // The places in the order they show: right then left, as each team stands at the start.
-  const places = PLACES.map(([team, i]): [Team, Slot] => [team, (i === 0 ? form.right[team] : 1 - form.right[team]) as Slot]);
+  const places = form.singles ? SINGLES_PLACES : PLACES.map(([team, i]): [Team, Slot] => [team, (i === 0 ? form.right[team] : 1 - form.right[team]) as Slot]);
   const typedNames = places.map(([team, slot]) => form.players[team][slot].trim()).filter(Boolean);
   const empty = places.filter(([team, slot]) => !form.players[team][slot].trim());
   const setPlayer = (team: Team, slot: Slot, value: string) =>
@@ -183,7 +192,7 @@ export function SetupView({
           </Menu>
         </header>
         <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{t(mode === "single" ? SETUP.titleSingle : SETUP.titleRotation)}</h1>
-        <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? t(SETUP.subSingle, { rules: rulesLabel(form.winAt, lang) }) : t(SETUP.subRotation)}</p>
+        <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? t(SETUP.subSingle, { rules: rulesLabel(form.winAt, lang, form.singles) }) : t(SETUP.subRotation)}</p>
         <div className="mt-4">
           <Segmented
             value={mode}
@@ -206,6 +215,17 @@ export function SetupView({
             onStart(setupFrom(form));
           }}
         >
+          <div className={`${PANEL} p-3`}>
+            <p className="mb-2 text-xs font-medium text-ink-caption">{t(SETUP.formatQ)}</p>
+            <Segmented
+              value={form.singles ? "singles" : "doubles"}
+              onChange={(v) => setForm((f) => ({ ...f, singles: v === "singles" }))}
+              options={[
+                { value: "doubles", label: t(SETUP.doubles) },
+                { value: "singles", label: t(SETUP.singles) },
+              ]}
+            />
+          </div>
           {friends.length > 0 && empty.length > 0 && (
             <button type="button" onClick={() => setChoosing(true)} className={`${SECONDARY} flex h-11 items-center justify-center gap-1 text-sm`}>
               {t(SETUP.pickRegulars, { n: friends.length })}
@@ -229,32 +249,46 @@ export function SetupView({
                     onChange={(e) => setForm((f) => ({ ...f, teamNames: { ...f.teamNames, [team]: e.target.value } }))}
                   />
                 </div>
-                <div className="flex items-stretch gap-2">
-                  <div className="flex flex-1 flex-col gap-2">
-                    {([rightSlot, leftSlot] as Slot[]).map((slot, i) => (
-                      <label key={slot} className="flex items-center gap-2">
-                        <span className="w-[4.5rem] shrink-0 text-xs font-medium text-ink-caption">{t(i === 0 ? SETUP.startsRight : SETUP.left)}</span>
-                        <input
-                          className={field}
-                          value={form.players[team][slot]}
-                          placeholder={DEFAULT_PLAYERS[team][slot]}
-                          maxLength={40}
-                          aria-label={t(i === 0 ? SETUP.playerRight : SETUP.playerLeft, { team: defaultTeam(team) })}
-                          onChange={(e) => setPlayer(team, slot, e.target.value)}
-                        />
-                      </label>
-                    ))}
+                {form.singles ? (
+                  <label className="flex items-center gap-2">
+                    <span className="w-[4.5rem] shrink-0 text-xs font-medium text-ink-caption">{t(SETUP.player)}</span>
+                    <input
+                      className={field}
+                      value={form.players[team][0]}
+                      placeholder={DEFAULT_PLAYERS[team][0]}
+                      maxLength={40}
+                      aria-label={t(SETUP.playerOf, { team: defaultTeam(team) })}
+                      onChange={(e) => setPlayer(team, 0, e.target.value)}
+                    />
+                  </label>
+                ) : (
+                  <div className="flex items-stretch gap-2">
+                    <div className="flex flex-1 flex-col gap-2">
+                      {([rightSlot, leftSlot] as Slot[]).map((slot, i) => (
+                        <label key={slot} className="flex items-center gap-2">
+                          <span className="w-[4.5rem] shrink-0 text-xs font-medium text-ink-caption">{t(i === 0 ? SETUP.startsRight : SETUP.left)}</span>
+                          <input
+                            className={field}
+                            value={form.players[team][slot]}
+                            placeholder={DEFAULT_PLAYERS[team][slot]}
+                            maxLength={40}
+                            aria-label={t(i === 0 ? SETUP.playerRight : SETUP.playerLeft, { team: defaultTeam(team) })}
+                            onChange={(e) => setPlayer(team, slot, e.target.value)}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className={`${SECONDARY} flex w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-xs`}
+                      aria-label={t(SETUP.swapOf, { team: defaultTeam(team) })}
+                      onClick={() => setForm((f) => ({ ...f, right: { ...f.right, [team]: (1 - f.right[team]) as Slot } }))}
+                    >
+                      <ArrowsClockwise className="h-5 w-5" />
+                      {t(SETUP.swap)}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className={`${SECONDARY} flex w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-xs`}
-                    aria-label={t(SETUP.swapOf, { team: defaultTeam(team) })}
-                    onClick={() => setForm((f) => ({ ...f, right: { ...f.right, [team]: (1 - f.right[team]) as Slot } }))}
-                  >
-                    <ArrowsClockwise className="h-5 w-5" />
-                    {t(SETUP.swap)}
-                  </button>
-                </div>
+                )}
               </fieldset>
             );
           })}
@@ -284,7 +318,7 @@ export function SetupView({
                 ),
               }))}
             />
-            <p className="mt-2 text-xs leading-relaxed text-ink-caption">{t(SETUP.firstServeNote)}</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-caption">{t(form.singles ? SETUP.firstServeNoteSingles : SETUP.firstServeNote)}</p>
           </div>
 
           {error && <p className="rounded-xl bg-fault/15 px-3 py-2 text-sm text-fault-soft ring-1 ring-fault/40">{error}</p>}
@@ -304,7 +338,7 @@ export function SetupView({
           friends={friends}
           taken={typedNames}
           room={empty.length}
-          hint={t(SETUP.pickHint)}
+          hint={t(form.singles ? SETUP.pickHintSingles : SETUP.pickHint)}
           fullHint={t(SETUP.pickFull)}
           onAdd={(picked) => {
             setForm((f) => {

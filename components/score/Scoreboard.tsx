@@ -6,12 +6,15 @@ import { bucket, track } from "@/lib/analytics";
 import { loadFriends, remember, saveFriends } from "@/lib/friends";
 import { loadNights, nightOf, saveNights } from "@/lib/records";
 import { begin, freeCourt, loadSession, record, saveSession, setScored, startSession, unbegin, type CourtGame, type Level, type Lineup, type Mode, type Session } from "@/lib/rotation";
-import { callOf, otherTeam, type Slot, type Team } from "@/lib/scoring";
+import { calledScore, otherTeam, type Slot, type Team } from "@/lib/scoring";
 import type { Text } from "@/lib/i18n";
 import {
   abortMatch,
   addRally,
   archive,
+  callTimeout,
+  cancelTimeout,
+  endTimeout,
   enterScore,
   forget,
   load,
@@ -199,7 +202,7 @@ export default function Scoreboard() {
     if (game.winner) {
       if (voice) sayOver(updated, game.winner, game.score);
     } else if (voice) {
-      say(joinCall(callOf(game), lang));
+      say(joinCall(calledScore(game), lang));
     }
   };
 
@@ -207,7 +210,7 @@ export default function Scoreboard() {
     if (!match || tooSoon()) return;
     const updated = undoRally(match, new Date().toISOString());
     if (updated === match || !commit({ ...saved, current: updated })) return;
-    if (voice) say(joinCall(callOf(replay(updated)), lang));
+    if (voice) say(joinCall(calledScore(replay(updated)), lang));
   };
 
   const typeScore = (score: Record<Team, number>) => {
@@ -250,6 +253,25 @@ export default function Scoreboard() {
     setView("setup");
   };
 
+  const timeout = (team: Team) => {
+    if (!match) return;
+    const updated = callTimeout(match, team, new Date().toISOString());
+    if (updated === match || !commit({ ...saved, current: updated })) return;
+    track("score_timeout", { win_at: match.setup.winAt, rallies: bucket(match.rallies.length, [10, 20, 30, 40]) });
+    if (voice) say(t(PLAY.timeoutCalledSpoken, { team: teamName(match.setup.teamNames[team], team, lang) }));
+  };
+
+  const resume = () => {
+    if (!match) return;
+    const updated = endTimeout(match, new Date().toISOString());
+    if (updated === match || !commit({ ...saved, current: updated })) return;
+    if (voice) say(joinCall(calledScore(replay(updated)), lang));
+  };
+
+  const timeoutMistake = () => {
+    if (match) commit({ ...saved, current: cancelTimeout(match) });
+  };
+
   const toggleVoice = (on: boolean) => {
     setVoice(on);
     track("score_voice", { on });
@@ -279,6 +301,9 @@ export default function Scoreboard() {
         onRename={inRotation(match) ? undefined : (names) => commit({ ...saved, current: rename(match, names) })}
         onBack={session?.mode === "mixer" && inRotation(match) ? () => setView("setup") : undefined}
         onCancel={cancel}
+        onTimeout={timeout}
+        onResume={resume}
+        onTimeoutMistake={timeoutMistake}
       />
     );
   }

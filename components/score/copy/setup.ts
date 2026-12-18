@@ -53,6 +53,12 @@ export const SETUP = {
     es: "Elegir de los habituales ({n})",
     ko: "자주 치는 멤버에서 고르기 ({n}명)",
   },
+  formatQ: { zh: "雙打還是單打？", en: "Doubles or singles?", ja: "ダブルス？シングルス？", vi: "Đánh đôi hay đánh đơn?", es: "¿Dobles o individuales?", ko: "복식인가요, 단식인가요?" },
+  doubles: { zh: "雙打", en: "Doubles", ja: "ダブルス", vi: "Đánh đôi", es: "Dobles", ko: "복식" },
+  singles: { zh: "單打", en: "Singles", ja: "シングルス", vi: "Đánh đơn", es: "Individuales", ko: "단식" },
+  // Beside the one name field in singles, in the same 4.5rem column as the doubles sides.
+  player: { zh: "球員", en: "Player", ja: "選手", vi: "Người chơi", es: "Jugador", ko: "선수" },
+  playerOf: { zh: "{team}的球員", en: "{team}: player", ja: "{team}の選手", vi: "Người chơi của {team}", es: "{team}: jugador", ko: "{team} 선수" },
   teamNameOf: { zh: "{team}的隊名", en: "{team} team name", ja: "{team}のチーム名", vi: "Tên của {team}", es: "Nombre del equipo {team}", ko: "{team} 이름" },
   // Beside each name field, in a column 4.5rem wide: two short lines at most.
   startsRight: { zh: "開局站右", en: "Starts right", ja: "開始時は右", vi: "Bắt đầu bên phải", es: "Empieza a la derecha", ko: "처음엔 오른쪽" },
@@ -79,12 +85,12 @@ export const SETUP = {
 
   winAtQ: { zh: "打到幾分？", en: "Play to how many?", ja: "何点先取？", vi: "Chơi đến mấy điểm?", es: "¿A cuántos puntos?", ko: "몇 점까지?" },
   winAtNote: {
-    zh: "都要領先 2 分才算贏。人多、想快點輪的時候打 7 分。",
-    en: "You must win by 2. Play to 7 when there's a crowd and you want to rotate faster.",
-    ja: "どちらも2点差をつけて勝ち。人が多くて早く回したいときは7点で。",
-    vi: "Phải hơn 2 điểm mới thắng. Đông người, muốn xoay nhanh thì chơi đến 7.",
-    es: "Hay que ganar por 2. Jugad a 7 si hay mucha gente y queréis rotar más rápido.",
-    ko: "2점 차로 앞서야 이겨요. 사람이 많아 빨리 돌리고 싶으면 7점으로 하세요.",
+    zh: "都要領先 2 分才算贏。平常打 11 分，比賽常打 15 或 21 分；人多、想快點輪的時候打 7 分。",
+    en: "You must win by 2. Most games go to 11; tournaments often play to 15 or 21. Play to 7 when there's a crowd and you want to rotate faster.",
+    ja: "どちらも2点差をつけて勝ち。普段は11点、大会では15点や21点もよくあります。人が多くて早く回したいときは7点で。",
+    vi: "Phải hơn 2 điểm mới thắng. Thường chơi đến 11; giải đấu hay chơi đến 15 hoặc 21. Đông người, muốn xoay nhanh thì chơi đến 7.",
+    es: "Hay que ganar por 2. Lo normal es a 11; en torneos se juega a menudo a 15 o 21. Jugad a 7 si hay mucha gente y queréis rotar más rápido.",
+    ko: "2점 차로 앞서야 이겨요. 보통은 11점, 대회에서는 15점이나 21점도 많아요. 사람이 많아 빨리 돌리고 싶으면 7점으로 하세요.",
   },
   firstServeQ: {
     zh: "哪一隊先發球？",
@@ -102,6 +108,14 @@ export const SETUP = {
     es: "Izquierda y derecha, mirando a la red. En el equipo que saca primero, saca quien está a la derecha y canta 0-0-2.",
     ko: "좌우는 선수가 네트를 바라본 기준이에요. 먼저 서브하는 팀은 오른쪽 선수가 첫 서브를 넣고 0–0–2로 콜해요.",
   },
+  firstServeNoteSingles: {
+    zh: "先發的人從右邊發第一球，報 0–0。之後發球的人看自己的分數：偶數站右、奇數站左。",
+    en: "The first server serves from the right and calls 0–0. After that, servers stand by their own score: even on the right, odd on the left.",
+    ja: "最初のサーバーは右から打ち、0–0とコールします。その後はサーバー自身の点数で立ち位置が決まります：偶数は右、奇数は左。",
+    vi: "Người giao trước giao từ bên phải, đọc 0–0. Sau đó người giao đứng theo điểm của mình: chẵn bên phải, lẻ bên trái.",
+    es: "Quien saca primero lo hace desde la derecha y canta 0-0. Después, quien saca se coloca según sus propios puntos: pares a la derecha, impares a la izquierda.",
+    ko: "먼저 서브하는 사람은 오른쪽에서 첫 서브를 넣고 0–0으로 콜해요. 그다음부터는 서버 자기 점수로 서요: 짝수면 오른쪽, 홀수면 왼쪽.",
+  },
   start: { zh: "開始比賽", en: "Start match", ja: "試合開始", vi: "Bắt đầu trận", es: "Empezar partido", ko: "경기 시작" },
 
   pickHint: {
@@ -111,6 +125,14 @@ export const SETUP = {
     vi: "Chạm vào người chơi trận này. Họ vào chỗ trống theo thứ tự bạn chạm: Cam phải, Cam trái, Xanh phải, Xanh trái.",
     es: "Toca a quienes juegan este partido. Ocupan los huecos en el orden en que los toques: Naranja derecha, Naranja izquierda, Azul derecha, Azul izquierda.",
     ko: "이번 경기에 나올 사람을 탭하세요. 탭한 순서대로 빈자리에 들어가요: 오렌지 오른쪽, 오렌지 왼쪽, 블루 오른쪽, 블루 왼쪽.",
+  },
+  pickHintSingles: {
+    zh: "點今天這場的人，照你點的順序填進空的位置：橘隊、藍隊。",
+    en: "Tap who's playing this match. They fill the empty spots in the order you tap: Orange, then Blue.",
+    ja: "この試合に出る人をタップ。タップした順に空いた位置へ入ります：オレンジ、ブルー。",
+    vi: "Chạm vào người chơi trận này. Họ vào chỗ trống theo thứ tự bạn chạm: Cam rồi Xanh.",
+    es: "Toca a quienes juegan este partido. Ocupan los huecos en el orden en que los toques: Naranja y luego Azul.",
+    ko: "이번 경기에 나올 사람을 탭하세요. 탭한 순서대로 빈자리에 들어가요: 오렌지, 블루.",
   },
   pickFull: { zh: "空的位置都選好了", en: "All the empty spots are filled", ja: "空いた位置はすべて埋まりました", vi: "Đã chọn đủ chỗ trống", es: "Ya están cubiertos todos los huecos", ko: "빈자리를 모두 골랐어요" },
 } satisfies Record<string, Text>;

@@ -1,5 +1,5 @@
 import { parseFriends, mergeFriends, type Friend } from "./friends";
-import { mergeHistory, parseHistory, replay, isTypedName, type Match } from "./scoreboard";
+import { lineup, mergeHistory, parseHistory, replay, isTypedName, type Match } from "./scoreboard";
 import type { Mode, Session } from "./rotation";
 import type { Team } from "./scoring";
 
@@ -90,8 +90,8 @@ export function renameInRecords({ history, nights }: { history: Match[]; nights:
 // ---------------------------------------------------------------------------
 // The record page
 
-/** A game with a winner, from a scored match or a rotation night. */
-export type Result = { id: string; at: string; A: [string, string]; B: [string, string]; winner: Team };
+/** A decided game: who played on each side (one name in singles, two in doubles) and who won. */
+export type Result = { id: string; at: string; A: string[]; B: string[]; winner: Team };
 
 /**
  * Every decided game, once: a rotation game scored on this phone is also a match in the history,
@@ -103,7 +103,7 @@ export function resultsOf(history: Match[], nights: Night[]): Result[] {
   for (const m of history) {
     const winner = m.status === "completed" ? replay(m).winner : null;
     seen.add(m.id);
-    if (winner) out.push({ id: m.id, at: m.startedAt, A: m.setup.players.A, B: m.setup.players.B, winner });
+    if (winner) out.push({ id: m.id, at: m.startedAt, A: lineup(m.setup, "A"), B: lineup(m.setup, "B"), winner });
   }
   for (const n of nights)
     for (const g of n.games) if (g.winner && !seen.has(g.id)) out.push({ id: g.id, at: n.startedAt, A: g.A, B: g.B, winner: g.winner });
@@ -138,11 +138,12 @@ export function playerRecords(results: Result[]): PlayerRecord[] {
   return [...by.values()].sort((a, b) => Number(isRanked(b)) - Number(isRanked(a)) || rate(b) - rate(a) || b.played - a.played || a.name.localeCompare(b.name));
 }
 
-/** Pairs who played together at least `min` times, best record first. */
+/** Pairs who played together at least `min` times, best record first. Singles games have no pairs. */
 export function pairRecords(results: Result[], min = 2): PairRecord[] {
   const by = new Map<string, PairRecord>();
   for (const r of results)
     for (const team of ["A", "B"] as Team[]) {
+      if (r[team].length !== 2) continue;
       const names = [...r[team]].sort() as [string, string];
       if (!names.every(isTypedName)) continue;
       const key = names.join("\n");

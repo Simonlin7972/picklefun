@@ -30,6 +30,22 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-18",
     items: [
       {
+        zh: "計分器可以記單打了：開一場時選「單打」，每隊填一個人，報分只念兩個數字，球場圖每邊一人。分數也多了 15 和 21 分可以選。",
+        en: "The scoreboard now keeps singles: pick Singles when you start a match, one name a side, a two-number call and one player on each side of the court picture. You can also play to 15 or 21.",
+        ja: "スコアボードでシングルスを記録できるようになりました。試合開始時に「シングルス」を選ぶと、各チーム1人、コールは2つの数字、コート図も片側1人になります。15点と21点も選べます。",
+        vi: "Bảng điểm giờ ghi được đánh đơn: chọn Đánh đơn khi bắt đầu trận, mỗi bên một người, đọc điểm chỉ hai số, sơ đồ sân mỗi bên một người. Bạn cũng có thể chơi đến 15 hoặc 21 điểm.",
+        es: "El marcador ya lleva individuales: elige Individuales al empezar el partido, un nombre por lado, el tanteo con dos números y un jugador a cada lado de la pista. También puedes jugar a 15 o a 21.",
+        ko: "점수판에서 단식도 기록할 수 있어요. 경기를 시작할 때 '단식'을 고르면 팀마다 한 명, 콜은 숫자 두 개, 코트 그림도 한쪽에 한 명씩이에요. 15점과 21점도 고를 수 있어요.",
+      },
+      {
+        zh: "計分器多了「叫暫停」：選哪一隊叫的，看得到各隊還剩幾次，接著全畫面倒數 1 分鐘，時間到會提醒。按錯了可以取消，不算次數。",
+        en: "The scoreboard can call time-outs: pick the team, see how many each has left, then a full-screen one-minute countdown tells you when time's up. Called one by mistake? Take it back and it doesn't count.",
+        ja: "スコアボードに「タイムアウト」ができました。チームを選ぶと残り回数が見え、全画面で1分のカウントダウン。時間になると知らせます。間違えたら取り消せて、回数にも数えません。",
+        vi: "Bảng điểm giờ có Xin hội ý: chọn đội, xem mỗi đội còn mấy lần, rồi đếm ngược 1 phút toàn màn hình, hết giờ sẽ báo. Bấm nhầm thì hủy được, không bị tính lần.",
+        es: "El marcador ya permite pedir tiempo muerto: elige el equipo, mira cuántos le quedan a cada uno y sigue la cuenta atrás de un minuto a pantalla completa, que avisa al terminar. Si fue un error, lo deshaces y no cuenta.",
+        ko: "점수판에 '타임아웃'이 생겼어요. 팀을 고르면 남은 횟수가 보이고, 전체 화면으로 1분을 카운트다운하다가 시간이 되면 알려 줘요. 잘못 눌렀다면 취소할 수 있고 횟수에도 안 들어가요.",
+      },
+      {
         zh: "規則文章現在有日文、越南文、西班牙文和韓文版了，6 篇都有，跟英文版一樣附 3D 動畫，文章頁上方可以切換語言。",
         en: "The rules articles are now in Japanese, Vietnamese, Spanish and Korean too, all six with their 3D animations. Switch languages at the top of any article.",
         ja: "ルール記事に日本語版ができました。ルールの基本、スコア、キッチン、ツーバウンドルール、サーブ、フォルトの6本すべて、3Dアニメーション付きです。",

@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, SpeakerSlash, StopCircle } from "@/components/ui/icons";
+import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, SpeakerSlash, StopCircle, Timer } from "@/components/ui/icons";
 import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
 import { GLASS_BUTTON, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { showSponsor, useSponsor } from "@/lib/sponsor";
-import { callOf, gamePoint, otherTeam, serverOnRight, type Game, type Team } from "@/lib/scoring";
-import { elapsed, type Match, type Setup } from "@/lib/scoreboard";
+import { calledScore, gamePoint, otherTeam, serverOnRight, type Game, type Team } from "@/lib/scoring";
+import { elapsed, lineup, type Match, type Setup } from "@/lib/scoreboard";
 import { pathFor, type Lang } from "@/lib/i18n";
 import { useLang } from "../useLang";
 import { COMMON } from "./copy/common";
 import { joinCall, ONE_RALLY, PLAY, RALLIES } from "./copy/play";
 import { COURT_RATIO, CourtMini, TEAM_COLOR } from "./CourtMini";
 import { RenameDialog, ScoreDialog } from "./Dialogs";
+import { TimeoutClock, TimeoutPicker } from "./Timeout";
 import { useNow } from "./hooks";
 import { speechLang, teamName, textIn, useText, type T } from "./i18n";
 import { Brand, Confirm, MENU_ICON, MENU_LABEL, PAGE, PANEL, PRIMARY, SECONDARY } from "./ui";
@@ -47,9 +48,13 @@ type Props = {
   onBack?: () => void;
   /** Drops a stopped game as if it never started: not kept, and in a rotation not counted. */
   onCancel: () => void;
+  /** A team calls a time-out; the one under way ends; one called by mistake is taken back. */
+  onTimeout: (team: Team) => void;
+  onResume: () => void;
+  onTimeoutMistake: () => void;
 };
 
-export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename, onBack, onCancel }: Props) {
+export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, onNext, nextLabel, onVoice, onEnterScore, onFirstServing, onRename, onBack, onCancel, onTimeout, onResume, onTimeoutMistake }: Props) {
   const { setup } = match;
   const [flipped, setFlipped] = useState(false);
   /** The teams left to right: the court picture and the buttons below follow it, upright or sideways. */
@@ -60,6 +65,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
   const lastRally = match.rallies.at(-1);
   const [scoring, setScoring] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [pickingTimeout, setPickingTimeout] = useState(false);
   /** Until the first rally, the receiving team's button offers to make them serve first. */
   const canSwitch = running && match.rallies.length === 0;
   const onGamePoint = gamePoint(game);
@@ -86,6 +92,12 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         <span className={MENU_LABEL}>{t(PLAY.readAloud)}</span>
         <Switch on={voice} />
       </MenuItem>
+      {running && (
+        <MenuItem opens onSelect={() => setPickingTimeout(true)}>
+          <Timer className={MENU_ICON} />
+          <span className={MENU_LABEL}>{t(PLAY.timeout)}</span>
+        </MenuItem>
+      )}
       {(running || match.final) && (
         <MenuItem opens onSelect={() => setScoring(true)}>
           <Keyboard className={MENU_ICON} />
@@ -121,7 +133,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
         <header className="relative flex shrink-0 items-center gap-2">
           <Brand />
           <span className="absolute left-1/2 -translate-x-1/2 text-sm whitespace-nowrap text-ink-caption">
-            {t(PLAY.clock, { n: setup.winAt })} <span className="font-semibold text-ink-body tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
+            {t(setup.singles ? PLAY.clockSingles : PLAY.clock, { n: setup.winAt })} <span className="font-semibold text-ink-body tabular-nums">{elapsed(match.startedAt, match.endedAt ?? now)}</span>
           </span>
           <Menu
             label={t(COMMON.more)}
@@ -209,7 +221,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
                       <span className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-on-accent motion-safe:animate-[badge-pop_350ms_ease-out_both]">{t(PLAY.gamePoint)}</span>
                     )}
                     <span className="pointer-events-none relative line-clamp-2 max-w-full text-center text-xl leading-tight font-bold [overflow-wrap:anywhere] [word-break:auto-phrase]">{t(PLAY.teamWon, { team: name(team) })}</span>
-                    <span className="pointer-events-none relative max-w-full truncate text-xs text-ink/85">{setup.players[team].join(" · ")}</span>
+                    <span className="pointer-events-none relative max-w-full truncate text-xs text-ink/85">{lineup(setup, team).join(" · ")}</span>
                     <div className="relative flex h-7 max-w-full items-center justify-center">
                       {serving ? (
                         <span className="pointer-events-none truncate rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent">{t(PLAY.servesFrom, { side: serveSide, player: server })}</span>
@@ -258,6 +270,9 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
       <ScoreDialog open={scoring} setup={setup} start={match.final ?? (match.rallies.length ? game.score : null)} onSave={onEnterScore} onClose={() => setScoring(false)} />
       {onRename && <RenameDialog open={renaming} setup={setup} game={game} onSave={onRename} onClose={() => setRenaming(false)} />}
 
+      <TimeoutPicker open={pickingTimeout} match={match} sides={sides} onPick={onTimeout} onClose={() => setPickingTimeout(false)} />
+      {running && <TimeoutClock match={match} game={game} voice={voice} onResume={onResume} onMistake={onTimeoutMistake} />}
+
       <SponsorDialog />
 
       <Confirm open={asking} title={t(PLAY.stopTitle)} confirmLabel={t(PLAY.stop)} onConfirm={onAbort} onClose={() => setAsking(false)}>
@@ -305,7 +320,7 @@ function SidePads({
 }) {
   const t = useText();
   const lang = useLang();
-  const call = callOf(game);
+  const call = calledScore(game);
   const server = setup.players[game.serving][game.server];
   const side = t(serverOnRight(game) ? PLAY.rightCourt : PLAY.leftCourt);
   const onGamePoint = gamePoint(game);
@@ -334,7 +349,7 @@ function SidePads({
                 {serving && onGamePoint && (
                   <span className="shrink-0 self-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent motion-safe:animate-[badge-pop_350ms_ease-out_both]">{t(PLAY.gamePoint)}</span>
                 )}
-                <span className="ml-auto truncate text-sm font-medium text-ink/85">{setup.players[team].join(" · ")}</span>
+                <span className="ml-auto truncate text-sm font-medium text-ink/85">{lineup(setup, team).join(" · ")}</span>
               </div>
               {/* As big as the pad leaves room for once the name row and the foot (4rem) are in. */}
               <div aria-hidden className="pointer-events-none relative flex min-h-0 flex-1 items-center justify-center text-[min(calc(100cqh-4rem),9rem)] leading-none font-extrabold tabular-nums">
@@ -505,7 +520,7 @@ const CALL_SIZE = "text-7xl [@media(height<700px)]:text-6xl";
 /** The call before the serve, laid out as the 3D lessons show it: each number with what it means. */
 function ScoreCall({ game, lang }: { game: Game; lang: Lang }) {
   const t = textIn(lang);
-  const call = callOf(game);
+  const call = calledScore(game);
   const captions: { text: string; team?: Team }[] = [
     { text: t(PLAY.servingSide), team: game.serving },
     { text: t(PLAY.receivingSide), team: otherTeam(game.serving) },
@@ -548,7 +563,7 @@ async function shareMatch(match: Match, game: Game, lang: Lang) {
   const note = match.final
     ? t(PLAY.shareNote, { n: setup.winAt })
     : t(PLAY.shareNoteLive, { n: setup.winAt, rallies: rallies(match, t), time: elapsed(match.startedAt, match.endedAt ?? match.startedAt) });
-  const team = (team: Team) => ({ name: teamName(setup.teamNames[team], team, lang), players: setup.players[team].join("・") });
+  const team = (team: Team) => ({ name: teamName(setup.teamNames[team], team, lang), players: lineup(setup, team).join("・") });
   const picture = await matchPicture({
     date,
     teams: { A: team("A"), B: team("B") },
@@ -585,7 +600,7 @@ function Result({ match, game, lang }: { match: Match; game: Game; lang: Lang })
               <span className="mx-2 text-ink-hint">–</span>
               {game.score[otherTeam(winner)]}
             </p>
-            <p className="mt-1 text-sm text-ink-secondary">{setup.players[winner].join(" · ")}</p>
+            <p className="mt-1 text-sm text-ink-secondary">{lineup(setup, winner).join(" · ")}</p>
           </>
         ) : (
           <>

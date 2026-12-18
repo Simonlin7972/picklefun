@@ -3,10 +3,11 @@
 import { useId, useState } from "react";
 import { DialogActions, DialogHeader, Modal } from "@/components/ui/primitives";
 import type { Game, Slot, Team } from "@/lib/scoring";
-import { DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, scoreProblem, type Setup } from "@/lib/scoreboard";
+import { DEFAULT_PLAYERS, DEFAULT_TEAM_NAMES, lineup, scoreProblem, type Setup } from "@/lib/scoreboard";
 import { useLang } from "../useLang";
 import { COMMON } from "./copy/common";
 import { PLAY } from "./copy/play";
+import { SETUP } from "./copy/setup";
 import { TEAM_COLOR } from "./CourtMini";
 import { teamName, useText } from "./i18n";
 import { FIELD, PRIMARY, SECONDARY } from "./ui";
@@ -73,7 +74,7 @@ function ScoreForm({
           <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLOR[team] }} />
           <label htmlFor={`${titleId}-${team}`} className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{teamName(setup.teamNames[team], team, lang)}</span>
-            <span className="block truncate text-xs text-ink-caption">{setup.players[team].join("・")}</span>
+            <span className="block truncate text-xs text-ink-caption">{lineup(setup, team).join("・")}</span>
           </label>
           <button type="button" aria-label={t(PLAY.minusOne, { team: teamName(setup.teamNames[team], team, lang) })} onClick={() => step(team, -1)} className={`${SECONDARY} h-11 w-11 shrink-0 text-xl`}>
             −
@@ -171,7 +172,8 @@ function RenameForm({
       <DialogHeader id={titleId} title={t(PLAY.rename)} />
       {TEAMS.map((team) => {
         // Listed by where each player stands now, so the right name goes on the right person.
-        const order: Slot[] = [game.right[team], (1 - game.right[team]) as Slot];
+        // In singles the one player is listed alone, with no side.
+        const order: Slot[] = setup.singles ? [0] : [game.right[team], (1 - game.right[team]) as Slot];
         return (
           <fieldset key={team} className="flex flex-col gap-2">
             <legend className="sr-only">{teamName(setup.teamNames[team], team, lang)}</legend>
@@ -188,7 +190,7 @@ function RenameForm({
             </div>
             {order.map((slot, i) => (
               <label key={slot} className="flex items-center gap-2 pl-5">
-                <span className="w-14 shrink-0 text-xs text-ink-caption">{t(i === 0 ? PLAY.nowRight : PLAY.nowLeft)}</span>
+                <span className="w-14 shrink-0 text-xs text-ink-caption">{t(setup.singles ? SETUP.player : i === 0 ? PLAY.nowRight : PLAY.nowLeft)}</span>
                 <input
                   className={FIELD}
                   value={players[team][slot]}

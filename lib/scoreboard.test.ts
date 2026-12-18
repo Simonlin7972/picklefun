@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "./scoring";
-import { abortMatch, addRally, archive, defaultSetup, enterScore, forget, load, rename, replay, scoreProblem, setFirstServing, startMatch, undoRally, type Match } from "./scoreboard";
+import { abortMatch, activeTimeout, addRally, archive, callTimeout, cancelTimeout, defaultSetup, endTimeout, enterScore, forget, lineup, load, parseHistory, rename, replay, scoreProblem, setFirstServing, startMatch, timeoutsLeft, undoRally, type Match } from "./scoreboard";
+import { calledScore } from "./scoring";
 
 const T = "2026-12-10T02:00:00.000Z";
 const T2 = "2026-12-10T02:20:00.000Z";
@@ -97,5 +98,59 @@ describe("scoreboard matches", () => {
     expect(m.setup.teamNames).toEqual({ A: "橘隊", B: "週三" });
     expect(m.setup.players.A).toEqual(["小明", defaultSetup().players.A[1]]);
     expect(replay(m).score.B).toBe(1);
+  });
+
+  it("plays to 15 and 21 with a two-point lead", () => {
+    const to15 = startMatch({ ...defaultSetup(), winAt: 15 }, T, "m15");
+    // A serves and wins 14 in a row; B takes the serve (A's opening turn has one server) and ties it.
+    const tied = played([...Array<Team>(14).fill("A"), "B", ...Array<Team>(14).fill("B")], to15);
+    expect(replay(tied).score).toEqual({ A: 14, B: 14 });
+    expect(tied.status).toBe("running");
+    // A wins the serve back from both of B's servers, then two points.
+    const sixteen = played(["A", "A", "A", "A"], tied);
+    expect(replay(sixteen).score).toEqual({ A: 16, B: 14 });
+    expect(sixteen.status).toBe("completed");
+    const to21 = played(Array<Team>(21).fill("A"), startMatch({ ...defaultSetup(), winAt: 21 }, T, "m21"));
+    expect(replay(to21).winner).toBe("A");
+  });
+
+  it("plays singles: one name a side, a two-number call, no second server", () => {
+    const setup = { ...defaultSetup(), singles: true };
+    expect(lineup(setup, "A")).toEqual([setup.players.A[0]]);
+    const m = startMatch(setup, T, "s1");
+    expect(calledScore(replay(m))).toEqual([0, 0]);
+    // The server loses the rally: the serve goes straight over.
+    const sideOut = replay(played(["B"], m));
+    expect([sideOut.serving, sideOut.score]).toEqual(["B", { A: 0, B: 0 }]);
+    expect(calledScore(sideOut)).toEqual([0, 0]);
+    // The server stands by their own score: odd on the left.
+    const one = replay(played(["A"], m));
+    expect(calledScore(one)).toEqual([1, 0]);
+    expect(one.right.A).toBe(1);
+    // A singles match survives a save and a reload.
+    expect(parseHistory([played(["A"], m)])[0].setup.singles).toBe(true);
+  });
+
+  it("allows two time-outs a team at 11 and 15, three at 21, and takes back one called by mistake", () => {
+    const m = played(["A", "A"]);
+    const once = callTimeout(m, "A", T2);
+    expect(activeTimeout(once)?.team).toBe("A");
+    expect(timeoutsLeft(once, "A")).toBe(1);
+    expect(timeoutsLeft(once, "B")).toBe(2);
+    // One at a time.
+    expect(callTimeout(once, "B", T2)).toBe(once);
+    const ended = endTimeout(once, T2);
+    expect(activeTimeout(ended)).toBeNull();
+    const twice = endTimeout(callTimeout(ended, "A", T2), T2);
+    expect(timeoutsLeft(twice, "A")).toBe(0);
+    expect(callTimeout(twice, "A", T2)).toBe(twice);
+    // A mistaken one is given back.
+    const mistake = cancelTimeout(callTimeout(twice, "B", T2));
+    expect(timeoutsLeft(mistake, "B")).toBe(2);
+    expect(timeoutsLeft(startMatch({ ...defaultSetup(), winAt: 21 }, T, "m21"), "A")).toBe(3);
+    // None once the game is over, and the time-outs are kept with the match.
+    const won = played(Array<Team>(11).fill("A"), twice);
+    expect(callTimeout(won, "B", T2)).toBe(won);
+    expect(parseHistory([won])[0].timeouts).toHaveLength(2);
   });
 });
