@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
-import { DialogActions, DialogHeader, FullScreenDialog, ICON_BUTTON, Modal, PRIMARY, SECONDARY } from "@/components/ui/primitives";
+import { DialogActions, DialogHeader, FIELD, FullScreenDialog, GLASS_BUTTON, ICON_BUTTON, Modal, OUTLINE, PRIMARY, SECONDARY } from "@/components/ui/primitives";
 import { ChevronLeft } from "@/components/ui/icons";
 import type { Text } from "@/lib/i18n";
 import type { Level } from "@/lib/rotation";
@@ -17,16 +17,13 @@ export const PAGE = "bg-[radial-gradient(ellipse_at_top,var(--color-page-glow)_0
 /** A panel: faint glass, as the lesson panels are. */
 export const PANEL = "rounded-2xl bg-fill ring-1 ring-hairline";
 
-/** A text field on the dark page. */
-export const FIELD =
-  "h-11 w-full min-w-0 rounded-xl bg-fill px-3 text-base text-ink ring-1 ring-hairline transition outline-none placeholder:text-ink-hint focus:bg-fill-strong focus:ring-accent/60";
 
 /** A menu row's icon and words, as the lesson's ⋯ menu lays them out (design system: 選單列). */
 export const MENU_ICON = "h-4 w-4 shrink-0 text-ink-caption";
 export const MENU_LABEL = "min-w-0 flex-1 truncate";
 
 // The buttons are the site's own, shared with the 3D lessons and the game.
-export { ICON_BUTTON, PRIMARY, SECONDARY };
+export { FIELD, ICON_BUTTON, PRIMARY, SECONDARY };
 
 /**
  * The brand in the corner, as in the other services. With a title it is the service switcher:
@@ -47,7 +44,7 @@ export function Brand({ title }: { title?: string }) {
     <Link
       href="/"
       aria-label={t(COMMON.toLessons)}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-glass ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover"
+      className={`${GLASS_BUTTON} h-11 w-11`}
     >
       <Logo className="h-7 w-7 shrink-0" />
     </Link>
@@ -114,7 +111,7 @@ export function LevelChip({ name, level, onChange }: { name: string; level?: Lev
       type="button"
       onClick={() => onChange(level ? NEXT_LEVEL[level] : 1)}
       aria-label={t(COMMON.levelOf, { name, level: t(level ? LEVEL_LABEL[level] : COMMON.notSet) })}
-      className={`h-8 min-w-12 shrink-0 rounded-full px-2 text-xs font-bold transition ${level ? LEVEL_TONE[level] : "text-ink-hint ring-1 ring-hairline hover:text-ink-caption"}`}
+      className={`h-8 min-w-12 shrink-0 rounded-full px-2 text-xs font-bold transition ${level ? LEVEL_TONE[level] : `text-ink-hint ${OUTLINE} hover:text-ink-caption`}`}
     >
       {t(level ? LEVEL_LABEL[level] : COMMON.level)}
     </button>

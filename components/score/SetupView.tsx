@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowsClockwise, ChevronRight, ClockCounterClockwise, DeviceMobile, DotsThree, FloppyDisk, Question, SpeakerHigh, Trophy, UsersThree } from "@/components/ui/icons";
-import { BottomBar, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
+import { BottomBar, glassIconButton, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
 import { install, useInstall } from "@/components/usePwa";
 import { track } from "@/lib/analytics";
@@ -150,7 +150,7 @@ export function SetupView({
             className="relative"
             panelClassName="min-w-64"
             button={(props, open) => (
-              <button {...props} aria-label={t(COMMON.more)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
+              <button {...props} aria-label={t(COMMON.more)} className={glassIconButton(open)}>
                 <DotsThree className="h-5 w-5" />
               </button>
             )}

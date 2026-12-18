@@ -218,7 +218,7 @@ function CallDrill() {
                       : state === "right"
                         ? "bg-accent text-on-accent"
                         : state === "wrong"
-                          ? "bg-fault/30 text-red-100 ring-1 ring-fault/60"
+                          ? "bg-fault/30 text-red-100 ring-2 ring-fault/60"
                           : "bg-fill text-ink-hint"
                   }`}
                 >

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { Translate } from "./icons";
-import { glassTrigger, Menu, MenuItem } from "./primitives";
+import { glassIconButton, Menu, MenuItem } from "./primitives";
 import { ENABLED_LOCALES, localeOf, switchPathFor, tr, type Lang } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -29,7 +29,7 @@ function LanguageMenu({ lang, className = "relative", children }: { lang: Lang; 
           {...props}
           aria-label={`${tr(LABEL, lang)}: ${localeOf(lang).name}`}
           title={tr(LABEL, lang)}
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full pointer-coarse:h-11 pointer-coarse:w-11 ${glassTrigger(open)}`}
+          className={glassIconButton(open)}
         >
           <Translate className="h-5 w-5" />
         </button>

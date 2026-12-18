@@ -356,7 +356,7 @@ function Scoreboard({ game }: { game: Game }) {
       {(["A", "B"] as const).map((team) => {
         const serving = game.serving === team && !game.winner;
         return (
-          <div key={team} className={`rounded-xl p-2.5 ring-1 ${serving ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"}`}>
+          <div key={team} className={`rounded-xl p-2.5 ring-2 ${serving ? "bg-fill-strong ring-accent/60" : "bg-fill ring-hairline"}`}>
             <div className="flex items-center gap-1.5">
               <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: TEAM[team].color }} />
               <span className="min-w-0 truncate text-sm font-semibold text-ink">{tr(TEAM[team].name, lang)}</span>
@@ -483,7 +483,7 @@ function ManualControls({ game }: { game: Game }) {
                 type="button"
                 onClick={() => startRally(team)}
                 disabled={busy}
-                className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-ink ring-1 ring-hairline-strong transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-ink ring-2 ring-hairline-strong transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ background: TEAM[team].color }}
               >
                 <span className="text-base font-bold leading-tight">{tr(COPY.wins, lang).replace("{team}", tr(TEAM[team].name, lang))}</span>

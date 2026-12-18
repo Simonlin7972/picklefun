@@ -82,7 +82,7 @@ const COPY = {
 const WELCOME_DELAY_MS = 2000;
 
 const ROW =
-  "group flex w-full items-center gap-3 rounded-2xl bg-fill px-4 py-3 text-left ring-1 ring-hairline transition hover:bg-fill-strong hover:ring-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]";
+  "group flex w-full items-center gap-3 rounded-2xl bg-fill px-4 py-3 text-left ring-2 ring-hairline transition hover:bg-fill-strong hover:ring-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99]";
 
 function Row({ icon: Glyph, title, sub }: { icon: Icon; title: Bilingual; sub: Bilingual }) {
   const lang = useLang();

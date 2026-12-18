@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowLeft, ArrowsLeftRight, Coffee, DotsThree, Export, Keyboard, PencilSimple, Question, SpeakerHigh, SpeakerSlash, StopCircle, Timer } from "@/components/ui/icons";
 import { SponsorDialog } from "@/components/ui/Sponsor";
 import { matchPicture, sharePicture } from "@/lib/shareImage";
-import { GLASS_BUTTON, glassTrigger, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
+import { GLASS_BUTTON, glassIconButton, Menu, MenuItem, MenuSeparator, Switch } from "@/components/ui/primitives";
 import { track } from "@/lib/analytics";
 import { showSponsor, useSponsor } from "@/lib/sponsor";
 import { calledScore, gamePoint, otherTeam, serverOnRight, type Game, type Team } from "@/lib/scoring";
@@ -141,7 +141,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
             className="relative ml-auto"
             panelClassName="min-w-60"
             button={(props, open) => (
-              <button {...props} aria-label={t(COMMON.more)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassTrigger(open)}`}>
+              <button {...props} aria-label={t(COMMON.more)} className={glassIconButton(open)}>
                 <DotsThree className="h-5 w-5" />
               </button>
             )}
@@ -212,7 +212,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
                 return (
                   <div
                     key={team}
-                    className="relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-3 text-ink shadow-lg ring-1 shadow-black/20 ring-hairline-strong transition has-[>button:active]:scale-[0.97] has-[>button:active]:brightness-110 has-[>button:hover]:brightness-110"
+                    className="relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-3 text-ink shadow-lg ring-2 shadow-black/20 ring-hairline-strong transition has-[>button:active]:scale-[0.97] has-[>button:active]:brightness-110 has-[>button:hover]:brightness-110"
                     style={{ background: TEAM_COLOR[team] }}
                   >
                     <button type="button" onClick={() => onRally(team)} aria-label={t(PLAY.padLabel, { team: name(team), n: game.score[team] })} className="absolute inset-0 rounded-[inherit]" />
@@ -230,7 +230,7 @@ export function PlayView({ match, game, error, voice, onRally, onUndo, onAbort, 
                           type="button"
                           onClick={() => onFirstServing(team)}
                           aria-label={t(PLAY.serveFirstLabel, { team: name(team) })}
-                          className="h-7 max-w-full truncate rounded-full bg-black/25 px-2.5 text-xs font-semibold ring-1 ring-white/40 transition hover:bg-black/35 active:scale-95"
+                          className="h-7 max-w-full truncate rounded-full bg-black/25 px-2.5 text-xs font-semibold ring-2 ring-white/40 transition hover:bg-black/35 active:scale-95"
                         >
                           {t(PLAY.serveFirst)}
                         </button>
@@ -366,7 +366,7 @@ function SidePads({
                     type="button"
                     onClick={() => onFirstServing(team)}
                     aria-label={t(PLAY.serveFirstLabel, { team: name(team) })}
-                    className="h-9 truncate rounded-full bg-black/25 px-3 text-sm font-semibold ring-1 ring-white/40 transition hover:bg-black/35 active:scale-95"
+                    className="h-9 truncate rounded-full bg-black/25 px-3 text-sm font-semibold ring-2 ring-white/40 transition hover:bg-black/35 active:scale-95"
                   >
                     {t(PLAY.serveFirst)}
                   </button>

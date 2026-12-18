@@ -11,7 +11,7 @@ import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { install, useInstall } from "../usePwa";
 import { HELP_OK, HELP_TITLE, HelpRows } from "./Help";
-import { DialogActions, DialogHeader, glassTrigger, Menu, MenuItem, MenuSeparator, PRIMARY, Switch, useLayout } from "./primitives";
+import { DialogActions, DialogHeader, glassIconButton, Menu, MenuItem, MenuSeparator, PRIMARY, Switch, useLayout } from "./primitives";
 import { SceneSheet } from "./ScenePicker";
 import { serviceOf, type Service } from "./ServiceSwitcher";
 import { Logo } from "./Logo";
@@ -304,7 +304,7 @@ export function MoreMenu() {
           <button
             {...props}
             aria-label={tr(COPY.more, lang)}
-            className={`flex h-10 w-10 items-center justify-center rounded-full pointer-coarse:h-11 pointer-coarse:w-11 ${glassTrigger(open)}`}
+            className={glassIconButton(open)}
           >
             <Dots />
           </button>

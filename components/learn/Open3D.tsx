@@ -24,7 +24,7 @@ export function Open3D({ href, clip, title, text, button, newTab, from, chapter,
       target="_blank"
       rel="noopener"
       onClick={() => track("open_3d", { from, chapter, demo: demo ?? "" })}
-      className="group my-6 flex flex-col overflow-hidden rounded-2xl bg-slate-950 text-white no-underline ring-1 ring-slate-800 transition hover:ring-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 sm:flex-row"
+      className="group my-6 flex flex-col overflow-hidden rounded-2xl bg-slate-950 text-white no-underline ring-2 ring-slate-800 transition hover:ring-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 sm:flex-row"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a still from public/, already sized */}
       <img src={clipSrc(clip, "jpg")} alt="" width={CLIP_SIZE.width} height={CLIP_SIZE.height} loading="lazy" className="aspect-video w-full object-cover sm:w-64 sm:shrink-0" />

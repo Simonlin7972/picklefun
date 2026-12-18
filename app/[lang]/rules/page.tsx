@@ -70,7 +70,7 @@ export default async function RulesPage({ params }: PageProps<"/[lang]/rules">) 
         {/* The card belongs with the articles, which link to it; the switcher's menu leads back to the court. */}
         <ServiceSwitcher current="read" tone="paper" lang={lang} />
         <span className="flex-1" />
-        <PrintButton label={tr(COPY.print, lang)} className={`${BUTTON} bg-paper-card text-paper-ink ring-1 ring-slate-300 hover:bg-slate-50`} />
+        <PrintButton label={tr(COPY.print, lang)} className={`${BUTTON} bg-paper-card text-paper-ink ring-2 ring-slate-300 hover:bg-slate-50`} />
         <a href={pathFor(lang, "/rules/card.png")} download={`picklefun-rules-${localeOf(lang).slug}.png`} className={`${BUTTON} bg-accent text-on-accent hover:bg-accent-soft`}>
           {tr(COPY.image, lang)}
         </a>

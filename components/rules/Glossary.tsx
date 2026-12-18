@@ -77,7 +77,7 @@ export function Glossary({ lang }: { lang: Lang }) {
           placeholder={tr(COPY.search, lang)}
           aria-label={tr(COPY.search, lang)}
           // 16px text keeps iOS from zooming the page when the field is focused.
-          className="h-10 w-full rounded-xl bg-paper px-3 text-base text-paper-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500 md:max-w-sm"
+          className="h-10 w-full rounded-xl bg-paper px-3 text-base text-paper-ink ring-2 ring-paper-line transition placeholder:text-slate-400 focus:outline-none focus:ring-lime-500 md:max-w-sm"
         />
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => setGroup("all")} aria-pressed={group === "all"} className={chip(group === "all")}>

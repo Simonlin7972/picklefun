@@ -83,7 +83,19 @@ export const PRIMARY =
 export const SECONDARY = "rounded-full bg-fill-strong font-medium text-ink transition hover:bg-fill-hover active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100";
 export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fill-strong text-ink transition hover:bg-fill-hover";
 /** A round control floating over the court or the game: the dark glass of the top bar. */
-export const GLASS_BUTTON = "flex shrink-0 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md transition hover:bg-glass-hover active:scale-95";
+/*
+ * Outlines. Anything that can be pressed or typed in has a 2px one; a container that cannot
+ * (a panel, a popup, a notice) keeps 1px, so the thicker line reads as "this does something".
+ * They are rings, drawn outside the box, so changing one never moves what is inside.
+ */
+export const OUTLINE = "ring-2 ring-hairline";
+/** The outline of a chosen row or player. */
+export const OUTLINE_PICKED = "ring-2 ring-accent";
+/** A text field on a dark page. */
+export const FIELD =
+  "h-11 w-full min-w-0 rounded-xl bg-fill px-3 text-base text-ink ring-2 ring-hairline transition outline-none placeholder:text-ink-hint focus:bg-fill-strong focus:ring-accent";
+
+export const GLASS_BUTTON = "flex shrink-0 items-center justify-center rounded-full bg-glass text-ink ring-2 ring-hairline backdrop-blur-md transition hover:bg-glass-hover active:scale-95";
 
 /**
  * A page's main action, held at the bottom of the screen while a long page scrolls under it: the
@@ -548,12 +560,16 @@ export function BottomSheet({
 /* Menus: a dropdown from their button on a wide screen, a sheet on a phone. */
 
 /** The glass of a round or pill button in a top bar, lit while what it opens is open. */
+/** A round glass icon button in a top bar (⋯, language, ?): 40px with a mouse, 44px on a touch screen. */
+export const glassIconButton = (open: boolean) =>
+  `flex h-10 w-10 shrink-0 items-center justify-center rounded-full pointer-coarse:h-11 pointer-coarse:w-11 ${glassTrigger(open)}`;
+
 export const glassTrigger = (open: boolean) =>
-  `text-ink ring-1 backdrop-blur-md transition ${open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"}`;
+  `text-ink ring-2 backdrop-blur-md transition ${open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"}`;
 
 /** A row of a menu or a list to pick from. */
 export const MENU_ROW =
-  "flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11 max-md:h-11 max-md:text-base";
+  "flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:h-11 max-md:h-11 max-md:text-base";
 const ROW_IDLE = "text-ink-body hover:bg-fill-strong hover:text-ink focus-visible:bg-fill-strong";
 const ROW_PICKED = "bg-accent text-on-accent";
 

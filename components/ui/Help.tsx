@@ -4,7 +4,7 @@ import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/lib/store";
 import type { Bilingual } from "@/lib/zones";
 import { ArrowsClockwise, HandTap, Keyboard, MagnifyingGlassPlus, type Icon } from "./icons";
-import { focusForKeys, PRIMARY, useDismiss } from "./primitives";
+import { focusForKeys, glassIconButton, PRIMARY, useDismiss } from "./primitives";
 import { tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
@@ -166,9 +166,7 @@ export function Help({ className = "" }: { className?: string }) {
         aria-controls={open ? `${id}-card` : undefined}
         aria-label={tr(COPY.open, lang)}
         title={tr(COPY.open, lang)}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full text-base font-bold text-ink ring-1 backdrop-blur-md transition pointer-coarse:h-11 pointer-coarse:w-11 ${
-          open ? "bg-glass-hover ring-hairline-strong" : "bg-glass ring-hairline hover:bg-glass-hover"
-        }`}
+        className={`relative text-base font-bold ${glassIconButton(open)}`}
       >
         ?
         {!storedSeen && !opened && (

@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { sharePicture, tablePicture } from "@/lib/shareImage";
 import { loadNights, renamedTo, type Renames } from "@/lib/records";
 import { loadFriends, remember, saveFriends, setFriendLevel, type Friend } from "@/lib/friends";
-import { BottomBar, DialogHeader, Modal, ReorderGrip, Segmented, useReorder } from "@/components/ui/primitives";
+import { BottomBar, DialogHeader, Modal, OUTLINE_PICKED, ReorderGrip, Segmented, useReorder } from "@/components/ui/primitives";
 import {
   addPlayer,
   begin,
@@ -644,7 +644,7 @@ function QueueRow({
     </>
   );
   return (
-    <li className={`flex items-center gap-2 rounded-xl py-1 pr-1 pl-3 text-sm transition ${picked ? "bg-accent/15 ring-2 ring-accent" : "bg-fill"} ${tone === "rest" ? "opacity-60" : ""}`}>
+    <li className={`flex items-center gap-2 rounded-xl py-1 pr-1 pl-3 text-sm transition ${picked ? `bg-accent/15 ${OUTLINE_PICKED}` : "bg-fill"} ${tone === "rest" ? "opacity-60" : ""}`}>
       {index !== undefined && <span className="w-5 shrink-0 text-xs text-ink-hint tabular-nums">{index}</span>}
       {onPick ? (
         <button type="button" onClick={onPick} aria-pressed={picked} className="-my-1 min-h-11 min-w-0 flex-1 text-left">

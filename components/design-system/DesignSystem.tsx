@@ -17,11 +17,12 @@ import * as Icons from "@/components/ui/icons";
 import { Logo, LOGO_HOLES, LogoBook, LogoGame, LogoScore } from "@/components/ui/Logo";
 import { MoreMenu } from "@/components/ui/MoreMenu";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
-import { BottomBar, BottomSheet, ReorderGrip, useReorder, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
+import { BottomBar, BottomSheet, ReorderGrip, useReorder, CloseButton, DialogActions, DialogHeader, FullScreenDialog, GLASS_BUTTON, glassTrigger, ICON_BUTTON, Menu, MenuItem, MenuSeparator, Modal, OUTLINE, OUTLINE_PICKED, PRIMARY, SECONDARY, Segmented, Switch, useLayout } from "@/components/ui/primitives";
 import { ScenePicker } from "@/components/ui/ScenePicker";
 import { ScoreCall } from "@/components/ui/ScorePanel";
 import { DemoPicker, ToneCard } from "@/components/ui/shared";
 import { IconButton } from "@/components/ui/Transport";
+import { BrandSection } from "./BrandSection";
 import type { PoseId } from "./Characters3D";
 import { Cell, Code, COURT_BACKDROP, CourtTop, Device, RoutePreview, Section, Sub, Swatch } from "./kit";
 import { tr } from "@/lib/i18n";
@@ -33,6 +34,7 @@ const Characters3D = dynamic(() => import("./Characters3D"), {
 });
 
 const NAV = [
+  ["brand", "品牌"],
   ["color", "色彩"],
   ["type", "字體"],
   ["shape", "形狀・尺寸・層次"],
@@ -90,6 +92,7 @@ export default function DesignSystem() {
         </aside>
 
         <main className="min-w-0 flex-1 pt-8">
+          <BrandSection />
           <ColorSection />
           <TypeSection />
           <ShapeSection />
@@ -379,6 +382,30 @@ function ShapeSection() {
               <p className="text-2xs leading-snug text-ink-hint">{use}</p>
             </div>
           ))}
+        </div>
+      </Sub>
+      <Sub
+        title="外框 Outline"
+        src="primitives.tsx OUTLINE · OUTLINE_PICKED · FIELD · GLASS_BUTTON"
+        note="能按、能輸入的東西一律 2px（ring-2）；不能按的容器（面板、浮層、提示）維持 1px，粗線就代表「這個能操作」。用 ring 不用 border：畫在框外，改粗細不會擠動內容。"
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-2">
+            <div className={`flex h-16 items-center justify-center rounded-2xl bg-fill text-sm text-ink-body ${OUTLINE}`}>能按 · 預設</div>
+            <Code>ring-2 ring-hairline</Code>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex h-16 items-center justify-center rounded-2xl bg-fill-strong text-sm text-ink ring-2 ring-accent/50">能按 · hover</div>
+            <Code>hover:ring-accent/50</Code>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className={`flex h-16 items-center justify-center rounded-2xl bg-accent/15 text-sm text-ink ${OUTLINE_PICKED}`}>已選</div>
+            <Code>ring-2 ring-accent</Code>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex h-16 items-center justify-center rounded-2xl bg-fill text-sm text-ink-caption ring-1 ring-hairline">容器（不能按）</div>
+            <Code>ring-1 ring-hairline</Code>
+          </div>
         </div>
       </Sub>
       <Sub title="控制高度 Control heights" note="pointer-coarse:（觸控螢幕）一律把 h-9 / h-10 撐到 h-11，確保 44px 觸控目標。">
@@ -712,7 +739,7 @@ function ControlsSection() {
             </Cell>
           </div>
         </Sub>
-        <Sub title="輸入框 Field" src="components/score/ui.tsx FIELD">
+        <Sub title="輸入框 Field" src="components/ui/primitives.tsx FIELD">
           <div className="grid grid-cols-2 gap-3">
             <Cell label="default（可輸入）" className="col-span-2">
               <input value={text} onChange={(e) => setText(e.target.value)} className={FIELD} aria-label="隊名" />
@@ -721,7 +748,7 @@ function ControlsSection() {
               <input placeholder="隊名" className={FIELD} aria-label="隊名" />
             </Cell>
             <Cell label="focus（模擬）">
-              <input defaultValue="藍隊" className={`${FIELD} bg-fill-strong ring-accent/60`} aria-label="隊名" />
+              <input defaultValue="藍隊" className={`${FIELD} bg-fill-strong ring-accent`} aria-label="隊名" />
             </Cell>
             <Cell label="錯誤訊息" className="col-span-2">
               <p className="text-sm text-error">比分要贏 2 分才算結束</p>
@@ -880,7 +907,7 @@ function FeedbackSection() {
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-2xs font-semibold tracking-wide text-accent-soft uppercase">New</span>
             </Cell>
             <Cell label="未讀點">
-              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-glass font-bold ring-1 ring-hairline">
+              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-glass font-bold ring-2 ring-hairline">
                 ?
                 <span className="absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-slate-950" />
               </span>
@@ -1158,7 +1185,7 @@ function ScoreSection() {
             {(["A", "B"] as const).map((team) => (
               <span
                 key={team}
-                className="flex h-28 flex-col items-center justify-center rounded-2xl text-ink shadow-lg ring-1 shadow-black/20 ring-hairline-strong"
+                className="flex h-28 flex-col items-center justify-center rounded-2xl text-ink shadow-lg ring-2 shadow-black/20 ring-hairline-strong"
                 style={{ background: TEAM[team].color }}
               >
                 <span className="text-xl font-bold">{SETUP.teamNames[team]}贏</span>
@@ -1252,10 +1279,10 @@ function PhoneTop({ top = 48 }: { top?: number }) {
         <Icons.ChevronDown className="h-4 w-4 text-ink-secondary" />
       </div>
       <div className="flex gap-1.5">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-2 ring-hairline backdrop-blur-md">
           <Icons.Translate className="h-5 w-5" />
         </div>
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-1 ring-hairline backdrop-blur-md">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-glass text-ink ring-2 ring-hairline backdrop-blur-md">
           <Icons.DotsThree className="h-5 w-5" />
         </div>
       </div>
@@ -1301,7 +1328,7 @@ function LessonSheet({ stop }: { stop: "peek" | "half" | "full" }) {
             <IconButton label="下一步" icon={Icons.SkipForward} onClick={() => {}} />
             <span className="ml-auto flex h-11 items-center rounded-full bg-fill-strong px-4 text-sm font-medium">慢動作</span>
           </div>
-          <div className="rounded-xl bg-accent/15 px-3 py-2 ring-1 ring-accent/50">
+          <div className="rounded-xl bg-accent/15 px-3 py-2 ring-2 ring-accent/50">
             <p className="text-sm font-semibold">1 · 發球員站在右區</p>
             <p className="mt-1 text-sm text-ink-body">比分是偶數，從右邊發球。</p>
           </div>
@@ -1657,6 +1684,7 @@ const FIXED = [
   "所有選單改用 Menu／MenuItem：桌機下拉、手機 BottomSheet，Esc 與點外面關閉一致",
   "所有 Modal 改用 size＋DialogHeader＋DialogActions；手機一律是 sheet、按鈕平均寬度",
   "浮層都有退場動畫；整頁浮層改用 FullScreenDialog（球友、成績卡）",
+  "能按、能輸入的外框統一 2px（OUTLINE／OUTLINE_PICKED／FIELD），容器維持 1px",
 ];
 
 const FINDINGS: Finding[] = [
@@ -1676,6 +1704,12 @@ const FINDINGS: Finding[] = [
     where: "ChapterTabs、ProgressBar、ChapterNav、ScoreBanner Digit 都在檔案內部",
     fix: "抽到 components/ui/ 匯出，本頁就能改成真實元件、不會漂移。",
     demo: <Code>components/ui/Hud.tsx</Code>,
+  },
+  {
+    title: "「失誤」和「犯規」兩種說法並存",
+    where: "品牌用詞定「失誤」，但課程、詞彙表、練習題也用「犯規」（例如腳步犯規、截擊踩到廚房）",
+    fix: "建議分開用：打壞了叫失誤，違反規則叫犯規，再改品牌用詞。",
+    demo: <Code>lib/glossary.ts · Fault＝失誤（犯規）</Code>,
   },
 ];
 

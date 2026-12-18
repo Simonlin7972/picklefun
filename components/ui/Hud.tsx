@@ -140,7 +140,7 @@ function EdgeFold({ onToggle }: { onToggle: () => void }) {
       className="group/fold pointer-events-auto absolute inset-y-0 left-full hidden w-4 outline-none pointer-fine:block"
     >
       <span
-        className="absolute left-1.5 top-1/2 flex h-10 w-1 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-white/25 text-transparent transition-all duration-150 ease-out motion-reduce:transition-none group-hover/fold:h-8 group-hover/fold:w-6 group-hover/fold:bg-glass-popover group-hover/fold:text-ink-strong group-hover/fold:ring-1 group-hover/fold:ring-hairline-strong group-focus-visible/fold:h-8 group-focus-visible/fold:w-6 group-focus-visible/fold:bg-glass-popover group-focus-visible/fold:text-ink-strong group-focus-visible/fold:ring-2 group-focus-visible/fold:ring-accent/70"
+        className="absolute left-1.5 top-1/2 flex h-10 w-1 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-white/25 text-transparent transition-all duration-150 ease-out motion-reduce:transition-none group-hover/fold:h-8 group-hover/fold:w-6 group-hover/fold:bg-glass-popover group-hover/fold:text-ink-strong group-hover/fold:ring-1 group-hover/fold:ring-hairline-strong group-focus-visible/fold:h-8 group-focus-visible/fold:w-6 group-focus-visible/fold:bg-glass-popover group-focus-visible/fold:text-ink-strong group-focus-visible/fold:ring-2 group-focus-visible/fold:ring-accent"
       >
         <ChevronLeft className="h-4 w-4 shrink-0" />
       </span>

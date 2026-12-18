@@ -932,7 +932,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-haspopup="dialog"
-              className="flex w-full items-center gap-3 rounded-2xl bg-fill-strong py-2.5 pl-4 pr-3 text-left ring-1 ring-hairline-strong transition hover:bg-white/15 active:scale-[0.98] md:flex-1"
+              className="flex w-full items-center gap-3 rounded-2xl bg-fill-strong py-2.5 pl-4 pr-3 text-left ring-2 ring-hairline-strong transition hover:bg-white/15 active:scale-[0.98] md:flex-1"
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{tr(SCENES[venue].name, lang)}</span>
@@ -981,7 +981,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                     onClick={() => pickVenue(id)}
                     data-on={venue === id || undefined}
                     className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-sm transition active:scale-95 ${
-                      venue === id ? "bg-white font-semibold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
+                      venue === id ? "bg-white font-semibold text-on-accent" : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"
                     }`}
                   >
                     {tr(SCENES[id].name, lang)}
@@ -1012,7 +1012,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                     aria-checked={mode === id}
                     onClick={() => pickMode(id)}
                     className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                      mode === id ? "bg-white font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
+                      mode === id ? "bg-white font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"
                     }`}
                   >
                     {t(MODE_COPY[id])}
@@ -1037,7 +1037,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
                     aria-checked={level === id}
                     onClick={() => pickLevel(id)}
                     className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                      level === id ? "bg-accent font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"
+                      level === id ? "bg-accent font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"
                     }`}
                   >
                     {t(LEVEL_COPY[id].name)}
@@ -1112,7 +1112,7 @@ function SoundSwitches({ venue, className = "" }: { venue: SceneId; className?: 
             role="switch"
             aria-checked={on}
             onClick={toggle}
-            className="flex min-h-11 items-center gap-2 rounded-2xl bg-fill-strong px-3 text-sm ring-1 ring-hairline-strong transition active:scale-95"
+            className="flex min-h-11 items-center gap-2 rounded-2xl bg-fill-strong px-3 text-sm ring-2 ring-hairline-strong transition active:scale-95"
           >
             <Icon className={`h-5 w-5 shrink-0 ${on ? "text-accent" : "text-ink/40"}`} />
             <span className="flex-1 text-left">{label}</span>
@@ -1209,7 +1209,7 @@ function LevelRow({ id, n, onPick }: { id: DrillId; n: number; onPick: (id: Dril
     <button
       type="button"
       onClick={() => onPick(id)}
-      className="flex w-full items-center gap-3 rounded-2xl bg-fill-strong py-3 pl-3 pr-4 text-left ring-1 ring-hairline-strong transition hover:bg-fill-hover active:scale-[0.98]"
+      className="flex w-full items-center gap-3 rounded-2xl bg-fill-strong py-3 pl-3 pr-4 text-left ring-2 ring-hairline-strong transition hover:bg-fill-hover active:scale-[0.98]"
     >
       <span className="w-7 shrink-0 text-center font-brand text-2xl text-ink/60">{n}</span>
       <span className="min-w-0 flex-1">
@@ -1357,7 +1357,7 @@ function MatchSetup({ to, mode, level, onStart }: { to: MatchTo; mode: Mode; lev
   const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
   const rec = useMatchRecord(to, mode, level);
   const pill = (on: boolean, accent = false) =>
-    `min-h-9 rounded-full text-sm transition active:scale-95 ${on ? `${accent ? "bg-accent" : "bg-white"} font-bold text-on-accent` : "bg-fill-strong text-ink/85 ring-1 ring-hairline-strong"}`;
+    `min-h-9 rounded-full text-sm transition active:scale-95 ${on ? `${accent ? "bg-accent" : "bg-white"} font-bold text-on-accent` : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"}`;
   return (
     <div className="px-1.5 pb-1 pt-2">
       <p className="text-sm text-ink/70">{t(MATCH_UI.about)}</p>

@@ -62,7 +62,7 @@ export function StepList() {
               onClick={() => playStep(i)}
               aria-current={active ? "step" : undefined}
               className={`group/step flex w-full gap-3 rounded-xl px-3 py-2 text-left transition pointer-coarse:min-h-11 pointer-coarse:py-2.5 ${
-                active ? (fault ? "bg-fault/20 ring-1 ring-fault/50" : "bg-accent/15 ring-1 ring-accent/50") : "bg-fill hover:bg-fill-strong"
+                active ? (fault ? "bg-fault/20 ring-2 ring-fault/50" : "bg-accent/15 ring-2 ring-accent/50") : "bg-fill hover:bg-fill-strong"
               }`}
             >
               <span

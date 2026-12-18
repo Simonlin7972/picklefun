@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, X } from "@/components/ui/icons";
-import { BottomBar } from "@/components/ui/primitives";
+import { BottomBar, OUTLINE_PICKED } from "@/components/ui/primitives";
 import { addFriend, lastNight, MAX_FRIENDS, type Friend } from "@/lib/friends";
 import { renamedTo, type Renames } from "@/lib/records";
 import { Confirm, FIELD, LEVEL_LABEL, LevelChip, PRIMARY, SECONDARY, SubPage } from "./ui";
@@ -223,7 +223,7 @@ export function FriendPicker({
                   disabled={already || (full && n < 0)}
                   aria-pressed={n >= 0}
                   onClick={() => toggle(f.name)}
-                  className={`flex h-12 w-full items-center gap-3 rounded-xl px-4 text-left transition disabled:opacity-40 ${n >= 0 ? "bg-accent/15 ring-2 ring-accent" : "bg-fill hover:bg-fill-strong"}`}
+                  className={`flex h-12 w-full items-center gap-3 rounded-xl px-4 text-left transition disabled:opacity-40 ${n >= 0 ? `bg-accent/15 ${OUTLINE_PICKED}` : "bg-fill hover:bg-fill-strong"}`}
                 >
                   <span
                     aria-hidden
