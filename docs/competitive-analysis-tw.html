@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全球匹克球競品分析</title>
-<meta name="claude:search" content="台灣與全球匹克球網站、App 與球館系統的競品分析報告，重點拆解 PickleTown 匹克城的功能、版本節奏與商業模式。頁首用一座匹克球場當市場地圖，把揪團、內容、計分、訂場 SaaS 與零售業者放進球場各區。內含球館系統價格比較、對手一覽表、互動教學對手的比較、全球計分與教學 App 的比較，各國市場的在地化做法、新手與休閒球友的痛點、Pickleheads 拆解、匹克球遊戲競品與導流做法，以及給 PickleFun 的建議。">
+<meta name="claude:search" content="台灣與全球匹克球網站、App 與球館系統的競品分析報告，重點拆解 PickleTown 匹克城的功能、版本節奏與商業模式。頁首用一座匹克球場當市場地圖，把揪團、內容、計分、訂場 SaaS 與零售業者放進球場各區。內含球館系統價格比較、對手一覽表、互動教學對手的比較、全球計分與教學 App 的比較，各國市場的在地化做法、新手與休閒球友的痛點、Pickleheads 拆解、匹克球遊戲競品，以及 PickleFun 的優劣勢與建議。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -158,6 +158,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 </header>
 
 <nav class="scroll" aria-label="章節">
+<a href="#position">PickleFun 的優劣勢</a>
 <a href="#pickletown">PickleTown 匹克城</a>
 <a href="#rivals">其他對手</a>
 <a href="#saas">球館系統價格</a>
@@ -170,6 +171,59 @@ td:first-child{font-weight:700;white-space:nowrap}
 <a href="#picklefun">對 PickleFun 的建議</a>
 <a href="#sources">來源</a>
 </nav>
+
+<section class="band" id="position" style="background:var(--soft)">
+<div class="wrap">
+<h2>PickleFun 和對手比：唯一把學規則、玩遊戲、打球記分串成一條線，弱點是還沒人知道</h2>
+<p class="lede">對照 2026-12-18 的 PickleFun：3D 規則課程與 6 種語言的文章、Finger Pickle（練習、5 個照規則判定的關卡、5 種語言）、計分板（直接開始、各語言語音報分、輪流打、戰績與分享圖），付費走帳號制加一次買斷。</p>
+
+<h3 style="margin-top:26px">最大的優勢</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>優勢</th><th>對手的狀況</th></tr></thead>
+<tbody>
+<tr><td><strong>3D 互動規則教學</strong></td><td>PickleTown 只有文字；NinjaPB 教技術而且是 2D；Pickleheads 只有影片和長文；各國市場都沒有互動規則教學，韓國連韓文規則書都沒有</td></tr>
+<tr><td><strong>照規則判定的遊戲</strong></td><td>約 40 款匹克球遊戲沒有一款教 0-0-2，很多規則還做錯；Finger Pickle 的關卡照雙彈跳、廚房、發球規則判</td></tr>
+<tr><td><strong>給新手和休閒球友的計分板</strong></td><td>Pickleheads 沒有單場即時計分；西班牙、墨西哥、韓國的計分 App 全是英文或訂閱制</td></tr>
+<tr><td><strong>多語言</strong></td><td>Pickleheads、VR 遊戲、多數計分 App 只有英文</td></tr>
+<tr><td><strong>一次買斷、免下載</strong></td><td>Pickleheads 漲價後被打 1 星；印度、拉美、韓國、越南以 Android 為主，網頁版接得住</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="two" style="margin-top:30px">
+<div>
+<h3>最大的劣勢</h3>
+<ul class="feat">
+<li><strong>流量和分發</strong>：每月約 160 位訪客、搜尋 0；Pickleheads 有 80.7 萬會員、4.57 萬個可收錄頁面</li>
+<li><strong>沒有網路效應</strong>：沒有球場資料和球友圈，回訪全靠內容</li>
+<li><strong>信任</strong>：沒有評價、背書，也沒標明規則版本</li>
+<li><strong>三個產品還沒串起來</strong>：犯規當下不連章節、計分板沒有每球說明、<code>?from=</code> 沒記進事件</li>
+<li><strong>計分板休閒缺口</strong>：沒有落分制、不能直接修正比分（落分制已在計分器 PRD v2 草稿）</li>
+</ul>
+</div>
+<div>
+<h3>要盯的對手</h3>
+<ul class="feat">
+<li><strong>SunPickle</strong>：最像的組合，計分 App 內建滑動式 3D 遊戲，2026-11 上架，訂閱制</li>
+<li><strong>Pickleheads</strong>：2026-04 起往休閒計分延伸（4 人局、戰績），每 2–3 週一版</li>
+<li><strong>PickleTown</strong>：台灣，從揪團往 DUPR 計分、訂場延伸</li>
+</ul>
+</div>
+</div>
+
+<h3 style="margin-top:34px">要加強的地方，依優先順序</h3>
+<div class="obs" style="margin-top:12px">
+<div><h3>1. 先把漏斗量起來</h3><p>GA4 追開遊戲 → 犯規提示 → 開章節 → 開計分板，<code>?from=</code> 記進事件，結算頁問「想去打實體球嗎？」。整個產業都沒有這份數據。</p></div>
+<div><h3>2. 三個產品接成一條線</h3><p>遊戲犯規當下連到 3D 解說；計分板每一球顯示原因；章節結束導去對應關卡或計分板。這是別人抄不走的護城河。</p></div>
+<div><h3>3. 分發</h3><p>「每條規則、每種情境、每個常見爭議」一頁；3D 剪成「這球犯規嗎？」短片；分享卡對 LINE、KakaoTalk、WhatsApp 預覽做好。</p></div>
+<div><h3>4. 信任</h3><p>每頁標明「依 2026 USA Pickleball 規則」和更新日期；台灣先找一位具名教練審定。</p></div>
+<div><h3>5. 補計分板休閒缺口</h3><p>落分制、每球說明、直接修正比分。</p></div>
+<div><h3>6. 用合作補網路效應</h3><p>規則頁連到 PickleTown、Pickleheads 找球場；和球場或體驗課合作，每家一組折扣碼量線下轉換。</p></div>
+</div>
+<p class="meta" style="margin-top:14px">不要做：球場資料庫和揪團、訂閱制、轉蛋、Roblox 或 VR。iOS 版是否已上架這次沒確認，iOS 相關以付費方案文件的規劃為準。</p>
+</div>
+</section>
 
 <section class="band" id="pickletown">
 <div class="wrap">
