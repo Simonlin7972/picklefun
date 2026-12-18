@@ -315,7 +315,7 @@ export const TERMS: Term[] = [
     id: "doubleBounce",
     group: "rules",
     chapter: "cases",
-    term: { zh: "兩跳", en: "Double bounce", ja: "2回バウンド", vi: "Nảy hai lần", es: "Dos botes", ko: "투 바운스" },
+    term: { zh: "兩跳", en: "Double bounce", ja: "2回バウンド", vi: "Nảy hai lần", es: "Dos botes", ko: "두 번 바운드" },
     def: {
       zh: "球在同一邊落地兩次，算那一邊失誤。",
       en: "The ball bouncing twice on one side, a fault for that side.",

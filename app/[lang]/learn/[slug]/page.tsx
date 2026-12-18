@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBody, courseHref } from "@/components/learn/Article";
+import { ArticleLanguages } from "@/components/learn/ArticleLanguages";
 import { LEARN_COPY } from "@/components/learn/copy";
 import { CLIP_SIZE, clipSrc } from "@/components/learn/clips";
 import { ServiceSwitcher } from "@/components/ui/ServiceSwitcher";
-import { fill, formatDate, langOfSlug, localeOf, pathFor, switchPathFor, tr, type Lang } from "@/lib/i18n";
+import { fill, formatDate, langOfSlug, localeOf, pathFor, tr, type Lang } from "@/lib/i18n";
 import { articleAlternates, articleBySlug, articleLangs, articleText, learnPath, type ArticleMeta as Article } from "@/lib/learn";
 import { ARTICLES } from "@/content/learn";
 import { jsonLd, ORGANIZATION, SITE_URL, WEBSITE_REF } from "@/lib/schema";
@@ -111,20 +112,20 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/learn/[
         <a href={courseHref(lang, article.chapter, article.demo)} className={`${CHIP} bg-slate-900 text-white hover:bg-slate-700`}>
           {tr(LEARN_COPY.court, lang)}
         </a>
-        {others.map((l) => (
-          <a key={l} href={switchPathFor(l, learnPath(article.slug))} lang={localeOf(l).html} className={`${CHIP} text-slate-600 hover:text-slate-900`}>
-            {localeOf(l).name}
-          </a>
-        ))}
+        {/* A phone has no room here beside the switcher and the court button: its menu sits by the date instead. */}
+        {others.length > 0 && <ArticleLanguages lang={lang} langs={articleLangs(article)} path={learnPath(article.slug)} className="max-md:hidden" />}
       </nav>
 
       <main className="mx-auto max-w-3xl rounded-3xl bg-white px-5 py-8 shadow-sm ring-1 ring-slate-200 md:px-12 md:py-12">
         <article>
           <h1 className="text-[28px] font-bold leading-tight text-slate-950 md:text-4xl">{text.title}</h1>
-          <p className="mt-3 text-sm text-slate-500">
-            {tr(LEARN_COPY.updated, lang)} <time dateTime={article.updated}>{formatDate(article.updated, lang)}</time>
-            {article.rules && <> · {fill(tr(LEARN_COPY.rules, lang), { rules: article.rules })}</>}
-          </p>
+          <div className="mt-3 flex items-start gap-3">
+            <p className="min-w-0 flex-1 text-sm text-slate-500">
+              {tr(LEARN_COPY.updated, lang)} <time dateTime={article.updated}>{formatDate(article.updated, lang)}</time>
+              {article.rules && <> · {fill(tr(LEARN_COPY.rules, lang), { rules: article.rules })}</>}
+            </p>
+            {others.length > 0 && <ArticleLanguages lang={lang} langs={articleLangs(article)} path={learnPath(article.slug)} className="md:hidden" />}
+          </div>
           <ArticleBody article={article} body={text.body} lang={lang} />
 
           <section aria-labelledby="faq" className="mt-12 border-t border-slate-200 pt-8">

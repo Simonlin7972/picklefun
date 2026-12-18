@@ -441,5 +441,5 @@ export const CASES: Demo[] = [
     ko: "아웃 공은 건드리지 않기",
   }, tone: "ok", build: letItGo },
   { id: "line", label: { zh: "壓線球", en: "On the line", ja: "ライン上の球", vi: "Bóng chạm vạch", es: "Bola en la línea", ko: "라인에 걸친 공" }, tone: "ok", build: onTheLine },
-  { id: "double", label: { zh: "球跳兩次", en: "Double bounce", ja: "ツーバウンド", vi: "Bóng nảy hai lần", es: "Doble bote", ko: "투 바운스" }, tone: "fault", build: doubleBounce },
+  { id: "double", label: { zh: "球跳兩次", en: "Double bounce", ja: "ツーバウンド", vi: "Bóng nảy hai lần", es: "Dos botes", ko: "두 번 바운드" }, tone: "fault", build: doubleBounce },
 ];

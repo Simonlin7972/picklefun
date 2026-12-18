@@ -1,0 +1,120 @@
+import type { ArticleText } from "@/lib/learn";
+
+/**
+ * "Lỗi trong pickleball", the Vietnamese edition. Rewritten for Vietnamese readers from the
+ * Traditional Chinese original (zh.ts), with the same clips and 3D links.
+ * The body is MDX: keep backticks, dollar-brace and curly braces out of it.
+ */
+export const FAULTS_VI: ArticleText = {
+  title: "Lỗi trong pickleball 2026: chạm vạch, nảy hai lần, trúng người",
+  description:
+    "Lỗi trong pickleball mới nhất 2026: vì sao bóng chạm vạch là trong, bóng trúng người thì ai thua, nảy hai lần, lỗi chạm lưới và cách xử bóng, kèm hoạt hình 3D.",
+  body: `
+**Lỗi** trong pickleball là bất kỳ sai phạm nào khiến pha bóng kết thúc, và bên phạm lỗi thua pha bóng đó. Những lỗi trong pickleball hay gặp nhất là đánh bóng ra ngoài, để bóng nảy hai lần bên mình, chạm vào lưới, và để bóng trúng người trước khi nảy. Bóng chạm bất kỳ vạch nào cũng là bóng trong, chỉ trừ một trường hợp: quả giao bóng rơi trúng vạch bếp là lỗi.
+
+<Open3D title="Xem các tình huống hay gặp trên sân 3D" text="Chuyển qua lại giữa bóng chạm vạch, bóng nảy hai lần và bóng ra ngoài mà bạn không nên chạm vào, rồi dừng đúng lúc bóng chạm đất." />
+
+Sau khi có lỗi thì chuyện gì xảy ra còn tùy ai phạm lỗi. Nếu bên đỡ giao bóng phạm lỗi, bên giao bóng được một điểm. Nếu bên giao bóng phạm lỗi, không ai được điểm, và quyền giao chuyển sang đồng đội hoặc sang đội kia (đổi giao bóng). Bài [cách tính điểm pickleball](/learn/scoring) giải thích từng bước.
+
+Phần lớn các lỗi chia làm ba nhóm:
+
+- **Bóng rơi ở đâu:** ra ngoài, hoặc trúng vạch (vẫn là trong).
+- **Bóng chạm vào cái gì:** người chơi, lưới, cột lưới, trần nhà.
+- **Vi phạm một luật cụ thể:** giao bóng, luật hai lần nảy, vùng bếp.
+
+Hãy bắt đầu với chuyện gây tranh cãi nhiều nhất trên sân: xử bóng chạm vạch.
+
+## Bóng chạm vạch là bóng trong
+
+Trong pickleball, **bóng chạm vạch là bóng trong**. Vạch cuối sân, vạch biên, vạch giữa và vạch bếp đều vậy. Ngoại lệ duy nhất là giao bóng: quả giao phải bay qua khỏi bếp, nên giao trúng vạch bếp là lỗi.
+
+<Loop clip="fault-on-the-line" verdict="ok" caption="Bóng tưởng như sắp ra ngoài, nhưng rơi trúng vạch biên. Bóng trong, đánh tiếp." />
+
+### Ai xử bóng, và xử thế nào
+
+Khi không có trọng tài, **bóng rơi bên nào thì người chơi bên đó xử**. Có vài nguyên tắc:
+
+- Chỉ xử bóng ra ngoài khi bạn thấy rõ có khe hở giữa bóng và vạch. Không chắc thì là bóng trong.
+- Khi đánh đôi, nếu một người nói ngoài còn người kia nói trong, bóng tính là trong.
+- Hô bóng ngoài ngay lập tức, bằng lời hoặc ra hiệu tay. Không được chờ xem đồng đội có đỡ kịp không rồi mới quyết.
+- Khán giả không có quyền xử. Ý kiến của họ không được dùng để quyết định.
+
+Sách luật USA Pickleball 2026 nói rõ hơn về thời điểm phải hô bóng ngoài. Nếu bạn đã đánh trả, bạn phải hô ngoài trước khi đối thủ đánh bóng, hoặc trước khi pha bóng kết thúc. Nếu không, pha bóng tiếp tục. Nếu bạn không đánh trả, chỉ cần hô ngay thì vẫn tính, kể cả khi lời hô vang lên sau khi pha bóng đã kết thúc.
+
+## Bóng trúng người thì bạn bị lỗi
+
+Nhiều người nghĩ bóng rõ ràng sắp ra ngoài mà trúng mình thì không tính. Có tính đấy. Nếu bóng chạm vào người, quần áo, hoặc cây vợt không cầm trên tay của một người chơi **trước khi nảy**, người đó bị lỗi. Kể cả khi họ đứng ngoài sân và bóng rõ ràng đang bay ra ngoài.
+
+Vì vậy khi bóng rõ ràng bay dài hoặc chệch ra ngoài, cách khôn ngoan là nghiêng người tránh và để bóng rơi ra ngoài. Pha bóng đó là của bạn.
+
+Ngoại lệ duy nhất là bàn tay cầm vợt. Nếu bóng trúng bàn tay đang cầm vợt, ở bất kỳ chỗ nào từ cổ tay trở xuống, thì tính như vợt chạm bóng, nên miễn là trong một cú đánh bình thường, pha bóng vẫn tiếp tục.
+
+## Nảy hai lần: bóng nảy hai lần bên phần sân của bạn
+
+Khi bóng đã nảy bên phần sân của bạn, bạn phải đánh trả trước khi bóng nảy lần thứ hai. Nảy hai lần là thua pha bóng. Điều này khác với [luật hai lần nảy](/learn/two-bounce-rule), luật nói về việc bóng nảy mỗi bên một lần ở đầu pha bóng, chứ không phải nảy hai lần ở cùng một bên.
+
+<Loop clip="fault-double-bounce" verdict="fault" caption="Đối thủ đánh ngắn, bóng nảy hai lần bên này trước khi người chơi kịp tới. Thua pha bóng." />
+
+## Lỗi chạm lưới, cột lưới và vươn qua lưới
+
+### Chạm lưới khi pha bóng chưa kết thúc
+
+Khi pha bóng vẫn đang diễn ra, người, quần áo hay vợt của bạn chạm vào lưới hoặc cột lưới đều là lỗi. Nhiều người đánh xong thì theo đà chạm vào lưới. Nhưng chừng nào đối thủ còn cơ hội đánh trả, pha bóng chưa kết thúc, và chạm lưới vẫn là lỗi.
+
+### Bóng trúng cột lưới
+
+Nếu cú đánh của bạn trúng cột lưới trước khi chạm đất, đó là lỗi của bạn: cột lưới nằm ngoài sân, nên tính như bóng ra ngoài, không phải một phần của lưới. Luật 2026 cũng nói rõ một trường hợp khác: nếu bóng đã qua lưới, nảy trong sân đối thủ, rồi mới trúng cột lưới vì xoáy hoặc vì gió, thì tính là đối thủ không đỡ được, và bạn thắng pha bóng.
+
+### Vung vợt qua phía trên lưới
+
+Bình thường bạn phải chờ bóng qua lưới sang phía mình rồi mới đánh. Nhưng nếu bạn chạm bóng ở phía sân mình, động tác vung theo có thể đưa vợt qua phía trên lưới, miễn là không chạm vào lưới.
+
+### Bóng đi vòng qua cột lưới là bóng hợp lệ
+
+Bóng không nhất thiết phải bay qua phía trên lưới. Cú đánh đi vòng phía ngoài cột lưới và rơi vào sân đối thủ là hợp lệ, và không cần cao hơn lưới.
+
+## Chạm bóng hai lần: chạm bóng hai lần trong một cú vung
+
+Luật 2026 ghi rõ, **một người chạm bóng nhiều hơn một lần trong một cú vung liên tục, cùng một hướng** là hợp lệ. Nhưng nếu cú vung bị ngắt quãng, đổi hướng, hoặc cả hai đồng đội cùng chạm bóng, đó là lỗi.
+
+## Bóng trúng trần nhà hoặc vật khác
+
+Khi chơi trong nhà, nếu cú đánh của bạn trúng trần nhà, đèn hoặc bất kỳ vật cố định nào trước khi rơi vào sân đối thủ, người đánh cú đó bị lỗi.
+
+## Lỗi do vi phạm một luật cụ thể
+
+Ngoài những lỗi trên, có ba luật khiến người mới bị lỗi nhiều hơn cả. Mỗi luật có một bài hướng dẫn riêng:
+
+| Luật | Lỗi hay gặp | Đọc thêm |
+|---|---|---|
+| Giao bóng | Giẫm lên vạch cuối sân, giao vào bếp hoặc trúng vạch bếp, giao sai ô | [Luật giao bóng](/learn/serve-rules) |
+| Luật hai lần nảy | Đánh quả giao bóng hoặc quả trả giao bóng khi chưa nảy | [Luật hai lần nảy](/learn/two-bounce-rule) |
+| Vùng bếp | Vô-lê khi chân ở trong bếp, hoặc quán tính đẩy bạn vào bếp sau cú vô-lê | [Luật vùng bếp](/learn/kitchen-rule) |
+
+Bếp, hay vùng cấm vô-lê (NVZ), là khu vực rộng 2.13 m tính từ lưới ở mỗi bên.
+
+<Open3D demo="double" clip="fault-double-bounce" title="Giờ bạn tự xử bóng" text="Dừng và xem chậm trên sân 3D, nhìn từ mọi góc xem bóng có chạm vạch không và đã nảy mấy lần ở một bên." />
+`,
+  faq: [
+    {
+      q: "Bóng chạm vạch trong pickleball là trong hay ngoài?",
+      a: "Bóng chạm bất kỳ vạch nào cũng là bóng trong, gồm vạch cuối sân, vạch biên, vạch giữa và vạch bếp. Ngoại lệ duy nhất là giao bóng: quả giao rơi trúng vạch bếp là lỗi.",
+    },
+    {
+      q: "Bóng trúng người trong pickleball thì tính sao?",
+      a: "Nếu bóng chạm vào người, quần áo, hoặc cây vợt không cầm trên tay của bạn trước khi nảy, bạn bị lỗi và thua pha bóng. Kể cả khi bạn đứng ngoài sân và bóng đang bay ra ngoài, nên hãy để bóng ngoài rơi xuống thay vì chạm vào nó.",
+    },
+    {
+      q: "Bóng trúng tay cầm vợt có bị lỗi không?",
+      a: "Không. Bóng trúng bàn tay đang cầm vợt, ở chỗ nào từ cổ tay trở xuống, được tính như vợt chạm bóng. Miễn là trong một cú đánh bình thường thì pha bóng tiếp tục.",
+    },
+    {
+      q: "Không nhìn rõ bóng trong hay ngoài thì xử thế nào?",
+      a: "Xử là bóng trong. Bạn chỉ được xử bóng ngoài khi thấy rõ khe hở giữa bóng và vạch. Khi đánh đôi, nếu bạn và đồng đội xử khác nhau, bóng tính là trong.",
+    },
+    {
+      q: "Vợt vươn qua lưới trong pickleball có bị lỗi không?",
+      a: "Không, nếu bạn chạm bóng ở phía sân mình thì động tác vung theo có thể đưa vợt qua phía trên lưới, miễn là không chạm lưới. Điều không được làm là vươn sang phía bên kia để đánh bóng khi bóng chưa qua lưới.",
+    },
+  ],
+};

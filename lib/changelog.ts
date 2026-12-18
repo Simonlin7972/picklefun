@@ -30,6 +30,14 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-18",
     items: [
       {
+        zh: "規則文章現在有日文、越南文、西班牙文和韓文版了，6 篇都有，跟英文版一樣附 3D 動畫，文章頁上方可以切換語言。",
+        en: "The rules articles are now in Japanese, Vietnamese, Spanish and Korean too, all six with their 3D animations. Switch languages at the top of any article.",
+        ja: "ルール記事に日本語版ができました。ルールの基本、スコア、キッチン、ツーバウンドルール、サーブ、フォルトの6本すべて、3Dアニメーション付きです。",
+        vi: "Các bài viết về luật giờ đã có bản tiếng Việt: luật cơ bản, tính điểm, vùng bếp, luật hai lần nảy, giao bóng và lỗi, cả 6 bài đều có hoạt hình 3D.",
+        es: "Los artículos de reglas ya están en español: lo básico, la puntuación, la cocina, la regla del doble bote, el saque y las faltas, los seis con animaciones 3D.",
+        ko: "규칙 글에 한국어판이 생겼어요. 기본 규칙, 점수, 키친, 투 바운스 룰, 서브, 폴트 6편 모두 3D 애니메이션과 함께 볼 수 있어요.",
+      },
+      {
         zh: "規則文章有英文版了：規則入門、計分、廚房區、雙彈跳、發球、犯規 6 篇，每篇都有 3D 動畫，可以直接傳給說英文的球友。",
         en: "The rules articles are now in English: the basics, scoring, the kitchen, the two-bounce rule, the serve and faults, each with 3D animations. Open them from Learn pickleball.",
         ja: "ルール記事に英語版ができました。ルールの基本、スコア、キッチン、ツーバウンドルール、サーブ、フォルトの6本で、どれも3Dアニメーション付き。英語を話す仲間にそのまま送れます。",
