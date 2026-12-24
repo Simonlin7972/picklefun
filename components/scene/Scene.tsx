@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, Sky } from "@react-three/drei";
 import * as THREE from "three";
@@ -45,10 +45,14 @@ function KitchenTint() {
   ));
 }
 
-/** What is on the court depends on the chapter. */
+/**
+ * What is on the court depends on the chapter. A chapter's things are built in the background
+ * (useDeferredValue) after the tap has painted, so building the players for the first time does
+ * not hold up the panel's answer to the tap; they appear a moment later.
+ */
 function Stage() {
-  const chapter = useApp((s) => s.chapter);
-  const callingScore = useApp((s) => s.chapter === "quiz" && s.quizMode === "call");
+  const chapter = useDeferredValue(useApp((s) => s.chapter));
+  const callingScore = useDeferredValue(useApp((s) => s.chapter === "quiz" && s.quizMode === "call"));
   // The tour shows the empty court, with its parts clickable.
   if (chapter === "tour") {
     return (
@@ -189,18 +193,50 @@ async function uploadTextures(gl: THREE.WebGLRenderer, scene: THREE.Scene, live:
 }
 
 /**
- * Gets a location ready to draw without freezing the page: compiles its shaders, waits for the
- * GPU to finish them, and uploads its textures. With the finishing passes on, the scene is drawn
- * into an offscreen buffer, which takes different shaders from drawing to the screen, so they are
- * compiled against one.
+ * Gets a location ready to draw without freezing the page: compiles its shaders, all at once and
+ * side by side where the browser can (compileAsync), waits for the GPU to finish them, and uploads
+ * its textures. Compiled one by one as the first frame meets them instead, the page waited on each
+ * in turn. With the finishing passes on, the scene is drawn into an offscreen buffer, which takes
+ * different shaders from drawing to the screen, so they are compiled against one.
  */
 async function prepare(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, offscreen: THREE.WebGLRenderTarget | null, live: () => boolean) {
   const target = gl.getRenderTarget();
   gl.setRenderTarget(offscreen);
-  gl.compile(scene, camera);
+  const compiled = gl.compileAsync(scene, camera);
   gl.setRenderTarget(target);
+  await compiled;
   await gpuDone(gl.getContext());
   await uploadTextures(gl, scene, live);
+}
+
+/**
+ * Prepares what is in the scene when it mounts (see prepare), holding frames until then: for the
+ * game's locations, which mount behind their own stand-in.
+ */
+export function PrepareOnMount() {
+  const get = useThree((s) => s.get);
+  const post = QUALITY[useQuality((s) => s.tier)].post;
+  useLayoutEffect(() => {
+    const { gl, scene, camera, internal, invalidate } = get();
+    let live = true;
+    const offscreen = post ? new THREE.WebGLRenderTarget(1, 1) : null;
+    const resume = () => {
+      internal.active = true;
+      invalidate();
+    };
+    internal.active = false;
+    prepare(gl, scene, camera, offscreen, () => live)
+      .catch(() => {})
+      .then(() => {
+        offscreen?.dispose();
+        if (live) resume();
+      });
+    return () => {
+      live = false;
+      resume();
+    };
+  }, [get, post]);
+  return null;
 }
 
 /**
@@ -229,12 +265,8 @@ function Locations() {
     return () => clearTimeout(id);
   }, [wanted, shown]);
 
-  const first = useRef(true);
+  // The first location is prepared the same way before its first frame, behind the loading screen.
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
     const { gl, scene, camera, internal, invalidate } = get();
     let live = true;
     // Nothing is drawn meanwhile. (Pausing the frame loop is not enough: the swap has already
@@ -264,14 +296,14 @@ function Locations() {
       compiling.current = false;
       resume();
     };
-    // Only a move to another location is prepared; a change of tier rebuilds as it always has.
+    // The first location and each move to another are prepared; a change of tier rebuilds as it always has.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, get]);
 
   return <World id={shown} />;
 }
 
-/** Tells the page the court is on screen once a few frames have been drawn (the first ones compile every shader). */
+/** Tells the page the court is on screen once a few frames have been drawn (they start once the location is prepared). */
 function ReadySignal() {
   const frames = useRef(0);
   useFrame(() => {

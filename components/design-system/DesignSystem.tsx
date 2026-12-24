@@ -1087,7 +1087,11 @@ function OverlaySection() {
             </div>
           </div>
         </Sub>
-        <Sub title="Loader（樣式快照）" src="Loader.tsx">
+        <Sub
+          title="Loader（樣式快照）"
+          src="Loader.tsx"
+          note="球場一好就走：最少停 0.9 秒；球在空中就直接打出去，只在 0.35 秒內會落地時才等它落地。同一個分頁第二次載入不再飛出，0.3 秒淡出。減少動態效果時也只淡出。"
+        >
           <div className="flex h-32 flex-col items-center justify-center gap-3 rounded-xl bg-[radial-gradient(ellipse_at_center,var(--color-page-glow)_0%,var(--color-page)_75%)]">
             <p className="font-brand text-2xl leading-none font-extrabold">
               Pickle<span className="text-accent">Fun</span>
@@ -1575,6 +1579,11 @@ function SceneSection() {
           );
         })}
       </div>
+      <Sub title="起始畫質 Quality" src="lib/quality.ts">
+        <p className="text-sm text-ink-body">
+          每台裝置都從 <Code>medium</Code> 起跑（弱 GPU、記憶體 ≤2 GB 或 ≤2 核心從 <Code>low</Code>），影格率持續偏低再往下降一級，不會自動往上升。<Code>high</Code> 只留給 <Code>?quality=high</Code> 測試：桌機開 high 只有 35–40 fps，幾秒後被降級時每個 shader 重編，畫面會卡一下。
+        </p>
+      </Sub>
     </Section>
   );
 }

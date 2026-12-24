@@ -16,8 +16,17 @@ const COPY = {
   sub: { zh: "一起匹克坊，打球沒煩惱！", en: "Pickleball, made easy", ja: "ピックルボールを、かんたんに", vi: "Chơi pickleball thật dễ", es: "Pickleball, fácil", ko: "피클볼, 쉽고 재밌게!" },
 } satisfies Record<string, Bilingual>;
 
-/** The least time the loading screen stays up, so a quick start reads as loading and not as a flash. */
-const MIN_MS = 2600;
+/**
+ * The least time the loading screen stays up, so a quick start reads as loading and not as a flash.
+ * Short: the court itself takes longer than this to come up, so the screen goes as soon as it is there.
+ */
+const MIN_MS = 900;
+/** Once the ball has flown in this tab, later loads only fade out, and this quickly, in ms. */
+const QUICK_MS = 300;
+/** Remembers, for this tab, that the ball has already flown. */
+const FLOWN_KEY = "pf-loader-flown";
+/** The ball waits for its next landing to be hit only if that is this close, in ms; otherwise it is hit in the air. */
+const LANDING_WAIT_MS = 350;
 
 /*
  * The way out: on the ball's next landing a paddle swings in and hits it at the viewer. It turns
@@ -104,10 +113,12 @@ export function Loader() {
   const [progress, setProgress] = useState(0.06);
   const [held, setHeld] = useState(true);
   const [gone, setGone] = useState(false);
-  // Set once on the client: whoever asks for less motion gets the plain fade instead of the flight.
+  // Set once on the client: whoever asks for less motion gets the plain fade instead of the flight,
+  // and so does a load after the first in this tab, which also fades quicker.
   const [calm, setCalm] = useState(false);
+  const [flown, setFlown] = useState(false);
   const done = ready && !held;
-  const fly = done && !calm;
+  const fly = done && !calm && !flown;
   // Set once the bouncing ball has landed, which is when it takes off at the viewer.
   const [launched, setLaunched] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -119,6 +130,9 @@ export function Loader() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the media query is only readable on the client
     setCalm(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    try {
+      setFlown(sessionStorage.getItem(FLOWN_KEY) === "1");
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -143,9 +157,9 @@ export function Loader() {
   // Once the court is up, with less motion asked for: fade out, then leave the page.
   useEffect(() => {
     if (!done || fly) return;
-    const id = setTimeout(() => setGone(true), 600);
+    const id = setTimeout(() => setGone(true), flown ? QUICK_MS : 600);
     return () => clearTimeout(id);
-  }, [done, fly]);
+  }, [done, fly, flown]);
 
   // Browsers keep a page quiet until the visitor has touched it, so a tap or key while the court
   // loads is what lets the paddle's hit be heard.
@@ -159,15 +173,20 @@ export function Loader() {
     };
   }, []);
 
-  // The court is up: wait for the ball's next landing, then hold it there and send it off.
+  // The court is up: if the ball is about to land, wait for that, then hold it there and send it
+  // off; otherwise it is hit where it is, in the air, so nobody waits on the bounce.
   useEffect(() => {
     if (!fly) return;
+    try {
+      sessionStorage.setItem(FLOWN_KEY, "1");
+    } catch {}
     const svg = ball.current?.querySelector(".loader-ball") ?? null;
+    const landing = toLanding(svg);
     const id = setTimeout(() => {
       svg?.getAnimations().forEach((a) => a.pause());
       ball.current?.querySelector(".loader-shadow")?.getAnimations().forEach((a) => a.pause());
       setLaunched(true);
-    }, toLanding(svg));
+    }, landing <= LANDING_WAIT_MS ? landing : 0);
     return () => clearTimeout(id);
   }, [fly]);
 
@@ -307,7 +326,7 @@ export function Loader() {
   return (
     <div
       ref={box}
-      className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden bg-[radial-gradient(ellipse_at_center,var(--color-page-glow)_0%,var(--color-page)_75%)] transition-opacity duration-500 ${
+      className={`absolute inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-hidden bg-[radial-gradient(ellipse_at_center,var(--color-page-glow)_0%,var(--color-page)_75%)] transition-opacity ${flown ? "duration-300" : "duration-500"} ${
         done ? `pointer-events-none ${fly ? "" : "opacity-0"}` : ""
       }`}
     >

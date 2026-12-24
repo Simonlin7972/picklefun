@@ -5,7 +5,7 @@ import { SPECIALS, SPECIAL_MULT, type Special } from "@/lib/game/special";
 import type { Lang } from "@/lib/i18n";
 import { tr } from "@/lib/i18n";
 import { alpha } from "@/lib/tokens";
-import { LOOKS } from "../scene/Player";
+import { LOOKS } from "../scene/looks";
 
 /**
  * How each power shot's name comes on: thunder jolts, the rocket shoots in, the ghost drifts in out

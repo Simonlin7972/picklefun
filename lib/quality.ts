@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
 /**
- * Rendering quality. A weak phone starts lower, and any device steps down a level
- * when the frame rate stays poor, so the court keeps moving smoothly.
+ * Rendering quality. Devices start at medium, a weak phone lower, and any device steps down a
+ * level when the frame rate stays poor, so the court keeps moving smoothly.
  */
 export type Tier = "low" | "medium" | "high";
 
@@ -79,9 +79,10 @@ function detect(): Tier {
   const memory = nav.deviceMemory;
   const cores = nav.hardwareConcurrency || 4;
   if (WEAK_GPU.test(gpuName()) || (memory !== undefined && memory <= 2) || cores <= 2) return "low";
-  // Phones and tablets have sharp screens and little headroom, so they start a step down.
-  if (matchMedia("(pointer: coarse)").matches || (memory !== undefined && memory <= 4)) return "medium";
-  return "high";
+  // Every device starts at medium. High held even a recent laptop to 35–40 frames a second
+  // until the frame-rate watch stepped it down some seconds in, and that step rebuilt every
+  // shader with a visible stall. High is still there for testing with `?quality=high`.
+  return "medium";
 }
 
 type QualityState = {

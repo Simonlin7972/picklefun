@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useTexture } from "@react-three/drei";
-import type { ThreeElements } from "@react-three/fiber";
+import { useLoader, type ThreeElements } from "@react-three/fiber";
 import * as THREE from "three";
 import { QUALITY, useQuality } from "@/lib/quality";
 import SURFACES from "./surfaces.json";
@@ -44,6 +43,29 @@ export function Surface(props: Props) {
 const FILES = ["color", "normal", "arm"] as const;
 
 /**
+ * The photos are decoded into bitmaps off the main thread, flipped the way WebGL expects. Loaded
+ * as plain images instead, each one was decoded on the main thread the moment it went to the GPU,
+ * which held up the first frames of the court by seconds on a phone.
+ */
+const bitmapOptions = (loader: THREE.ImageBitmapLoader) => {
+  loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+};
+
+/** One texture per photo, shared by every surface that uses it, as the image loader did. */
+const shared = new WeakMap<ImageBitmap, THREE.Texture>();
+function photoTexture(bitmap: ImageBitmap) {
+  let t = shared.get(bitmap);
+  if (!t) {
+    t = new THREE.Texture(bitmap);
+    // Already flipped when decoded.
+    t.flipY = false;
+    t.needsUpdate = true;
+    shared.set(bitmap, t);
+  }
+  return t;
+}
+
+/**
  * A copy of `texture` repeated `u` by `v` times across the mesh's uv. Copies share the image,
  * and three uploads a shared image once.
  */
@@ -62,7 +84,8 @@ function repeated(texture: THREE.Texture, [u, v]: [number, number], turned: bool
 }
 
 function PhotoSurface({ surface, map, metres, detail = 0.6, bumps = 1, turned = false, ...rest }: Props) {
-  const [color, normal, arm] = useTexture(FILES.map((f) => `/assets/shared/${surface}/${f}.webp`));
+  const bitmaps = useLoader(THREE.ImageBitmapLoader, FILES.map((f) => `/assets/shared/${surface}/${f}.webp`), bitmapOptions);
+  const [color, normal, arm] = bitmaps.map(photoTexture);
   const { metres: size, mean } = SURFACES[surface];
   const [mu, mv] = typeof metres === "number" ? [metres, metres] : metres;
   const tu = mu / size;

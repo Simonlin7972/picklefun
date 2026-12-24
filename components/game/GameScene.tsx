@@ -23,7 +23,7 @@ import { Athlete, type AthleteFrame } from "../scene/Athlete";
 import { Ball } from "../scene/Ball";
 import { Net } from "../scene/Net";
 import { LOOKS } from "../scene/Player";
-import { FAR, World } from "../scene/Scene";
+import { FAR, PrepareOnMount, World } from "../scene/Scene";
 import { beatsOf, flyingSpecial, PowerEffects, PowerFx, replayBeats } from "./powerFx";
 
 /** Seconds on the page's clock, the same one pointer events are stamped with. */
@@ -778,7 +778,7 @@ function StandIn({ id }: { id: SceneId }) {
   );
 }
 
-/** Tells the page a location is on screen, a few frames after it mounts (the first ones compile its shaders). */
+/** Tells the page a location is on screen, a few frames after it is prepared and drawn. */
 function Shown({ id, onShown }: { id: SceneId; onShown?: (id: SceneId) => void }) {
   const frames = useRef(0);
   useFrame(() => {
@@ -809,6 +809,8 @@ export default function GameScene({
       {/* The location as the rest of the site draws it: sky, light, haze, its court and its landmark. */}
       <Suspense fallback={<StandIn id={venue} />}>
         <World key={venue} id={venue} contact={false} />
+        {/* Its shaders compile side by side and its textures go up before its first frame, rather than freezing the menu. */}
+        <PrepareOnMount key={`prepare-${venue}`} />
         <Shown key={`shown-${venue}`} id={venue} onShown={onShown} />
       </Suspense>
       <Net />
