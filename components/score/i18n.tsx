@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { fill, LANG_COOKIE, localeOf, tr, type Lang, type Text } from "@/lib/i18n";
-import { useApp } from "@/lib/store";
 import { TEAM } from "@/lib/teams";
 import type { Team } from "@/lib/scoring";
 import { DEFAULT_TEAM_NAMES } from "@/lib/scoreboard";
-import { PageLang, useLang } from "../useLang";
+import { PageLang, useLang, useServedLang } from "../useLang";
 import { PAGE_TITLE } from "./copy/common";
 
 /** A text in the scoreboard's language, with any {placeholders} filled in. */
@@ -37,11 +36,7 @@ export const speechLang = (lang: Lang) => (lang === "zh" ? "zh-TW" : lang === "z
  * the site, or their browser's; the language menu changes it in place and remembers the choice.
  */
 export function ScoreLang({ lang, children }: { lang: Lang; children: ReactNode }) {
-  // In the browser the store starts in the page's language before anything reads it, so the
-  // first render matches the server's.
-  useState(() => {
-    if (typeof window !== "undefined") useApp.setState({ lang });
-  });
+  useServedLang(lang, { remembered: true });
   return (
     <PageLang value={lang}>
       <RememberLang />

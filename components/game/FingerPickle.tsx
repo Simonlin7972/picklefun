@@ -17,7 +17,7 @@ import { unlockAudio, useSound } from "@/lib/sound";
 import { MUSIC_CREDIT, TRACKS, useCourtMusic, useMusic } from "@/lib/game/music";
 import { useApp } from "@/lib/store";
 import { fill, LANG_COOKIE, localeOf, tr, type Lang, type Text } from "@/lib/i18n";
-import { PageLang, useLang } from "../useLang";
+import { PageLang, useLang, useServedLang } from "../useLang";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { CALL_COPY, COPY, DRILL_COPY, FAULT_NAME, GRADE, KIND, LEVEL_COPY, LEVEL_UI, MATCH_UI, MODE_COPY, OUTCOME, sep, THEIR_OUTCOME, TIPS } from "./copy";
 import { useOffline } from "../score/hooks";
@@ -117,11 +117,7 @@ type Debug = { len: number; speed: number; ms: number; dt: number | null; kind: 
  * browser's, and the language menu on the start screen changes it in place.
  */
 export default function FingerPickle({ lang }: { lang: Lang }) {
-  // In the browser the store starts in the page's language before anything reads it, so the
-  // first render matches the server's.
-  useState(() => {
-    if (typeof window !== "undefined") useApp.setState({ lang });
-  });
+  useServedLang(lang, { remembered: true });
   return (
     <PageLang value={lang}>
       <Game />

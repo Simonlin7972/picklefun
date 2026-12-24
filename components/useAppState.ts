@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { create } from "zustand";
 import { CASES } from "@/lib/cases";
 import { CHAPTERS } from "@/lib/chapters";
 import { KITCHEN_DEMOS } from "@/lib/kitchen";
+import { useLangStore } from "@/lib/langStore";
 import { POSITION_DEMOS } from "@/lib/position";
 import { STROKE_DEMOS } from "@/lib/strokes";
 import { VARIANTS, type Variant } from "@/lib/twoBounce";
@@ -119,6 +120,16 @@ function urlFor(chapter: ChapterId, scene: SceneId, lang: Lang) {
 
 /** `lang` is the language of the page as served. */
 export function useAppState(lang: Lang) {
+  // Whether the course is on screen. The scoreboard and the game share its root, so it stays
+  // mounted out of view; a language they open in is theirs, not a new address for the course.
+  const front = useRef(false);
+  useLayoutEffect(() => {
+    front.current = true;
+    return () => {
+      front.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     const app = useApp.getState();
     const url = readUrl();
@@ -144,7 +155,7 @@ export function useAppState(lang: Lang) {
 
     const write = (mode: "push" | "replace") => {
       const s = useApp.getState();
-      const next = urlFor(s.chapter, s.scene, s.lang);
+      const next = urlFor(s.chapter, s.scene, useLangStore.getState().lang);
       const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (next === now) return;
       if (mode === "push") window.history.pushState(null, "", next);
@@ -158,11 +169,16 @@ export function useAppState(lang: Lang) {
     let restoring = false;
     const unsubscribe = useApp.subscribe((s, prev) => {
       if (s.chapter !== prev.chapter) write(restoring ? "replace" : "push");
-      else if (s.scene !== prev.scene || s.lang !== prev.lang) write("replace");
-      if (s.lang !== prev.lang) saveLang(s.lang);
+      else if (s.scene !== prev.scene) write("replace");
       if (s.scene !== prev.scene || s.panelOpen !== prev.panelOpen) {
         savePrefs({ scene: s.scene, panelOpen: s.panelOpen });
       }
+    });
+
+    const unsubscribeLang = useLangStore.subscribe((s, prev) => {
+      if (s.lang === prev.lang || !front.current) return;
+      write("replace");
+      saveLang(s.lang);
     });
 
     const onPop = () => {
@@ -176,6 +192,7 @@ export function useAppState(lang: Lang) {
 
     return () => {
       unsubscribe();
+      unsubscribeLang();
       window.removeEventListener("popstate", onPop);
     };
   }, [lang]);

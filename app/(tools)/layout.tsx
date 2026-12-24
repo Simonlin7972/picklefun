@@ -5,7 +5,7 @@ import { COLOR } from "@/lib/tokens";
 import { FONT_CLASSES } from "../fonts";
 import "../globals.css";
 
-/** The root of the tools that are in Traditional Chinese only: the scoreboard, the game and the design system. */
+/** The root of the tools that are in Traditional Chinese only: the design system and the labs. */
 const NAME = "PickleFun | 匹克坊";
 
 export const metadata: Metadata = {

@@ -11,6 +11,9 @@ import { DEFAULT_LANG, ENABLED_LOCALES, isLang, LANG_COOKIE, langOfSlug, localeO
  * - Visiting a language's address remembers that language in a cookie, so the language
  *   menus link to the language's address and the choice sticks.
  * - A plain address goes to the remembered language, or on a first visit to the browser's.
+ * - The scoreboard and the game have one address in every language (/score, /game): they are
+ *   served from the remembered or browser's language without changing the address, and a
+ *   language's own copy (/en/score) sends the visitor to the one address, remembering it.
  * - Addresses from before the language moved into the path (?lang=en, /rules/en) redirect.
  */
 export function proxy(request: NextRequest) {
@@ -27,8 +30,10 @@ export function proxy(request: NextRequest) {
   if (named) {
     if (isFile(url.pathname)) return NextResponse.next();
     const response =
-      named === DEFAULT_LANG ? NextResponse.redirect(new URL(`${tail}${url.search}`, url)) : NextResponse.next();
-    if (request.cookies.get(LANG_COOKIE)?.value !== named) remember(response, named);
+      named === DEFAULT_LANG || SHARED.has(tail) ? NextResponse.redirect(new URL(`${tail}${url.search}`, url)) : NextResponse.next();
+    // The service worker fetching pages to keep offline is no choice of language either: a
+    // visitor's worker fetches every page it keeps, and the last answer would otherwise win.
+    if (request.cookies.get(LANG_COOKIE)?.value !== named && !request.headers.has(PRECACHE_HEADER)) remember(response, named);
     return response;
   }
 
@@ -48,6 +53,11 @@ export function proxy(request: NextRequest) {
   }
 
   const wanted = rememberedLang(request) ?? browserLang(request.headers.get("accept-language"));
+  if (SHARED.has(url.pathname)) {
+    const inner = new URL(url);
+    inner.pathname = `/${localeOf(wanted).slug}${url.pathname}`;
+    return NextResponse.rewrite(inner);
+  }
   // The articles (/learn) come in fewer languages than the rest of the site: Simplified
   // Chinese always, as it is made from the Traditional, the others only once translated.
   // Until a list of which article is in which language is small enough to live here, only
@@ -65,6 +75,15 @@ export function proxy(request: NextRequest) {
   inner.pathname = `/${localeOf(DEFAULT_LANG).slug}${url.pathname === "/" ? "" : url.pathname}`;
   return NextResponse.rewrite(inner);
 }
+
+/**
+ * Pages with one address in every language. They live under the language's root with the
+ * rest of the site, so moving between them and the course or the articles keeps the page.
+ */
+const SHARED = new Set(["/score", "/game"]);
+
+/** Sent by public/sw.js on the pages it keeps for offline use. */
+const PRECACHE_HEADER = "x-sw-precache";
 
 function remember(response: NextResponse, lang: Lang) {
   response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
@@ -115,6 +134,8 @@ export const config = {
     "/rules/:path*",
     "/learn",
     "/learn/:path*",
+    "/score",
+    "/game",
     // Every language's slug, turned on or not, so a slug whose language is off still reaches the 404.
     "/(zh-hant|zh-hans|en|ja|vi|es|ko)",
     "/(zh-hant|zh-hans|en|ja|vi|es|ko)/:path*",

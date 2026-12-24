@@ -11,7 +11,7 @@ import { newGame, rallyWon, type Game, type Team } from "./scoring";
 import { buildServe, clampTarget, DEFAULT_TARGET, type ServeSide, type Target, type Verdict } from "./serve";
 import type { SceneId } from "./scenes";
 import { buildTwoBounce, type Variant } from "./twoBounce";
-import type { Lang, ZoneId } from "./zones";
+import type { ZoneId } from "./zones";
 
 /** "sim" plays a scenario by itself; "manual" lets the visitor decide who wins each rally. */
 export type ScoreMode = "sim" | "manual";
@@ -48,7 +48,6 @@ export const clock = { t: 0 };
 export const SLOW = 0.35;
 
 export type AppState = {
-  lang: Lang;
   showDims: boolean;
   /** Whether the lesson panel is unfolded; folding it away leaves the court in full view. */
   panelOpen: boolean;
@@ -101,7 +100,6 @@ export type AppState = {
   /** Playback pauses when the clock reaches this time; null plays to the end. */
   stopAt: number | null;
 
-  setLang: (lang: Lang) => void;
   toggleDims: () => void;
   togglePanel: () => void;
   setScene: (scene: SceneId) => void;
@@ -210,7 +208,6 @@ function callStart(prev: CallQuestion | null) {
 }
 
 export const useApp = create<AppState>((set, get) => ({
-  lang: "zh",
   showDims: false,
   panelOpen: true,
   chapter: "tour",
@@ -235,7 +232,6 @@ export const useApp = create<AppState>((set, get) => ({
   step: 0,
   stopAt: null,
 
-  setLang: (lang) => set({ lang }),
   toggleDims: () => set((s) => ({ showDims: !s.showDims })),
   togglePanel: () => set((s) => ({ panelOpen: !s.panelOpen })),
   // Deselecting the zone lets the camera fly to the new location's establishing shot.

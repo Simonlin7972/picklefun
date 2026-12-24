@@ -1,16 +1,15 @@
-import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { cookies, headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { COPY } from "@/components/game/copy";
 import FingerPickle from "@/components/game/FingerPickle";
-import { isLang, LANG_COOKIE, localeOf, type Lang } from "@/lib/i18n";
-import { browserLang } from "@/proxy";
+import { langOfSlug, tr } from "@/lib/i18n";
 import { COLOR } from "@/lib/tokens";
 
 const TITLE = "手指匹克遊戲 | PickleFun";
 const DESCRIPTION =
   "滑動手指把匹克球打回去：滑越長打越深、滑越快打越平，往下甩還能殺球。單打或雙打、三種難度，在台北 101、東京鐵塔等五座球場開打，手機打開就能玩。";
 
-export const metadata: Metadata = {
+const METADATA: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/game" },
@@ -19,6 +18,12 @@ export const metadata: Metadata = {
   // A prototype: kept out of search until it is a game.
   robots: { index: false, follow: false },
 };
+
+/** The tab's title is in the game's language; what is shared stays as it is. */
+export async function generateMetadata({ params }: PageProps<"/[lang]/game">): Promise<Metadata> {
+  const lang = langOfSlug((await params).lang);
+  return lang ? { ...METADATA, title: tr(COPY.pageTitle, lang) } : METADATA;
+}
 
 // One finger plays it, so pinching must not zoom the page.
 export const viewport: Viewport = {
@@ -29,24 +34,12 @@ export const viewport: Viewport = {
 };
 
 /**
- * The game has one address in every language. It opens in the language the visitor last picked
- * on the site (the cookie the language menus set), or on a first visit their browser's.
+ * The game has one address in every language: proxy.ts serves /game from the language the
+ * visitor last picked on the site, or on a first visit their browser's. It lives under the
+ * language's root, as the course does, so moving between them does not reload the page.
  */
-async function gameLang(): Promise<Lang> {
-  const remembered = (await cookies()).get(LANG_COOKIE)?.value;
-  if (isLang(remembered) && localeOf(remembered).enabled) return remembered;
-  return browserLang((await headers()).get("accept-language"));
-}
-
-async function Game() {
-  return <FingerPickle lang={await gameLang()} />;
-}
-
-export default function GamePage() {
-  // The language is read from the request, so it streams in after the page's empty dark ground.
-  return (
-    <Suspense fallback={<div className="fixed inset-0 bg-slate-900" />}>
-      <Game />
-    </Suspense>
-  );
+export default async function GamePage({ params }: PageProps<"/[lang]/game">) {
+  const lang = langOfSlug((await params).lang);
+  if (!lang) notFound();
+  return <FingerPickle lang={lang} />;
 }

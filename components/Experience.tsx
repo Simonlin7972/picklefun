@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { Analytics } from "@vercel/analytics/react";
 import { skipInternal } from "@/lib/analytics";
@@ -18,7 +18,7 @@ import { useKeyboard } from "./useKeyboard";
 import { useLessonProgress } from "./useLessonProgress";
 import { usePwa } from "./usePwa";
 import { localeOf, tr, type Lang } from "@/lib/i18n";
-import { PageLang, useLang } from "./useLang";
+import { PageLang, useLang, useServedLang } from "./useLang";
 
 // three.js needs WebGL and `document`, so the scene only ever renders in the browser.
 // The loading screen covers it until it is up.
@@ -63,11 +63,7 @@ function useAudioUnlock() {
 const subscribeNever = () => () => {};
 
 export default function Experience({ lang }: { lang: Lang }) {
-  // In the browser the store starts in the page's language before anything reads it,
-  // so the first render matches the server's; the language menu changes it from there.
-  useState(() => {
-    if (typeof window !== "undefined") useApp.setState({ lang });
-  });
+  useServedLang(lang);
   useAppState(lang);
   useAudioUnlock();
   useDocumentLanguage();

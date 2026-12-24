@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useApp } from "@/lib/store";
+import { useLangStore } from "@/lib/langStore";
 import type { Bilingual } from "@/lib/zones";
 import { Translate } from "./icons";
 import { glassIconButton, Menu, MenuItem } from "./primitives";
@@ -43,7 +43,7 @@ function LanguageMenu({ lang, className = "relative", children }: { lang: Lang; 
 /** On the court and the tools: every language the site speaks, switched in place. */
 export function LanguagePicker() {
   const lang = useLang();
-  const setLang = useApp((s) => s.setLang);
+  const setLang = useLangStore((s) => s.setLang);
   return (
     <LanguageMenu lang={lang}>
       {ENABLED_LOCALES.map((l) => (
