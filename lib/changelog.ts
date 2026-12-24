@@ -27,6 +27,35 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-25",
+    items: [
+      {
+        zh: "在 3D 課程、計分器和手指匹克之間切換快多了：不再整頁重新載入，手機從計分器回課程從 6 秒多變成不到半秒。",
+        en: "Moving between the 3D course, the scoreboard and Finger Pickle is much faster: no more full page reloads, and on a phone going back from the scoreboard to the course takes under half a second instead of over six.",
+        ja: "3Dコース、スコアボード、フィンガーピックルの切り替えがずっと速くなりました。ページ全体を読み込み直さず、スマホでスコアボードからコースに戻るのも6秒以上から0.5秒未満に。",
+        vi: "Chuyển giữa khóa học 3D, bảng điểm và Finger Pickle nhanh hơn nhiều: không còn tải lại cả trang, trên điện thoại quay từ bảng điểm về khóa học chỉ còn chưa tới nửa giây thay vì hơn sáu giây.",
+        es: "Pasar entre el curso 3D, el marcador y Finger Pickle es mucho más rápido: ya no se recarga la página entera y, en el móvil, volver del marcador al curso tarda menos de medio segundo en vez de más de seis.",
+        ko: "3D 코스, 점수판, 핑거 피클 사이를 오가는 게 훨씬 빨라졌어요. 페이지 전체를 다시 불러오지 않고, 휴대폰에서 점수판에서 코스로 돌아가는 데 6초 넘게 걸리던 게 0.5초도 안 걸려요.",
+      },
+      {
+        zh: "3D 課程開得更快，載入畫面球場一好就收起；第一次切換章節也不會再卡一下。",
+        en: "The 3D course opens sooner, with the loading screen leaving as soon as the court is ready, and switching chapters no longer stutters the first time.",
+        ja: "3Dコースの表示が速くなり、コートの準備ができ次第ロード画面が消えます。初めてチャプターを切り替えるときの引っかかりもなくなりました。",
+        vi: "Khóa học 3D mở nhanh hơn, màn hình tải biến mất ngay khi sân sẵn sàng, và lần đầu chuyển chương không còn bị khựng.",
+        es: "El curso 3D se abre antes: la pantalla de carga se va en cuanto la pista está lista, y cambiar de capítulo ya no da tirones la primera vez.",
+        ko: "3D 코스가 더 빨리 열려요. 코트가 준비되면 바로 로딩 화면이 사라지고, 처음 챕터를 바꿀 때 멈칫하던 것도 없어졌어요.",
+      },
+      {
+        zh: "修好計分器和手指匹克有時會用別的語言打開的問題，以及分享連結的預覽圖片出不來。",
+        en: "Fixed the scoreboard and Finger Pickle sometimes opening in another language, and link previews missing their picture when shared.",
+        ja: "スコアボードとフィンガーピックルが別の言語で開くことがある問題と、共有したリンクのプレビュー画像が出ない問題を直しました。",
+        vi: "Đã sửa lỗi bảng điểm và Finger Pickle đôi khi mở bằng ngôn ngữ khác, và ảnh xem trước không hiện khi chia sẻ liên kết.",
+        es: "Arreglado que el marcador y Finger Pickle a veces se abrieran en otro idioma, y que la vista previa de los enlaces compartidos saliera sin imagen.",
+        ko: "점수판과 핑거 피클이 가끔 다른 언어로 열리던 문제, 링크를 공유할 때 미리보기 이미지가 안 나오던 문제를 고쳤어요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-18",
     items: [
       {
