@@ -1,5 +1,6 @@
+import { cacheLife } from "next/cache";
 import { tr } from "@/lib/i18n";
-import { shareCard } from "@/lib/shareCard";
+import { drawShareCard, sharePicture } from "@/lib/shareCard";
 import { RULES_SHARE } from "@/lib/shareCopy";
 import { shareLang, shareMeta, shareWords } from "@/lib/shareRoute";
 import { GET as drawRulesCard } from "./card.png/route";
@@ -12,13 +13,18 @@ export async function generateImageMetadata({ params }: Props) {
 
 /** The court with the page's own rules card laid over it, in the page's language. */
 export default async function Image({ params }: Props) {
-  const lang = await shareLang(params);
-  const { lang: slug } = await params;
+  return sharePicture(await rulesPicture((await params).lang));
+}
+
+/** Drawn once per language and kept, as lib/shareCard.tsx says why. */
+async function rulesPicture(slug: string): Promise<Uint8Array<ArrayBuffer>> {
+  "use cache";
+  cacheLife("max");
   const card = await drawRulesCard(new Request("http://localhost/rules/card.png"), { params: Promise.resolve({ lang: slug }) });
-  return shareCard({
+  return drawShareCard({
     photo: "public/learn/media/kitchen-inside.jpg",
     shift: 40,
     sheet: Buffer.from(await card.arrayBuffer()),
-    ...shareWords(RULES_SHARE, lang),
+    ...shareWords(RULES_SHARE, await shareLang({ lang: slug })),
   });
 }

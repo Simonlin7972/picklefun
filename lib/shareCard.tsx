@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { LOGO_HOLES } from "@/components/ui/Logo";
@@ -180,7 +181,28 @@ function lineSize(line: string) {
   return fit >= 32 ? Math.min(38, fit) : 38;
 }
 
-export async function shareCard({ photo, shift, title, line, note, lang = "zh", phone, sheet }: ShareCard): Promise<Response> {
+/** A drawn picture, sent as the route's response. */
+export const sharePicture = (jpeg: Uint8Array<ArrayBuffer>) => new Response(jpeg, { headers: { "content-type": SHARE_TYPE } });
+
+/**
+ * A page's share picture, drawn once and kept. With Cache Components the image routes are
+ * prerendered (the ones under app/[lang] on their first request), and reading the court shot,
+ * a font or running sharp outside a cache stops that prerender, so the route answered 500.
+ * Drawn inside "use cache", the whole picture is one cached value. A rules sheet is a picture
+ * of its own, so that route caches its drawing itself, with drawShareCard.
+ */
+export async function shareCard(card: Omit<ShareCard, "sheet">): Promise<Response> {
+  return sharePicture(await cachedShareCard(card));
+}
+
+async function cachedShareCard(card: Omit<ShareCard, "sheet">): Promise<Uint8Array<ArrayBuffer>> {
+  "use cache";
+  cacheLife("max");
+  return drawShareCard(card);
+}
+
+/** The picture as JPEG bytes, not cached: call it from inside a "use cache" function. */
+export async function drawShareCard({ photo, shift, title, line, note, lang = "zh", phone, sheet }: ShareCard): Promise<Uint8Array<ArrayBuffer>> {
   const [backdrop, screen] = await Promise.all([backdropOf(photo), phone ? asData(phone) : null]);
   const brandTag = isChinese(lang) ? "匹克坊" : null;
   const words = `${title}${line}${note}${brandTag ?? ""}9:41`;
@@ -237,5 +259,5 @@ export async function shareCard({ photo, shift, title, line, note, lang = "zh", 
     },
   );
   const jpeg = await sharp(Buffer.from(await picture.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
-  return new Response(new Uint8Array(jpeg), { headers: { "content-type": SHARE_TYPE } });
+  return new Uint8Array(jpeg);
 }
