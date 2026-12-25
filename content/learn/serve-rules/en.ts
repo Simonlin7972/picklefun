@@ -6,9 +6,9 @@ import type { ArticleText } from "@/lib/learn";
  * 3D links; keep backticks and dollar-brace out of the MDX body.
  */
 export const SERVE_RULES_EN: ArticleText = {
-  title: "Pickleball serve rules 2026: feet, lines and the net",
+  title: "Pickleball serve rules 2027: feet, lines and the net",
   description:
-    "Pickleball serve rules for 2026: serve underhand from behind the baseline, diagonally past the kitchen. See lines, net serves and faults in 3D animations.",
+    "Pickleball serve rules for 2027: serve underhand from behind the baseline, diagonally past the kitchen. See line calls, net serves and what's new, in 3D.",
   body: `
 The pickleball serve rules come down to four things: **stand behind the baseline**, **hit the ball underhand**, **send it to the diagonally opposite service court**, and **clear the kitchen**. You get one serve per turn, with no second serve. A serve that clips the net and lands in the correct service court is in play, so there is no let and no replay.
 
@@ -61,17 +61,21 @@ The volley serve has more rules. At the moment you hit the ball, all three of th
 - The highest part of the paddle head is clearly not above your wrist
 - You make contact clearly below the waist
 
-The 2026 rules added the word "clearly" to all three. Your motion should be obviously legal at a glance. A serve that sits in the gray zone, one that looks like it's turning into a sidearm swing, is more likely to be called a fault in a refereed match.
+In 2026, the rules added the word "clearly" to all three, and the 2027 edition keeps it. Your motion should be obviously legal at a glance. A serve that sits in the gray zone, one that looks like it's turning into a sidearm swing, is more likely to be called a fault in a refereed match.
 
 The drop serve is much simpler. Just let go of the ball and let it fall on its own, without throwing it down or tossing it up, then hit it after it bounces. The swing direction and contact height rules above don't apply, which is why many beginners find the drop serve easier to learn.
 
-With either serve, you can't put spin on the ball with your hand or paddle when you release it. Spin from the paddle at the moment of contact is allowed, and the 2026 rules spell this out.
+With either serve, you can't put spin on the ball with your hand or paddle when you release it. Spin from the paddle at the moment of contact is allowed, and the rules spell this out.
 
 ## Net serves, one serve per turn and calling the score
 
 A serve that touched the net used to be replayed as a let, but that rule was dropped in 2021. Now a serve that clips the net and lands in the correct service court is good, and the receiving team has to play it. It's only a fault if it lands in the wrong place or doesn't make it over. Note that this applies to the net itself. A serve that hits the net post is a fault.
 
-Each time it's your turn to serve, you get one try. There is no second serve like in tennis. Before you serve, call the score, then serve within 10 seconds of calling it. A service fault doesn't cost the serving team a point. Instead, the serve passes to your partner or to the other team, which is covered in full in [pickleball scoring](/learn/scoring).
+Each time it's your turn to serve, you get one try. There is no second serve like in tennis. Before you serve, call the score, then serve within 10 seconds of calling it.
+
+Two small things change here on January 1, 2027. The first is **serving without calling the score**. If someone stops play before the return is hit, the score is called and the serve is replayed. Stop play after the return has been hit, and the fault is on whoever stopped it. If nobody stops play, the result of the rally stands. The second is **taking longer than 10 seconds to serve**. In matches with a referee, the first time now gets a verbal warning instead of an immediate fault.
+
+A service fault doesn't cost the serving team a point. Instead, the serve passes to your partner or to the other team, which is covered in full in [pickleball scoring](/learn/scoring).
 
 ## Common serve mistakes beginners make
 
@@ -108,7 +112,7 @@ The return of serve has to bounce before you can hit it, so stay near the baseli
     },
     {
       q: "Can you put spin on a pickleball serve?",
-      a: "Not on the release. You can't spin the ball with your hand or paddle as you let go of it, but the paddle may put spin on the ball at the moment of contact. The 2026 rules state this clearly.",
+      a: "Not on the release. You can't spin the ball with your hand or paddle as you let go of it, but the paddle may put spin on the ball at the moment of contact. The rules state this clearly.",
     },
   ],
 };

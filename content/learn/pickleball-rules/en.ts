@@ -18,7 +18,7 @@ Pickleball borrows from tennis, badminton and table tennis, and the rules aren't
 
 ## The court: the size of a badminton doubles court
 
-A pickleball court is 44 feet long and 20 feet wide (about 13.4 m by 6.1 m). The net is 36 inches (about 91 cm) high at the sidelines and 34 inches (about 86 cm) in the middle.
+A pickleball court is 44 feet long and 20 feet wide (about 13.4 m by 6.1 m). The net is 36 inches (about 91 cm) high at the sidelines and 34 inches (about 86 cm) in the middle. For the full set of measurements, and how to play on a badminton court, see [pickleball court dimensions](/learn/court-dimensions).
 
 These are the parts of the court that matter most:
 
@@ -27,6 +27,8 @@ These are the parts of the court that matter most:
 | Kitchen (non-volley zone, NVZ) | 7 feet (2.13 m) on each side of the net | You can't volley while you're standing in it |
 | Service courts | Between the kitchen line and the baseline, split left and right by the centerline | The serve has to land in the diagonal service court |
 | Baseline | The line at the very back of the court | You serve from behind it |
+
+<Loop clip="court-zones" caption="Lighting up in turn: the kitchen, the right and left service courts, the baseline and the sidelines." />
 
 ## How a rally starts: the serve
 
@@ -56,7 +58,7 @@ When you can go into the kitchen, and whether touching the line counts, are cove
 
 Most games use side-out scoring, which means **only the serving team can score a point**. The first team to 11 points with a 2-point lead wins. In doubles, both players on a team get to serve, and the serve passes to the other team (a side out) only after both of them have lost a rally. Before each serve you call three numbers, like 4-2-1, and every game starts at 0-0-2.
 
-This part can feel confusing the first time. It's easier to follow the opening example in [pickleball scoring](/learn/scoring) one serve at a time.
+This part can feel confusing the first time. It's easier to follow the opening example in [pickleball scoring](/learn/scoring) one serve at a time. Some clubs use [rally scoring](/learn/rally-scoring), where every rally is worth a point, and if you're playing one on one, see [singles rules](/learn/singles-rules).
 
 ## How you lose a rally
 
@@ -84,7 +86,7 @@ Put the rules together and a rally usually goes like this:
 4. From the fourth shot on, both teams may volley, as long as their feet stay out of the kitchen when they do.
 5. Play goes on until someone faults. If the serving team wins the rally, it scores a point. If the receiving team wins, the serve passes to the next server or to the other team.
 
-The steps new players forget most are 2 and 3: the first two shots after the serve always have to bounce.
+The steps new players forget most are 2 and 3: the serve and the return always have to bounce. If you hear a word on court you don't know, look it up in the [pickleball glossary](/learn/glossary). What changes in the rules each year is in [rule changes](/learn/rule-changes).
 
 <Open3D chapter="quiz" title="Test yourself" text="Watch rallies on the 3D court and decide whether each one is good or a fault. After each answer you'll see why." />
 `,
@@ -107,7 +109,7 @@ The steps new players forget most are 2 and 3: the first two shots after the ser
     },
     {
       q: "What are the official pickleball rules based on?",
-      a: "This guide follows the USA Pickleball 2026 rulebook. Most clubs and tournaments use these rules, but some events add their own local rules on top of them.",
+      a: "This guide follows the USA Pickleball 2026 rulebook, plus the changes that take effect on January 1, 2027. The basics of play are the same in both. Most clubs and tournaments use these rules, but some events add their own local rules on top of them.",
     },
   ],
 };

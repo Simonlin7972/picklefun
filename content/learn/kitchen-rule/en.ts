@@ -24,7 +24,7 @@ The line that marks it off is the **kitchen line**, and that line is part of the
 
 ## What counts as a kitchen fault
 
-Here's the whole rule at a glance:
+### The kitchen rule at a glance
 
 | Situation | Call |
 |---|---|
@@ -65,11 +65,13 @@ Any time you're not volleying, you can be in the kitchen. The most common case i
 
 There's no limit on how long you can stay in the kitchen either. The catch is that while you're in there, you can't hit any ball that hasn't bounced yet. That's why most players step back behind the line after playing a short ball at the net and wait for the next shot there.
 
+The 2027 rules also add a slightly funny one. While you're in the kitchen, you can't blow on a ball that's still in play, or fan it with your paddle or hat. Trying to change its path that way is a fault, even if it doesn't work. For the other changes, see [2027 rule changes](/learn/rule-changes).
+
 ## Why pickleball has a kitchen
 
 Without a kitchen, everyone would crowd right up against the net and smash every ball that came over. Games would come down to who has the longer reach and the quicker hands.
 
-With the kitchen, anyone who wants to volley has to stay 7 feet back from the net. If you keep the ball low and soft, your opponent can't attack it straight away. That's why pickleball has so many soft exchanges at the net, called **dinks**.
+With the kitchen, anyone who wants to volley has to stay 7 feet back from the net. If you keep the ball low and soft, your opponent can't attack it straight away. That's why pickleball has so many soft exchanges at the net, called [dinks](/learn/dink).
 
 ## Tips for staying out of trouble
 

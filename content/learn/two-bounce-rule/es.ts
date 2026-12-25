@@ -64,7 +64,7 @@ Con la regla, el equipo que saca tiene que quedarse atrás y esperar a que bote 
 
 ### Cuando sacas: quédate atrás después del saque
 
-Después de sacar, un buen hábito es quedarte cerca de la línea de fondo, dejar botar el resto, jugar tu tercer golpe y luego ir avanzando. Muchos jugadores usan aquí un **tercer golpe de dejada** (third shot drop): un golpe suave que cae en la cocina rival y te da tiempo para llegar a la red. Es uno de los golpes más característicos del pickleball.
+Después de sacar, un buen hábito es quedarte cerca de la línea de fondo, dejar botar el resto, jugar tu tercer golpe y luego ir avanzando. Muchos jugadores usan aquí un [tercer golpe de dejada](/learn/third-shot-drop) (third shot drop): un golpe suave que cae en la cocina rival y te da tiempo para llegar a la red. Es uno de los golpes más característicos del pickleball.
 
 ### Cuando restas: sube después del resto
 

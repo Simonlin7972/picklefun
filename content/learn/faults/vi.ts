@@ -6,9 +6,9 @@ import type { ArticleText } from "@/lib/learn";
  * The body is MDX: keep backticks, dollar-brace and curly braces out of it.
  */
 export const FAULTS_VI: ArticleText = {
-  title: "Lỗi trong pickleball 2026: chạm vạch, nảy hai lần, trúng người",
+  title: "Lỗi trong pickleball 2027: chạm vạch, nảy hai lần, trúng người",
   description:
-    "Lỗi trong pickleball mới nhất 2026: vì sao bóng chạm vạch là trong, bóng trúng người thì ai thua, nảy hai lần, lỗi chạm lưới và cách xử bóng, kèm hoạt hình 3D.",
+    "Lỗi trong pickleball mới nhất 2027: bóng chạm vạch, ra ngoài, trúng người, nảy hai lần, chạm lưới, và luật mới về ai hô lỗi, hô khi nào. Có hoạt hình 3D.",
   body: `
 **Lỗi** trong pickleball là bất kỳ sai phạm nào khiến pha bóng kết thúc, và bên phạm lỗi thua pha bóng đó. Những lỗi trong pickleball hay gặp nhất là đánh bóng ra ngoài, để bóng nảy hai lần bên mình, chạm vào lưới, và để bóng trúng người trước khi nảy. Bóng chạm bất kỳ vạch nào cũng là bóng trong, chỉ trừ một trường hợp: quả giao bóng rơi trúng vạch bếp là lỗi.
 
@@ -37,15 +37,26 @@ Khi không có trọng tài, **bóng rơi bên nào thì người chơi bên đ�
 - Chỉ xử bóng ra ngoài khi bạn thấy rõ có khe hở giữa bóng và vạch. Không chắc thì là bóng trong.
 - Khi đánh đôi, nếu một người nói ngoài còn người kia nói trong, bóng tính là trong.
 - Hô bóng ngoài ngay lập tức, bằng lời hoặc ra hiệu tay. Không được chờ xem đồng đội có đỡ kịp không rồi mới quyết.
-- Khán giả không có quyền xử. Ý kiến của họ không được dùng để quyết định.
+- Người chơi trên sân tự xử bóng trong hay ngoài, đừng dựa vào khán giả để quyết định.
 
-Sách luật USA Pickleball 2026 nói rõ hơn về thời điểm phải hô bóng ngoài. Nếu bạn đã đánh trả, bạn phải hô ngoài trước khi đối thủ đánh bóng, hoặc trước khi pha bóng kết thúc. Nếu không, pha bóng tiếp tục. Nếu bạn không đánh trả, chỉ cần hô ngay thì vẫn tính, kể cả khi lời hô vang lên sau khi pha bóng đã kết thúc.
+Hô bóng ngoài cũng có giới hạn về thời điểm. Nếu bạn đã đánh trả, bạn phải hô ngoài trước khi đối thủ đánh bóng, hoặc trước khi pha bóng kết thúc. Nếu không, pha bóng tiếp tục. Nếu bạn không đánh trả, chỉ cần hô ngay thì vẫn tính, kể cả khi lời hô vang lên sau khi pha bóng đã kết thúc. Còn nếu thật sự nhìn không rõ và muốn nhờ đối thủ xử giúp, từ năm 2027 bạn phải hỏi trước khi hô điểm cho pha tiếp theo.
+
+## Bóng ra ngoài hoặc không qua lưới
+
+Đây là lỗi đơn giản nhất. Bóng rơi ngoài sân, hoặc trúng lưới rồi rớt lại bên mình, là pha bóng kết thúc. Giao bóng cũng vậy.
+
+<Compare>
+  <Loop clip="serve-out" verdict="fault" caption="Bóng giao rơi ra ngoài vạch biên: lỗi." />
+  <Loop clip="serve-net" verdict="fault" caption="Bóng giao mắc lưới, không qua được: lỗi." />
+</Compare>
 
 ## Bóng trúng người thì bạn bị lỗi
 
 Nhiều người nghĩ bóng rõ ràng sắp ra ngoài mà trúng mình thì không tính. Có tính đấy. Nếu bóng chạm vào người, quần áo, hoặc cây vợt không cầm trên tay của một người chơi **trước khi nảy**, người đó bị lỗi. Kể cả khi họ đứng ngoài sân và bóng rõ ràng đang bay ra ngoài.
 
 Vì vậy khi bóng rõ ràng bay dài hoặc chệch ra ngoài, cách khôn ngoan là nghiêng người tránh và để bóng rơi ra ngoài. Pha bóng đó là của bạn.
+
+<Loop clip="fault-let-it-go" verdict="ok" caption="Bóng sắp bay quá vạch cuối sân. Tránh ra, đừng chạm vào, chờ bóng rơi ra ngoài là bạn thắng pha này." />
 
 Ngoại lệ duy nhất là bàn tay cầm vợt. Nếu bóng trúng bàn tay đang cầm vợt, ở bất kỳ chỗ nào từ cổ tay trở xuống, thì tính như vợt chạm bóng, nên miễn là trong một cú đánh bình thường, pha bóng vẫn tiếp tục.
 
@@ -63,11 +74,11 @@ Khi pha bóng vẫn đang diễn ra, người, quần áo hay vợt của bạn 
 
 ### Bóng trúng cột lưới
 
-Nếu cú đánh của bạn trúng cột lưới trước khi chạm đất, đó là lỗi của bạn: cột lưới nằm ngoài sân, nên tính như bóng ra ngoài, không phải một phần của lưới. Luật 2026 cũng nói rõ một trường hợp khác: nếu bóng đã qua lưới, nảy trong sân đối thủ, rồi mới trúng cột lưới vì xoáy hoặc vì gió, thì tính là đối thủ không đỡ được, và bạn thắng pha bóng.
+Nếu cú đánh của bạn trúng cột lưới trước khi chạm đất, đó là lỗi của bạn: cột lưới nằm ngoài sân, nên tính như bóng ra ngoài, không phải một phần của lưới. Nhưng cần phân biệt với một trường hợp khác: nếu bóng đã qua lưới, nảy trong sân đối thủ, rồi mới trúng cột lưới vì xoáy hoặc vì gió, thì tính là đối thủ không đỡ được, và bạn thắng pha bóng.
 
 ### Vung vợt qua phía trên lưới
 
-Bình thường bạn phải chờ bóng qua lưới sang phía mình rồi mới đánh. Nhưng nếu bạn chạm bóng ở phía sân mình, động tác vung theo có thể đưa vợt qua phía trên lưới, miễn là không chạm vào lưới.
+Bình thường bạn phải chờ bóng qua lưới sang phía mình rồi mới đánh. Nhưng nếu bạn chạm bóng ở phía sân mình, động tác vung theo có thể đưa vợt qua phía trên lưới, miễn là không chạm vào lưới. Ngoài ra, nếu bóng nảy bên sân bạn rồi vì xoáy hoặc vì gió mà bật ngược về bên kia, bạn được vươn qua lưới để đánh, và luật 2027 ghi rõ lúc này đối thủ không được cản bạn.
 
 ### Bóng đi vòng qua cột lưới là bóng hợp lệ
 
@@ -75,7 +86,7 @@ Bóng không nhất thiết phải bay qua phía trên lưới. Cú đánh đi v
 
 ## Chạm bóng hai lần: chạm bóng hai lần trong một cú vung
 
-Luật 2026 ghi rõ, **một người chạm bóng nhiều hơn một lần trong một cú vung liên tục, cùng một hướng** là hợp lệ. Nhưng nếu cú vung bị ngắt quãng, đổi hướng, hoặc cả hai đồng đội cùng chạm bóng, đó là lỗi.
+Luật ghi rõ, **một người chạm bóng nhiều hơn một lần trong một cú vung liên tục, cùng một hướng** là hợp lệ. Nhưng nếu cú vung bị ngắt quãng, đổi hướng, hoặc cả hai đồng đội cùng chạm bóng, đó là lỗi.
 
 ## Bóng trúng trần nhà hoặc vật khác
 
@@ -92,6 +103,21 @@ Ngoài những lỗi trên, có ba luật khiến người mới bị lỗi nhi�
 | Vùng bếp | Vô-lê khi chân ở trong bếp, hoặc quán tính đẩy bạn vào bếp sau cú vô-lê | [Luật vùng bếp](/learn/kitchen-rule) |
 
 Bếp, hay vùng cấm vô-lê (NVZ), là khu vực rộng 2.13 m tính từ lưới ở mỗi bên.
+
+<Compare>
+  <Loop clip="two-bounce-fault" verdict="fault" caption="Luật hai lần nảy: vô-lê khi quả trả giao bóng chưa nảy." />
+  <Loop clip="kitchen-momentum" verdict="fault" caption="Vùng bếp: vô-lê xong bị quán tính đẩy vào bếp." />
+</Compare>
+
+## Ai hô lỗi, và hô khi nào
+
+Trận đấu bình thường không có trọng tài, nên lỗi là do người chơi tự hô. Đây cũng là phần luật 2027 thay đổi khá nhiều:
+
+- **Lỗi của bạn hoặc đồng đội**: bắt buộc phải tự hô. Luật cũ viết là “nên”, từ 2027 đổi thành “phải”.
+- **Đối thủ giẫm vạch bếp khi vô-lê, hoặc giẫm vạch khi giao bóng**: khi không có trọng tài, bạn được hô.
+- **Thời hạn**: chậm nhất là **trước khi bắt đầu hô điểm cho pha tiếp theo**. Đã bắt đầu hô điểm thì kết quả pha trước không đổi được nữa.
+
+Luật viết rõ đến đâu thì vẫn có lúc hai bên nhìn khác nhau. Khi đó có lẽ cứ đánh lại pha đó là xong, vì phần lớn mọi người ra sân là để vui.
 
 <Open3D demo="double" clip="fault-double-bounce" title="Giờ bạn tự xử bóng" text="Dừng và xem chậm trên sân 3D, nhìn từ mọi góc xem bóng có chạm vạch không và đã nảy mấy lần ở một bên." />
 `,

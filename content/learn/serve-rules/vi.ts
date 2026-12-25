@@ -6,9 +6,9 @@ import type { ArticleText } from "@/lib/learn";
  * 3D links; keep backticks and dollar-brace out of the MDX body.
  */
 export const SERVE_RULES_VI: ArticleText = {
-  title: "Luật giao bóng pickleball mới nhất 2026: vị trí, vạch và lưới",
+  title: "Luật giao bóng pickleball mới nhất 2027: vị trí, vạch và lưới",
   description:
-    "Luật giao bóng pickleball mới nhất 2026: giao từ dưới lên, đứng sau vạch cuối sân, giao chéo góc qua khỏi bếp. Xem bóng chạm vạch, chạm lưới và các lỗi qua 3D.",
+    "Luật giao bóng pickleball mới nhất 2027: giao từ dưới lên, chéo góc, qua khỏi bếp. Xem 3D bóng chạm vạch, chạm lưới, và luật mới khi giao mà quên hô điểm.",
   body: `
 Luật giao bóng pickleball gói gọn trong bốn điều: **đứng sau vạch cuối sân**, **đánh bóng từ dưới lên**, **đưa bóng vào ô giao bóng chéo góc**, và **bóng phải bay qua khỏi bếp**. Mỗi lượt bạn chỉ có một lần giao, không có quả giao thứ hai. Quả giao chạm lưới mà vẫn rơi đúng ô thì vẫn đánh tiếp, không giao lại.
 
@@ -61,17 +61,21 @@ Giao bóng vô-lê có nhiều quy định hơn. Ngay lúc chạm bóng, phải 
 - Điểm cao nhất của đầu vợt rõ ràng không cao hơn cổ tay
 - Điểm chạm bóng rõ ràng ở dưới thắt lưng
 
-Luật 2026 thêm chữ “rõ ràng” (clearly) vào cả ba điều. Động tác của bạn phải nhìn qua là thấy hợp lệ. Những cú giao nằm ở vùng mập mờ, trông như sắp thành vung ngang, sẽ dễ bị bắt lỗi hơn trong trận có trọng tài.
+Từ năm 2026, luật thêm chữ “rõ ràng” (clear, clearly) vào cả ba điều, và bản 2027 vẫn giữ cách viết này. Động tác của bạn phải nhìn qua là thấy hợp lệ. Những cú giao nằm ở vùng mập mờ, trông như sắp thành vung ngang, sẽ dễ bị bắt lỗi hơn trong trận có trọng tài.
 
 Giao bóng thả nảy thì đơn giản hơn nhiều. Chỉ cần buông tay cho bóng tự rơi, không ném xuống và không tung lên, rồi đánh sau khi bóng nảy. Các quy định về hướng vung vợt và độ cao điểm chạm ở trên không áp dụng, nên nhiều người mới thấy giao bóng thả nảy dễ học hơn.
 
-Dù giao kiểu nào, lúc thả bóng bạn cũng không được dùng tay hay vợt làm bóng xoáy. Còn vợt tạo xoáy ngay lúc chạm bóng thì được phép, và luật 2026 có ghi rõ điều này.
+Dù giao kiểu nào, lúc thả bóng bạn cũng không được dùng tay hay vợt làm bóng xoáy. Còn vợt tạo xoáy ngay lúc chạm bóng thì được phép, luật cũng ghi rõ điều này.
 
 ## Chạm lưới, một lần giao mỗi lượt và hô điểm
 
 Trước đây quả giao chạm lưới sẽ được giao lại (let), nhưng luật đó đã bỏ từ năm 2021. Giờ quả giao chạm lưới mà rơi đúng ô giao bóng là hợp lệ, và bên đỡ giao bóng phải đánh trả. Chỉ khi rơi sai chỗ hoặc không qua lưới mới là lỗi. Lưu ý là chỉ áp dụng khi bóng chạm vào lưới. Quả giao trúng cột lưới là lỗi.
 
-Mỗi khi đến lượt giao, bạn chỉ có một lần. Không có quả giao thứ hai như tennis. Trước khi giao hãy hô điểm, rồi giao trong vòng 10 giây sau khi hô. Giao bóng hỏng không làm bên giao mất điểm. Thay vào đó, quyền giao chuyển sang đồng đội hoặc sang đội kia, chi tiết có trong [cách tính điểm pickleball](/learn/scoring).
+Mỗi khi đến lượt giao, bạn chỉ có một lần. Không có quả giao thứ hai như tennis. Trước khi giao hãy hô điểm, rồi giao trong vòng 10 giây sau khi hô.
+
+Từ ngày 1/1/2027, phần này có hai thay đổi nhỏ. Một là **quên hô điểm mà đã giao**: nếu có người dừng trận trước khi quả trả giao bóng được đánh thì hô bổ sung điểm rồi giao lại. Quả trả đã được đánh rồi mới dừng thì người dừng trận bị lỗi. Còn không ai dừng thì kết quả pha bóng vẫn giữ nguyên. Hai là **quá 10 giây mới giao**: trong trận có trọng tài, lần đầu sẽ bị nhắc bằng lời chứ không bị tính lỗi ngay như trước.
+
+Giao bóng hỏng không làm bên giao mất điểm. Thay vào đó, quyền giao chuyển sang đồng đội hoặc sang đội kia, chi tiết có trong [cách tính điểm pickleball](/learn/scoring).
 
 ## Những lỗi giao bóng người mới hay mắc
 
@@ -108,7 +112,7 @@ Quả trả giao bóng phải nảy rồi bạn mới được đánh, nên giao
     },
     {
       q: "Giao bóng pickleball có được đánh xoáy không?",
-      a: "Không được tạo xoáy lúc thả bóng, bằng tay hay bằng vợt. Nhưng vợt được tạo xoáy ngay lúc chạm bóng, và luật 2026 có ghi rõ điều này.",
+      a: "Không được tạo xoáy lúc thả bóng, bằng tay hay bằng vợt. Nhưng vợt được tạo xoáy ngay lúc chạm bóng, luật có ghi rõ điều này.",
     },
   ],
 };

@@ -8,7 +8,7 @@ import type { ArticleText } from "@/lib/learn";
 export const FAULTS_EN: ArticleText = {
   title: "Pickleball faults: line calls, double bounces and body hits",
   description:
-    "Pickleball faults explained: why a ball on the line is in, who loses when the ball hits you, double bounces, net faults and 2026 line calls, with 3D animations.",
+    "Pickleball faults explained: why a ball on the line is in, who loses when the ball hits you, double bounces, net faults, and the 2027 rules on who calls a fault.",
   body: `
 A **fault** in pickleball is any mistake that ends the rally, and the side that commits it loses the rally. The most common faults are hitting the ball out, letting it bounce twice on your side, touching the net, and getting hit by the ball before it bounces. A ball that touches any line is in, with one exception: a serve that lands on the kitchen line is a fault.
 
@@ -37,15 +37,26 @@ When there's no referee, **the players on the side where the ball lands make the
 - Only call a ball out if you clearly saw a gap between the ball and the line. If you aren't sure, it's in.
 - In doubles, if one partner says out and the other says in, the ball is in.
 - Call it out right away, by voice or hand signal. You can't wait to see whether your partner gets to it before deciding.
-- Spectators don't get a say. Their opinion can't be used to decide a call.
+- The players on the court make the call. Don't leave it to the people watching.
 
-The 2026 USA Pickleball rulebook is more specific about when an out call has to be made. If you hit the ball back, you need to call it out before your opponent hits it, or before the rally ends. Otherwise play continues. If you didn't hit it back, a prompt call still counts even if it comes out after the rally is over.
+There's also a time limit on out calls. If you hit the ball back, you need to call it out before your opponent hits it, or before the rally ends. Otherwise play continues. If you didn't hit it back, a prompt call still counts even if it comes out after the rally is over. And if you really couldn't see it and want to ask your opponents to make the call, from 2027 you have to ask before the score is called for the next serve.
+
+## Hitting it out or into the net
+
+This is the simplest fault of all. The ball lands outside the court, or hits the net and drops back on your side, and the rally is over. The same goes for serves.
+
+<Compare>
+  <Loop clip="serve-out" verdict="fault" caption="The serve lands outside the sideline: fault." />
+  <Loop clip="serve-net" verdict="fault" caption="The serve hits the net and doesn't make it over: fault." />
+</Compare>
 
 ## If the ball hits you, it's your fault
 
 A lot of players think a ball that was clearly going out doesn't count if it hits them. It does. If the ball touches a player's body, clothing, or a paddle that isn't in their hand **before it bounces**, that player faults. This is true even if they're standing outside the court and the ball was obviously going out.
 
 So when a ball is clearly sailing long or wide, the smart move is to step aside and let it land out. That rally is yours.
+
+<Loop clip="fault-let-it-go" verdict="ok" caption="The ball is sailing past the baseline. Step aside, don't touch it, and you win the rally when it lands out." />
 
 The one exception is your paddle hand. If the ball hits the hand holding the paddle, anywhere below the wrist, it's treated as if the paddle hit the ball, so as long as it happened during a normal shot, play continues.
 
@@ -63,11 +74,11 @@ While the rally is still live, touching the net or the net post with your body, 
 
 ### The ball hits the net post
 
-If your shot hits the net post before it lands, that's your fault: the net post sits outside the court, so it counts as out, not as part of the net. The 2026 rules also spell out a different case: if the ball clears the net, bounces in your opponent's court, and only then hits the post because of spin or wind, your opponent failed to return it, and you win the rally.
+If your shot hits the net post before it lands, that's your fault: the net post sits outside the court, so it counts as out, not as part of the net. A different case is easy to mix up with this one: if the ball clears the net, bounces in your opponent's court, and only then hits the post because of spin or wind, your opponent failed to return it, and you win the rally.
 
 ### Your swing crosses over the net
 
-Normally you have to wait for the ball to come over the net to your side before you hit it. But if you hit the ball on your side, your follow-through can carry your paddle over the net, as long as you don't touch the net.
+Normally you have to wait for the ball to come over the net to your side before you hit it. But if you hit the ball on your side, your follow-through can carry your paddle over the net, as long as you don't touch the net. There's one more case. If the ball bounces on your side and then spin or wind carries it back over the net, you can reach over and hit it. The 2027 rules spell out that your opponent can't get in your way when you do.
 
 ### A shot around the net post is good
 
@@ -75,7 +86,7 @@ The ball doesn't have to go over the net. A shot that goes around the outside of
 
 ## Double hits: touching the ball twice in one swing
 
-The 2026 rules state that **one player touching the ball more than once during a single, continuous swing in one direction** is legal. But if the swing stops, changes direction, or both partners touch the ball, it's a fault.
+The rules state that **one player touching the ball more than once during a single, continuous swing in one direction** is legal. But if the swing stops, changes direction, or both partners touch the ball, it's a fault.
 
 ## The ball hits the ceiling or another object
 
@@ -92,6 +103,21 @@ Beyond everything above, three rules catch new players more than any others. Eac
 | Kitchen | Volleying with a foot in the kitchen, or your momentum carrying you into the kitchen after a volley | [Kitchen rule](/learn/kitchen-rule) |
 
 The kitchen, also called the non-volley zone (NVZ), is the area that runs 7 feet (2.13 meters) back from the net on each side.
+
+<Compare>
+  <Loop clip="two-bounce-fault" verdict="fault" caption="Two-bounce rule: volleying the return before it bounces." />
+  <Loop clip="kitchen-momentum" verdict="fault" caption="Kitchen: momentum carries the player in after a volley." />
+</Compare>
+
+## Who calls a fault, and when
+
+Most games don't have a referee, so players call the faults themselves. This is also where the 2027 rules changed the most:
+
+- **Faults by you or your partner:** you have to call them. The old wording said you should, and the 2027 rules say you must.
+- **Opponents volleying from the kitchen or stepping on the line when they serve:** you can call these when there's no referee.
+- **The deadline:** a fault has to be called **before the score is called for the next serve**. Once someone starts calling the score, the last rally can't be changed.
+
+However clear the rules are, there will be times when the two sides saw it differently. When that happens, about all you can do is play it over. Most people are out there to have fun, after all.
 
 <Open3D demo="double" clip="fault-double-bounce" title="Now you make the call" text="Pause and slow it down on the 3D court, and check from any angle whether the ball touched the line and how many times it bounced on one side." />
 `,

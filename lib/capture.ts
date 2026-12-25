@@ -8,6 +8,17 @@ export function isCapture(): boolean {
   return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("capture");
 }
 
+/** What to show: the parts of a clip (content/media.ts) that choose the demonstration. */
+export type CaptureShot = {
+  chapter: string;
+  demo?: string;
+  scene?: string;
+  /** Which side the serve chapter serves from. */
+  serveSide?: "right" | "left";
+  /** How many rallies of a scoring game to play out before the one to record. */
+  skip?: number;
+};
+
 /** What the recording script calls on the page, as window.__capture. */
 export type CaptureApi = {
   /** True once the court is drawn and no location is still being built. */
@@ -19,7 +30,9 @@ export type CaptureApi = {
   /** How long the demonstration runs, in seconds; 0 when there is none. */
   duration: () => number;
   /** Moves to another chapter, demonstration or location without reloading the page. */
-  open: (chapter: string, demo?: string, scene?: string) => void;
+  open: (shot: CaptureShot) => void;
+  /** Lights up a part of the court, as pointing at it does; null puts it out. */
+  highlight: (zone: string | null) => void;
   /**
    * Puts the camera at a position looking at a target, in court metres (x across, y up,
    * z along the court, the net at z = 0). Call it once the chapter's own camera flight is over.

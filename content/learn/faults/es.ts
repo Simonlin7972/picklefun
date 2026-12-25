@@ -8,7 +8,7 @@ import type { ArticleText } from "@/lib/learn";
 export const FAULTS_ES: ArticleText = {
   title: "Faltas en pickleball: líneas, dos botes y pelotas al cuerpo",
   description:
-    "Faltas en pickleball: por qué una pelota sobre la línea es buena, quién pierde si la pelota te da, dos botes, la red y cómo cantar bolas en 2026, en 3D.",
+    "Faltas en pickleball: la línea es buena, pelotas al cuerpo, dos botes y la red. En 3D, con las reglas de 2027 sobre quién canta la falta y hasta cuándo.",
   body: `
 Una **falta** en pickleball es cualquier error que pone fin al punto, y el equipo que la comete pierde ese punto. Las faltas más comunes son mandar la pelota fuera, dejar que bote dos veces en tu lado, tocar la red y que la pelota te dé antes de botar. Una pelota que toca cualquier línea es buena, con una excepción: un saque que cae sobre la línea de cocina es falta.
 
@@ -37,15 +37,26 @@ Cuando no hay árbitro, **cantan la bola los jugadores del lado donde bota la pe
 - Solo canta fuera si has visto con claridad espacio entre la pelota y la línea. Si no estás seguro, es buena.
 - En dobles, si un compañero dice fuera y el otro dice dentro, la pelota es buena.
 - Canta fuera en el momento, de voz o con un gesto de la mano. No puedes esperar a ver si tu compañero llega antes de decidir.
-- El público no opina. Su punto de vista no sirve para decidir una bola.
+- Las bolas las deciden los jugadores que están en la pista, no quienes miran desde fuera.
 
-El reglamento 2026 de USA Pickleball concreta mejor cuándo hay que cantar una bola fuera. Si devuelves la pelota, tienes que cantarla fuera antes de que el rival la golpee o antes de que termine el punto. Si no, se sigue jugando. Si no la devolviste, una llamada inmediata sigue valiendo aunque llegue cuando el punto ya ha terminado.
+También hay un límite de tiempo para cantar una bola fuera. Si devuelves la pelota, tienes que cantarla fuera antes de que el rival la golpee o antes de que termine el punto. Si no, se sigue jugando. Si no la devolviste, una llamada inmediata sigue valiendo aunque llegue cuando el punto ya ha terminado. Y si de verdad no la has visto y quieres que decida el rival, desde 2027 tienes que pedírselo antes de que se cante el marcador del siguiente punto.
+
+## Pelota fuera o que no pasa la red
+
+Es la falta más sencilla: la pelota cae fuera de la pista, o da en la red y se queda en tu lado, y el punto se acaba. Con el saque pasa lo mismo.
+
+<Compare>
+  <Loop clip="serve-out" verdict="fault" caption="El saque cae por fuera de la línea lateral: falta." />
+  <Loop clip="serve-net" verdict="fault" caption="El saque se queda en la red y no pasa: falta." />
+</Compare>
 
 ## Si la pelota te da, la falta es tuya
 
 Mucha gente cree que si una pelota que iba claramente fuera le da, no cuenta. Sí cuenta. Si la pelota toca el cuerpo de un jugador, su ropa o una pala (o paleta) que no lleva en la mano **antes de botar**, ese jugador comete falta. Da igual que esté fuera de la pista y que la pelota fuera a salir sin ninguna duda.
 
-Así que cuando una pelota se va claramente larga o ancha, lo inteligente es apartarse y dejar que bote fuera. Ese punto es tuyo.
+Así que cuando una pelota se va claramente larga o ancha, lo inteligente es apartarse y dejar que bote fuera. Ese peloteo lo ganas tú.
+
+<Loop clip="fault-let-it-go" verdict="ok" caption="La pelota se va por detrás de la línea de fondo. Apártate, no la toques, y cuando bote fuera habrás ganado el peloteo." />
 
 La única excepción es la mano con la que sujetas la pala. Si la pelota te da en esa mano, en cualquier parte por debajo de la muñeca, se considera que la ha golpeado la pala, así que, si ha sido durante un golpe normal, se sigue jugando.
 
@@ -63,11 +74,11 @@ Mientras el punto sigue vivo, tocar la red o el poste con el cuerpo, la ropa o l
 
 ### La pelota golpea el poste
 
-Si tu golpe da en el poste de la red antes de botar, la falta es tuya: el poste está fuera de la pista, así que cuenta como fuera, no como parte de la red. Las reglas de 2026 también aclaran otro caso: si la pelota pasa la red, bota en la pista rival y solo después golpea el poste por el efecto o por el viento, el rival no la ha devuelto y el punto es tuyo.
+Si tu golpe da en el poste de la red antes de botar, la falta es tuya: el poste está fuera de la pista, así que cuenta como fuera, no como parte de la red. Pero no lo confundas con otro caso: si la pelota pasa la red, bota en la pista rival y solo después golpea el poste por el efecto o por el viento, el rival no la ha devuelto y el punto es tuyo.
 
 ### Tu golpe pasa por encima de la red
 
-Normalmente tienes que esperar a que la pelota pase la red y llegue a tu lado para golpearla. Pero si la golpeas en tu lado, al terminar el golpe la pala puede pasar por encima de la red, siempre que no toques la red.
+Normalmente tienes que esperar a que la pelota pase la red y llegue a tu lado para golpearla. Pero si la golpeas en tu lado, al terminar el golpe la pala puede pasar por encima de la red, siempre que no toques la red. Además, si la pelota bota en tu lado y el efecto o el viento la devuelven al lado rival, puedes pasar por encima de la red para golpearla, y las reglas de 2027 dejan claro que el rival no puede estorbarte.
 
 ### Un golpe por fuera del poste es bueno
 
@@ -75,7 +86,7 @@ La pelota no tiene por qué pasar por encima de la red. Un golpe que rodea el po
 
 ## Dobles golpes: tocar la pelota dos veces en un solo golpe
 
-Las reglas de 2026 dicen que **un jugador que toca la pelota más de una vez en un único golpe continuo y en una sola dirección** juega de forma legal. Pero si el golpe se detiene, cambia de dirección o los dos compañeros tocan la pelota, es falta.
+Las reglas dicen que **un jugador que toca la pelota más de una vez en un único golpe continuo y en una sola dirección** juega de forma legal. Pero si el golpe se detiene, cambia de dirección o los dos compañeros tocan la pelota, es falta.
 
 ## La pelota da en el techo o en otro objeto
 
@@ -91,7 +102,22 @@ Además de todo lo anterior, hay tres reglas en las que los principiantes fallan
 | Regla del doble bote | Golpear el saque o el resto antes de que bote | [Regla del doble bote](/learn/two-bounce-rule) |
 | Cocina | Volear con un pie dentro de la cocina, o que la inercia te meta en la cocina después de una volea | [La cocina en pickleball](/learn/kitchen-rule) |
 
+<Compare>
+  <Loop clip="two-bounce-fault" verdict="fault" caption="Doble bote: volea el resto antes de que bote." />
+  <Loop clip="kitchen-momentum" verdict="fault" caption="Cocina: después de volear, la inercia lo mete en la cocina." />
+</Compare>
+
 La cocina, también llamada zona de no volea (NVZ), es la zona que va desde la red hasta 2,13 m hacia atrás a cada lado.
+
+## Quién canta la falta y hasta cuándo
+
+En un partido normal no hay árbitro, así que las faltas las cantan los propios jugadores. Es una de las partes que más cambia en las reglas de 2027:
+
+- **Falta tuya o de tu compañero:** tienes que cantarla tú. Antes el reglamento decía que «deberías» hacerlo, y desde 2027 dice que es obligatorio.
+- **El rival volea pisando la línea de cocina o pisa la línea al sacar:** si no hay árbitro, puedes cantarla tú.
+- **Hasta cuándo:** como muy tarde, **antes de que se empiece a cantar el marcador del siguiente punto**. A partir de ahí, el resultado del punto anterior ya no se cambia.
+
+Por muy claras que sean las reglas, siempre habrá jugadas que cada lado vea de una manera. En ese caso, lo más sensato suele ser repetir el punto. Al fin y al cabo, casi todos jugamos para pasarlo bien.
 
 <Open3D demo="double" clip="fault-double-bounce" title="Ahora decides tú" text="Pausa y ve a cámara lenta en la pista 3D, y comprueba desde cualquier ángulo si la pelota tocó la línea y cuántas veces botó en un mismo lado." />
 `,

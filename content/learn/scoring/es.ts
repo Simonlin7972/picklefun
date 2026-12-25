@@ -8,7 +8,7 @@ import type { ArticleText } from "@/lib/learn";
 export const SCORING_ES: ArticleText = {
   title: "Cómo se cuentan los puntos en pickleball: el 4-2-1 y el 0-0-2",
   description:
-    "Cómo se cuentan los puntos en pickleball: solo puntúa quien saca, se juega a 11 ganando por 2 y en dobles se cantan tres números. Míralo en animaciones 3D.",
+    "Puntos en pickleball: solo suma quien saca, a 11 ganando por 2, y en dobles se cantan tres números. En 3D y con la regla de 2027 si olvidas cantarlos.",
   body: `
 Cómo se cuentan los puntos en pickleball: la mayoría de partidos usan la **puntuación de saque** (side-out), en la que **solo el equipo que saca puede sumar un punto**, y se juega **a 11, ganando por 2**. En dobles, el sacador canta **tres números** antes de cada saque, como 4-2-1: los puntos del equipo que saca, los del equipo que resta y si saca el sacador 1 o el sacador 2.
 
@@ -28,7 +28,7 @@ El orden de los tres números no cambia nunca:
 
 Así que «4-2-1» quiere decir que el equipo que saca tiene 4 puntos, el rival tiene 2 y saca el primer sacador. Los puntos del equipo que saca **siempre van primero**, de modo que cuando el saque cambia de manos, los dos primeros números se invierten: un 4-2 pasa a cantarse 2-4 cuando saca el otro equipo.
 
-Cantar el marcador es cosa del sacador. Dilo en voz alta antes de cada saque y saca en los 10 segundos siguientes.
+Cantar el marcador es cosa del sacador. Dilo en voz alta antes de cada saque y saca en los 10 segundos siguientes. Cómo tiene que ser el saque en sí está en [reglas del saque](/learn/serve-rules).
 
 ## Cómo rota el saque: sacador 1, sacador 2 y cambio de saque
 
@@ -41,9 +41,16 @@ En dobles sacan los dos jugadores de cada equipo. Cuando tu equipo recupera el s
 
 Dicho de otro modo, un equipo sigue sacando mientras siga ganando puntos. El saque solo pasa al rival cuando los dos compañeros han perdido un punto.
 
+<Compare>
+  <Loop clip="score-point" caption="Gana el equipo que saca: suma 1 punto, los compañeros se cambian de lado y sigue sacando la misma persona." />
+  <Loop clip="score-second-server" caption="Pierde el sacador 1: nadie se cambia de lado y su compañero, ahora sacador 2, saca desde donde está." />
+</Compare>
+
 ## Por qué los dobles empiezan en 0-0-2
 
 Con esa rotación, cada equipo tiene dos sacadores por turno. Si el equipo que saca primero también tuviera dos en su primer turno, saldría con algo de ventaja. Por eso, en el primer turno de cada partido, el equipo que saca primero tiene **un solo sacador**. Para que el canto siga la misma lógica, a ese jugador se le trata como sacador 2 y el partido empieza con «0-0-2». En cuanto pierde un punto hay cambio de saque, y desde ahí los dos equipos rotan con sacador 1 y sacador 2 como siempre.
+
+<Loop clip="score-side-out" caption="El equipo que abre el partido pierde un punto. Como solo tiene un sacador, el saque pasa directamente al rival." />
 
 Así se juega el inicio de un partido:
 
@@ -55,11 +62,15 @@ Así se juega el inicio de un partido:
 | 1-1-1 | Pierde el equipo que saca y entra el sacador 2 | 1-1-2 |
 | 1-1-2 | Pierde el equipo que saca, cambio de saque | 1-1-1 |
 
+<CallPractice />
+
 ## Dónde colocarse: puntuación par a la derecha, impar a la izquierda
 
 Como el sacador se cambia de lado con su compañero después de cada punto ganado, es fácil perder la cuenta de quién va dónde. Hay una comprobación sencilla: fíjate en el jugador que **empezó el partido a la derecha** en cada equipo. Cuando los puntos de su equipo son pares (0, 2, 4...), ese jugador debe estar a la derecha, en el cuadro par. Cuando son impares (1, 3, 5...), debe estar a la izquierda, en el cuadro impar.
 
 El equipo que resta nunca se cambia de lado al ganar o perder puntos. Solo se cambia el equipo que saca, y solo cuando suma un punto. Si el marcador y las posiciones no cuadran, alguien está mal colocado: corrígelo antes del siguiente saque.
+
+Si quien se equivoca es el rival, porque saca quien no debe o alguien está en el lado equivocado, desde el 1 de enero de 2027 tienes que parar el juego **antes de que se golpee el resto**. Si lo paras cuando el resto ya se ha golpeado, la falta es de quien lo paró. Así que, si tienes dudas, lo mejor es preguntar antes del saque.
 
 ## Cómo se cuentan los puntos en individuales
 
@@ -69,24 +80,28 @@ En individuales también se usa la puntuación de saque y se juega a 11 ganando 
 - Cuando el sacador pierde un punto, hay cambio de saque directamente. No existe el sacador 2.
 - Sacas desde la derecha cuando tu puntuación es par y desde la izquierda cuando es impar.
 
+Tienes un ejemplo completo, con las posiciones, en [reglas de individuales](/learn/singles-rules).
+
 ## Puntuación por punto (rally scoring)
 
 Algunos torneos y clubes usan la **puntuación por punto** (rally scoring). Se suma un punto en cada peloteo, saque quien saque, así que los partidos van más rápido y es más fácil cuadrar horarios.
 
-En las reglas de USA Pickleball, la puntuación por punto sigue siendo una **opción provisional** en 2026, y cada competición decide si la usa. Lo habitual es jugar a 11, 15 o 21. El gran cambio de 2026 es que **el equipo que resta ya puede ganar el último punto**. Antes, el punto que cerraba el partido solo se podía ganar con tu propio saque. Ahora, quien gana ese peloteo gana el partido, aunque estuviera restando.
+En las reglas de USA Pickleball, la puntuación por punto sigue siendo una **opción provisional** en 2027, y cada competición decide si la usa. Lo habitual es jugar a 11, 15 o 21. Desde 2026, además, **el equipo que resta ya puede ganar el último punto**. Antes, el punto que cerraba el partido solo se podía ganar con tu propio saque. Ahora, quien gana ese peloteo gana el partido, aunque estuviera restando. El orden de saque y las posiciones cambian un poco respecto a la puntuación de saque: lo explicamos en [puntuación por punto](/learn/rally-scoring).
 
 ## Qué pasa si alguien canta mal el marcador
 
-Las reglas de 2026 explican mejor cómo resolver un marcador mal cantado:
+Cuando el marcador está mal cantado, todo depende de **si ya se ha golpeado el resto**:
 
 - Si te das cuenta antes de que se golpee el resto, puedes parar el juego y el punto se repite con el marcador correcto.
 - Si paras el juego para corregir el marcador pero en realidad estaba bien cantado, comete falta quien lo paró.
 - Si paras el juego después de que se haya golpeado el resto, también comete falta quien lo paró.
 - Si solo te das cuenta cuando el punto ya ha terminado, el resultado de ese punto se mantiene. Corrige el marcador antes del siguiente saque.
 
+¿Y si el sacador **se olvida de cantar el marcador** y saca sin más? Las reglas de 2027 añaden este caso. Si alguien para el juego antes de que se golpee el resto, se canta el marcador y se repite el punto. Si lo para después, comete falta quien lo paró. Y si nadie lo para, el resultado del punto vale. El resto de novedades está en [cambios en las reglas de 2027](/learn/rule-changes).
+
 Si prefieres no hacer cuentas de cabeza en la pista, prueba el [marcador de PickleFun](/score). Toca qué equipo ganó cada punto y él calcula el marcador, el sacador y las posiciones.
 
-<Open3D title="Te toca cantar el marcador" text="En la pista 3D, cambia entre el inicio del partido, el sacador 1 y el sacador 2. Después de cada punto, canta tú el marcador y compruébalo con el de la pantalla." />
+<Open3D demo="servers" clip="score-second-server" title="Te toca cantar el marcador" text="En la pista 3D, cambia entre el inicio del partido, el sacador 1 y el sacador 2. Después de cada punto, canta tú el marcador y compruébalo con el de la pantalla." />
 `,
   faq: [
     {

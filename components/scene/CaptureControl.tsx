@@ -2,6 +2,7 @@ import type { RootState } from "@react-three/fiber";
 import * as THREE from "three";
 import { useBoot } from "@/lib/boot";
 import { useApp } from "@/lib/store";
+import type { ZoneId } from "@/lib/zones";
 import { isChapter, openDemo } from "../useAppState";
 
 /**
@@ -19,15 +20,33 @@ export function installCapture(state: RootState) {
       return boot.ready && boot.switching === null;
     },
     advance: (seconds) => state.advance(seconds),
-    restart: () => useApp.getState().restart(),
-    duration: () => useApp.getState().rally?.duration ?? 0,
-    open: (chapter, demo, scene) => {
+    restart: () => {
+      const app = useApp.getState();
+      // The scoring game has its own rallies; a chapter with nothing to play has none.
+      if (app.chapter === "score") app.startRally();
+      else app.restart();
+    },
+    duration: () => {
+      const { chapter, matchRally, rally } = useApp.getState();
+      return (chapter === "score" ? matchRally : rally)?.duration ?? 0;
+    },
+    open: ({ chapter, demo, scene, serveSide, skip = 0 }) => {
       const app = useApp.getState();
       if (scene && scene !== app.scene) app.setScene(scene as typeof app.scene);
       if (!isChapter(chapter)) throw new Error(`No chapter ${chapter}`);
       if (chapter !== app.chapter) app.setChapter(chapter);
+      if (chapter === "serve") app.setServeSide(serveSide ?? "right");
       if (demo) openDemo(chapter, demo);
+      if (chapter === "score") {
+        // Settle the rallies before the one wanted, then wait with everyone in place.
+        for (let i = 0; i < skip; i++) {
+          app.startRally();
+          app.finishRally();
+        }
+        useApp.setState({ playing: false });
+      }
     },
+    highlight: (zone) => useApp.getState().hover(zone as ZoneId | null),
     view: (position, target, fov) => {
       const { camera, controls } = state.get();
       camera.position.set(...position);

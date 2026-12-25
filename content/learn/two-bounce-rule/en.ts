@@ -64,7 +64,7 @@ With the rule, the serving side has to stay back and wait for the return to boun
 
 ### When you serve: stay back after the serve
 
-After you serve, a good habit is to stay near the baseline, let the return bounce, hit your third shot, and then work your way forward. Many players use a **third shot drop** here: a soft shot that lands in the opponents' kitchen and gives you time to get to the net. It is one of the signature shots of pickleball.
+After you serve, a good habit is to stay near the baseline, let the return bounce, hit your third shot, and then work your way forward. Many players use a [third shot drop](/learn/third-shot-drop) here: a soft shot that lands in the opponents' kitchen and gives you time to get to the net. It is one of the signature shots of pickleball.
 
 ### When you return: move up after the return
 

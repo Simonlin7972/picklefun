@@ -6,9 +6,9 @@ import type { ArticleText } from "@/lib/learn";
  * 3D links; keep backticks and dollar-brace out of the MDX body.
  */
 export const SERVE_RULES_ES: ArticleText = {
-  title: "Reglas del saque en pickleball 2026: pies, líneas y red",
+  title: "Reglas del saque en pickleball 2027: pies, líneas y red",
   description:
-    "Reglas del saque en pickleball 2026: por debajo, desde detrás de la línea de fondo y en diagonal, pasando la cocina. Líneas, red y faltas en animaciones 3D.",
+    "Reglas del saque en pickleball 2027: por debajo, en diagonal y pasando la cocina. Líneas, red y qué pasa si sacas sin cantar el marcador, en animaciones 3D.",
   body: `
 Las reglas del saque en pickleball se resumen en cuatro cosas: **colócate detrás de la línea de fondo**, **golpea por debajo**, **manda la pelota al cuadro de saque en diagonal** y **pasa por encima de la cocina**. Tienes un solo saque por turno, sin segundo saque. Un saque que roza la red y cae en el cuadro correcto sigue en juego, así que no se repite.
 
@@ -63,17 +63,21 @@ El saque de volea tiene más reglas. En el momento de golpear la pelota, tienen 
 - La parte más alta de la cabeza de la pala claramente no supera la altura de la muñeca
 - Golpeas la pelota claramente por debajo de la cintura
 
-Las reglas de 2026 añadieron la palabra «claramente» a las tres. Tu gesto tiene que verse legal a simple vista. Un saque que queda en la zona gris, uno que parece estar convirtiéndose en un golpe lateral, tiene más probabilidades de que lo canten falta en un partido con árbitro.
+Las reglas de 2026 añadieron la palabra «claramente» a las tres, y las de 2027 la mantienen. Tu gesto tiene que verse legal a simple vista. Un saque que queda en la zona gris, uno que parece estar convirtiéndose en un golpe lateral, tiene más probabilidades de que lo canten falta en un partido con árbitro.
 
 El saque de bote es mucho más sencillo. Suelta la pelota y deja que caiga sola, sin lanzarla hacia abajo ni hacia arriba, y golpéala después de que bote. Las reglas de dirección del golpe y de altura de contacto de arriba no se aplican, y por eso a muchos principiantes el saque de bote les resulta más fácil de aprender.
 
-Con cualquiera de los dos saques, no puedes darle efecto a la pelota con la mano ni con la pala al soltarla. El efecto que da la pala en el momento del golpe sí está permitido, y las reglas de 2026 lo dejan por escrito.
+Con cualquiera de los dos saques, no puedes darle efecto a la pelota con la mano ni con la pala al soltarla. El efecto que da la pala en el momento del golpe sí está permitido, y las reglas lo dejan por escrito.
 
 ## Saques que tocan la red, un saque por turno y cantar el marcador
 
 Antes, un saque que tocaba la red se repetía, pero esa regla desapareció en 2021. Ahora, un saque que roza la red y cae en el cuadro de saque correcto es bueno, y el equipo que resta tiene que jugarlo. Solo es falta si cae en el sitio equivocado o no pasa la red. Ojo: esto vale para la red. Un saque que golpea el poste de la red es falta.
 
-Cada vez que te toca sacar, tienes un solo intento. No hay segundo saque como en el tenis. Antes de sacar, canta el marcador y saca en los 10 segundos siguientes. Una falta de saque no le cuesta un punto al equipo que saca: el saque pasa a tu compañero o al otro equipo, como se explica en detalle en [cómo se cuentan los puntos](/learn/scoring).
+Cada vez que te toca sacar, tienes un solo intento. No hay segundo saque como en el tenis. Antes de sacar, canta el marcador y saca en los 10 segundos siguientes.
+
+Desde el 1 de enero de 2027 hay aquí dos pequeños cambios. El primero: si alguien **saca sin cantar el marcador** y se para el juego antes de que se golpee el resto, se canta el marcador y se repite el saque. Si se para cuando el resto ya se ha golpeado, comete falta quien lo paró. Y si nadie lo para, el resultado del punto vale. El segundo: si alguien **tarda más de 10 segundos en sacar** en un partido con árbitro, la primera vez recibe un aviso verbal, ya no se le canta falta directamente.
+
+Una falta de saque no le cuesta un punto al equipo que saca: el saque pasa a tu compañero o al otro equipo, como se explica en detalle en [cómo se cuentan los puntos](/learn/scoring).
 
 ## Errores de saque típicos de principiante
 
@@ -110,7 +114,7 @@ El resto tiene que botar antes de que puedas golpearlo, así que quédate cerca 
     },
     {
       q: "¿Se le puede dar efecto al saque en pickleball?",
-      a: "Al soltar la pelota, no: no puedes darle efecto con la mano ni con la pala al dejarla caer. Pero la pala sí puede darle efecto en el momento del golpe, y las reglas de 2026 lo dicen de forma explícita.",
+      a: "Al soltar la pelota, no: no puedes darle efecto con la mano ni con la pala al dejarla caer. Pero la pala sí puede darle efecto en el momento del golpe, y las reglas lo dicen de forma explícita.",
     },
   ],
 };

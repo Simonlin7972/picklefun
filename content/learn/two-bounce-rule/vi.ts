@@ -8,9 +8,9 @@ import type { ArticleText } from "@/lib/learn";
  * Keep backticks and dollar-brace out of it.
  */
 export const TWO_BOUNCE_VI: ArticleText = {
-  title: "Luật hai lần nảy pickleball 2026: giải thích bằng hoạt hình 3D",
+  title: "Luật hai lần nảy pickleball 2027: giải thích bằng hoạt hình 3D",
   description:
-    "Luật hai lần nảy pickleball mới nhất 2026: quả giao bóng và quả trả giao bóng đều phải nảy trước khi ai được vô-lê. Xem pha bóng đúng và hai lỗi hay gặp qua 3D.",
+    "Luật hai lần nảy pickleball mới nhất 2027: quả giao bóng và quả trả giao bóng đều phải nảy trước khi ai được vô-lê. Xem pha bóng đúng và hai lỗi hay gặp qua 3D.",
   body: `
 **Luật hai lần nảy pickleball** (two-bounce rule, hay double-bounce rule) quy định bóng phải nảy mỗi bên một lần rồi mới ai được vô-lê. Bên đỡ giao bóng phải để quả giao bóng nảy rồi mới đánh trả, và bên giao bóng cũng phải để quả trả giao bóng nảy rồi mới đánh cú thứ ba. Sau hai lần nảy đó, cả hai bên đều được vô-lê hoặc để bóng nảy, đánh đơn hay đánh đôi đều như nhau.
 
@@ -64,7 +64,7 @@ Có luật này, bên giao bóng phải đứng lại phía sau chờ quả tr�
 
 ### Khi bạn giao bóng: giao xong thì đứng lại phía sau
 
-Giao bóng xong, một thói quen tốt là đứng lại gần vạch cuối sân, để quả trả giao bóng nảy, đánh cú thứ ba, rồi mới từ từ tiến lên. Nhiều người dùng **cú drop thứ ba** (third shot drop) ở đây: một cú đánh nhẹ rơi vào bếp của đối thủ, cho bạn thời gian lên lưới. Đây là một trong những cú đánh đặc trưng nhất của pickleball.
+Giao bóng xong, một thói quen tốt là đứng lại gần vạch cuối sân, để quả trả giao bóng nảy, đánh cú thứ ba, rồi mới từ từ tiến lên. Nhiều người dùng [cú drop thứ ba](/learn/third-shot-drop) (third shot drop) ở đây: một cú đánh nhẹ rơi vào bếp của đối thủ, cho bạn thời gian lên lưới. Đây là một trong những cú đánh đặc trưng nhất của pickleball.
 
 ### Khi bạn đỡ giao bóng: trả xong thì tiến lên
 

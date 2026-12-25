@@ -6,6 +6,7 @@ import { CASES } from "@/lib/cases";
 import { CHAPTERS } from "@/lib/chapters";
 import { KITCHEN_DEMOS } from "@/lib/kitchen";
 import { useLangStore } from "@/lib/langStore";
+import { SCENARIOS } from "@/lib/matchScenarios";
 import { POSITION_DEMOS } from "@/lib/position";
 import { STROKE_DEMOS } from "@/lib/strokes";
 import { VARIANTS, type Variant } from "@/lib/twoBounce";
@@ -47,6 +48,7 @@ export function openDemo(chapter: ChapterId, id: string) {
   else if (chapter === "strokes" && has(STROKE_DEMOS)) app.setStroke(id);
   else if (chapter === "position" && has(POSITION_DEMOS)) app.setPosition(id);
   else if (chapter === "cases" && has(CASES)) app.setCase(id);
+  else if (chapter === "score" && has(SCENARIOS)) app.setScenario(id);
 }
 
 /** True once the address and saved preferences have been applied, so nothing reports the default chapter first. */

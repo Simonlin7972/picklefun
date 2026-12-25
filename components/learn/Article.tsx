@@ -4,6 +4,7 @@ import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 import { pathFor, tr, type Lang } from "@/lib/i18n";
 import type { ArticleMeta as Article } from "@/lib/learnMeta";
+import { CallPractice } from "./CallPractice";
 import { LEARN_COPY } from "./copy";
 import { Loop, type Verdict } from "./Loop";
 import { Open3D } from "./Open3D";
@@ -19,7 +20,8 @@ export function courseHref(lang: Lang, chapter: string, demo?: string) {
 
 /**
  * What an article's MDX can use, in the page's language. Plain Markdown gets the site's
- * type; <Loop>, <Compare> and <Open3D> are the clips and the way into the 3D course.
+ * type; <Loop>, <Compare> and <Open3D> are the clips and the way into the 3D course, and
+ * <CallPractice /> is the score-calling practice.
  */
 function components(article: Article, lang: Lang) {
   const loop = ({ clip, caption, verdict }: LoopProps) => (
@@ -37,10 +39,11 @@ function components(article: Article, lang: Lang) {
     h3: (p: ComponentProps<"h3">) => <h3 className="mt-7 text-lg font-bold leading-snug text-slate-950" {...p} />,
     p: (p: ComponentProps<"p">) => <p className="mt-4 text-[17px] leading-[1.85] text-slate-700" {...p} />,
     strong: (p: ComponentProps<"strong">) => <strong className="font-bold text-slate-950" {...p} />,
-    // An article links another as /learn/<slug>: it is sent to the same language as this one.
+    // An article links another as /learn/<slug>, and the rules card as /rules: they are sent to
+    // the same language as this one.
     a: ({ href, ...p }: ComponentProps<"a">) => (
       <a
-        href={href?.startsWith("/learn") ? pathFor(lang, href) : href}
+        href={href && /^\/(learn|rules)(\/|$)/.test(href) ? pathFor(lang, href) : href}
         className="font-semibold text-lime-700 underline decoration-lime-400 underline-offset-4 hover:text-lime-800"
         {...p}
       />
@@ -57,6 +60,7 @@ function components(article: Article, lang: Lang) {
     Loop: loop,
     /** Two clips side by side: done right against the fault. */
     Compare: ({ children }: { children: ReactNode }) => <div className="my-6 grid gap-4 sm:grid-cols-2 [&>figure]:my-0">{children}</div>,
+    CallPractice: () => <CallPractice lang={lang} from={article.slug} />,
     Open3D: ({ chapter = article.chapter, demo = article.demo, clip = article.cover, title, text }: Open3DProps) => (
       <Open3D
         href={courseHref(lang, chapter, demo)}

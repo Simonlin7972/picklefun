@@ -6,9 +6,9 @@ import type { ArticleText } from "@/lib/learn";
  * line by line. MDX: no backticks, dollar-brace or curly braces in the body.
  */
 export const PICKLEBALL_RULES_VI: ArticleText = {
-  title: "Luật pickleball cơ bản cho người mới 2026: hiểu trong 10 phút",
+  title: "Luật pickleball cơ bản cho người mới 2027: hiểu trong 10 phút",
   description:
-    "Luật pickleball mới nhất 2026 gói gọn trong năm ý: giao bóng từ dưới lên, luật hai lần nảy, vùng bếp, cách tính điểm và các lỗi, kèm hoạt hình 3D cho từng luật.",
+    "Luật pickleball mới nhất 2027 gói gọn trong năm ý: giao bóng từ dưới lên, luật hai lần nảy, vùng bếp, cách tính điểm và các lỗi, kèm hoạt hình 3D cho từng luật.",
   body: `
 Luật pickleball cơ bản cho người mới gói gọn trong năm ý: giao bóng từ dưới lên vào ô chéo góc, để hai cú đánh đầu tiên nảy đất, không vô-lê khi đứng trong bếp, chỉ bên giao bóng mới ghi điểm, và bóng chạm vạch được tính là trong sân. Phần lớn mọi người chơi đánh đôi, dùng vợt đặc và quả bóng nhựa có lỗ, trên một sân rộng cỡ sân cầu lông đánh đôi.
 
@@ -18,7 +18,7 @@ Pickleball kết hợp nét của tennis, cầu lông và bóng bàn, nên luậ
 
 ## Sân: rộng cỡ sân cầu lông đánh đôi
 
-Sân pickleball dài 13.41 m, rộng 6.10 m (44 × 20 feet). Lưới cao khoảng 91 cm ở hai bên và 86 cm ở giữa.
+Sân pickleball dài 13.41 m, rộng 6.10 m (44 × 20 feet). Lưới cao khoảng 91 cm ở hai bên và 86 cm ở giữa. Bảng số đo đầy đủ và cách mượn sân cầu lông để chơi có trong bài [kích thước sân pickleball](/learn/court-dimensions).
 
 Đây là những khu vực quan trọng nhất trên sân:
 
@@ -27,6 +27,8 @@ Sân pickleball dài 13.41 m, rộng 6.10 m (44 × 20 feet). Lưới cao khoản
 | Bếp (vùng cấm vô-lê, NVZ) | 2.13 m ở mỗi bên lưới | Không được vô-lê khi đang đứng trong đó |
 | Ô giao bóng | Giữa vạch bếp và vạch cuối sân, vạch giữa chia thành ô trái và ô phải | Bóng giao phải rơi vào ô giao bóng chéo góc |
 | Vạch cuối sân | Vạch ở cuối cùng của sân | Bạn giao bóng từ phía sau vạch này |
+
+<Loop clip="court-zones" caption="Lần lượt sáng lên: bếp, ô giao bóng bên phải và bên trái, vạch cuối sân, rồi vạch biên." />
 
 ## Pha bóng bắt đầu thế nào: giao bóng
 
@@ -56,7 +58,7 @@ Khi nào được vào bếp, giẫm lên vạch có tính không, xem ở [lu�
 
 Phần lớn các trận dùng cách tính điểm khi giao bóng (side-out), nghĩa là **chỉ đội đang giao bóng mới ghi được điểm**. Đội nào đạt 11 điểm trước và dẫn cách biệt 2 điểm thì thắng. Khi đánh đôi, cả hai người trong đội đều được giao bóng, và quyền giao chỉ chuyển sang đội kia (đổi giao bóng) sau khi cả hai người đều đã thua một pha. Trước mỗi lần giao bạn hô ba con số, ví dụ 4-2-1, và ván nào cũng bắt đầu bằng 0-0-2.
 
-Phần này lần đầu đọc có thể hơi rối. Dễ nhất là làm theo ví dụ mở đầu ván trong [cách tính điểm pickleball](/learn/scoring), từng quả giao một.
+Phần này lần đầu đọc có thể hơi rối. Dễ nhất là làm theo ví dụ mở đầu ván trong [cách tính điểm pickleball](/learn/scoring), từng quả giao một. Một số câu lạc bộ dùng [tính điểm mỗi pha](/learn/rally-scoring), pha nào cũng có người được điểm. Còn nếu chơi một đấu một, bạn xem [luật đánh đơn](/learn/singles-rules).
 
 ## Khi nào bạn mất pha bóng
 
@@ -84,7 +86,7 @@ Ghép các luật lại, một pha bóng thường diễn ra như sau:
 4. Từ cú thứ tư trở đi, cả hai đội đều được vô-lê, miễn là lúc vô-lê chân không chạm vào bếp.
 5. Đánh cho đến khi có người phạm lỗi. Nếu bên giao bóng thắng pha bóng, họ được một điểm. Nếu bên đỡ giao bóng thắng, quyền giao chuyển sang người giao tiếp theo hoặc sang đội kia.
 
-Người mới hay quên nhất là bước 2 và bước 3: hai cú đánh đầu tiên sau giao bóng luôn phải để bóng nảy.
+Người mới hay quên nhất là bước 2 và bước 3: hai cú đánh đầu tiên sau giao bóng luôn phải để bóng nảy. Ra sân nghe từ nào lạ, bạn tra ở [thuật ngữ pickleball](/learn/glossary). Còn mỗi năm luật đổi những gì thì có trong bài [luật pickleball mới](/learn/rule-changes).
 
 <Open3D chapter="quiz" title="Thử kiểm tra bản thân" text="Xem từng pha bóng trên sân 3D và đoán xem là hợp lệ hay phạm lỗi. Trả lời xong sẽ có giải thích vì sao." />
 `,
@@ -107,7 +109,7 @@ Người mới hay quên nhất là bước 2 và bước 3: hai cú đánh đ�
     },
     {
       q: "Luật pickleball trong bài này là bản nào?",
-      a: "Bài viết theo sách luật USA Pickleball 2026, bản mới nhất. Phần lớn câu lạc bộ và giải đấu dùng bộ luật này, nhưng một số giải có thể thêm quy định riêng.",
+      a: "Bài viết theo sách luật USA Pickleball 2026, có bổ sung các thay đổi có hiệu lực từ ngày 1/1/2027. Cách chơi cơ bản ở hai bản giống nhau. Phần lớn câu lạc bộ và giải đấu dùng bộ luật này, nhưng một số giải có thể thêm quy định riêng.",
     },
   ],
 };

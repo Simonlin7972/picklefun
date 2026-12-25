@@ -6,9 +6,9 @@ import type { ArticleText } from "@/lib/learn";
  * MDX: no backticks, dollar-brace or curly braces in it (see two-bounce-rule/zh.ts).
  */
 export const KITCHEN_RULE_VI: ArticleText = {
-  title: "Vùng bếp pickleball (kitchen): luật cấm vô-lê mới nhất 2026",
+  title: "Vùng bếp pickleball (kitchen): luật cấm vô-lê mới nhất 2027",
   description:
-    "Luật vùng bếp pickleball (kitchen) mới nhất 2026: bạn được vào bếp bất cứ lúc nào, chỉ không được vô-lê ở đó. Hoạt hình 3D chỉ rõ lỗi giẫm vạch, lỗi quán tính.",
+    "Luật vùng bếp pickleball (kitchen) mới nhất 2027: bạn được vào bếp bất cứ lúc nào, chỉ không được vô-lê ở đó. Hoạt hình 3D chỉ rõ lỗi giẫm vạch, lỗi quán tính.",
   body: `
 Luật **vùng bếp pickleball** (kitchen) rất đơn giản: bạn được đứng trong bếp bất cứ lúc nào, chỉ là không được **vô-lê** khi đang chạm vào bếp. Bếp, tên chính thức là **vùng cấm vô-lê** (non-volley zone, NVZ), là khu vực sâu 2.13 m ở mỗi bên lưới, và vạch bếp cũng được tính là một phần của bếp.
 
@@ -24,7 +24,9 @@ Bếp tính từ lưới lùi về 2.13 m và trải hết chiều ngang sân, 6
 
 ## Thế nào là lỗi bếp
 
-Toàn bộ luật gói trong bảng này:
+Toàn bộ luật xoay quanh một câu hỏi: lúc vô-lê, bạn có chạm vào bếp không?
+
+### Tóm tắt trong một bảng
 
 | Tình huống | Kết quả |
 |---|---|
@@ -65,11 +67,13 @@ Bất cứ lúc nào bạn không vô-lê, bạn đều được ở trong bếp
 
 Luật cũng không giới hạn bạn được đứng trong bếp bao lâu. Có điều, khi đang ở trong đó, bạn không được đánh bất kỳ quả bóng nào chưa nảy. Vì vậy phần lớn người chơi đánh xong quả bóng ngắn ở lưới sẽ lùi về sau vạch để chờ cú tiếp theo.
 
+Luật 2027 còn thêm một điều nghe hơi buồn cười: khi đang ở trong bếp, bạn không được thổi vào quả bóng còn đang chơi, hay lấy vợt, lấy mũ quạt để gió đổi hướng bóng. Không thành công thì vẫn là lỗi. Các thay đổi khác có trong bài [luật pickleball 2027](/learn/rule-changes).
+
 ## Vì sao pickleball có vùng bếp
 
 Nếu không có bếp, ai cũng sẽ đứng sát lưới và đập mọi quả bóng bay qua. Trận đấu sẽ chỉ còn là chuyện ai tay dài hơn, phản xạ nhanh hơn.
 
-Có bếp rồi, ai muốn vô-lê cũng phải đứng cách lưới hơn 2 m. Chỉ cần bạn đánh bóng thấp và nhẹ, đối thủ sẽ không tấn công ngay được. Đó là lý do pickleball có rất nhiều pha đánh nhẹ qua lại sát lưới, gọi là **dink**.
+Có bếp rồi, ai muốn vô-lê cũng phải đứng cách lưới hơn 2 m. Chỉ cần bạn đánh bóng thấp và nhẹ, đối thủ sẽ không tấn công ngay được. Đó là lý do pickleball có rất nhiều pha đánh nhẹ qua lại sát lưới, gọi là [dink](/learn/dink).
 
 ## Mẹo để tránh lỗi bếp
 

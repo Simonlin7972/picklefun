@@ -65,11 +65,13 @@ Siempre que no estés voleando, puedes estar en la cocina. El caso más habitual
 
 Tampoco hay límite de tiempo para quedarte en la cocina. La pega es que, mientras estás dentro, no puedes golpear ninguna pelota que aún no haya botado. Por eso la mayoría de jugadores, después de jugar una pelota corta en la red, vuelve detrás de la línea y espera ahí el siguiente golpe.
 
+Las reglas de 2027 añaden además una norma con bastante gracia: mientras estás en la cocina, no puedes soplarle a una pelota en juego ni abanicarla con la pala o la gorra para que el aire la desvíe. Es falta aunque no lo consigas. Las demás novedades están en [cambios en las reglas de 2027](/learn/rule-changes).
+
 ## Por qué el pickleball tiene cocina
 
 Sin cocina, todo el mundo se pegaría a la red y remataría cada pelota que pasara. Los partidos se decidirían por quién tiene los brazos más largos y los reflejos más rápidos.
 
-Con la cocina, quien quiera volear tiene que quedarse a 2,13 m de la red. Si mantienes la pelota baja y suave, el rival no puede atacarla de inmediato. Por eso en el pickleball hay tantos intercambios suaves en la red, los llamados **dinks** (dejadas cortas).
+Con la cocina, quien quiera volear tiene que quedarse a 2,13 m de la red. Si mantienes la pelota baja y suave, el rival no puede atacarla de inmediato. Por eso en el pickleball hay tantos intercambios suaves en la red, los llamados [dinks](/learn/dink) (dejadas cortas).
 
 ## Consejos para no meterte en líos
 
