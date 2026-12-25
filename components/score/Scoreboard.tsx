@@ -74,10 +74,16 @@ function freshSession(saved: Saved): Session | null {
 /** Matches already reported as finished, so an undo and a winning rally again, or a corrected final score, count once. */
 const reported = new Set<string>();
 
+/** Whether a finished match still has to be reported; asking marks it as done. */
+function firstReport(id: string): boolean {
+  if (reported.has(id)) return false;
+  reported.add(id);
+  return true;
+}
+
 /** Reports a finished match: how it was scored and roughly how long it took, never names or the score. */
 function trackFinish(m: Match, how: "live" | "typed", rotation: boolean) {
-  if (reported.has(m.id)) return;
-  reported.add(m.id);
+  if (!firstReport(m.id)) return;
   const minutes = m.endedAt ? (Date.parse(m.endedAt) - Date.parse(m.startedAt)) / 60_000 : 0;
   track("score_finish", {
     how,
@@ -190,7 +196,9 @@ export default function Scoreboard() {
 
   /** A game this phone did not score is over: `winner` is null when no one said who won. */
   const finishCourt = (matchId: string, winner: Team | null) => {
-    if (session) commitSession(record(session, winner, matchId));
+    if (!session || !commitSession(record(session, winner, matchId))) return;
+    // Played on our court rota all the same, so it counts as a finished game.
+    if (firstReport(matchId)) track("score_finish", { how: "result", win_at: session.winAt, mode: "rotation", rallies: null, minutes: null });
   };
 
   const rally = (team: Team) => {

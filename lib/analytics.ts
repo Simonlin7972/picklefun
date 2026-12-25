@@ -12,7 +12,9 @@
  * without touching any caller.
  *
  * Our own testing is kept out: open any page with `?internal=1` once in a browser and that
- * browser sends nothing to either tool until it opens a page with `?internal=0`.
+ * browser sends nothing to either tool until it opens a page with `?internal=0`. The site on a
+ * home screen has no address bar and, on an iPhone, storage of its own, so there the switch is
+ * seven taps on the logo in the about popup (components/ui/MoreMenu.tsx).
  */
 import { track as vercelTrack } from "@vercel/analytics";
 import type { BeforeSend } from "@vercel/analytics/react";
@@ -59,33 +61,44 @@ function firstSeen(now: number): number {
   return now;
 }
 
-/**
- * Whether this browser is one of ours, for testing, and so measures nothing. `?internal=1` on any
- * page turns it on for good in this browser, `?internal=0` turns it off.
- */
+/** Whether this browser is one of ours, for testing, and so measures nothing. */
 export function isInternal(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const flag = new URLSearchParams(window.location.search).get("internal");
-    if (flag === "1") localStorage.setItem(INTERNAL_KEY, "1");
-    if (flag === "0") localStorage.removeItem(INTERNAL_KEY);
     return localStorage.getItem(INTERNAL_KEY) === "1";
   } catch {
     return false;
   }
 }
 
+/** Leaves this browser out of both tools from now on, or counts it again. */
+export function setInternal(on: boolean) {
+  try {
+    if (on) localStorage.setItem(INTERNAL_KEY, "1");
+    else localStorage.removeItem(INTERNAL_KEY);
+  } catch {
+    // Storage turned off: nothing can be remembered, so the browser stays counted.
+  }
+  applyOptOut();
+}
+
 /** For Vercel's `<Analytics beforeSend>`: drops our own page views. */
 export const skipInternal: BeforeSend = (event) => (isInternal() ? null : event);
 
-/**
- * Google Analytics' own opt-out switch. Set as this module loads, before the tag sends its
- * first page view after hydration (see components/SiteAnalytics.tsx).
- */
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
-if (GA_ID && isInternal()) {
-  (window as unknown as Record<string, boolean>)[`ga-disable-${GA_ID}`] = true;
-  console.info("[analytics] This browser is excluded from analytics. Open any page with ?internal=0 to count it again.");
+
+/** Google Analytics' own opt-out switch, which its tag checks before every hit. */
+function applyOptOut() {
+  if (GA_ID) (window as unknown as Record<string, boolean>)[`ga-disable-${GA_ID}`] = isInternal();
+}
+
+// Runs as this module loads, before the tag sends its first page view after hydration
+// (see components/SiteAnalytics.tsx).
+if (typeof window !== "undefined") {
+  const flag = new URLSearchParams(window.location.search).get("internal");
+  if (flag === "1" || flag === "0") setInternal(flag === "1");
+  else applyOptOut();
+  if (isInternal()) console.info("[analytics] This browser is excluded from analytics. Open any page with ?internal=0 to count it again.");
 }
 
 const standalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;

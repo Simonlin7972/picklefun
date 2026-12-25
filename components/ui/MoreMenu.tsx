@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { CHANGELOG } from "@/lib/changelog";
+import { isInternal, setInternal } from "@/lib/analytics";
 import { useProgress } from "@/lib/progress";
 import { useOnboarding } from "@/lib/onboarding";
 import { SCENES } from "@/lib/scenes";
@@ -127,11 +128,28 @@ const ABOUT_SERVICES: [Service, Bilingual][] = [
   ["game", COPY.aboutGame],
 ];
 
-/** The "about" popup. */
+/** Taps on the about popup's logo that leave our own browser out of the analytics, or count it again. */
+const INTERNAL_TAPS = 7;
+
+/**
+ * The "about" popup. Its logo hides our own opt-out from the analytics, for the site on a home
+ * screen, where there is no address bar to type `?internal=1` in (see lib/analytics.ts).
+ */
 function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
   const titleId = useId();
   const ios = useSyncExternalStore(subscribeNothing, iosBrowser, () => false);
+  const internal = useSyncExternalStore(subscribeNothing, isInternal, () => false);
+  // Nothing announces a change of the opt-out, so the logo's taps render again to read it.
+  const [, reread] = useState(0);
+  const taps = useRef(0);
+  const tapLogo = () => {
+    taps.current += 1;
+    if (taps.current < INTERNAL_TAPS) return;
+    taps.current = 0;
+    setInternal(!isInternal());
+    reread((n) => n + 1);
+  };
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} size="md">
       <div className="flex flex-col gap-4 p-6">
@@ -139,7 +157,9 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
           id={titleId}
           title={
             <>
-              <Logo className="mr-2.5 inline-block h-8 w-8 align-[-0.3rem]" />
+              <span onClick={tapLogo}>
+                <Logo className="mr-2.5 inline-block h-8 w-8 align-[-0.3rem]" />
+              </span>
               <span className="font-brand text-[1.75rem] font-extrabold leading-none">
                 Pickle<span className="text-accent">Fun</span>
               </span>
@@ -179,6 +199,7 @@ function About({ open, onClose }: { open: boolean; onClose: () => void }) {
           <a href="https://blog.simonlin.design/about/" target="_blank" rel="noopener" className="font-semibold text-accent underline-offset-2 hover:underline">
             Simon Lin
           </a>
+          {internal && <span role="status"> · This device is not counted in analytics</span>}
         </p>
       </div>
     </Modal>

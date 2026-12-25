@@ -9,6 +9,20 @@
 
 **每個語言都用同一套武器：把規則講對、講好懂，再用 3D 讓人看見。** 英文市場大但擠，只打長尾和「看得懂」的需求；日文、越南文、西文的規則內容很弱，是最容易拿到前幾名的地方。所有語言共用同一個網域、同一批 3D 素材，一套技術做好，每加一個語言只需要寫和校稿。
 
+### 12/25 檢查結果
+
+用 Google 台灣和正式站實際查的：
+
+- **已經被收錄**：`site:picklefun.app` 列出約 20 頁，7 種語言的首頁和多篇文章都在。Search Console 已在 2026-12-25 驗證 `picklefun.app`（DNS TXT，不要刪），sitemap 讀取成功，找到 65 頁；曝光、排名和查詢字要等資料累積。
+- **分享圖修好了**：抽查首頁、計分器、英文和韓文文章都回 200（commit 3878de3）。日、越、西、韓文章也都上線了。
+- **「匹克球規則」首頁沒有我們**：前面是匹克球總會、YouTube、品牌部落格，還有 AI 摘要和一整排短影片。短影片是比較容易進去的位置。
+- **「匹克球計分器」首頁沒有我們**：已經有 JNICE、jifenqi、小球圈、ScoreZen 四個網頁計分器。我們的 `/score` 給 Google 看的內容只有約 40 個字、沒有 H1，標題也沒有「計分板、免費、線上」。`/en/score` 等網址會轉回 `/score`，其他語言等於沒有工具頁。
+- **「匹克球 輪轉 配對」也有對手**（LinkCourt），但沒有人把配對、計分和規則放在一起。我們的配對功能沒有自己的頁面，搜尋不到。
+- **`/game` 設成 noindex**，是 12/10 定的，卻還列在 sitemap，兩邊要一致。
+- **2027 規則 1/1 生效**，我們的文章還寫 2026 版。次級來源（[The Dink](https://www.thedinkpickleball.com/usa-pickleball-2027-rulebook/)、[Selkirk](https://www.selkirk.com/blogs/pickleball-education/2027-usa-pickleball-rulebook-changes-whats-next-in-the-new-year)）說基本玩法沒變；喊犯規和出界的期限、對廚房裡的球吹氣或搧風、撿隊友掉的球拍有改。`faults` 那篇寫到喊出界的期限，要對照官方規則書再改。
+
+**新的順序：** ① 驗證 Search Console（已完成 2026-12-25）② `/score` 加說明文字和各語言網址 ③ 2027 規則更新文＋檢查 6 篇舊文 ④ 配對工具頁 ⑤ 關於頁與具名作者 ⑥ 外部連結。第 7 篇以後的一般文章排在這些後面。
+
 ### 接下來最重要的（12/18）
 
 1. 〔你〕Search Console、Bing Webmaster、Naver Search Advisor 驗證網域、提交 sitemap：不做就看不到任何數字。
