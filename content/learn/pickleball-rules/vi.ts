@@ -66,7 +66,7 @@ Pha bóng kết thúc khi có người phạm lỗi. Đây là những lỗi hay
 
 - Đánh bóng ra ngoài sân, hoặc bóng không qua lưới
 - Để bóng nảy hai lần bên phần sân mình rồi mới đánh trả
-- Bóng chạm vào người hoặc quần áo của bạn trước khi chạm đất
+- Bóng chạm vào người hoặc quần áo của bạn, kể cả khi chưa chạm đất
 - Chạm vào lưới hoặc cột lưới khi pha bóng chưa kết thúc
 - Vi phạm luật giao bóng, luật hai lần nảy hoặc luật vùng bếp
 
@@ -109,7 +109,7 @@ Người mới hay quên nhất là bước 2 và bước 3: hai cú đánh đ�
     },
     {
       q: "Luật pickleball trong bài này là bản nào?",
-      a: "Bài viết theo sách luật USA Pickleball 2026, có bổ sung các thay đổi có hiệu lực từ ngày 1/1/2027. Cách chơi cơ bản ở hai bản giống nhau. Phần lớn câu lạc bộ và giải đấu dùng bộ luật này, nhưng một số giải có thể thêm quy định riêng.",
+      a: "Bài viết theo sách luật USA Pickleball 2027, có hiệu lực từ ngày 1/1/2027. Phần lớn câu lạc bộ và giải đấu dùng bộ luật này, nhưng một số giải có thể thêm quy định riêng.",
     },
   ],
 };

@@ -66,7 +66,7 @@ Un punto termina cuando alguien comete una falta. Estas son las más comunes:
 
 - Mandar la pelota fuera, o no pasarla por encima de la red
 - Dejar que la pelota bote dos veces en tu lado antes de devolverla
-- Que la pelota te toque, en el cuerpo o en la ropa, antes de botar
+- Que la pelota te toque, en el cuerpo o en la ropa, aunque no haya botado
 - Tocar la red o el poste mientras la pelota sigue en juego
 - Saltarte las reglas del saque, del doble bote o de la cocina
 
@@ -109,7 +109,7 @@ Los pasos que más se olvidan al empezar son el 2 y el 3: el saque y el resto si
     },
     {
       q: "¿En qué reglamento se basan estas reglas del pickleball?",
-      a: "En el reglamento 2026 de USA Pickleball, con los cambios que entran en vigor el 1 de enero de 2027. La forma básica de jugar es la misma en las dos versiones. La mayoría de clubes y torneos siguen estas reglas, aunque algunas competiciones añaden normas propias.",
+      a: "En el reglamento 2027 de USA Pickleball, que entra en vigor el 1 de enero de 2027. La mayoría de clubes y torneos siguen estas reglas, aunque algunas competiciones añaden normas propias.",
     },
   ],
 };

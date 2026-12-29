@@ -52,7 +52,7 @@ Es la falta más sencilla: la pelota cae fuera de la pista, o da en la red y se 
 
 ## Si la pelota te da, la falta es tuya
 
-Mucha gente cree que si una pelota que iba claramente fuera le da, no cuenta. Sí cuenta. Si la pelota toca el cuerpo de un jugador, su ropa o una pala (o paleta) que no lleva en la mano **antes de botar**, ese jugador comete falta. Da igual que esté fuera de la pista y que la pelota fuera a salir sin ninguna duda.
+Mucha gente cree que si una pelota que iba claramente fuera le da, no cuenta. Sí cuenta. Si la pelota toca el cuerpo de un jugador, su ropa o cualquier cosa que lleve encima, ese jugador comete falta, **aunque todavía no haya botado**. Da igual que esté fuera de la pista y que la pelota fuera a salir sin ninguna duda. Otra cosa es una pala (o paleta) o una gorra que ya se ha caído en tu lado de la pista: si la pelota le da, se sigue jugando.
 
 Así que cuando una pelota se va claramente larga o ancha, lo inteligente es apartarse y dejar que bote fuera. Ese peloteo lo ganas tú.
 
@@ -117,7 +117,7 @@ En un partido normal no hay árbitro, así que las faltas las cantan los propios
 - **El rival volea pisando la línea de cocina o pisa la línea al sacar:** si no hay árbitro, puedes cantarla tú.
 - **Hasta cuándo:** como muy tarde, **antes de que se empiece a cantar el marcador del siguiente punto**. A partir de ahí, el resultado del punto anterior ya no se cambia.
 
-Por muy claras que sean las reglas, siempre habrá jugadas que cada lado vea de una manera. En ese caso, lo más sensato suele ser repetir el punto. Al fin y al cabo, casi todos jugamos para pasarlo bien.
+Si los dos equipos no se ponen de acuerdo sobre una falta de cocina o de pie al sacar, el reglamento dice que **se repite el punto**. Si quienes discrepan son dos compañeros, se decide a favor del rival. Con cualquier otra falta, puedes comentarla cuando acabe el punto, pero la última palabra la tiene quien supuestamente la cometió. Al fin y al cabo, casi todos jugamos para pasarlo bien.
 
 <Open3D demo="double" clip="fault-double-bounce" title="Ahora decides tú" text="Pausa y ve a cámara lenta en la pista 3D, y comprueba desde cualquier ángulo si la pelota tocó la línea y cuántas veces botó en un mismo lado." />
 `,
@@ -128,7 +128,7 @@ Por muy claras que sean las reglas, siempre habrá jugadas que cada lado vea de 
     },
     {
       q: "¿Qué pasa si la pelota te da en el cuerpo en pickleball?",
-      a: "Si la pelota toca tu cuerpo, tu ropa o una pala que no llevas en la mano antes de botar, cometes falta y pierdes el punto. Pasa incluso si estás fuera de la pista y la pelota iba fuera, así que deja que las pelotas que se van fuera boten en lugar de tocarlas.",
+      a: "Si la pelota toca tu cuerpo, tu ropa o cualquier cosa que lleves encima, cometes falta y pierdes el punto, aunque todavía no haya botado. Pasa incluso si estás fuera de la pista y la pelota iba fuera, así que deja que las pelotas que se van fuera boten en lugar de tocarlas.",
     },
     {
       q: "¿Es falta si la pelota te da en la mano de la pala?",

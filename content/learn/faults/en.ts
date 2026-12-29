@@ -52,7 +52,7 @@ This is the simplest fault of all. The ball lands outside the court, or hits the
 
 ## If the ball hits you, it's your fault
 
-A lot of players think a ball that was clearly going out doesn't count if it hits them. It does. If the ball touches a player's body, clothing, or a paddle that isn't in their hand **before it bounces**, that player faults. This is true even if they're standing outside the court and the ball was obviously going out.
+A lot of players think a ball that was clearly going out doesn't count if it hits them. It does. If the ball touches a player's body, clothing, or anything they're wearing or carrying, that player faults, and it counts **even before the ball bounces**. This is true even if they're standing outside the court and the ball was obviously going out. A paddle or hat that has already dropped on your side of the court is different: if the ball hits it, play continues.
 
 So when a ball is clearly sailing long or wide, the smart move is to step aside and let it land out. That rally is yours.
 
@@ -117,7 +117,7 @@ Most games don't have a referee, so players call the faults themselves. This is 
 - **Opponents volleying from the kitchen or stepping on the line when they serve:** you can call these when there's no referee.
 - **The deadline:** a fault has to be called **before the score is called for the next serve**. Once someone starts calling the score, the last rally can't be changed.
 
-However clear the rules are, there will be times when the two sides saw it differently. When that happens, about all you can do is play it over. Most people are out there to have fun, after all.
+If the two teams disagree about a kitchen fault or a foot fault on the serve, the rules say to **replay the rally**. If two partners disagree with each other, the call goes in their opponents' favor. For any other fault, you can mention it once the rally is over, but the player who may have committed it makes the final decision. Most people are out there to have fun, after all.
 
 <Open3D demo="double" clip="fault-double-bounce" title="Now you make the call" text="Pause and slow it down on the 3D court, and check from any angle whether the ball touched the line and how many times it bounced on one side." />
 `,
@@ -128,7 +128,7 @@ However clear the rules are, there will be times when the two sides saw it diffe
     },
     {
       q: "What happens if the ball hits you in pickleball?",
-      a: "If the ball touches your body, clothing, or a paddle that isn't in your hand before it bounces, you fault and lose the rally. That's true even if you're standing outside the court and the ball was going out, so let out balls drop instead of touching them.",
+      a: "If the ball touches your body, clothing, or anything you're wearing or carrying, you fault and lose the rally, even if it hasn't bounced yet. That's true even if you're standing outside the court and the ball was going out, so let out balls drop instead of touching them.",
     },
     {
       q: "Is it a fault if the ball hits your paddle hand?",
