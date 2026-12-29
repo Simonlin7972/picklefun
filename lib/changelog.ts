@@ -27,6 +27,48 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-29",
+    shots: [
+      {
+        src: "/changelog/2026-12-29-court.webp",
+        caption: {
+          zh: "新文章「場地尺寸」：3D 動畫依序點亮廚房、發球區和邊線",
+          en: "New article on court dimensions: the 3D clip lights up the kitchen, the service courts and the lines in turn",
+          ja: "新しい記事「コートの大きさ」：3D動画でキッチン、サービスコート、ラインを順番に表示",
+          vi: "Bài mới về kích thước sân: video 3D lần lượt làm sáng khu bếp, ô giao bóng và các đường biên",
+          es: "Nuevo artículo sobre las medidas de la pista: el clip 3D ilumina por turnos la cocina, los cuadros de saque y las líneas",
+          ko: "새 글 ‘코트 규격’: 3D 영상이 키친, 서비스 코트, 라인을 차례로 밝혀 보여 줘요",
+        },
+      },
+    ],
+    items: [
+      {
+        zh: "「學匹克球」多了 9 篇文章：2027 規則改變、單打規則、落地得分制、場地尺寸、什麼是匹克球、跟網球和羽球的差別、術語、dink，以及第三拍吊球，每種語言都有，多數附 3D 動畫。",
+        en: "Nine new articles in Learn: the 2027 rule changes, singles rules, rally scoring, court dimensions, what pickleball is, how it differs from tennis and badminton, a glossary, the dink and the third shot drop. Every language has them, most with 3D clips.",
+        ja: "「学ぶ」に記事が9本増えました。2027年のルール改正、シングルスのルール、ラリーポイント制、コートの大きさ、ピックルボールとは、テニスやバドミントンとの違い、用語集、ディンク、サードショットドロップです。全言語で読めて、多くに3D動画が付いています。",
+        vi: "Mục học có thêm 9 bài: thay đổi luật 2027, luật đánh đơn, rally scoring, kích thước sân, pickleball là gì, khác gì tennis và cầu lông, thuật ngữ, dink và third shot drop. Có đủ mọi ngôn ngữ, phần lớn kèm video 3D.",
+        es: "Nueve artículos nuevos para aprender: los cambios de reglas de 2027, individuales, rally scoring, medidas de la pista, qué es el pickleball, en qué se diferencia del tenis y el bádminton, glosario, el dink y el third shot drop. Están en todos los idiomas y la mayoría lleva clips 3D.",
+        ko: "배우기에 새 글 9개가 올라왔어요: 2027 규칙 변경, 단식 규칙, 랠리 스코어링, 코트 규격, 피클볼이란, 테니스·배드민턴과의 차이, 용어집, 딩크, 서드 샷 드롭. 모든 언어로 볼 수 있고 대부분 3D 영상이 있어요.",
+      },
+      {
+        zh: "原本的 6 篇規則文章補上 2027 年 1 月 1 日起的新規則，計分、犯規和基本規則 3 篇也多了新的 3D 動畫。",
+        en: "The six existing rules articles now cover what changes on January 1, 2027, and the ones on scoring, faults and the basic rules have new 3D clips.",
+        ja: "これまでのルール記事6本に、2027年1月1日からの変更点を追加しました。スコア、フォルト、基本ルールの3本には新しい3D動画もあります。",
+        vi: "6 bài về luật trước đây đã bổ sung các thay đổi áp dụng từ ngày 1/1/2027; ba bài về tính điểm, lỗi và luật cơ bản còn có video 3D mới.",
+        es: "Los seis artículos de reglas que ya había incluyen lo que cambia el 1 de enero de 2027, y los de puntuación, faltas y reglas básicas tienen nuevos clips 3D.",
+        ko: "기존 규칙 글 6개에 2027년 1월 1일부터 바뀌는 내용을 더했어요. 점수, 폴트, 기본 규칙 글에는 새 3D 영상도 있어요.",
+      },
+      {
+        zh: "計分文章裡多了「報分小練習」：看完一球的結果，選出下一球該怎麼報，馬上告訴你為什麼。",
+        en: "The scoring article has a new practice: see who won the rally, pick the next score call, and find out why right away.",
+        ja: "スコアの記事に「スコアコールの練習」ができました。ラリーの結果を見て次のコールを選ぶと、理由がすぐにわかります。",
+        vi: "Bài về cách tính điểm có thêm phần Luyện đọc điểm: xem bên nào thắng pha bóng, chọn cách đọc điểm tiếp theo và biết ngay lý do.",
+        es: "El artículo sobre la puntuación trae una práctica nueva: mira quién gana la jugada, elige cómo se canta el marcador y descubre al momento por qué.",
+        ko: "점수 글에 ‘점수 콜 연습’이 생겼어요. 랠리 결과를 보고 다음 콜을 고르면 이유를 바로 알려 줘요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-25",
     items: [
       {
