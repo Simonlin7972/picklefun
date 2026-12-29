@@ -12,7 +12,7 @@ import { useRestored } from "../useAppState";
 import { Logo } from "./Logo";
 import { ChevronRight, ClipboardText, FileText, Sparkle, type Icon } from "./icons";
 import { Modal, SECONDARY } from "./primitives";
-import { tr } from "@/lib/i18n";
+import { pathFor, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 const COPY = {
@@ -235,7 +235,7 @@ export function Welcome() {
           <button type="button" onClick={() => pick("knows")} className={ROW}>
             <Row icon={FileText} title={COPY.knowsTitle} sub={COPY.knowsSub} />
           </button>
-          <Link href="/score" onClick={() => pick("score")} className={ROW}>
+          <Link href={pathFor(lang, "/score")} onClick={() => pick("score")} className={ROW}>
             <Row icon={ClipboardText} title={COPY.scoreTitle} sub={COPY.scoreSub} />
           </Link>
         </div>

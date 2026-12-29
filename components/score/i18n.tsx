@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { fill, LANG_COOKIE, localeOf, tr, type Lang, type Text } from "@/lib/i18n";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { fill, LANG_COOKIE, localeOf, pathFor, tr, type Lang, type Text } from "@/lib/i18n";
+import { useLangStore } from "@/lib/langStore";
 import { TEAM } from "@/lib/teams";
 import type { Team } from "@/lib/scoring";
 import { DEFAULT_TEAM_NAMES } from "@/lib/scoreboard";
@@ -32,29 +33,44 @@ export const teamName = (name: string, team: Team, lang: Lang) => (name === DEFA
 export const speechLang = (lang: Lang) => (lang === "zh" ? "zh-TW" : lang === "zh-Hans" ? "zh-CN" : localeOf(lang).html);
 
 /**
- * The scoreboard in a language: the server picks it from the language the visitor last chose on
- * the site, or their browser's; the language menu changes it in place and remembers the choice.
+ * The scoreboard in the language of its address (/score, /en/score). The language menu changes
+ * it in place, as on the course, so a form half filled in stays and it works with no signal.
  */
 export function ScoreLang({ lang, children }: { lang: Lang; children: ReactNode }) {
-  useServedLang(lang, { remembered: true });
+  useServedLang(lang);
   return (
     <PageLang value={lang}>
-      <RememberLang />
+      <FollowLang />
       {children}
     </PageLang>
   );
 }
 
-function RememberLang() {
+/** Keeps the page's language, title and address with the language menu, and remembers a choice made there. */
+function FollowLang() {
   const lang = useLang();
-  const first = useRef(lang);
-  // The page's language and title follow the language menu; a choice made here is remembered.
   useEffect(() => {
     document.documentElement.lang = localeOf(lang).html;
     document.title = tr(PAGE_TITLE, lang);
-    if (lang === first.current) return;
-    first.current = lang;
-    document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
   }, [lang]);
+
+  // Whether the scoreboard is on screen. It stays mounted out of view once left, and a language
+  // another page opens in is that page's, not a new address for this one (see useAppState).
+  const front = useRef(false);
+  useLayoutEffect(() => {
+    front.current = true;
+    return () => {
+      front.current = false;
+    };
+  }, []);
+  useEffect(
+    () =>
+      useLangStore.subscribe((s, prev) => {
+        if (s.lang === prev.lang || !front.current) return;
+        window.history.replaceState(null, "", `${pathFor(s.lang, "/score")}${window.location.search}${window.location.hash}`);
+        document.cookie = `${LANG_COOKIE}=${s.lang}; path=/; max-age=31536000; samesite=lax`;
+      }),
+    [],
+  );
   return null;
 }

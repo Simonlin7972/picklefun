@@ -13,7 +13,7 @@ import { glassTrigger, Menu, MenuItem } from "./primitives";
 /** PickleFun's parts, each named after the brand in the corner of its pages: the 3D course, the scoreboard, the articles and the game, in the menu's order. */
 export type Service = "learn" | "read" | "score" | "game";
 
-/** `localised`: the path takes the reader's language, as the course and the articles do. */
+/** `localised`: the path takes the reader's language, as the course, the scoreboard and the articles do. */
 const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof Logo; name: Bilingual; sub: Bilingual }[] = [
   {
     id: "learn",
@@ -33,6 +33,7 @@ const SERVICES: { id: Service; path: string; localised?: boolean; mark: typeof L
   {
     id: "score",
     path: "/score",
+    localised: true,
     mark: LogoScore,
     name: { zh: "計分器", en: "Scoreboard", ja: "スコアボード", vi: "Bảng điểm", es: "Marcador", ko: "점수판" },
     sub: {

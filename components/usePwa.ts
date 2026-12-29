@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { useBoot } from "@/lib/boot";
-import { DEFAULT_LANG, LOCALES, pathFor } from "@/lib/i18n";
+import { DEFAULT_LANG, LOCALES, pathFor, type Lang } from "@/lib/i18n";
 
 /** Chrome's install prompt, which it hands over once the site qualifies as an app. */
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -20,19 +20,20 @@ export async function install() {
   useInstall.setState({ prompt: null });
 }
 
+const documentLang = (): Lang => LOCALES.find((l) => l.html === document.documentElement.lang)?.id ?? DEFAULT_LANG;
+
 /**
  * Hands the files the page has already loaded to the service worker, so they are there offline,
- * and names the pages to keep: the home page in the page's language, the scoreboard and the game.
+ * and names the pages to keep: the home page and the scoreboard in the page's language, and the game.
  * Sent only once the page has loaded, so fetching them never slows the page itself.
  */
-export function cacheLoaded(worker: ServiceWorker | null | undefined) {
+export function cacheLoaded(worker: ServiceWorker | null | undefined, lang: Lang = documentLang()) {
   if (!worker) return;
   const urls = performance
     .getEntriesByType("resource")
     .map((e) => e.name)
     .filter((u) => u.startsWith(`${location.origin}/_next/static/`));
-  const lang = LOCALES.find((l) => l.html === document.documentElement.lang)?.id ?? DEFAULT_LANG;
-  worker.postMessage({ type: "cache", urls, pages: [pathFor(lang, "/"), "/score", "/game"] });
+  worker.postMessage({ type: "cache", urls, pages: [pathFor(lang, "/"), pathFor(lang, "/score"), "/game"] });
 }
 
 /**

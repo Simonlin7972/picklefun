@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useRef, useState } from "react";
+import { use, useLayoutEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { bucket, track } from "@/lib/analytics";
 import { loadFriends, remember, saveFriends } from "@/lib/friends";
@@ -96,7 +96,8 @@ function trackFinish(m: Match, how: "live" | "typed", rotation: boolean) {
 
 const newId = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-export default function Scoreboard() {
+/** `onPlaying` is told whether a match or a night of rotation is under way, rather than being set up. */
+export default function Scoreboard({ onPlaying }: { onPlaying: (playing: boolean) => void }) {
   use(browser("The scoreboard reads its matches from localStorage."));
   const [saved, setSaved] = useState<Saved>(load);
   const [view, setView] = useState<View>(() => firstView(saved));
@@ -114,7 +115,10 @@ export default function Scoreboard() {
   const match = saved.current;
   const playing = view === "play" && match?.status === "running";
   useWakeLock(playing);
-  useOffline();
+  useOffline(lang);
+  // Told before the screen is drawn, so what goes under the setup page never shows under a match.
+  const underWay = view !== "setup" || session !== null;
+  useLayoutEffect(() => onPlaying(underWay), [onPlaying, underWay]);
   const inRotation = (m: Match) => !!session?.onCourt.some((g) => g.scored && g.matchId === m.id);
   /** The rotation game being scored now, if any: only one game at a time can be kept on this phone. */
   const scoringId = match?.status === "running" && inRotation(match) ? match.id : null;

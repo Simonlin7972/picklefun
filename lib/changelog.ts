@@ -27,6 +27,27 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-30",
+    items: [
+      {
+        zh: "2027 規則文章逐條對照官方規則書修正過了：每條新規定都標上條號，也補上喊停喊錯、不該接球的人把球打回去時怎麼判。",
+        en: "The 2027 rules article has been checked line by line against the official rulebook: every new rule now shows its number, and it covers wrongly stopping a rally and the wrong player returning the serve.",
+        ja: "2027年のルール記事を公式ルールブックと1項目ずつ照らし合わせて直しました。新しいルールには条項番号を付け、間違ってラリーを止めたときや、違う人がリターンしたときの判定も加えました。",
+        vi: "Bài về luật 2027 đã được đối chiếu từng điều với sách luật chính thức: mỗi điều mới đều ghi số điều, và có thêm cách xử khi dừng pha bóng sai hoặc người không đến lượt trả giao bóng.",
+        es: "El artículo de las reglas de 2027 está revisado punto por punto con el reglamento oficial: cada regla nueva lleva su número, y explica qué pasa si paras la jugada por error o si resta quien no debía.",
+        ko: "2027 규칙 글을 공식 규칙서와 하나씩 대조해 고쳤어요. 새 규칙마다 조항 번호를 적었고, 랠리를 잘못 멈췄을 때와 순서가 아닌 사람이 리턴했을 때의 판정도 더했어요.",
+      },
+      {
+        zh: "計分器每種語言都有自己的網址了，分享出去就是那個語言；開始計分前，頁面下方也有怎麼用、怎麼報分的說明。",
+        en: "The scoreboard now has an address in every language, so a link you share opens in that language. Before you start a match, the page also explains how to use it and how to call the score.",
+        ja: "スコアボードに言語ごとのURLができ、共有したリンクはその言語で開きます。試合を始める前の画面の下には、使い方とスコアのコールの説明も入りました。",
+        vi: "Bảng điểm giờ có địa chỉ riêng cho từng ngôn ngữ, nên liên kết bạn chia sẻ sẽ mở đúng ngôn ngữ đó. Trước khi bắt đầu trận, cuối trang còn có hướng dẫn cách dùng và cách đọc điểm.",
+        es: "El marcador ya tiene una dirección en cada idioma, así que el enlace que compartes se abre en ese idioma. Antes de empezar el partido, la página también explica cómo usarlo y cómo cantar el tanteo.",
+        ko: "점수판에 언어마다 주소가 생겨서, 공유한 링크가 그 언어로 열려요. 경기를 시작하기 전 화면 아래에는 사용법과 점수 콜 방법 설명도 있어요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-29",
     shots: [
       {

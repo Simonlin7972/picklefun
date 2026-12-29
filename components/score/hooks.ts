@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Lang } from "@/lib/i18n";
 import { cacheLoaded } from "../usePwa";
 
 export type WakeLockState = "on" | "off" | "unsupported" | "failed";
@@ -62,13 +63,14 @@ export function useNow(running: boolean): number {
 
 /**
  * Registers the site's service worker from /score too, and hands it the files this page
- * loaded, so the scoreboard opens with no signal at the court.
+ * loaded, so the scoreboard opens with no signal at the court. Done again when the language
+ * changes, as each language's scoreboard is a page of its own to keep.
  */
-export function useOffline() {
+export function useOffline(lang: Lang) {
   useEffect(() => {
     if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
-    const send = () => navigator.serviceWorker.ready.then((r) => cacheLoaded(r.active));
+    const send = () => navigator.serviceWorker.ready.then((r) => cacheLoaded(r.active, lang));
     if (document.readyState === "complete") send();
     else window.addEventListener("load", send, { once: true });
     // A newer worker clears the older one's cache when it takes over, so hand the files over again.
@@ -77,7 +79,7 @@ export function useOffline() {
       window.removeEventListener("load", send);
       navigator.serviceWorker.removeEventListener("controllerchange", send);
     };
-  }, []);
+  }, [lang]);
 }
 
 const VOICE_KEY = "picklefun-score-voice";

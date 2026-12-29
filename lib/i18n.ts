@@ -32,7 +32,7 @@ export type Locale = {
 
 /**
  * To turn a language on: add its key to the texts (`npm run i18n ja` lists what is
- * missing), set `enabled`, add its home page to PAGES in public/sw.js, and check the
+ * missing), set `enabled`, add its slug to LANGS in public/sw.js, and check the
  * site's face covers its script (app/globals.css) and the rules card's (FONT in its route).
  */
 export const LOCALES: Locale[] = [

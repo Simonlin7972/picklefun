@@ -1,19 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isCrawler, isFile } from "@/lib/visitor";
-import { DEFAULT_LANG, ENABLED_LOCALES, isLang, LANG_COOKIE, langOfSlug, localeOf, pathFor, type Lang } from "@/lib/i18n";
+import { isCrawler, isFile } from "./lib/visitor";
+import { DEFAULT_LANG, ENABLED_LOCALES, isLang, LANG_COOKIE, langOfSlug, localeOf, pathFor, type Lang } from "./lib/i18n";
 
 /**
  * Puts each visitor on their language's address. Traditional Chinese, the default, lives
- * at the plain addresses (/, /rules) and is served from /zh-hant; the others live under
- * their own first part (/en, /zh-hans/rules).
+ * at the plain addresses (/, /rules, /score) and is served from /zh-hant; the others live
+ * under their own first part (/en, /zh-hans/rules, /ja/score).
  *
  * - /zh-hant/… is never shown: it redirects to the plain address.
  * - Visiting a language's address remembers that language in a cookie, so the language
  *   menus link to the language's address and the choice sticks.
  * - A plain address goes to the remembered language, or on a first visit to the browser's.
- * - The scoreboard and the game have one address in every language (/score, /game): they are
- *   served from the remembered or browser's language without changing the address, and a
- *   language's own copy (/en/score) sends the visitor to the one address, remembering it.
+ * - The game has one address in every language (/game): it is served from the remembered or
+ *   browser's language without changing the address, and a language's own copy (/en/game)
+ *   sends the visitor to the one address, remembering it.
  * - Addresses from before the language moved into the path (?lang=en, /rules/en) redirect.
  */
 export function proxy(request: NextRequest) {
@@ -80,7 +80,7 @@ export function proxy(request: NextRequest) {
  * Pages with one address in every language. They live under the language's root with the
  * rest of the site, so moving between them and the course or the articles keeps the page.
  */
-const SHARED = new Set(["/score", "/game"]);
+const SHARED = new Set(["/game"]);
 
 /** Sent by public/sw.js on the pages it keeps for offline use. */
 const PRECACHE_HEADER = "x-sw-precache";

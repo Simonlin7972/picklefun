@@ -191,7 +191,8 @@ export function SetupView({
             </MenuItem>
           </Menu>
         </header>
-        <h1 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{t(mode === "single" ? SETUP.titleSingle : SETUP.titleRotation)}</h1>
+        {/* The page's h1 is the one under this form (About.tsx), which the server sends. */}
+        <h2 className="mt-5 text-2xl leading-tight font-bold tracking-tight">{t(mode === "single" ? SETUP.titleSingle : SETUP.titleRotation)}</h2>
         <p className="mt-1 text-sm text-ink-caption">{mode === "single" ? t(SETUP.subSingle, { rules: rulesLabel(form.winAt, lang, form.singles) }) : t(SETUP.subRotation)}</p>
         <div className="mt-4">
           <Segmented

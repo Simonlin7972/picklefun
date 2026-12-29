@@ -1,60 +1,64 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import Scoreboard from "@/components/score/Scoreboard";
-import { COMMON, PAGE_TITLE } from "@/components/score/copy/common";
+import { ABOUT } from "@/components/score/copy/about";
+import { PAGE_TITLE } from "@/components/score/copy/common";
 import { ScoreLang } from "@/components/score/i18n";
-import { langOfSlug, tr } from "@/lib/i18n";
+import { ScorePage } from "@/components/score/ScorePage";
+import { alternatesFor, ENABLED_LOCALES, langOfSlug, localeOf, pathFor, tr } from "@/lib/i18n";
 import { graph, jsonLd, ORGANIZATION_REF, SITE_URL, WEBSITE_REF } from "@/lib/schema";
+import { SITE_NAME } from "@/lib/site";
 
-const TITLE = "匹克球即時計分器 | PickleFun";
-const DESCRIPTION = "雙打匹克球現場計分：每球只按誰贏，自動報分（例如 4-2-1）、顯示誰發球站哪邊。可撤銷、存在手機、離線可用。";
-
-const METADATA: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/score" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/score", siteName: "PickleFun | 匹克坊", locale: "zh_TW", type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
-};
-
-/** The tab's title is in the scoreboard's language; what is shared and searched stays as it is. */
 export async function generateMetadata({ params }: PageProps<"/[lang]/score">): Promise<Metadata> {
   const lang = langOfSlug((await params).lang);
-  return lang ? { ...METADATA, title: tr(PAGE_TITLE, lang) } : METADATA;
+  if (!lang) return {};
+  const title = tr(PAGE_TITLE, lang);
+  const description = tr(ABOUT.description, lang);
+  const alternates = alternatesFor(lang, "/score");
+  return {
+    title,
+    description,
+    applicationName: SITE_NAME,
+    alternates,
+    openGraph: {
+      title,
+      description,
+      url: alternates.canonical,
+      siteName: SITE_NAME,
+      locale: localeOf(lang).og,
+      alternateLocale: ENABLED_LOCALES.filter((l) => l.id !== lang).map((l) => l.og),
+      type: "website",
+    },
+    twitter: { card: "summary_large_image", title, description },
+  };
 }
 
-const DATA = graph({
-  "@type": "WebApplication",
-  name: "匹克球即時計分器",
-  alternateName: "PickleFun Scoreboard",
-  description: DESCRIPTION,
-  url: `${SITE_URL}/score`,
-  inLanguage: "zh-Hant",
-  applicationCategory: "SportsApplication",
-  operatingSystem: "Any",
-  browserRequirements: "Requires JavaScript",
-  isAccessibleForFree: true,
-  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-  isPartOf: WEBSITE_REF,
-  publisher: ORGANIZATION_REF,
-});
-
 /**
- * The scoreboard has one address in every language: proxy.ts serves /score from the language
- * the visitor last picked on the site, or on a first visit their browser's. It lives under the
- * language's root, as the course does, so moving between them does not reload the page.
+ * The scoreboard, at an address for each language (/score, /en/score) as the rest of the site
+ * has. The matches are kept by the browser for the whole site, so they are there in every one.
  */
-export default async function ScorePage({ params }: PageProps<"/[lang]/score">) {
+export default async function Page({ params }: PageProps<"/[lang]/score">) {
   const lang = langOfSlug((await params).lang);
   if (!lang) notFound();
+  const data = graph({
+    "@type": "WebApplication",
+    name: tr(ABOUT.title, lang),
+    alternateName: "PickleFun Scoreboard",
+    description: tr(ABOUT.description, lang),
+    url: `${SITE_URL}${pathFor(lang, "/score")}`,
+    inLanguage: localeOf(lang).html,
+    applicationCategory: "SportsApplication",
+    operatingSystem: "Any",
+    browserRequirements: "Requires JavaScript",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+    isPartOf: WEBSITE_REF,
+    publisher: ORGANIZATION_REF,
+  });
   return (
     <main className="flex flex-1 flex-col bg-page">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(DATA) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />
       <ScoreLang lang={lang}>
-        <Suspense fallback={<p className="m-auto text-sm text-ink-caption">{tr(COMMON.loading, lang)}</p>}>
-          <Scoreboard />
-        </Suspense>
+        <ScorePage />
       </ScoreLang>
     </main>
   );
