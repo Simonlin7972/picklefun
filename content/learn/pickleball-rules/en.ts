@@ -66,7 +66,7 @@ A rally ends when someone commits a fault. These are the most common ones:
 
 - Hitting the ball out of bounds, or not getting it over the net
 - Letting the ball bounce twice on your side before you hit it back
-- Getting hit by the ball, on your body or clothing, before it bounces
+- Getting hit by the ball, on your body or clothing, even before it bounces
 - Touching the net or the net post while the ball is still in play
 - Breaking the serve, two-bounce or kitchen rules
 
@@ -109,7 +109,7 @@ The steps new players forget most are 2 and 3: the serve and the return always h
     },
     {
       q: "What are the official pickleball rules based on?",
-      a: "This guide follows the USA Pickleball 2026 rulebook, plus the changes that take effect on January 1, 2027. The basics of play are the same in both. Most clubs and tournaments use these rules, but some events add their own local rules on top of them.",
+      a: "This guide follows the USA Pickleball 2027 rulebook, which takes effect on January 1, 2027. Most clubs and tournaments use these rules, but some events add their own local rules on top of them.",
     },
   ],
 };

@@ -52,7 +52,7 @@ Hô bóng ngoài cũng có giới hạn về thời điểm. Nếu bạn đã đ
 
 ## Bóng trúng người thì bạn bị lỗi
 
-Nhiều người nghĩ bóng rõ ràng sắp ra ngoài mà trúng mình thì không tính. Có tính đấy. Nếu bóng chạm vào người, quần áo, hoặc cây vợt không cầm trên tay của một người chơi **trước khi nảy**, người đó bị lỗi. Kể cả khi họ đứng ngoài sân và bóng rõ ràng đang bay ra ngoài.
+Nhiều người nghĩ bóng rõ ràng sắp ra ngoài mà trúng mình thì không tính. Có tính đấy. Nếu bóng chạm vào người, quần áo hoặc bất cứ thứ gì một người chơi đang mặc hay mang theo, người đó bị lỗi, **kể cả khi bóng chưa nảy**. Đứng ngoài sân và bóng rõ ràng đang bay ra ngoài thì cũng vậy. Riêng cây vợt hay chiếc mũ đã rơi xuống phần sân của mình thì khác: bóng trúng vào đó không bị lỗi, pha bóng vẫn tiếp tục.
 
 Vì vậy khi bóng rõ ràng bay dài hoặc chệch ra ngoài, cách khôn ngoan là nghiêng người tránh và để bóng rơi ra ngoài. Pha bóng đó là của bạn.
 
@@ -117,7 +117,7 @@ Trận đấu bình thường không có trọng tài, nên lỗi là do ngườ
 - **Đối thủ giẫm vạch bếp khi vô-lê, hoặc giẫm vạch khi giao bóng**: khi không có trọng tài, bạn được hô.
 - **Thời hạn**: chậm nhất là **trước khi bắt đầu hô điểm cho pha tiếp theo**. Đã bắt đầu hô điểm thì kết quả pha trước không đổi được nữa.
 
-Luật viết rõ đến đâu thì vẫn có lúc hai bên nhìn khác nhau. Khi đó có lẽ cứ đánh lại pha đó là xong, vì phần lớn mọi người ra sân là để vui.
+Nếu hai đội không thống nhất về lỗi ở vùng bếp hoặc lỗi giẫm vạch khi giao bóng, luật quy định **đánh lại pha đó**. Nếu hai người cùng đội không thống nhất với nhau thì xử theo hướng có lợi cho đối thủ. Với các lỗi khác, bạn có thể nhắc sau khi pha bóng kết thúc, nhưng người bị cho là phạm lỗi mới là người quyết định cuối cùng. Dù sao phần lớn mọi người ra sân là để vui.
 
 <Open3D demo="double" clip="fault-double-bounce" title="Giờ bạn tự xử bóng" text="Dừng và xem chậm trên sân 3D, nhìn từ mọi góc xem bóng có chạm vạch không và đã nảy mấy lần ở một bên." />
 `,
@@ -128,7 +128,7 @@ Luật viết rõ đến đâu thì vẫn có lúc hai bên nhìn khác nhau. Kh
     },
     {
       q: "Bóng trúng người trong pickleball thì tính sao?",
-      a: "Nếu bóng chạm vào người, quần áo, hoặc cây vợt không cầm trên tay của bạn trước khi nảy, bạn bị lỗi và thua pha bóng. Kể cả khi bạn đứng ngoài sân và bóng đang bay ra ngoài, nên hãy để bóng ngoài rơi xuống thay vì chạm vào nó.",
+      a: "Nếu bóng chạm vào người, quần áo hoặc thứ gì bạn đang mặc hay mang theo, bạn bị lỗi và thua pha bóng, kể cả khi bóng chưa nảy. Kể cả khi bạn đứng ngoài sân và bóng đang bay ra ngoài, nên hãy để bóng ngoài rơi xuống thay vì chạm vào nó.",
     },
     {
       q: "Bóng trúng tay cầm vợt có bị lỗi không?",

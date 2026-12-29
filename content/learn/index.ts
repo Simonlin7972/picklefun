@@ -14,7 +14,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["serve-rules", "two-bounce-rule", "kitchen-rule", "scoring", "faults", "rule-changes"],
     published: "2026-12-10",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -25,7 +25,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["rally-scoring", "singles-rules", "serve-rules"],
     published: "2026-12-10",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -37,7 +37,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["two-bounce-rule", "faults", "dink"],
     published: "2026-12-10",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -49,7 +49,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["pickleball-rules", "kitchen-rule", "third-shot-drop"],
     published: "2026-12-10",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -61,7 +61,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["scoring", "two-bounce-rule"],
     published: "2026-12-10",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -74,7 +74,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["kitchen-rule", "serve-rules"],
     published: "2026-12-10",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   // A chapter of the 3D course links the first article here that teaches it, so an article that
@@ -86,7 +86,8 @@ export const ARTICLES: ArticleMeta[] = [
     cover: "kitchen-momentum",
     related: ["pickleball-rules", "faults", "scoring"],
     published: "2026-12-25",
-    updated: "2026-12-25",
+    updated: "2026-12-29",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -98,7 +99,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["scoring", "serve-rules", "two-bounce-rule"],
     published: "2026-12-25",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -109,7 +110,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["scoring", "singles-rules", "rule-changes"],
     published: "2026-12-25",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
@@ -120,7 +121,7 @@ export const ARTICLES: ArticleMeta[] = [
     related: ["vs-tennis-badminton", "kitchen-rule", "pickleball-rules"],
     published: "2026-12-25",
     updated: "2026-12-25",
-    rules: "USA Pickleball 2026",
+    rules: "USA Pickleball 2027",
     written: ["zh", "en", "ja", "vi", "es", "ko"],
   },
   {
