@@ -26,9 +26,9 @@ let served = false;
  *   of view, so that page does not take the language for its own (the course would rewrite
  *   its address to it).
  * - A page coming back puts back the language it had, the one it was served in or last chosen on it.
- * - The scoreboard and the game, with one address in every language (`remembered`), open and come
- *   back in the language last chosen anywhere on the site instead: the browser keeps them, as
- *   first served, for the next visit to the address, even after the language is changed elsewhere.
+ * - The game, with one address in every language (`remembered`), opens and comes back in the
+ *   language last chosen anywhere on the site instead: the browser keeps it, as first served,
+ *   for the next visit to the address, even after the language is changed elsewhere.
  */
 export function useServedLang(lang: Lang, { remembered = false } = {}) {
   const mine = useRef(lang);

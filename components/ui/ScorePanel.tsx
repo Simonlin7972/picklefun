@@ -18,7 +18,7 @@ import { TEAM } from "@/lib/teams";
 import { MORE, More, Segmented } from "./shared";
 import { ClipboardText, SkipForward } from "./icons";
 import { ICON, IconButton } from "./Transport";
-import { fill, tr } from "@/lib/i18n";
+import { fill, pathFor, tr } from "@/lib/i18n";
 import { useLang } from "../useLang";
 
 export { TEAM } from "@/lib/teams";
@@ -581,7 +581,7 @@ export function ScorePanel() {
       </details>
       {/* The lesson's call, on a real court: the scoreboard keeps it for you, rally by rally. */}
       <Link
-        href="/score"
+        href={pathFor(lang, "/score")}
         className={`flex min-h-11 items-center justify-center gap-2 rounded-full bg-fill-strong px-4 text-sm font-semibold text-ink transition hover:bg-fill-hover active:scale-[0.98] ${MORE}`}
       >
         <ClipboardText className="h-5 w-5 shrink-0 text-accent" />

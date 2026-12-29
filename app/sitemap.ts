@@ -19,9 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...entries("/", all),
     ...entries("/rules", all),
-    // The tools speak Traditional Chinese only, at their plain addresses.
-    { url: `${SITE}/score` },
-    { url: `${SITE}/game` },
+    // The game is left out while its page asks not to be indexed (app/[lang]/game/page.tsx).
+    ...entries("/score", all),
     ...entries(learnPath(), all.filter((l) => articlesIn(l).length > 0), latest),
     ...ARTICLES.flatMap((a) => entries(learnPath(a.slug), articleLangs(a), a.updated)),
   ];

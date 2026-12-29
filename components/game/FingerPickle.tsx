@@ -171,7 +171,7 @@ function Game() {
   // Whether sound is on is kept in this browser, so the server cannot know it: say it once hydrated.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   // Opened here first, the game still sets up the site's offline copy, so it plays with no signal.
-  useOffline();
+  useOffline(lang);
   const level = useLevel("normal");
   const mode = useMode("singles");
   const best = useBest(mode, level);

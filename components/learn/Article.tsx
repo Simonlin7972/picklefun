@@ -37,10 +37,10 @@ function components(article: Article, lang: Lang) {
     h3: (p: ComponentProps<"h3">) => <h3 className="mt-7 text-lg font-bold leading-snug text-slate-950" {...p} />,
     p: (p: ComponentProps<"p">) => <p className="mt-4 text-[17px] leading-[1.85] text-slate-700" {...p} />,
     strong: (p: ComponentProps<"strong">) => <strong className="font-bold text-slate-950" {...p} />,
-    // An article links another as /learn/<slug>: it is sent to the same language as this one.
+    // An article links another as /learn/<slug>, and the scoreboard as /score: both open in the same language as this one.
     a: ({ href, ...p }: ComponentProps<"a">) => (
       <a
-        href={href?.startsWith("/learn") ? pathFor(lang, href) : href}
+        href={href?.startsWith("/learn") || href === "/score" ? pathFor(lang, href) : href}
         className="font-semibold text-lime-700 underline decoration-lime-400 underline-offset-4 hover:text-lime-800"
         {...p}
       />

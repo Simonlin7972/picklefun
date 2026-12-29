@@ -10,13 +10,14 @@ import type { Text } from "@/lib/i18n";
  *   常打的球友 Regulars · 程度 Level · 新手／中等／強 Beginner／Intermediate／Strong
  *   發球 serve · 發球員 server · 報分 score call · 局 game · 場 match/game on a court · 面（場地）court
  */
+/** The page's title. It leads with what people search for, as the home page's does (lib/site.ts). */
 export const PAGE_TITLE: Text = {
-  zh: "匹克球即時計分器 | PickleFun",
-  en: "Pickleball Scoreboard | PickleFun",
-  ja: "ピックルボール スコアボード | PickleFun",
-  vi: "Bảng điểm Pickleball | PickleFun",
-  es: "Marcador de pickleball | PickleFun",
-  ko: "피클볼 점수판 | PickleFun",
+  zh: "匹克球計分器｜免費線上計分板，自動報分 | PickleFun",
+  en: "Pickleball Score Keeper: Free Online Scoreboard | PickleFun",
+  ja: "ピックルボールの点数アプリ｜無料スコアボード | PickleFun",
+  vi: "App tính điểm pickleball miễn phí, bảng điểm online | PickleFun",
+  es: "Marcador de pickleball online gratis | PickleFun",
+  ko: "피클볼 점수 앱: 무료 온라인 점수판 | PickleFun",
 };
 
 export const COMMON = {
