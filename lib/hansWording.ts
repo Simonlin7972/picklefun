@@ -18,6 +18,8 @@ export const OVERRIDES: Record<string, string> = {
   公尺: "米",
   公分: "厘米",
   雪梨: "悉尼",
+  // The space bar.
+  空白鍵: "空格键",
 };
 
 const opencc = OpenCC.Converter({ from: "twp", to: "cn" });

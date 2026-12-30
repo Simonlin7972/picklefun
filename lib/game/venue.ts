@@ -21,3 +21,10 @@ export const useMode = mode.usePref;
 const matchTo = pref<"7" | "11">("picklefun.game.matchTo", ["7", "11"]);
 export const pickMatchTo = matchTo.pick;
 export const useMatchTo = matchTo.usePref;
+
+/** Which way into the game the menu's sheet opens on: the one picked or played last. */
+export type Way = "practice" | "match" | "levels";
+export const WAYS: Way[] = ["practice", "match", "levels"];
+const way = pref<Way>("picklefun.game.way", WAYS);
+export const pickWay = way.pick;
+export const useWay = way.usePref;

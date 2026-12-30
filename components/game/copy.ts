@@ -75,7 +75,19 @@ export const COPY = {
   change: { zh: "更改", en: "Change", ja: "変更", vi: "Đổi", es: "Cambiar", ko: "변경" },
   start: { zh: "開始練習", en: "Start", ja: "スタート", vi: "Bắt đầu", es: "Empezar", ko: "시작" },
   settings: { zh: "設定", en: "Settings", ja: "設定", vi: "Cài đặt", es: "Ajustes", ko: "설정" },
+  /** The menu's one button, and the sheet it opens to pick a way to play. */
+  play: { zh: "開始遊戲", en: "Play", ja: "プレイ", vi: "Chơi", es: "Jugar", ko: "게임 시작" },
+  way: { zh: "玩法", en: "Game mode", ja: "遊び方", vi: "Kiểu chơi", es: "Tipo de juego", ko: "플레이 방식" },
+  /** The three ways to play, short enough to sit side by side in the sheet. */
   practice: { zh: "練習模式", en: "Practice", ja: "練習モード", vi: "Luyện tập", es: "Práctica", ko: "연습 모드" },
+  practiceAbout: {
+    zh: "輕鬆對打，集氣放大招",
+    en: "Easy rallies. Fill the meter for a power shot",
+    ja: "気軽にラリー。ゲージをためて必殺ショット",
+    vi: "Đánh qua lại thoải mái, tích năng lượng để tung cú đặc biệt",
+    es: "Peloteo sin presión. Llena la barra y lanza un golpe especial",
+    ko: "가볍게 랠리하고, 게이지를 모아 필살기를 쓰세요",
+  },
   muted: { zh: "靜音", en: "Muted", ja: "ミュート", vi: "Tắt tiếng", es: "Silencio", ko: "음소거" },
   done: { zh: "完成", en: "Done", ja: "完了", vi: "Xong", es: "Listo", ko: "완료" },
   court: { zh: "場地", en: "Court", ja: "コート", vi: "Sân", es: "Pista", ko: "코트" },
@@ -115,8 +127,8 @@ export const COPY = {
   phoneCode: { zh: "手指匹克的 QR code", en: "QR code for Finger Pickle", ja: "フィンガーピックルのQRコード", vi: "Mã QR của Finger Pickle", es: "Código QR de Finger Pickle", ko: "핑거 피클 QR 코드" },
 } satisfies Record<string, Text>;
 
-/** How to play, one line at a time: on a phone with a finger, on a computer with the mouse. */
-export const TIPS: { touch: Text; mouse: Text }[] = [
+/** How to play, one line at a time: on a phone with a finger; on a computer with the keys, or dragging the mouse as a finger swipes. */
+export const TIPS: { touch: Text; mouse: Text; keys: Text }[] = [
   {
     touch: {
       zh: "**白圈縮到球上**時，手指往上滑回擊",
@@ -133,6 +145,14 @@ export const TIPS: { touch: Text; mouse: Text }[] = [
       vi: "Khi **vòng trắng thu vào bóng**, kéo chuột lên để đánh",
       es: "Cuando **el aro blanco toque la pelota**, arrastra hacia arriba",
       ko: "**흰 원이 공과 겹치면** 마우스를 위로 드래그해서 치세요",
+    },
+    keys: {
+      zh: "按住**空白鍵**，**白圈縮到球上**時放開回擊",
+      en: "Hold **Space**, and let go when **the white ring meets the ball**",
+      ja: "**スペースキー**を押したまま、**白い輪がボールに重なったら**離す",
+      vi: "Giữ **phím cách**, thả ra khi **vòng trắng thu vào bóng**",
+      es: "Mantén **Espacio** y suelta cuando **el aro blanco toque la pelota**",
+      ko: "**스페이스 바**를 누르고 있다가 **흰 원이 공과 겹치면** 떼세요",
     },
   },
   {
@@ -152,6 +172,14 @@ export const TIPS: { touch: Text; mouse: Text }[] = [
       es: "**Cuanto más largo**, más profundo; un toque corto es un dink",
       ko: "**길게 드래그**할수록 깊게, 살짝 튕기면 딩크",
     },
+    keys: {
+      zh: "**按越久**打越深，稍微按一下是吊小球",
+      en: "**Hold longer** to hit deeper; a short hold is a dink",
+      ja: "**長く押す**ほど深く、短く押すとディンク",
+      vi: "**Giữ càng lâu** bóng càng sâu, giữ ngắn là dink",
+      es: "**Cuanto más mantengas**, más profundo; si lo mantienes poco, sale un dink",
+      ko: "**길게 누를수록** 깊게, 짧게 누르면 딩크",
+    },
   },
   {
     touch: {
@@ -169,6 +197,14 @@ export const TIPS: { touch: Text; mouse: Text }[] = [
       vi: "**Kéo càng nhanh** bóng càng căng, kéo chậm thành lob",
       es: "**Más rápido**, más plano; despacio sale un globo",
       ko: "**빠르게 드래그**할수록 낮고 빠르게, 천천히 하면 로브",
+    },
+    keys: {
+      zh: "**← →** 瞄左右，加按 **↑** 打高吊球",
+      en: "**← →** to aim; hold **↑** as well for a lob",
+      ja: "**← →** で左右をねらい、**↑** も押すとロブ",
+      vi: "**← →** để nhắm hướng, giữ thêm **↑** để lob",
+      es: "**← →** para apuntar; con **↑**, un globo",
+      ko: "**← →**로 좌우 조준, **↑**를 함께 누르면 로브",
     },
   },
   {
@@ -188,6 +224,14 @@ export const TIPS: { touch: Text; mouse: Text }[] = [
       es: "**Arrastra hacia abajo** para rematar, **haz clic** para bloquear",
       ko: "높은 공은 **아래로 드래그**해 스매시, **클릭**하면 블록",
     },
+    keys: {
+      zh: "按著 **↓** 殺高球，**輕點空白鍵**擋回去",
+      en: "Hold **↓** to smash a high ball, **tap Space** to block",
+      ja: "**↓** を押しながらスマッシュ、**スペースを軽く押す**とブロック",
+      vi: "Giữ **↓** để đập bóng cao, **nhấn nhanh phím cách** để chặn",
+      es: "Con **↓** rematas una pelota alta; **un toque a Espacio** la bloquea",
+      ko: "높은 공은 **↓**를 누른 채 스매시, **스페이스 바를 톡** 누르면 블록",
+    },
   },
   {
     touch: {
@@ -199,6 +243,14 @@ export const TIPS: { touch: Text; mouse: Text }[] = [
       ko: "연속으로 받아내 ^^필살 게이지^^를 채우면 다음 샷은 필살 샷",
     },
     mouse: {
+      zh: "連續回擊集滿^^大招能量^^，下一球自動放大招",
+      en: "Fill the ^^power meter^^ and your next hit is a power shot",
+      ja: "連続で返して^^必殺ゲージ^^をためると、次は必殺ショット",
+      vi: "Nạp đầy ^^năng lượng^^, cú tiếp theo là cú đặc biệt",
+      es: "Llena la ^^barra de energía^^ y tu próximo golpe será especial",
+      ko: "연속으로 받아내 ^^필살 게이지^^를 채우면 다음 샷은 필살 샷",
+    },
+    keys: {
       zh: "連續回擊集滿^^大招能量^^，下一球自動放大招",
       en: "Fill the ^^power meter^^ and your next hit is a power shot",
       ja: "連続で返して^^必殺ゲージ^^をためると、次は必殺ショット",
@@ -223,6 +275,14 @@ export const TIPS: { touch: Text; mouse: Text }[] = [
       vi: "Khi có cú đặc biệt, **kéo ngang** để đánh vòng cột",
       es: "Con el golpe especial, **arrastra de lado** para rodear el poste",
       ko: "필살 샷 때 **옆으로 드래그**하면 ATP(어라운드 더 포스트)",
+    },
+    keys: {
+      zh: "大招時**按住 ← 或 →**，打出繞柱球",
+      en: "With a power shot ready, **hold ← or →** to go round the post",
+      ja: "必殺ショットの時は **← か →** を押し続けてポスト回し",
+      vi: "Khi có cú đặc biệt, **giữ ← hoặc →** để đánh vòng cột",
+      es: "Con el golpe especial, **mantén ← o →** para rodear el poste",
+      ko: "필살 샷 때 **← 또는 →**를 길게 누르면 ATP(어라운드 더 포스트)",
     },
   },
 ];
@@ -404,7 +464,6 @@ export const CALL_COPY: Record<Exclude<CallCode, "serve">, { title: Text; why?: 
 /** The words around the levels. */
 export const LEVEL_UI = {
   levels: { zh: "關卡挑戰", en: "Challenges", ja: "チャレンジ", vi: "Thử thách", es: "Desafíos", ko: "챌린지" },
-  levelsTitle: { zh: "關卡挑戰", en: "Challenges", ja: "チャレンジ", vi: "Thử thách", es: "Desafíos", ko: "챌린지" },
   levelsAbout: {
     zh: "每關練一個技巧或一條規則，拿星星過關",
     en: "Each level is one skill or one rule. Earn stars to clear it",

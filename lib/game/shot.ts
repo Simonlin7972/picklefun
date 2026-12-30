@@ -38,13 +38,13 @@ export type Intent = {
 /** Shorter than this, as a share of the screen height, a touch is a tap. */
 export const TAP = 0.035;
 /** Swipe lengths (share of screen height) mapped onto the shortest and longest shot. */
-const SHORT = 0.05;
-const LONG = 0.42;
+export const SHORT = 0.05;
+export const LONG = 0.42;
 /** Landing depths past the net for the shortest and the longest swipe. */
 const NEAREST = 0.9;
 const DEEPEST = 6.3;
 /** Swipe speeds (screen heights a second) from a floated ball to a flat drive. */
-const SLOW = 1.0;
+export const SLOW = 1.0;
 const FAST = 3.6;
 /** The widest a shot can be aimed. */
 const MAX_AIM = 0.6;

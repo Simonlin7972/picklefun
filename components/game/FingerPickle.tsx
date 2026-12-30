@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { track } from "@/lib/analytics";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -8,10 +8,11 @@ import { GameClock } from "@/lib/game/clock";
 import { DRILL_IDS, DRILLS, starsFor, type Call, type DrillId } from "@/lib/game/drills";
 import { gamePoint, Match, MATCH_TO, type MatchSpec, type MatchTo, type Tally } from "@/lib/game/match";
 import { calledScore, serverOnRight, type Game as Board } from "@/lib/scoring";
+import { keyOf, KeySwing } from "@/lib/game/keys";
 import { LEVELS, LIVES, multFor, REPLAY, type Feedback, type Level, type Mode } from "@/lib/game/practice";
 import { readBest, readDrill, saveBest, saveDrill, saveMatch, useBest, useDrillBest, useMatchRecord, type MatchRecord } from "@/lib/game/record";
 import { swipeToIntent, type ShotKind, type Swipe } from "@/lib/game/shot";
-import { pickLevel, pickMatchTo, pickMode, pickVenue, useLevel, useMatchTo, useMode, useVenue } from "@/lib/game/venue";
+import { pickLevel, pickMatchTo, pickMode, pickVenue, pickWay, useLevel, useMatchTo, useMode, useVenue, useWay, WAYS, type Way } from "@/lib/game/venue";
 import { SCENES, type SceneId } from "@/lib/scenes";
 import { unlockAudio, useSound } from "@/lib/sound";
 import { MUSIC_CREDIT, TRACKS, useCourtMusic, useMusic } from "@/lib/game/music";
@@ -24,10 +25,10 @@ import { useOffline } from "../score/hooks";
 import { ChevronRight, MusicNotes, Pause, SpeakerHigh, Star } from "../ui/icons";
 import { Logo } from "../ui/Logo";
 import { ServiceSwitcher } from "../ui/ServiceSwitcher";
-import { BottomSheet, FullScreenDialog, GLASS_BUTTON, PRIMARY, SECONDARY, Switch } from "../ui/primitives";
+import { BottomSheet, FullScreenDialog, GLASS_BUTTON, PRIMARY, SECONDARY, Segmented, Switch } from "../ui/primitives";
 import { drawCard } from "./card";
 import type { StillsRef } from "./GameScene";
-import { PhoneQr, swipeHeight, useFinePointer } from "./desktop";
+import { MOUSE_H, PhoneQr, swipeHeight, useFinePointer } from "./desktop";
 import { TipTicker } from "./TipTicker";
 import { CUT_IN_KEYFRAMES, PowerCutIn } from "./PowerCutIn";
 import { CHARGED, POWER_MAX, SPECIALS } from "@/lib/game/special";
@@ -135,16 +136,16 @@ function Game() {
     return g;
   });
   const [clock] = useState(() => new GameClock());
+  // The keys held on a keyboard, and the swipe they stand for.
+  const [keys] = useState(() => new KeySwing());
   const [phase, setPhase] = useState<Phase>("menu");
   const [result, setResult] = useState<Result | null>(null);
   const [levelResult, setLevelResult] = useState<LevelResult | null>(null);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   // A match is being played, and the menu's sheet for setting one up.
   const [inMatch, setInMatch] = useState(false);
-  const [matchOpen, setMatchOpen] = useState(false);
   // The level being played, or null for the practice game; and the menu's list of levels.
   const [drill, setDrill] = useState<DrillId | null>(null);
-  const [levelsOpen, setLevelsOpen] = useState(false);
   const [count, setCount] = useState(0);
   // The score card for the results on screen, drawn as they come up so sharing it is instant.
   const stillsRef: StillsRef = useRef(null);
@@ -157,7 +158,8 @@ function Game() {
   const [cardOpen, setCardOpen] = useState(false);
   // The menu's settings sheet.
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [practiceOpen, setPracticeOpen] = useState(false);
+  // The menu's sheet for picking a way to play and setting it up.
+  const [playOpen, setPlayOpen] = useState(false);
   // The court picked is scrolled into the row's view when the settings open.
   const courtRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -197,7 +199,7 @@ function Game() {
   const [showDebug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug"));
   // Where the finger came down, and the way it has gone since: a zigzag is a power shot of its own.
   const down = useRef<{ x: number; y: number; t: number; id: number; h: number; path: [number, number][] } | null>(null);
-  // On a computer: the tips say drag rather than swipe, and the menu offers the game on a phone.
+  // On a computer: the tips teach the keys rather than the swipe, and the menu offers the game on a phone.
   const fine = useFinePointer();
   // Until a location is picked here, the game is where the site was.
   const venue = useVenue(useApp((s) => s.scene));
@@ -429,9 +431,8 @@ function Game() {
     setLevelResult(null);
     setMatchResult(null);
     setCardOpen(false);
-    setLevelsOpen(false);
-    setPracticeOpen(false);
-    setMatchOpen(false);
+    setPlayOpen(false);
+    pickWay(d ? "levels" : "practice");
     setInMatch(false);
     setDrill(d);
     setPhase("play");
@@ -456,7 +457,8 @@ function Game() {
     setLevelResult(null);
     setMatchResult(null);
     setCardOpen(false);
-    setMatchOpen(false);
+    setPlayOpen(false);
+    pickWay("match");
     setDrill(null);
     setInMatch(true);
     setPhase("play");
@@ -550,9 +552,13 @@ function Game() {
     if (!d || d.id !== e.pointerId) return;
     down.current = null;
     if (phase !== "play") return setTrail((t) => (t ? { ...t, live: false } : t));
-    const swipe: Swipe = { dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h, path: [...d.path, [e.clientX - d.x, e.clientY - d.y]] };
+    strike({ dx: e.clientX - d.x, dy: e.clientY - d.y, ms: e.timeStamp - d.t, h: d.h, path: [...d.path, [e.clientX - d.x, e.clientY - d.y]] }, e.timeStamp);
+  };
+
+  /** A swipe finished at `stamp` (an event's time, in ms), by a finger or on the keys: the hit. */
+  const strike = (swipe: Swipe, stamp: number) => {
     // The hit happens when the finger lifts, judged on the game's clock, which a hit-stop can pause.
-    const at = clock.at(e.timeStamp / 1000);
+    const at = clock.at(stamp / 1000);
     const contact = game.contact;
     game.aim(null);
     const result = game.swipe(swipe, at);
@@ -562,6 +568,64 @@ function Game() {
     setDebug({ len, speed: len / (Math.max(swipe.ms, 16) / 1000), ms: swipe.ms, dt: contact ? at - contact.at : null, kind: intent.kind, depth: intent.depth, clearance: intent.clearance });
     setTrail((t) => (t ? { ...t, live: false } : t));
   };
+
+  // On a keyboard the keys make the swipe (see lib/game/keys): Space held is its length and letting
+  // go the hit, left and right lean it, up floats it, down smashes. It is drawn as a finger's would
+  // be, from where a thumb rests, and the court shows where it would land.
+  const keyStrike = useEffectEvent(strike);
+  useEffect(() => {
+    if (phase !== "play") return;
+    let frame = 0;
+    const drop = () => {
+      cancelAnimationFrame(frame);
+      keys.cancel();
+      game.aim(null);
+      setTrail(null);
+    };
+    const follow = () => {
+      const s = keys.swipe(performance.now());
+      if (!s) return;
+      game.aim(s);
+      const from: [number, number] = [window.innerWidth / 2, window.innerHeight * 0.72];
+      const k = MOUSE_H / s.h;
+      setTrail({ points: [from, [from[0] + s.dx * k, from[1] + s.dy * k]], live: true });
+      frame = requestAnimationFrame(follow);
+    };
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]") !== null;
+    const down = (e: KeyboardEvent) => {
+      const key = keyOf(e.code);
+      if (!key || e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+      // The keys are the game's while it is played: Space does not press the button last clicked, nor do the arrows scroll.
+      e.preventDefault();
+      if (e.repeat) return;
+      // As a tap does, Space skips a replay.
+      if (key === "swing" && game.replayAt(clock.now) !== null) return game.skipReplay(clock.now);
+      keys.press(key, e.timeStamp);
+      if (key === "swing") {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(follow);
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      const key = keyOf(e.code);
+      if (!key || typing(e)) return;
+      e.preventDefault();
+      const swipe = keys.release(key, e.timeStamp);
+      if (!swipe) return;
+      cancelAnimationFrame(frame);
+      keyStrike(swipe, e.timeStamp);
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    // A window that loses the keyboard never hears the keys come up.
+    window.addEventListener("blur", drop);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", drop);
+      drop();
+    };
+  }, [phase, game, clock, keys]);
 
   const fb = hud.feedback;
   const outcomeText = fb?.outcome && fb.outcome !== "in" ? (fb.grade === "winner" ? THEIR_OUTCOME : OUTCOME)[fb.outcome] : null;
@@ -918,7 +982,7 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
           <TipTicker
             className="pointer-events-auto mt-5 w-full max-w-xs md:max-w-2xl"
             tips={TIPS.map((tip, i) => (
-              <Marked key={i} text={t(fine ? tip.mouse : tip.touch)} />
+              <Marked key={i} text={t(fine ? tip.keys : tip.touch)} />
             ))}
             label={(n) => t(COPY.tip, { n })}
           />
@@ -939,18 +1003,10 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
               <span className="shrink-0 text-xs text-ink/60">{t(COPY.change)}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-ink/60" />
             </button>
-            {/* The levels, the match and the practice, the same size: three ways into the game. */}
-            <div className="grid grid-cols-3 gap-2 md:w-[34rem] md:shrink-0 md:gap-3">
-              <button type="button" onClick={() => setLevelsOpen(true)} aria-haspopup="dialog" className={`${SECONDARY} px-1 py-3 text-base md:text-lg`}>
-                {t(LEVEL_UI.levels)}
-              </button>
-              <button type="button" onClick={() => setMatchOpen(true)} aria-haspopup="dialog" className={`${SECONDARY} px-1 py-3 text-base md:text-lg`}>
-                {t(MATCH_UI.match)}
-              </button>
-              <button type="button" onClick={() => setPracticeOpen(true)} aria-haspopup="dialog" className={`${PRIMARY} px-1 py-3 text-base md:text-lg`}>
-                {t(COPY.practice)}
-              </button>
-            </div>
+            {/* One way in: the sheet it opens has the practice, the match and the levels. */}
+            <button type="button" onClick={() => setPlayOpen(true)} aria-haspopup="dialog" className={`${PRIMARY} w-full py-3 text-lg md:w-64 md:shrink-0`}>
+              {t(COPY.play)}
+            </button>
           </div>
         </div>
       )}
@@ -995,70 +1051,8 @@ ${debug.kind}  depth ${debug.depth.toFixed(1)}m  over net ${debug.clearance.toFi
         </div>
       </BottomSheet>
 
-      <BottomSheet open={phase === "menu" && practiceOpen} onClose={() => setPracticeOpen(false)} title={t(COPY.practice)} closeLabel={t(COPY.close)}>
-        <div className="px-1.5 pb-1 pt-2">
-            <div className="w-full">
-              <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.mode)}</div>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(COPY.mode)}>
-                {MODE_IDS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === id}
-                    onClick={() => pickMode(id)}
-                    className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                      mode === id ? "bg-white font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"
-                    }`}
-                  >
-                    {t(MODE_COPY[id])}
-                  </button>
-                ))}
-              </div>
-              {mode === "doubles" && <p className="mt-2 text-xs text-ink/60">{t(COPY.doublesNote)}</p>}
-            </div>
-            <div className="mt-5 w-full">
-              <div className="mb-2 flex justify-between text-xs tracking-widest text-ink/60">
-                <span>{t(COPY.difficulty)}</span>
-                <span>
-                  {t(COPY.best)} <b className="font-brand text-sm text-ink">{best}</b>
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(COPY.difficulty)}>
-                {LEVEL_IDS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={level === id}
-                    onClick={() => pickLevel(id)}
-                    className={`min-h-9 rounded-full text-sm transition active:scale-95 ${
-                      level === id ? "bg-accent font-bold text-on-accent" : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"
-                    }`}
-                  >
-                    {t(LEVEL_COPY[id].name)}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-ink/60">{t(LEVEL_COPY[level].about)}</p>
-            </div>
-          <button type="button" onClick={() => start()} className={`${PRIMARY} mt-6 w-full py-3`}>
-            {t(COPY.start)}
-          </button>
-        </div>
-      </BottomSheet>
-
-      <BottomSheet open={phase === "menu" && levelsOpen} onClose={() => setLevelsOpen(false)} title={t(LEVEL_UI.levelsTitle)} closeLabel={t(COPY.close)}>
-        <p className="px-1.5 pb-3 text-sm text-ink/70">{t(LEVEL_UI.levelsAbout)}</p>
-        <div className="flex flex-col gap-2 px-1.5 pb-1">
-          {DRILL_IDS.map((id, i) => (
-            <LevelRow key={id} id={id} n={i + 1} onPick={(id) => start(id)} />
-          ))}
-        </div>
-      </BottomSheet>
-
-      <BottomSheet open={phase === "menu" && matchOpen} onClose={() => setMatchOpen(false)} title={t(MATCH_UI.match)} closeLabel={t(COPY.close)}>
-        <MatchSetup to={matchTo} mode={mode} level={level} onStart={() => startMatch()} />
+      <BottomSheet open={phase === "menu" && playOpen} onClose={() => setPlayOpen(false)} title={t(COPY.play)} closeLabel={t(COPY.close)}>
+        <PlaySetup to={matchTo} mode={mode} level={level} onPractice={() => start()} onMatch={() => startMatch()} onLevel={(id) => start(id)} />
       </BottomSheet>
 
       {/* On a computer with room beside the menu: the game is better with a finger, so offer it on a phone. */}
@@ -1347,15 +1341,113 @@ function RecordLine({ rec, className = "" }: { rec: MatchRecord; className?: str
   return <p className={className}>{parts.join(sep(lang))}</p>;
 }
 
-/** The menu's sheet for a match: its length, singles or doubles, the difficulty, and the record for those. */
+/** A choice in the play sheet, white when picked or, with `accent`, in the accent colour. */
+const pill = (on: boolean, accent = false) =>
+  `min-h-9 rounded-full text-sm transition active:scale-95 ${on ? `${accent ? "bg-accent" : "bg-white"} font-bold text-on-accent` : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"}`;
+
+/** The menu's sheet: the practice, a match or the levels, switched at the top, and what each needs before it starts. */
+function PlaySetup({
+  to,
+  mode,
+  level,
+  onPractice,
+  onMatch,
+  onLevel,
+}: {
+  to: MatchTo;
+  mode: Mode;
+  level: Level;
+  onPractice: () => void;
+  onMatch: () => void;
+  onLevel: (id: DrillId) => void;
+}) {
+  const lang = useLang();
+  const way = useWay("practice");
+  const label: Record<Way, Text> = { practice: COPY.practice, match: MATCH_UI.match, levels: LEVEL_UI.levels };
+  return (
+    <div className="px-1.5 pb-1 pt-2">
+      <div role="group" aria-label={tr(COPY.way, lang)}>
+        <Segmented<Way> value={way} options={WAYS.map((id) => ({ value: id, label: tr(label[id], lang) }))} onChange={pickWay} />
+      </div>
+      <div className="mt-4">
+        {way === "practice" && <PracticeSetup mode={mode} level={level} onStart={onPractice} />}
+        {way === "match" && <MatchSetup to={to} mode={mode} level={level} onStart={onMatch} />}
+        {way === "levels" && (
+          <>
+            <p className="text-sm text-ink/70">{tr(LEVEL_UI.levelsAbout, lang)}</p>
+            <div className="mt-4 flex flex-col gap-2">
+              {DRILL_IDS.map((id, i) => (
+                <LevelRow key={id} id={id} n={i + 1} onPick={onLevel} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Singles or doubles, and how hard the opponent is, with `best` beside the difficulty if there is a record to show. */
+function Opponent({ mode, level, best }: { mode: Mode; level: Level; best?: number }) {
+  const lang = useLang();
+  const t = (text: Text) => tr(text, lang);
+  return (
+    <>
+      <div className="mt-5">
+        <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.mode)}</div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(COPY.mode)}>
+          {MODE_IDS.map((id) => (
+            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => pickMode(id)} className={pill(mode === id)}>
+              {t(MODE_COPY[id])}
+            </button>
+          ))}
+        </div>
+        {mode === "doubles" && <p className="mt-2 text-xs text-ink/60">{t(COPY.doublesNote)}</p>}
+      </div>
+      <div className="mt-5">
+        <div className="mb-2 flex justify-between text-xs tracking-widest text-ink/60">
+          <span>{t(COPY.difficulty)}</span>
+          {best !== undefined && (
+            <span>
+              {t(COPY.best)} <b className="font-brand text-sm text-ink">{best}</b>
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(COPY.difficulty)}>
+          {LEVEL_IDS.map((id) => (
+            <button key={id} type="button" role="radio" aria-checked={level === id} onClick={() => pickLevel(id)} className={pill(level === id, true)}>
+              {t(LEVEL_COPY[id].name)}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink/60">{t(LEVEL_COPY[level].about)}</p>
+      </div>
+    </>
+  );
+}
+
+/** Setting up the practice game. */
+function PracticeSetup({ mode, level, onStart }: { mode: Mode; level: Level; onStart: () => void }) {
+  const lang = useLang();
+  const best = useBest(mode, level);
+  return (
+    <>
+      <p className="text-sm text-ink/70">{tr(COPY.practiceAbout, lang)}</p>
+      <Opponent mode={mode} level={level} best={best} />
+      <button type="button" onClick={onStart} className={`${PRIMARY} mt-6 w-full py-3`}>
+        {tr(COPY.start, lang)}
+      </button>
+    </>
+  );
+}
+
+/** Setting up a match: its length, singles or doubles, the difficulty, and the record for those. */
 function MatchSetup({ to, mode, level, onStart }: { to: MatchTo; mode: Mode; level: Level; onStart: () => void }) {
   const lang = useLang();
   const t = (text: Text, vars?: Record<string, string | number>) => (vars ? fill(tr(text, lang), vars) : tr(text, lang));
   const rec = useMatchRecord(to, mode, level);
-  const pill = (on: boolean, accent = false) =>
-    `min-h-9 rounded-full text-sm transition active:scale-95 ${on ? `${accent ? "bg-accent" : "bg-white"} font-bold text-on-accent` : "bg-fill-strong text-ink/85 ring-2 ring-hairline-strong"}`;
   return (
-    <div className="px-1.5 pb-1 pt-2">
+    <>
       <p className="text-sm text-ink/70">{t(MATCH_UI.about)}</p>
       <div className="mt-5">
         <div className="mb-2 text-xs tracking-widest text-ink/60">{t(MATCH_UI.length)}</div>
@@ -1368,32 +1460,12 @@ function MatchSetup({ to, mode, level, onStart }: { to: MatchTo; mode: Mode; lev
         </div>
         <p className="mt-2 text-xs text-ink/60">{t(MATCH_UI.winBy2)}</p>
       </div>
-      <div className="mt-5">
-        <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.mode)}</div>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t(COPY.mode)}>
-          {MODE_IDS.map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => pickMode(id)} className={pill(mode === id)}>
-              {t(MODE_COPY[id])}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-5">
-        <div className="mb-2 text-xs tracking-widest text-ink/60">{t(COPY.difficulty)}</div>
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(COPY.difficulty)}>
-          {LEVEL_IDS.map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={level === id} onClick={() => pickLevel(id)} className={pill(level === id, true)}>
-              {t(LEVEL_COPY[id].name)}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-ink/60">{t(LEVEL_COPY[level].about)}</p>
-      </div>
+      <Opponent mode={mode} level={level} />
       <RecordLine rec={rec} className="mt-5 text-center text-sm text-ink/80" />
       <button type="button" onClick={onStart} className={`${PRIMARY} mt-3 w-full py-3`}>
         {t(MATCH_UI.start)}
       </button>
-    </div>
+    </>
   );
 }
 
