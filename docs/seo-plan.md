@@ -23,7 +23,7 @@
 
 **新的順序：** ① 驗證 Search Console（已完成 2026-12-25）② `/score` 加說明文字和各語言網址 ③ 2027 規則更新文＋檢查 6 篇舊文 ④ 配對工具頁 ⑤ 關於頁與具名作者 ⑥ 外部連結。第 7 篇以後的一般文章排在這些後面。
 
-**同一天做完的（待上線）**：③ 完成，並且一次補了 9 篇新文章：`rule-changes`、`singles-rules`、`rally-scoring`、`court-dimensions`、`what-is-pickleball`、`vs-tennis-badminton`、`glossary`、`dink`、`third-shot-drop`，每篇 7 種語言，現在共 15 篇。舊的 6 篇也補上 2027 年的改變、互相連結和新的 3D 動畫。
+**同一天做完的（12/29 上線）**：③ 完成，並且一次補了 9 篇新文章：`rule-changes`、`singles-rules`、`rally-scoring`、`court-dimensions`、`what-is-pickleball`、`vs-tennis-badminton`、`glossary`、`dink`、`third-shot-drop`，每篇 7 種語言，現在共 15 篇。舊的 6 篇也補上 2027 年的改變、互相連結和新的 3D 動畫。
 
 - **2027 的內容還要人看一次官方 PDF**：官方網站擋自動讀取，所以是用 The Dink 和 Selkirk 兩篇互相對照寫的，文章裡有寫明來源。看過之後，把 `content/learn/index.ts` 的 `rules` 從 2026 改成 2027。
 - **落地得分制要持續追蹤**：2027 年還是暫行選項，USA Pickleball 會在 2027 年決定要不要延長或轉正。
@@ -284,7 +284,7 @@
 - [x] 〔我・L〕西文 6 篇（12/18 寫完，待上線；pista／cancha、pala／paleta 第一次並列，之後用 glossary 的 pista、pala）
 - [x] 〔我・L〕韓文 6 篇（12/18 寫完，待上線；規則名用搜尋量大的「투 바운스 룰」並註「더블 바운스 룰」，同一邊彈兩次的犯規統一叫「두 번 바운드」）
 - [ ] 〔你〕開 Naver Blog，每篇韓文文章寫一篇摘要連回網站
-- [x] 〔我・M〕第 7–15 篇（單打、落地得分制、術語、場地尺寸、vs 網球／羽球等 9 篇），12/25 直接 7 種語言一起寫完，沒有等 GSC 數據（待上線，未經母語校稿）
+- [x] 〔我・M〕第 7–15 篇（單打、落地得分制、術語、場地尺寸、vs 網球／羽球等 9 篇），12/25 直接 7 種語言一起寫完，沒有等 GSC 數據（12/29 上線，未經母語校稿）
 - [ ] 〔我・M〕規則卡嵌入程式碼
 - [ ] 〔你〕西文、韓文找母語校稿
 - [ ] 〔你〕西語：協會、padel 俱樂部；韓國：大韓匹克球協會、Band 上的俱樂部
@@ -292,7 +292,7 @@
 
 ### 第 5 期：權威與年度更新（7/1 – 12/31）
 
-- [x] 〔我・M〕2027 年規則更新文（`rule-changes`），7 種語言（12/25 寫完，待上線）。每年改寫同一篇，網址不放年份
+- [x] 〔我・M〕2027 年規則更新文（`rule-changes`），7 種語言（12/25 寫完，12/29 上線）。每年改寫同一篇，網址不放年份
 - [x] 對照 USA Pickleball 官方 2027 規則書 PDF（12/25）：繁中 `rule-changes` 標上條號，`faults` 和 `pickleball-rules` 各語言修正
 - [x] `rule-changes` 的英、日、越、西、韓文補上同樣的修正和條號（12/29）
 - [ ] 〔你〕下載官方 2026 規則書，核對 `rule-changes` 裡「以前」那一欄（目前依據 The Dink 和 Selkirk）
