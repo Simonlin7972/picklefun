@@ -27,6 +27,27 @@ export type ChangelogDay = {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-31",
+    items: [
+      {
+        zh: "手指匹克的首頁只剩一顆「開始遊戲」：按下去再選練習模式、比賽模式或關卡挑戰，下次打開會停在上次玩的那一種。",
+        en: "Finger Pickle now starts from one Play button: tap it to choose Practice, Match or Challenges. Next time, it opens on the one you played last.",
+        ja: "フィンガーピックルのメニューが「プレイ」ボタンひとつになりました。押してから練習モード、試合モード、チャレンジを選びます。次に開くと、前回遊んだモードが選ばれています。",
+        vi: "Finger Pickle giờ chỉ còn một nút Chơi: bấm vào rồi chọn Luyện tập, Thi đấu hoặc Thử thách. Lần sau, trò chơi mở sẵn kiểu bạn chơi gần nhất.",
+        es: "Finger Pickle empieza ahora con un solo botón, Jugar: púlsalo y elige Práctica, Partido o Desafíos. La próxima vez se abrirá en lo último que jugaste.",
+        ko: "핑거 피클 메뉴가 ‘게임 시작’ 버튼 하나로 바뀌었어요. 누른 다음 연습 모드, 매치 모드, 챌린지 중에서 고르세요. 다음에 열면 마지막으로 한 모드가 선택돼 있어요.",
+      },
+      {
+        zh: "在電腦上可以用鍵盤玩手指匹克了：按住空白鍵再放開就是擊球，按越久打越深；方向鍵或 WASD 瞄準、打高吊球和殺球。",
+        en: "You can play Finger Pickle on a computer keyboard: hold Space and let go to hit, longer for a deeper shot. The arrow keys or WASD aim, lob and smash.",
+        ja: "パソコンのキーボードでフィンガーピックルを遊べるようになりました。スペースキーを押して離すと打ち、長く押すほど深く飛びます。矢印キーかWASDで、ねらい、ロブ、スマッシュができます。",
+        vi: "Có thể chơi Finger Pickle bằng bàn phím máy tính: giữ phím cách rồi thả ra để đánh, giữ càng lâu bóng càng sâu. Dùng phím mũi tên hoặc WASD để nhắm hướng, lob và đập bóng.",
+        es: "Ya puedes jugar a Finger Pickle con el teclado del ordenador: mantén Espacio y suelta para golpear; cuanto más lo mantengas, más profunda irá la pelota. Con las flechas o WASD apuntas, haces globos y rematas.",
+        ko: "컴퓨터 키보드로 핑거 피클을 할 수 있어요. 스페이스 바를 눌렀다 떼면 치고, 길게 누를수록 깊게 가요. 방향키나 WASD로 조준, 로브, 스매시를 해요.",
+      },
+    ],
+  },
+  {
     date: "2026-12-30",
     items: [
       {
